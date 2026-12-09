@@ -431,7 +431,7 @@ LRESULT CScheduleControler::OnShardChange(WPARAM /*wParam*/, LPARAM /*lParam*/)
 }
 
 // 0x100034E0: the fields as a row. Begin and end take the date of their pickers (the time comes
-// from no control and is cleared by Schedule_Validate); the start time takes the time of its
+// from no control and is cleared by SH_SCHEDULE_ROW::Validate); the start time takes the time of its
 // picker.
 LRESULT CScheduleControler::OnAdd(WPARAM /*wParam*/, LPARAM /*lParam*/)
 {
@@ -471,7 +471,7 @@ LRESULT CScheduleControler::OnAdd(WPARAM /*wParam*/, LPARAM /*lParam*/)
     strcpy(row.szParam, GetItemText(IDC_SC_DESC).c_str());
     if (!m_bModify)
     {
-        if (Schedule_Validate(&row) == 1)
+        if (row.Validate() == 1)
             SendInsertSchedule(&row);
     }
     else
@@ -574,7 +574,7 @@ void CScheduleControler::OnScheduleDefineAck(CMsg* /*pMsg*/, CMassiveMsg* pMassi
         pMassive->Read(row.szName, sizeof(row.szName));
         pMassive->Read(row.szParam, sizeof(row.szParam));
         sprintf(szIdx, "%d", row.dwScheduleIdx);
-        Schedule_Describe(&row, szType);
+        row.Describe(szType);
         int nItem = (int)ListView_AppendItemText(m_hScheduleList, "", 0);
         // BUG(SMCSH-005): the texts of the row are the formats of the cells.
         ListView_SetItemTextF(m_hScheduleList, nItem, SC_SCHEDULE_COLUMN_IDX, szIdx);

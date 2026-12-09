@@ -88,6 +88,8 @@ struct sContentUser
     CONTENT_USER_PLAYTIME PlayTime;     // +74
     BYTE                b7A[2];         // +7A
     BYTE                bInUse;         // +7C  set by ContentUserPool_Alloc
+    // sub_4021D0: a user with a play time count gets an UpdatePlayTimeOfUser job.
+    void UpdatePlayTime();
 };
 
 C_ASSERT(FIELD_OFFSET(sContentUser, dwIP) == 0x4);
@@ -246,8 +248,6 @@ bool ContentUser_WildcardMatch(const char* pszPattern, const char* pszText);
 // sub_402A60: true (and logged) for the two official networks, whose addresses have no user
 // limit.
 bool ContentUser_IsOfficialIP(DWORD dwIP);
-// sub_4021D0: a user with a play time count gets an UpdatePlayTimeOfUser job.
-void ContentUser_UpdatePlayTime(sContentUser* pUser);
 
 // DB_Select_SK_gamebang_ip (0x402ab0): loads the franchise addresses and their user limits
 // ("select ip, capacity from SK_gamebang_ip" on the account DB). The number of addresses, -1

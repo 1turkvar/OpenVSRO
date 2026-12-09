@@ -210,7 +210,7 @@ void CSearchWindow::AddRow(const CAS_ITEM* pItem)
     ListView_SetItemTextF(m_hList, nItem, SE_COLUMN_ISSUED_TIME, "%s",
                           Timestamp_Format(&pItem->timeIssued).c_str());
     ListView_SetItemTextF(m_hList, nItem, SE_COLUMN_DELAY, "%s",
-                          CAS_FormatItemDelay(pItem).c_str());
+                          pItem->FormatDelay().c_str());
     ListView_SetItemTextF(m_hList, nItem, SE_COLUMN_GM, "%s", pItem->szGM);
     ListView_SetItemTextF(m_hList, nItem, SE_COLUMN_USER_DELETED, "%s",
                           pItem->byUserDeleted ? "Yes" : "No");

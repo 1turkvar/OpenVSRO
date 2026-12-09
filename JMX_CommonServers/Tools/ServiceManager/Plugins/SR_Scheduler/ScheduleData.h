@@ -90,6 +90,17 @@ struct SH_SCHEDULE_ROW
     int                 nRepeatLength;      // +03F minutes
     char                szName[256];        // +043 the "Param" box
     char                szParam[2000];      // +143 the "Desc" box
+
+    // 0x10001710: the text of the schedule (validity, rule, daily start and end, minutes) into
+    // pszBuffer, also returned as a string. The end of the daily period is today's start time
+    // plus the duration.
+    // BUG(SMCSH-002): the text of SH_TYPE_SOMEDAYS has one argument more than its format; from
+    // the start time on, every value lands one field to the right.
+    std::string Describe(char* pszBuffer) const;
+    // 0x10001FA0: clears the times of the validity dates (for SH_TYPE_ONCE_DATE sets them from
+    // the start time and the duration) and checks the fields the type uses; logs the first
+    // wrong one. 1 when the schedule can be sent.
+    int Validate();
 };
 
 #pragma pack(pop)
@@ -105,13 +116,6 @@ C_ASSERT(sizeof(SH_SCHEDULE_ROW) == 0x913);
 // is left as it is for another type).
 char* Schedule_FormatTypeName(int nType, char* pszOut);
 
-// 0x10001710: the text of the schedule (validity, rule, daily start and end, minutes) into
-// pszBuffer, also returned as a string. The end of the daily period is today's start time plus
-// the duration.
-// BUG(SMCSH-002): the text of SH_TYPE_SOMEDAYS has one argument more than its format; from
-// the start time on, every value lands one field to the right.
-std::string Schedule_Describe(const SH_SCHEDULE_ROW* pRow, char* pszBuffer);
-
 // 0x10001CA0: "Sunday" .. "Saturday" for 1..7.
 // BUG(SMCSH-003): another value returns (const char*)(n - 1), not a text.
 const char* Schedule_GetDayOfWeekName(int nDayOfWeek);
@@ -119,11 +123,6 @@ const char* Schedule_GetDayOfWeekName(int nDayOfWeek);
 // 0x10001D00: 1..7 for the weekday name (exactly as Schedule_GetDayOfWeekName writes it), 0
 // for any other text.
 BYTE Schedule_GetDayOfWeekFromName(std::string strName);
-
-// 0x10001FA0: clears the times of the validity dates (for SH_TYPE_ONCE_DATE sets them from the
-// start time and the duration) and checks the fields the type uses; logs the first wrong one.
-// 1 when the schedule can be sent.
-int Schedule_Validate(SH_SCHEDULE_ROW* pRow);
 
 // 0x100031A0 / 0x10006DC0 (the same code in both pages): custom drawing of the cells of a
 // list (white, light yellow when selected); every column but 1 may carry a colour code in the

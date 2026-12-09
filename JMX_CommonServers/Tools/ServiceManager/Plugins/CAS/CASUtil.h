@@ -117,6 +117,11 @@ struct CAS_ITEM
     char                szAnswer[CAS_ANSWER_LEN];       // +872
     BYTE                byUserDeleted;                  // +1896
     char                szChatLog[CAS_CHAT_LOG_LEN];    // +1897
+
+    // 0x1000F880 (CAS_FormatItemDelay): the delay of the item: issued, from its issue to now; in
+    // process, from the charge to now; completed or unable, from its issue to the charge (the
+    // time the state changed); another state, "-".
+    std::string FormatDelay() const;
 };
 #pragma pack(pop)
 
@@ -168,11 +173,6 @@ std::string CAS_FormatDelay(const TIMESTAMP_STRUCT* pBegin, const TIMESTAMP_STRU
 
 // 0x1000A4D0: CAS_FormatDelay from pBegin to the local time.
 std::string CAS_FormatDelayFromNow(const TIMESTAMP_STRUCT* pBegin);
-
-// 0x1000F880: the delay of an item: issued, from its issue to now; in process, from the charge
-// to now; completed or unable, from its issue to the charge (the time the state changed);
-// another state, "-".
-std::string CAS_FormatItemDelay(const CAS_ITEM* pItem);
 
 // 0x1000A160: the text without the colour codes "^<digit>" (4 KB at most).
 std::string CAS_StripColorCodes(const char* pszText);

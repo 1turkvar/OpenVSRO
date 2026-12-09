@@ -126,23 +126,22 @@ BYTE Schedule_GetDayOfWeekFromName(std::string strName)
 }
 
 // 0x10001710: the validity dates are printed with ':' between year, month and day.
-std::string Schedule_Describe(const SH_SCHEDULE_ROW* pRow, char* pszBuffer)
+std::string SH_SCHEDULE_ROW::Describe(char* pszBuffer) const
 {
     CDateTime dtNow(_time32(NULL));
     CDateTime dtStart = MakeLocalDateTime(dtNow.GetYear(), dtNow.GetMonth(), dtNow.GetDay(),
-                                          pRow->byHour, pRow->byMinute, pRow->bySecond);
-    int nDuration = pRow->nDuration;
+                                          byHour, byMinute, bySecond);
     CDateTime dtEnd(dtStart.GetTime() + nDuration);
-    const TIMESTAMP_STRUCT& b = pRow->tsBegin;
-    const TIMESTAMP_STRUCT& e = pRow->tsEnd;
-    switch (pRow->nType)
+    const TIMESTAMP_STRUCT& b = tsBegin;
+    const TIMESTAMP_STRUCT& e = tsEnd;
+    switch (nType)
     {
     case SH_TYPE_EVERYDAYS:
         sprintf(pszBuffer,
                 "[ %02d:%02d:%02d - %02d:%02d:%02d ] Everydays, %02d:%02d:%02d ~ %02d:%02d:%02d "
                 "( %d min )",
-                b.year, b.month, b.day, e.year, e.month, e.day, pRow->byHour, pRow->byMinute,
-                pRow->bySecond, dtEnd.GetHour(), dtEnd.GetMinute(), dtEnd.GetSecond(),
+                b.year, b.month, b.day, e.year, e.month, e.day, byHour, byMinute,
+                bySecond, dtEnd.GetHour(), dtEnd.GetMinute(), dtEnd.GetSecond(),
                 nDuration / 60);
         break;
     case SH_TYPE_SOMEDAYS:
@@ -150,8 +149,8 @@ std::string Schedule_Describe(const SH_SCHEDULE_ROW* pRow, char* pszBuffer)
         sprintf(pszBuffer,
                 "[ %02d:%02d:%02d - %02d:%02d:%02d ] Every %d days, %02d:%02d:%02d ~ "
                 "%02d:%02d:%02d ( %d min )",
-                b.year, b.month, b.day, e.year, e.month, e.day, pRow->nInterval, pRow->byDay,
-                pRow->byHour, pRow->byMinute, pRow->bySecond, dtEnd.GetHour(),
+                b.year, b.month, b.day, e.year, e.month, e.day, nInterval, byDay,
+                byHour, byMinute, bySecond, dtEnd.GetHour(),
                 dtEnd.GetMinute(), dtEnd.GetSecond(), nDuration / 60);
         break;
     case SH_TYPE_EVERYWEEKS_DAYOFWEEK:
@@ -159,60 +158,60 @@ std::string Schedule_Describe(const SH_SCHEDULE_ROW* pRow, char* pszBuffer)
                 "[ %02d:%02d:%02d - %02d:%02d:%02d ] Every Weeks, %s %02d:%02d:%02d ~ "
                 "%02d:%02d:%02d ( %d min )",
                 b.year, b.month, b.day, e.year, e.month, e.day,
-                Schedule_GetDayOfWeekName(pRow->byDayOfWeek), pRow->byHour, pRow->byMinute,
-                pRow->bySecond, dtEnd.GetHour(), dtEnd.GetMinute(), dtEnd.GetSecond(),
+                Schedule_GetDayOfWeekName(byDayOfWeek), byHour, byMinute,
+                bySecond, dtEnd.GetHour(), dtEnd.GetMinute(), dtEnd.GetSecond(),
                 nDuration / 60);
         break;
     case SH_TYPE_SOMEWEEKS_DAYOFWEEK:
         sprintf(pszBuffer,
                 "[ %02d:%02d:%02d - %02d:%02d:%02d ] Every %d weeks, %dth week %s "
                 "%02d:%02d:%02d ~ %02d:%02d:%02d ( %d min )",
-                b.year, b.month, b.day, e.year, e.month, e.day, pRow->nInterval, pRow->byWeek,
-                Schedule_GetDayOfWeekName(pRow->byDayOfWeek), pRow->byHour, pRow->byMinute,
-                pRow->bySecond, dtEnd.GetHour(), dtEnd.GetMinute(), dtEnd.GetSecond(),
+                b.year, b.month, b.day, e.year, e.month, e.day, nInterval, byWeek,
+                Schedule_GetDayOfWeekName(byDayOfWeek), byHour, byMinute,
+                bySecond, dtEnd.GetHour(), dtEnd.GetMinute(), dtEnd.GetSecond(),
                 nDuration / 60);
         break;
     case SH_TYPE_EVERYMONTHS_DAYOFWEEK:
         sprintf(pszBuffer,
                 "[ %02d:%02d:%02d - %02d:%02d:%02d ] Every months, %dth week %s "
                 "%02d:%02d:%02d ~ %02d:%02d:%02d ( %d min )",
-                b.year, b.month, b.day, e.year, e.month, e.day, pRow->byWeek,
-                Schedule_GetDayOfWeekName(pRow->byDayOfWeek), pRow->byHour, pRow->byMinute,
-                pRow->bySecond, dtEnd.GetHour(), dtEnd.GetMinute(), dtEnd.GetSecond(),
+                b.year, b.month, b.day, e.year, e.month, e.day, byWeek,
+                Schedule_GetDayOfWeekName(byDayOfWeek), byHour, byMinute,
+                bySecond, dtEnd.GetHour(), dtEnd.GetMinute(), dtEnd.GetSecond(),
                 nDuration / 60);
         break;
     case SH_TYPE_EVERYMONTHS_DATE:
         sprintf(pszBuffer,
                 "[ %02d:%02d:%02d - %02d:%02d:%02d ] Every months, %d day %02d:%02d:%02d ~ "
                 "%02d:%02d:%02d ( %d min )",
-                b.year, b.month, b.day, e.year, e.month, e.day, pRow->byDay, pRow->byHour,
-                pRow->byMinute, pRow->bySecond, dtEnd.GetHour(), dtEnd.GetMinute(),
+                b.year, b.month, b.day, e.year, e.month, e.day, byDay, byHour,
+                byMinute, bySecond, dtEnd.GetHour(), dtEnd.GetMinute(),
                 dtEnd.GetSecond(), nDuration / 60);
         break;
     case SH_TYPE_SOMEMONTHS_DAYOFWEEK:
         sprintf(pszBuffer,
                 "[ %02d:%02d:%02d - %02d:%02d:%02d ] Every %d months, %dth months %dth week %s "
                 "%02d:%02d:%02d ~ %02d:%02d:%02d ( %d min )",
-                b.year, b.month, b.day, e.year, e.month, e.day, pRow->nInterval, pRow->byMonth,
-                pRow->byWeek, Schedule_GetDayOfWeekName(pRow->byDayOfWeek), pRow->byHour,
-                pRow->byMinute, pRow->bySecond, dtEnd.GetHour(), dtEnd.GetMinute(),
+                b.year, b.month, b.day, e.year, e.month, e.day, nInterval, byMonth,
+                byWeek, Schedule_GetDayOfWeekName(byDayOfWeek), byHour,
+                byMinute, bySecond, dtEnd.GetHour(), dtEnd.GetMinute(),
                 dtEnd.GetSecond(), nDuration / 60);
         break;
     case SH_TYPE_SOMEMONTHS_DATE:
         sprintf(pszBuffer,
                 "[ %02d:%02d:%02d - %02d:%02d:%02d ] Every %d months, %dth months %d day "
                 "%02d:%02d:%02d ~ %02d:%02d:%02d ( %d min )",
-                b.year, b.month, b.day, e.year, e.month, e.day, pRow->nInterval, pRow->byMonth,
-                pRow->byDay, pRow->byHour, pRow->byMinute, pRow->bySecond, dtEnd.GetHour(),
+                b.year, b.month, b.day, e.year, e.month, e.day, nInterval, byMonth,
+                byDay, byHour, byMinute, bySecond, dtEnd.GetHour(),
                 dtEnd.GetMinute(), dtEnd.GetSecond(), nDuration / 60);
         break;
     case SH_TYPE_REPEAT_SOMETIME:
         sprintf(pszBuffer,
                 "[ %02d:%02d:%02d - %02d:%02d:%02d ] for %02d:%02d:%02d ~ %02d:%02d:%02d, "
                 "Every %d Minute Repeaticion, Each Maintain %d Minute",
-                b.year, b.month, b.day, e.year, e.month, e.day, pRow->byHour, pRow->byMinute,
-                pRow->bySecond, dtEnd.GetHour(), dtEnd.GetMinute(), dtEnd.GetSecond(),
-                pRow->nRepeatInterval, pRow->nRepeatLength);
+                b.year, b.month, b.day, e.year, e.month, e.day, byHour, byMinute,
+                bySecond, dtEnd.GetHour(), dtEnd.GetMinute(), dtEnd.GetSecond(),
+                nRepeatInterval, nRepeatLength);
         break;
     case SH_TYPE_ONCE_DATE:
         sprintf(pszBuffer,
@@ -225,15 +224,15 @@ std::string Schedule_Describe(const SH_SCHEDULE_ROW* pRow, char* pszBuffer)
 }
 
 // 0x10001FA0
-int Schedule_Validate(SH_SCHEDULE_ROW* pRow)
+int SH_SCHEDULE_ROW::Validate()
 {
-    pRow->tsBegin.hour = 0;
-    pRow->tsBegin.minute = 0;
-    pRow->tsBegin.second = 0;
-    pRow->tsEnd.hour = 0;
-    pRow->tsEnd.minute = 0;
-    pRow->tsEnd.second = 0;
-    if (pRow->nDuration <= 0)
+    tsBegin.hour = 0;
+    tsBegin.minute = 0;
+    tsBegin.second = 0;
+    tsEnd.hour = 0;
+    tsEnd.minute = 0;
+    tsEnd.second = 0;
+    if (nDuration <= 0)
     {
         SMLog(SM_LOG_FATAL, "^2Duration( 0 ) is wrong !! ");
         return 0;
@@ -242,10 +241,10 @@ int Schedule_Validate(SH_SCHEDULE_ROW* pRow)
     bool bCheckDay = false;
     bool bCheckWeek = false;
     bool bCheckDayOfWeek = false;
-    switch (pRow->nType)
+    switch (nType)
     {
     case SH_TYPE_SOMEDAYS:
-        if (pRow->nInterval <= 0)
+        if (nInterval <= 0)
         {
             SMLog(SM_LOG_FATAL, "^2Type Term Value is wrong !! ");
             return 0;
@@ -256,7 +255,7 @@ int Schedule_Validate(SH_SCHEDULE_ROW* pRow)
         bCheckDayOfWeek = true;
         break;
     case SH_TYPE_SOMEWEEKS_DAYOFWEEK:
-        if (pRow->nInterval <= 0)
+        if (nInterval <= 0)
         {
             SMLog(SM_LOG_FATAL, "^2Type Term Value is wrong !! ");
             return 0;
@@ -270,12 +269,12 @@ int Schedule_Validate(SH_SCHEDULE_ROW* pRow)
         bCheckDay = true;
         break;
     case SH_TYPE_SOMEMONTHS_DAYOFWEEK:
-        if (pRow->nInterval <= 0)
+        if (nInterval <= 0)
         {
             SMLog(SM_LOG_FATAL, "^2Type Term Value is wrong !! ");
             return 0;
         }
-        if (!pRow->byMonth)
+        if (!byMonth)
         {
             SMLog(SM_LOG_FATAL, "^2Month Value is wrong !! ");
             return 0;
@@ -283,12 +282,12 @@ int Schedule_Validate(SH_SCHEDULE_ROW* pRow)
         bCheckWeek = true;
         break;
     case SH_TYPE_SOMEMONTHS_DATE:
-        if (pRow->nInterval <= 0)
+        if (nInterval <= 0)
         {
             SMLog(SM_LOG_FATAL, "^2Type Term Value is wrong !! ");
             return 0;
         }
-        if (!pRow->byMonth)
+        if (!byMonth)
         {
             SMLog(SM_LOG_FATAL, "^2Month Value is wrong !! ");
             return 0;
@@ -296,12 +295,12 @@ int Schedule_Validate(SH_SCHEDULE_ROW* pRow)
         bCheckDay = true;
         break;
     case SH_TYPE_REPEAT_SOMETIME:
-        if (pRow->nRepeatInterval <= 0)
+        if (nRepeatInterval <= 0)
         {
             SMLog(SM_LOG_FATAL, "^2Repeat Minute Value is wrong !! ");
             return 0;
         }
-        if (pRow->nRepeatLength <= 0)
+        if (nRepeatLength <= 0)
         {
             SMLog(SM_LOG_FATAL, "^2Active Minute Value is wrong !! ");
             return 0;
@@ -311,22 +310,22 @@ int Schedule_Validate(SH_SCHEDULE_ROW* pRow)
     {
         // The period runs from the start time of the begin date for the duration and ten
         // seconds more.
-        pRow->tsBegin.hour = pRow->byHour;
-        pRow->tsBegin.minute = pRow->byMinute;
-        pRow->tsBegin.second = pRow->bySecond;
-        CDateTime dtBegin = MakeLocalDateTime(pRow->tsBegin.year, pRow->tsBegin.month,
-                                              pRow->tsBegin.day, pRow->byHour, pRow->byMinute,
-                                              pRow->bySecond);
-        CDateTime dtEnd = MakeLocalDateTime(pRow->tsBegin.year, pRow->tsBegin.month,
-                                            pRow->tsBegin.day, pRow->tsBegin.hour,
-                                            pRow->tsBegin.minute,
-                                            pRow->tsBegin.second + pRow->nDuration + 10);
-        pRow->tsEnd.year = (SQLSMALLINT)dtEnd.GetYear();
-        pRow->tsEnd.month = (SQLUSMALLINT)dtEnd.GetMonth();
-        pRow->tsEnd.day = (SQLUSMALLINT)dtEnd.GetDay();
-        pRow->tsEnd.hour = (SQLUSMALLINT)dtEnd.GetHour();
-        pRow->tsEnd.minute = (SQLUSMALLINT)dtEnd.GetMinute();
-        pRow->tsEnd.second = (SQLUSMALLINT)dtEnd.GetSecond();
+        tsBegin.hour = byHour;
+        tsBegin.minute = byMinute;
+        tsBegin.second = bySecond;
+        CDateTime dtBegin = MakeLocalDateTime(tsBegin.year, tsBegin.month,
+                                              tsBegin.day, byHour, byMinute,
+                                              bySecond);
+        CDateTime dtEnd = MakeLocalDateTime(tsBegin.year, tsBegin.month,
+                                            tsBegin.day, tsBegin.hour,
+                                            tsBegin.minute,
+                                            tsBegin.second + nDuration + 10);
+        tsEnd.year = (SQLSMALLINT)dtEnd.GetYear();
+        tsEnd.month = (SQLUSMALLINT)dtEnd.GetMonth();
+        tsEnd.day = (SQLUSMALLINT)dtEnd.GetDay();
+        tsEnd.hour = (SQLUSMALLINT)dtEnd.GetHour();
+        tsEnd.minute = (SQLUSMALLINT)dtEnd.GetMinute();
+        tsEnd.second = (SQLUSMALLINT)dtEnd.GetSecond();
         return 1;
     }
     default:
@@ -335,7 +334,7 @@ int Schedule_Validate(SH_SCHEDULE_ROW* pRow)
 
     if (bCheckDay)
     {
-        if (!pRow->byDay)
+        if (!byDay)
         {
             SMLog(SM_LOG_FATAL, "^2Day Value is wrong !! ");
             return 0;
@@ -344,14 +343,14 @@ int Schedule_Validate(SH_SCHEDULE_ROW* pRow)
     }
     if (bCheckWeek)
     {
-        if (!pRow->byWeek)
+        if (!byWeek)
         {
             SMLog(SM_LOG_FATAL, "^2Week Value is wrong !! ");
             return 0;
         }
         bCheckDayOfWeek = true;
     }
-    if (bCheckDayOfWeek && !pRow->byDayOfWeek)
+    if (bCheckDayOfWeek && !byDayOfWeek)
     {
         SMLog(SM_LOG_FATAL, "^2DayOfWeek Value is wrong !! ");
         return 0;

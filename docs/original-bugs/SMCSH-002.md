@@ -1,7 +1,7 @@
 # SMCSH-002: SR_Scheduler passes one argument too many to the text of a "Somedays" schedule
 
 - Original: SR_Scheduler.dll 688981b4 (SMC plugin), `Schedule_Describe` 0x10001710 (case 2, format 0x1007DF00)
-- Rewrite: `Schedule_Describe` in `JMX_CommonServers/Tools/ServiceManager/Plugins/SR_Scheduler/ScheduleData.cpp`
+- Rewrite: `SH_SCHEDULE_ROW::Describe` in `JMX_CommonServers/Tools/ServiceManager/Plugins/SR_Scheduler/ScheduleData.cpp`
 - Severity: wrong
 
 ## What the original does

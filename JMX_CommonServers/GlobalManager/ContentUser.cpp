@@ -171,9 +171,9 @@ bool ContentUser_IsOfficialIP(DWORD dwIP)
     return true;
 }
 
-void ContentUser_UpdatePlayTime(sContentUser* pUser)
+void sContentUser::UpdatePlayTime()
 {
-    if (!pUser->PlayTime.dwTime)
+    if (!PlayTime.dwTime)
         return;
     COverlapJob_UpdatePlayTimeOfUser* pJob = COverlapJob_UpdatePlayTimeOfUser::Alloc();
     if (!pJob)
@@ -181,8 +181,8 @@ void ContentUser_UpdatePlayTime(sContentUser* pUser)
         BSAssertFail();
         return;
     }
-    int nPlayTime = pUser->PlayTime.GetPlayTime();
-    pJob->Setup(pUser->dwJID, (WORD)nPlayTime);
+    int nPlayTime = PlayTime.GetPlayTime();
+    pJob->Setup(dwJID, (WORD)nPlayTime);
     g_pGlobalManagerProcess->SendOverlapJob(pJob, NULL);
 }
 
@@ -382,7 +382,7 @@ bool CContentUserManager::Unregister(DWORD dwJID, DWORD* pdwIP)
     CSingleIPContentUserMap* pMap = FindIP(pUser->dwIP);
     if (pdwIP)
         *pdwIP = pUser->dwIP;
-    ContentUser_UpdatePlayTime(pUser);
+    pUser->UpdatePlayTime();
     // The address map is not checked (it always exists for a registered user).
     pMap->Remove(dwJID);
     m_mapUser.erase(it);
@@ -405,7 +405,7 @@ int CContentUserManager::UnregisterByAgent(WORD wAgentBodyID)
             ++it;
             continue;
         }
-        ContentUser_UpdatePlayTime(pUser);
+        pUser->UpdatePlayTime();
         ContentUserMap::iterator itNext = it;
         ++itNext;
         CSingleIPContentUserMap* pMap = FindIP(pUser->dwIP);

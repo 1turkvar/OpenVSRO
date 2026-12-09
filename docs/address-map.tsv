@@ -1673,7 +1673,7 @@ GlobalManager	0x401b70	sub_401B70	CContentUserManager::CheckLogin
 GlobalManager	0x401bd0	sub_401BD0	CContentUserManager::Register
 GlobalManager	0x401ed0	sub_401ED0	CContentUserManager::Unregister
 GlobalManager	0x402060	sub_402060	CContentUserManager::UnregisterByAgent
-GlobalManager	0x4021d0	sub_4021D0	ContentUser_UpdatePlayTime
+GlobalManager	0x4021d0	sub_4021D0	sContentUser::UpdatePlayTime
 GlobalManager	0x402220	sub_402220	CContentUserManager::Find
 GlobalManager	0x402340	sub_402340	CContentUserManager::FindByID
 GlobalManager	0x4024c0	sub_4024C0	CContentUserManager::WriteUserQuery

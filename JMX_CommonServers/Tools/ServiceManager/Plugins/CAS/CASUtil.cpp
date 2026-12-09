@@ -177,22 +177,22 @@ std::string CAS_FormatDelayFromNow(const TIMESTAMP_STRUCT* pBegin)
 }
 
 // 0x1000F880
-std::string CAS_FormatItemDelay(const CAS_ITEM* pItem)
+std::string CAS_ITEM::FormatDelay() const
 {
     SYSTEMTIME st;
     GetLocalTime(&st);
     TIMESTAMP_STRUCT timeNow;
-    switch (pItem->byStatus)
+    switch (byStatus)
     {
     case CAS_STATUS_ISSUED:
         SystemTime_ToTimestamp(&timeNow, &st);
-        return CAS_FormatDelay(&pItem->timeIssued, &timeNow);
+        return CAS_FormatDelay(&timeIssued, &timeNow);
     case CAS_STATUS_PROCESSING:
         SystemTime_ToTimestamp(&timeNow, &st);
-        return CAS_FormatDelay(&pItem->timeCharge, &timeNow);
+        return CAS_FormatDelay(&timeCharge, &timeNow);
     case CAS_STATUS_COMPLETED:
     case CAS_STATUS_UNABLE:
-        return CAS_FormatDelay(&pItem->timeIssued, &pItem->timeCharge);
+        return CAS_FormatDelay(&timeIssued, &timeCharge);
     default:
         return std::string("-");
     }
