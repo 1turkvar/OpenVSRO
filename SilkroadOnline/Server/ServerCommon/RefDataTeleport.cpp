@@ -424,9 +424,15 @@ int CRefInstanceGenerator::LoadTeleLink(CDBRecord* pRecord)
     if (dwOwnerTeleport)
     {
         RefTeleportRow* pTeleport = RefTeleport_FindValue(pData->m_mapTeleport, dwOwnerTeleport);
-        // BUG(SM-050): an unknown owner teleport only asserts; the link is then added to NULL.
+        // An unknown owner teleport asserts and the link is dropped (the original added it
+        // through the NULL teleport).
         if (!pTeleport)
+        {
             BSAssertFail();
+            LogPrintf(0x2000000, "TeleLink of an unknown owner teleport [%d]", dwOwnerTeleport);
+            delete pLink;
+            return 1;
+        }
         pTeleport->AddLink(pLink);
     }
     return 1;

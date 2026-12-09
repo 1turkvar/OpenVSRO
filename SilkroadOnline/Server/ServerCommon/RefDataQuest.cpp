@@ -168,9 +168,13 @@ int CRefInstanceGenerator::LoadNest(RefTableEntry*, unsigned int)
         RefNestRow* pNest = it->second;
         CReferenceData::RefHiveMap::iterator itHive = pData->m_mapHive.find(pNest->HiveID);
         RefHiveRow* pHive = itHive == pData->m_mapHive.end() ? NULL : itHive->second;
+        // A nest of an unknown hive asserts and is skipped (the original appended it through
+        // the NULL hive).
         if (!pHive)
+        {
             BSAssertFail();
-        // BUG(SM-060): a nest of an unknown hive is appended through a NULL hive.
+            continue;
+        }
         // The vector holds the NestID (the first DWORD of the row), not the row (SR_ShardManager
         // 0x4A9E80 and SR_GameServer 0x6BAEA0 both push *pNest).
         pHive->vecNest.push_back(pNest->NestID);

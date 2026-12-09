@@ -1730,9 +1730,13 @@ void RefMagicOptTables::BuildMagicOptAssignTables(CDBRecordList& listRows)
         const RefMagicOptAssign& row = static_cast<CRefMagicOptAssign*>(*it)->m_Data;
         if (!row.Service)
             continue;
-        // BUG(SM-012): a Race of 4 or more only asserts and indexes past the four tables.
+        // A Race of 4 or more asserts and the row is skipped (the original indexed past the
+        // four tables).
         if (row.Race >= MAGOPT_EACH_LEVEL_TABLE_COUNT)
+        {
             BSAssertFail();
+            continue;
+        }
         MagOptEachLevelTable& table = g_aMagOptEachLevelTable[row.Race];
         if (!row.TID3 || row.TID3 >= 0x10)
             BSAssertFail();

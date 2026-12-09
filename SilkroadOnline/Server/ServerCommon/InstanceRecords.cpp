@@ -1155,7 +1155,8 @@ void CInstanceRentItemInfo::Read(CByteStream* pStream, int nMode)
 
 // ---------------------------------------------------------------------------------------------
 // CInstanceItem (_ITEMS): ctor 0x52f7a0, dtor 0x52f820, slots 2 / 3 0x521eb0 / 0x521ed0, table description 0x635ee0.
-// BUG(SM-005): MagParamNum above 12 is only asserted; CopyTo / Write / Read run on past MagParam.
+// MagParamNum above 12 is asserted and CopyTo / Write / Read stop at 12 (the original ran on
+// past MagParam).
 
 static const DBRecordColumnDef s_aColumnsCInstanceItem[] =
 {
@@ -1210,10 +1211,9 @@ void CInstanceItem::CopyTo(CDBRecord* pDest)
     SR_COPY_COLUMN(p, Data, 2);
     p->SetColumn(&InstanceItemData::CreaterName, CreaterName);
     SR_COPY_COLUMN(p, MagParamNum, 5);
-    // BUG(SM-005): the index is only asserted.
     __int64* pSrcParams = MagParam;
     __int64* pDestParams = p->MagParam;
-    for (int i = 0; i < MagParamNum; ++i)
+    for (int i = 0; i < MagParamNum && i < 12; ++i)
     {
         if (i < 0 || i >= 12)
             BSAssertFail();
@@ -1359,9 +1359,8 @@ void CInstanceItem::Read(CByteStream* pStream, int nMode)
         .ReadString16(CreaterName).Read(Serial64).Read(MagParamNum);
     if (MagParamNum > 12)
         BSAssertFail();
-    // BUG(SM-005): reads MagParamNum values whatever the count.
     __int64* pParams = MagParam;
-    for (int i = 0; i < MagParamNum; ++i)
+    for (int i = 0; i < MagParamNum && i < 12; ++i)
         pStream->Read(pParams[i]);
     ResolveRefObj();
 }
@@ -1439,12 +1438,13 @@ void CInstanceItem::WriteBindingOptions(CByteStream* pStream, int nMode)
 
 void CInstanceItem::WriteMagParams(CByteStream* pStream)
 {
-    pStream->Write<BYTE>(MagParamNum);
+    // The count written is the count of values written.
     if (MagParamNum > 12)
         BSAssertFail();
-    // BUG(SM-005): writes MagParamNum values whatever the count.
+    BYTE byParams = MagParamNum > 12 ? 12 : MagParamNum;
+    pStream->Write<BYTE>(byParams);
     __int64* pParams = MagParam;
-    for (int i = 0; i < MagParamNum; ++i)
+    for (int i = 0; i < byParams; ++i)
         pStream->Write<__int64>(pParams[i]);
 }
 

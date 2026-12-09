@@ -273,7 +273,10 @@ void RefDropClassSlot::AddItem(unsigned int nClass, const RefDropItemAssign& ass
             (this->aEntry[i].at(nClass)).AddItem(assign);
         return;
     }
-    // BUG(SM-032): a country above 3 indexes past the three tables of the slot.
+    // A country above 3 (asserted above) is skipped; the original indexed past the three
+    // tables of the slot.
+    if (bCountry > 3)
+        return;
     (this->aEntry[bCountry].at(nClass)).AddItem(assign);
 }
 
