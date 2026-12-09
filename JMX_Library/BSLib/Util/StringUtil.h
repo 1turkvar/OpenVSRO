@@ -8,9 +8,9 @@
 // BSAssertDialogW) are referenced in AgentServer.
 //
 // The loops step through the string with checked iterators like the original: a step past the
-// end throws std::out_of_range. A lead byte of length 0 (0x80..0xBF, 0xF8..0xFF) does not advance
-// the iterator, so UTF8_GetCharCount, UTF8_GetCharStartBefore and UTF8_TruncateToWidth never
-// return for such strings (FW11-001).
+// end throws std::out_of_range. A lead byte of length 0 (0x80..0xBF, 0xF8..0xFF) did not advance
+// the original's iterator (UTF8_GetCharCount, UTF8_GetCharStartBefore and UTF8_TruncateToWidth
+// never returned); here it counts as one byte.
 
 // 0x475a10: bytes of the character with this lead byte: 1 (ASCII), 2, 3, 4, or 0.
 int UTF8_GetCharLength(BYTE c);

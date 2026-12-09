@@ -90,7 +90,7 @@ Unchanged: `CServerProcessMain` (49 slots, 0x400C8), `CServerProcessBase`, `CSoc
 | 0x434570 | `ServerConfig_Load` (ServerConfig.cpp) | `certification` IP and bind IP copied with 16; a longer token fails the load (FWUTIL-001 fixed) | 256 |
 | 0x40d840 | `ServerConfig_FindExtraValue` (ServerConfig.cpp) | Defined by the framework (the 2011 monitor uses it) | Defined by each module |
 | 0x4360e0, 0x436130, 0x4367e0 | `MonitorGraph_ReadMsgDumpConfig`, `StartUpdateThread`, `ReadNetEngineCounter` (MonitorGraph.cpp) | Server.cfg "MsgCountOfDumpTrigger" / "MsgDumpTriggerElapseTick" (10000): when the messages in use reach the trigger, "Msg Usage" header and `DumpMsgPool(1, trigger)` under `__try` ("It has been failed to write Msg Dump!") | No dump |
-| 0x44f8c0, 0x44f2a0 | `CrashDump_TopLevelExceptionFilter`, `CrashDump_WriteDump` (CrashDump.cpp) | Filter passes {thread, pointers} to a worker, on a new thread with a 0x19000 stack after a stack overflow (FW11-020); failures logged to ExceptionHandlerInfo.log instead of asserting | Dump written in the filter |
+| 0x44f8c0, 0x44f2a0 | `CrashDump_TopLevelExceptionFilter`, `CrashDump_WriteDump` (CrashDump.cpp) | Filter passes {thread, pointers} to a worker, on a new thread with a 0x19000 stack after a stack overflow (the original leaks the request block; here it is on the filter's stack); failures logged to ExceptionHandlerInfo.log instead of asserting | Dump written in the filter |
 | 0x457170, 0x457a80 | `CServerFrameWindow::CreateFrame`, `OnFrameCommand` (ServerFrameWindow.cpp) | Command 0x9C48 calls the app's slot 16 | - |
 | 0x4579f0 | `CServerFrameWindow::OnDump` | Header lines with 0x2000001 | 0 |
 | 0x457aa0 | `CServerFrameWindow::OnNotify` | Log list menu adds "Register Suspected User", "Unregister Suspected User", "Show Registered Suspected Users" (0x104..0x106, app slot 17 with 0, 1, 2) | 4 items |
@@ -99,7 +99,7 @@ Unchanged: `CServerProcessMain` (49 slots, 0x400C8), `CServerProcessBase`, `CSoc
 | 0x45eb00 | `CServerMoniterView::RenderGridBackground` | No `GetDeviceCaps`; CLAMP path with `Source\`, line 439 | 434 |
 
 Code added without a define: `CRegistry` (BSLib\Util\Registry.h, 0x489760..0x4899d0), the UTF-8
-and wide string helpers (BSLib\Util\StringUtil.h, 0x475a10..0x4767b0; FW11-001),
+and wide string helpers (BSLib\Util\StringUtil.h, 0x475a10..0x4767b0),
 `SelfDivision_IsInGroup1/2` (0x40e170 / 0x40e1a0, unreferenced also in GatewayServer),
 `ServerCordMap_FindBySession`, `CServerProcessBase::RegisterTimer`.
 
@@ -107,7 +107,8 @@ These differ only in generated code and are not reproduced: the 2011 compiler's 
 inlining, out-of-line CMsg readers, the inline `CSingleLockBS` (no visible difference unless the
 sync object is NULL), and the assert file names (`D:\WORK2005\Source\Common\Framework\...`).
 
-Bugs of the 2011 code reproduced on purpose: FW11-001, FW11-002, FW11-020 (`docs/original-bugs`).
+The bugs of the 2011 code found here (UTF-8 loops on an invalid lead byte, an unterminated
+registry string, the leaked crash dump request) are fixed.
 
 ## January 2011 (GlobalManager)
 
@@ -139,7 +140,7 @@ member (same size and offsets in every build).
 | Original (GlobalManager) | Function (rewrite file) | January 2011 behaviour | 2008 behaviour |
 |---|---|---|---|
 | 0x4c8590 | `CDBSessionMgr::Open` / `DB_SESSION_COUNT` (BSLib\DB\Database.h/.cpp) | 4 connections per pool | 30 |
-| 0x4c8720, 0x4c8980, 0x4c8a40, 0x4c8810, 0x4c8920 | `CDatabase::InitEnvironment`, `CreateSession`, `DestroySession`, `DestroyAllSessions` | The pool registry is `g_pSetDBSessionMgr`, created on the heap by `InitEnvironment` (before the environment, also when that fails) and deleted by `DestroyAllSessions`; without it `DestroyAllSessions` returns at once (the environment stays) and `DestroySession` dereferences NULL (FW11-021) | Static `g_setDBSessionMgr` |
+| 0x4c8720, 0x4c8980, 0x4c8a40, 0x4c8810, 0x4c8920 | `CDatabase::InitEnvironment`, `CreateSession`, `DestroySession`, `DestroyAllSessions` | The pool registry is `g_pSetDBSessionMgr`, created on the heap by `InitEnvironment` (before the environment, also when that fails) and deleted by `DestroyAllSessions`; without it `DestroyAllSessions` returns at once (the environment stays) and `DestroySession` dereferences NULL (fixed: it returns) | Static `g_setDBSessionMgr` |
 | 0x4c9a10 | `CDatabase::ExecDirectWithParams` | Parameter type 6 (`DBPARAM_VARCHAR`): `pszValue` bound as SQL_C_CHAR / SQL_VARCHAR, `cbValue` as column size, buffer length and indicator | Types 0..5; type 6 ends the call |
 | 0x4cce90 | `CDatabase::HandleSQLError` | First line "Query Error!!! Query Result : %d, Query : %s" | The query alone |
 | 0x4869e0 | `CDBQuery::Execute` (BSLib\DB\DBQuery.cpp) | Statement handle initialised to NULL and freed only when allocated (as every version now does); every `HandleSQLError` call gets `m_szQuery` | Uninitialised handle; `NULL` ("[Unknown query]") |
@@ -152,7 +153,7 @@ errors to the empty trace function instead of `BSAssertFail` and does not check 
 result; only its `CTimeSpan(LONG, int, int, int)` (the same code) is called. The copy
 GlobalManager's code can reach (0x4aedd0..) is the 2008 code.
 
-Bugs of the January 2011 code reproduced on purpose: FW11-021.
+The bug of the January 2011 code found here (`DestroySession` without a registry) is fixed.
 
 ## August 2011 (SR_ShardManager)
 
