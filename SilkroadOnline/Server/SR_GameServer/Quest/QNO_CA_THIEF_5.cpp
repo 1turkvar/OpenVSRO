@@ -306,8 +306,8 @@ int CQNO_CA_THIEF_5::DropQuest(IGObj* pPlayer, int /*nArg*/)
             pszNext = s_pszThief5Next2;
         else if (wChoice == 2)
             pszNext = s_pszThief5Next1;
-        // BUG(GS-3911): another choice value looks up the code name NULL.
-        dwNext = g_pEventGameServer->GetQuestIDByCodeName(pszNext);
+        // Another choice value is asserted like a follow-up quest that is not found.
+        dwNext = pszNext ? g_pEventGameServer->GetQuestIDByCodeName(pszNext) : 0;
         if (!dwNext)
         {
             BSAssertFail();

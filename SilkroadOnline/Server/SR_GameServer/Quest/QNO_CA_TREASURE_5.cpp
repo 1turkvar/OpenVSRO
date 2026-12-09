@@ -315,9 +315,10 @@ int CQNO_CA_TREASURE_5::CheckRaise(DWORD dwPlayer, DWORD dwItem)
     IGObj* pMob = (IGObj*)(DWORD_PTR)g_pEventGameServer->SpawnMonster(
         (const DWORD*)&m_570, 1, *(const DWORD*)(pRefMob + 0x08), dwAI, placeSpot,
         (WORD)(int)fAngle, fRadius, NULL, 0);
+    if (!pMob)                                  // a failed spawn gets no timer
+        return 1;
     QNO_CA_TREASURE_5::OnTimer* pTimer = new QNO_CA_TREASURE_5::OnTimer;
     pTimer->SetTimer(300000, 0);
-    // BUG(GS-3912): the spawn result is not tested: a failed spawn dereferences NULL.
     pMob->GetEventHandlers()->AddHandler(1, 20, pTimer, NULL);
     return 1;
 }

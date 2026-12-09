@@ -64,8 +64,8 @@ int CQNO_EU_FERRY2_1::SetupConfig()
 // with the answer 5 prepares the quest data and starts the quest with the accept text, another
 // answer the no-reward text; page 2 closes and updates the spots. Kind 2 otherwise, by page:
 // 0 / 2 close the menu and update the spots twice; 3 pays (step 1, slot 65 with 1; the logs as
-// in the item quests, BUG(GS-2464)) and gives the item of the reward answer (5: _02, 6: _03,
-// BUG(GS-3910)) with "_10" and COMMON_EXIT (page 2; else the give log, BUG(GS-2464)), the menu
+// in the item quests, BUG(GS-2464)) and gives the item of the reward answer (5: _02, 6: _03;
+// another answer is not paid) with "_10" and COMMON_EXIT (page 2; else the give log, BUG(GS-2464)), the menu
 // stays; 4 closes, updates the spots, sends COMMON_END, then closes and updates again; another
 // page (and a failed pay) closes and updates. The binary returns void: eax is the last call's
 // result here.
@@ -160,6 +160,10 @@ int CQNO_EU_FERRY2_1::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* p
                                     m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
             break;
         }
+        // Only the two reward answers (5: _02, 6: _03) are paid; another answer closes the menu.
+        DWORD dwResponse = pMenu->m_dwResponse;
+        if (dwResponse != 5 && dwResponse != 6)
+            break;
         pData->m_byPayStep = 1;
         pPlayer->SaveQuestNow(m_dwID);
         if (!PayQuest(pPlayer, pNPC, 1))
@@ -168,14 +172,8 @@ int CQNO_EU_FERRY2_1::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* p
                                     m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
             break;
         }
-        // BUG(GS-3910): the answer indexes a local array of two items (5: _02, 6: _03) without a
-        // range test; another answer reads other stack slots of the binary (NULL here).
-        DWORD dwResponse = pMenu->m_dwResponse;
-        const char* pszItem = NULL;
-        if (dwResponse == 5)
-            pszItem = "ITEM_QNO_EU_FERRY2_1_02";
-        else if (dwResponse == 6)
-            pszItem = "ITEM_QNO_EU_FERRY2_1_03";
+        const char* pszItem = dwResponse == 5 ? "ITEM_QNO_EU_FERRY2_1_02"
+                                              : "ITEM_QNO_EU_FERRY2_1_03";
         DWORD dwResult = 0;
         const char* pszExit = "SN_TALK_COMMON_EXIT";
         int nResult = pPlayer->AddItem_EXT(0, pszItem, 1, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);

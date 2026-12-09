@@ -452,9 +452,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-4100](GS-4100.md) | SR_GameServer temple | minor | The 0x3CDE temple gate notice leaks on the paths that do not send it |
 | [GS-4101](GS-4101.md) | SR_GameServer temple | crash | The 0x3CDE handler reads the code name of a world row it did not check for NULL |
 | [GS-4120](GS-4120.md) | SR_GameServer siege | minor | The forged item insert log passes the 64-bit character ID for one %d |
-| [GS-3910](GS-3910.md) | SR_GameServer quest | wrong | QNO_EU_FERRY2_1 gives the reward item by an unchecked answer index |
-| [GS-3911](GS-3911.md) | SR_GameServer quest | minor | THIEF_5 drop passes a NULL code name to GetQuestIDByCodeName for a choice other than 0 / 1 / 2 |
-| [GS-3912](GS-3912.md) | SR_GameServer quest | crash | QNO_CA_TREASURE_5 item use registers the timer on an untested spawn result |
 | [GS-3930](GS-3930.md) | SR_GameServer quest | wrong | QTUTORIAL2_EU_5 gives the step weapon twice on the accepted page |
 | [GS-3950](GS-3950.md) | SR_GameServer quest | minor | The instance quest OnEnterWorld / OnDead handlers write layer values with unwritten high DWORDs |
 | [GS-3951](GS-3951.md) | SR_GameServer quest | crash | QNO_RM_OLDWOMAN_6 OnUpdate step 2 messages every instance user without a NULL check |
