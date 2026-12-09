@@ -95,6 +95,7 @@ int CBufRender::BeginRendering(int oldSceneState)
     g_RStateMgr.m_pDevice->SetRenderTarget(0, m_pSurface);
     g_RStateMgr.m_pDevice->SetDepthStencilSurface(m_pDepthSurface);
 
+    // BUG(CL-0985): no result above is checked and a failed BeginScene still returns 1 active.
     // Begin the scene; clear only on signed-success.
     if ((int)g_RStateMgr.m_pDevice->BeginScene() >= 0)
         g_RStateMgr.m_pDevice->Clear(0, NULL, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, 0xFF000000, 1.0f, 0);
@@ -108,7 +109,8 @@ int CBufRender::EndRendering()
     if (!m_blRendering)
         return 0;
 
-    // A nonzero EndScene result exits before any restore/release (object stays active; preserved).
+    // BUG(CL-0985): a nonzero EndScene result exits before any restore/release (object stays
+    // active).
     if (g_RStateMgr.m_pDevice->EndScene() != 0)
         return 0;
 

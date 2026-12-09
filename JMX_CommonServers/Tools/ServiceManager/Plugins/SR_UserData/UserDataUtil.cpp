@@ -145,7 +145,8 @@ void UserDataReadItems(HWND list, ServerFramework::CMassiveMsg& message, BYTE se
         DWORD reference, quantity;
         __int64 serial;
         std::string description;
-        // 0x10013DB0 and 0x100106E0 read a single QWORD in the item row.
+        // 0x10013DB0 and 0x100106E0 read a single QWORD in the item row. BUG(SMCUD-004): the
+        // shard manager writes two (ID64 and Serial64, 0x469010), so every row after it is off.
         UserDataRead(message, slot);
         UserDataRead(message, reference);
         UserDataRead(message, serial);
