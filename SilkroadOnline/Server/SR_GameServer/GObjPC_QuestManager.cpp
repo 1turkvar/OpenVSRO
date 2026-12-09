@@ -275,34 +275,34 @@ BOOL CGObjPC_QuestManager::AddAutoQuests()
          it != g_vecAutoQuest.end(); ++it)
     {
         CQuestBase* pQuest = *it;
-        if (m_mapQuest.find(QuestObject_GetID(pQuest)) != m_mapQuest.end())
+        if (m_mapQuest.find(pQuest->GetID()) != m_mapQuest.end())
             continue;
-        if (m_pOwner->GetLevel() < QuestObject_GetMinLevel(pQuest))
+        if (m_pOwner->GetLevel() < pQuest->GetMinLevel())
             continue;
-        if (PrepareQuestData(QuestObject_GetID(pQuest)))
+        if (PrepareQuestData(pQuest->GetID()))
         {
             BSAssertFail();
             return FALSE;
         }
-        UpdateQuestStatus(QuestObject_GetID(pQuest), 1, 1, 1);
-        SaveQuestNow(QuestObject_GetID(pQuest));
+        UpdateQuestStatus(pQuest->GetID(), 1, 1, 1);
+        SaveQuestNow(pQuest->GetID());
         Quest::CQuestManager* pQuestMgr = GetSingleton_CQuestManager();
         CGObjPC* pOwner = m_pOwner;
-        pQuestMgr->OnQuestAdded(QuestObject_GetID(pQuest), pOwner);
+        pQuestMgr->OnQuestAdded(pQuest->GetID(), pOwner);
     }
 
     for (std::vector<CQuestBase*>::iterator it = g_vecEventObject.begin();
          it != g_vecEventObject.end(); ++it)
     {
         CQuestBase* pEvent = *it;
-        if (m_mapEventData.find(QuestObject_GetID(pEvent)) != m_mapEventData.end())
+        if (m_mapEventData.find(pEvent->GetID()) != m_mapEventData.end())
             continue;
         sEventData* pData = EventData_New();
         memset(pData->m_abData, 0, sizeof(pData->m_abData));
-        m_mapEventData.insert(EventDataMap::value_type(QuestObject_GetID(pEvent), pData));
+        m_mapEventData.insert(EventDataMap::value_type(pEvent->GetID(), pData));
         GetSingleton_CQuestManager();
         CGObjPC* pOwner = m_pOwner;
-        Quest::CQuestManager::OnEventAdded(QuestObject_GetID(pEvent), pOwner);
+        Quest::CQuestManager::OnEventAdded(pEvent->GetID(), pOwner);
     }
     return TRUE;
 }

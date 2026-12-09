@@ -20,7 +20,7 @@ struct sDisplayEffect;
 // list of drawers (terrain, characters, items, the status line, the AI) into a memory bitmap
 // while the server window is in the foreground; the rising texts of the game objects
 // (sDisplayEffect, DisplayEffect.h); a command line under the map. CGame::Update calls
-// DisplayWindowGame_Update while the ini value DisplayWindowUpdate is 1.
+// CDisplayWindow::DrawFrame while the ini value DisplayWindowUpdate is 1.
 
 // Two bases (the window and CSingletonT): the member pointers are 8 bytes (function, this
 // adjustment), as in the binary.
@@ -81,7 +81,7 @@ public:
     // bitmap, the command line with a 9 point "arial". FALSE when the window fails.
     BYTE Create(HINSTANCE hInstance, HWND hParent);
 
-    // sub_565C10 (__stdcall; DisplayWindowGame_Update): while the server window is in the
+    // sub_565C10 (__stdcall; CDisplayWindow::DrawFrame): while the server window is in the
     // foreground and DrawInterval ms passed since the last frame: the commands of the command
     // list, the map cleared, every drawer that is on, the rising texts, the window redrawn.
     void DrawFrame();

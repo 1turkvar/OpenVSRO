@@ -28,6 +28,7 @@
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GameWorld.h"
 #include "SR_GameServer/ServerEvent_Middleman.h"
+#include "SR_GameServer/DisplayWindow.h"             // CDisplayWindow::DrawFrame
 #include "SR_GameServer/UserMsgDumpMgr.h"            // g_pSuspectUserManager
 #include "SR_GameServer/WorldMap.h"
 #include "SR_GameServer/GObjExtern.h"
@@ -3160,7 +3161,7 @@ void CGame::Update(float fElapsed)
         UpdateObjects();
         Caravan::UpdateAll();
         if (g_bDisplayWindowUpdate && g_pDisplayWindowGame)
-            DisplayWindowGame_Update(GetSingleton_CDisplayWindowGame());
+            GetSingleton_CDisplayWindowGame()->DrawFrame();
         m_Timer.Tick((DWORD)(int)(g_fGameUpdateElapsed * 1000.0));
         g_GameScheduleExecutor.TickAllJobs();                       // 0x9759D0
         g_fGameUpdateElapsed = 0.0f;

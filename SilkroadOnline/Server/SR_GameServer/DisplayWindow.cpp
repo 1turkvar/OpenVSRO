@@ -1121,11 +1121,6 @@ ServerFramework::CServerChildWindowBase* DisplayWindow_New()
     return new CDisplayWindow;
 }
 
-void __stdcall DisplayWindowGame_Update(CDisplayWindow* pWindow)
-{
-    pWindow->DrawFrame();
-}
-
 void DisplayWindowGame_AddEffect(CDisplayWindow* pWnd, GOBJ_PLACE* pPlace,
                                  const char* pszFormat, ...)
 {

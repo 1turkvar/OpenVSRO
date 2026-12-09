@@ -247,9 +247,6 @@ BOOL GameAI_Initialize();
 // sub_5B9840 / sub_5B9810: CAssociationReputationMgr::BroadcastState / RequestState
 // (AssociationReputationMgr.h).
 
-// sub_565C10 (__stdcall).
-void __stdcall DisplayWindowGame_Update(CDisplayWindow* pWindow);
-
 // GameServer_ClearGlobalMap: g_mapParamDef.clear() (STL_tree_EraseSubtree_Proactor_wrap_2
 // 0x4B40A0, rizin: the map 0xCD3110; LINKGAP pass 3).
 // GameSchedule_TickAllJobs: g_GameScheduleExecutor.TickAllJobs() (0x9759D0, the GS instance

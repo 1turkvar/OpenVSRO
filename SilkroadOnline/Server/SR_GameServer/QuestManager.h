@@ -157,17 +157,6 @@ extern std::vector<CQuestBase*> g_vecAutoQuest;
 extern std::vector<CQuestBase*> g_vecEventObject;
 extern std::vector<DWORD> g_vecGlobalEventID;
 
-// Slot 6 the ID and slot 8 the minimum level of a quest / event object.
-inline DWORD QuestObject_GetID(CQuestBase* pObj)
-{
-    return pObj->GetID();
-}
-
-inline int QuestObject_GetMinLevel(CQuestBase* pObj)
-{
-    return pObj->GetMinLevel();
-}
-
 // ---------------------------------------------------------------------------------------------
 // The functions of the manager (the original register conventions in the comments). The names
 // of the earlier parts are kept.
