@@ -34,8 +34,9 @@ void NetEngineLog(DWORD dwFlags, const char* pszFormat, ...)
 // structured exception handler that ignores faults; the engine pointer is read before it.
 void NetEngineLog(DWORD dwFlags, const char* pszFormat, ...)
 {
-    // BUG(NET-005): no check for a missing engine; logging before the engine exists or after
-    // Shutdown reads address 0x24.
+    // Nothing before the engine exists or after Shutdown.
+    if (!g_pNetEngine)
+        return;
     PFN_NETENGINE_LOG pfnLog = NetEngine_Cast(g_pNetEngine)->m_Config.pfnLog;
     if (!pfnLog)
         return;

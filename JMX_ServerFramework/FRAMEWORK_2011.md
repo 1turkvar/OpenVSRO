@@ -66,7 +66,7 @@ Unchanged: `CServerProcessMain` (49 slots, 0x400C8), `CServerProcessBase`, `CSoc
 | 0x471650 | `CMsgPool::AllocItemBlock` | Own failure text "CChunkAllocatorMT_For_CMsg::AllocItemBlock() Failed"; `catch(...)` writes the in-use messages per opcode to MsgAllocatorException.log | Generic, exception propagates |
 | 0x46fcc0, 0x46e2f0 | `CMsgPool::AllocFromFreeQueue` / `Free` | "someone try to allocate msg which is already in use", "someone try to free msg already freed" | "someone about to ..." |
 | 0x46b080 | `CSessionTable` (BSNet\SessionTable.cpp) | Named pool, vector +0xB8 | - |
-| 0x46cff0 | `NetEngineLog` (BSNet\NetEngineLog.cpp) | Returns without an engine (NET-005 fixed) | Dereferences `g_pNetEngine` |
+| 0x46cff0 | `NetEngineLog` (BSNet\NetEngineLog.cpp) | Returns without an engine (the 2005 code now too) | Dereferences `g_pNetEngine` |
 | 0x464ef0 | `CSockStream::SendQueuedWithLimit` (BSNet\SockStream.cpp) | NERR_PEER_DOESNT_RESPONSE with 0x2000001 | 0x1000000 |
 | 0x462240 | `BSDebugWriteMiniDump` (BSLib\BSDebug.cpp) | Dumps numbered with a counter, handle checked, a failed write logged to very_fatal_log.txt | `rand() % 10`, unchecked |
 | 0x4624e0 | `WalkStack` | Concatenation limit 4096 | 520 |

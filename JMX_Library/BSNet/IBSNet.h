@@ -81,8 +81,7 @@ struct BSNET_INIT_PARAM
     }
 
     BYTE                        bSecurityMode;      // +0   SECURITY_MODE_*
-    // Winsock version for WSAStartup. Initialize reads it from the engine before it copies the
-    // new block, so only the constructor defaults (2.2) take effect (NET-001).
+    // Winsock version for WSAStartup (CNetEngine::Initialize).
     BYTE                        bWinsockLow;        // +1
     BYTE                        bWinsockHigh;       // +2
     BYTE                        b3;                 // +3   not initialised
@@ -139,7 +138,7 @@ struct NETENGINE_STATISTICS
     DWORD   dwMsgUsed;              // +4
     DWORD   dwMsgFree;              // +8
     DWORD   dw0C[2];                // +C
-    DWORD   dwSocketTotal;          // +14  accepted socket pool only (NET-002)
+    DWORD   dwSocketTotal;          // +14  connecting and accepted socket pools
     DWORD   dwSocketUsed;           // +18
     DWORD   dwSocketFree;           // +1C
     DWORD   dw20[2];                // +20

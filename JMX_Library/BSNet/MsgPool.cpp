@@ -20,8 +20,8 @@ void CMsgPool::DumpEntries(int nThreshold)
     if (!pfnDump)
         return;
 
-    // BUG(NET-010): walks the in-use set without the pool lock while other threads allocate
-    // and free messages.
+    // The pool lock keeps the other threads' Alloc / Free out of the set while it is walked.
+    CSingleLockBS lock(&m_cs, TRUE);
     for (InUseSet::iterator it = m_setInUse.begin(); it != m_setInUse.end(); ++it)
     {
         CMsg* pMsg = *it;
@@ -144,8 +144,8 @@ void CMsgPool::DumpEntries()
     if (!pfnDump)
         return;
 
-    // BUG(NET-010): walks the in-use set without the pool lock while other threads allocate
-    // and free messages.
+    // The pool lock keeps the other threads' Alloc / Free out of the set while it is walked.
+    CSingleLockBS lock(&m_cs, TRUE);
     for (InUseSet::iterator it = m_setInUse.begin(); it != m_setInUse.end(); ++it)
     {
         CMsg* pMsg = *it;

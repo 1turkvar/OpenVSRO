@@ -83,16 +83,9 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [MM-002](MM-002.md) | MachineManager | minor | 0x6301 never closes the process and thread handles of a started module |
 | [MM-003](MM-003.md) | MachineManager | wrong | WM_CLOSE to a windowless module goes to MachineManager's own queue; the module is always killed after the timeout |
 | [MM-004](MM-004.md) | MachineManager | wrong | Windowless modules are found by exe-name prefix; a stop can terminate an unrelated program |
-| [NET-001](NET-001.md) | NetEngine | minor | `Initialize` starts Winsock with the previous parameter block's version |
-| [NET-002](NET-002.md) | NetEngine | minor | `GetStatistics` reports the accepted-socket pool for the connect pool too |
 | [NET-003](NET-003.md) | NetEngine | wrong | `Connect` and `AddKeepAliveTarget` resolve the bind address but never use it |
-| [NET-004](NET-004.md) | NetEngine | minor | MAC address lookup allocates 640 times the needed buffer |
-| [NET-005](NET-005.md) | NetEngine | crash | Logging crashes when there is no engine (before construction or after `Shutdown`) |
-| [NET-006](NET-006.md) | NetEngine | minor | A session event that cannot be queued is never released |
 | [NET-007](NET-007.md) | NetEngine | wrong | A session whose socket cannot be attached stays registered after its connect event |
 | [NET-008](NET-008.md) | NetEngine | wrong | A file transfer offset only moves the byte counter, not the file position |
-| [NET-009](NET-009.md) | NetEngine | minor | `CreateNewSession` leaks the session when no ID is left |
-| [NET-010](NET-010.md) | NetEngine | crash | `DumpMsgPool` walks the in-use set without the pool lock |
 | [NET-011](NET-011.md) | NetEngine | wrong | Accepted sessions are announced before the peer address is stored |
 | [NET-012](NET-012.md) | NetEngine | minor | Keep-alive reconnects block with the lock held, stalling session closes |
 | [NET-013](NET-013.md) | NetEngine | minor | A second disconnect overwrites the close reason and posts another `TransmitFile` |

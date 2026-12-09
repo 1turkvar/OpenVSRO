@@ -79,10 +79,10 @@ DWORD CSessionTable::CreateNewSession(CSockStream* pSock, DWORD dwTaskID)
     if (!dwID)
     {
         // "Session ID allocation failed!"
-        // BUG(NET-009): the session taken from the pool is not given back.
         NetEngineLog(0x1000000,
                      "CreateNewSession() - \xBC\xBC\xBC\xC7 \xBE\xC6\xC0\xCC\xB5\xF0 "
                      "\xC7\xD2\xB4\xE7 \xBD\xC7\xC6\xD0!");
+        m_SessionPool.Free(pSession);
         return 0;
     }
 
