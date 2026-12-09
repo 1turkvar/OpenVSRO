@@ -132,7 +132,7 @@ struct sBuffOnOffData
     DWORD           dwLastTick;     // +08 the last MP payment of an 'onff' buff (sub_5830B0)
 };
 
-// The summoned hawk of a 'summ' skill (SkillAction_SummonTick reads +08 .. +10).
+// The summoned hawk of a 'summ' skill (sSkillActor::SummonTick reads +08 .. +10).
 struct sHawkAttackData
 {
     virtual void Release();                     // 0 (0x5AA420)
@@ -227,6 +227,22 @@ struct sSkillActorData
     // The blocks of a parameter block in use are released (ReleaseBlocks) first; then back to
     // the pool, the pointer NULL.
     static void Delete(sSkillActorData** ppData);           // 0x5A9B50
+    // sub_58E5F0 (__cdecl; ZoeZoeRnd.cpp): the attack of the block's skill on the targets of
+    // pTargetBlock: pHitResult gets one target hit result per character target (and one for its
+    // shield), each with 'mc' hits (sSingleHitResult): the flags (critical), the shield, the
+    // block, 'ck', the damage by the target's damage kind, the abnormal states, 'ko' / 'kb', the
+    // target's answering buffs (CGCharSkillBlock::ApplyDefenderBuffs), the threat and the death
+    // (dwTargetDied). A skill without 'att' / 'ck' hits only with one of the parameters of its
+    // state effects (no damage formulae then).
+    void HitTargets(CGObjChar* pCaster, sSkillPreEngageData* pTargetBlock);
+    // sub_593800 (parameter block in ecx; caster, target block pushed; EngageSkill and
+    // CGSkillObject): pHitResult takes effect on each character target: the damage return blocks
+    // go to the skill blocks of their characters, the party split to each living party member (a
+    // copy each); for a hurting skill 'dmgt' drains HP / MP to the caster, a shield hit wears the
+    // target's 'pw' block, else the Hwan points of a kill, the damage (slot 319), the link heal
+    // and the sleep / 'e' states end; then the hit's states, the berserk rolls, the knock (move,
+    // motion) and the threat event of a monster-like target (event 2 of its command source).
+    void ApplyHitResult(CGObjChar* pCaster, sSkillPreEngageData* pTargetBlock);
 };
 
 C_ASSERT(FIELD_OFFSET(sSkillActorData, byHolder) == 0x20);
@@ -281,6 +297,52 @@ struct sSkillActor
     sSkillActorData*        pData;          // +18 the parameter block
     sSkillPreEngageData*    pTargetBlock2;  // +1C the second pair: the attack of a link or a
     sSkillActorData*        pData2;         // +20     parasite
+
+    // The handlers' parts (skill\SkillGlobal.cpp, SkillEngage.cpp: ZoeZoeRnd.cpp).
+    // sub_582750 (character in eax, action pushed; sub_5830B0): the summoned hawk hits its target
+    // with the fixed damage of 'summ' every interval (0x30D1 to the region).
+    void SummonTick(CGObjChar* pChar);
+    // sub_5829D0 (__cdecl; sub_5830B0): the end of the action (held by the caster or a target):
+    // its link or area buff, the marks on the skill block, HP / MP caps. Always 3 (the
+    // handler's result).
+    int Finish(CGObjChar* pChar);
+    // sub_5862E0 (first in eax, action in ebx, character in edi; 'tel2', 'tel3' pushed): the
+    // destination of a moving attack ('tele' / 'tel2' / 'tel3'); 1 and the place in the
+    // parameter block, 0 when there is no target or the move is refused.
+    int CalcMoveDest(const DWORD* pTel, CGObjChar* pChar, const DWORD* pTel2, const DWORD* pTel3);
+    // sub_596960 (action in eax, character pushed): an action whose skill has one of the
+    // parameters 'pmhp' .. 'pmdp' (each only when its [3] is not 2), 'php1' / 'pmp1' / 'pao' or
+    // 'pcdu' gives the character's block an sAfterEngageSkillActor (the skill, the eight
+    // parameter pointers, the tick).
+    void AddParamStatus(CGObjChar* pChar);
+    // 0x58D8D0 (action in eax): CheckSkillPreEngageCondition_2 of the target block and the skill
+    // of the action; the kind is a BYTE.
+    WORD CheckPreEngageCondition(CGObjChar* pChar, int nKind);
+    // sub_593F50 (__cdecl character, action): the effects of the skill on the targets:
+    // 'mcap' (a dead monster gives the caster an item), 'msch' (the transformation; the action
+    // becomes the transform buff), 'tran' (HP / MP), 'heal' (by efr1 [1]: 6 the target shares,
+    // 7 the lowest HP percentage or every target, else the living targets; the caster without
+    // targets), the buff data (0xB0BD), 'resu' (the resurrection request to dead players) and
+    // the cure ('curt' / 'curl' / 'rcur').
+    void ApplyEffects(CGObjChar* pChar);
+    // sub_594AC0 (__cdecl character, action, bNoStatsSend; EngageSkill passes 0, on the COS
+    // owner for a COS with Target_Required): the parameters of the skill on the character,
+    // keyed by the action. Held by the caster: a player's 'reqi' must match (else dwActive is
+    // cleared and nothing else happens), 'skc' / 'onff' / 'rpkt' / 'dgmp' / 'expi' / 'expu' /
+    // 'tant'; held by a target: the links and 'stns'. Then 'stri' / 'inti', 'spda' (the shield),
+    // 'dmgr', the stat parameters 'defp' .. 'dcmp', the speed ('hste' / 'hst2' / 'hst3'), 'hide',
+    // 'dtt' / 'dttp' / 'msid', CParamKeeper::Update, the speed and stats updates, 'spi' / 'hwit' /
+    // 'msr' / 'bldr' and CGCharSkillBlock::AddSkillParams.
+    void ApplyCharParams(CGObjChar* pChar, BOOL bNoStatsSend);
+    // sub_596E50 (character in ebx, action pushed; a monster's 'ssou'): each of the nine entries
+    // (reference object 1-2-3-1 only, else an assert) spawns min .. max monsters (at most 50) at a
+    // random angle within the radius of the caster plus the reference's +0xEE plus 30; the
+    // bosses MOB_SD_HAROERIS / MOB_SD_SETH use their INS_DEFAULT points (the drop monsters are
+    // linked to them). Each summon gets event 11 (2, the summoner).
+    void SummonMonsters(CGObjChar* pChar);
+    // sub_587210 (action in ecx, character in edx): the end (event 6) of a kind 4 action: 'dmgr'
+    // clears the damage return buff of the block, 'real' takes the resistance back.
+    void FinishKind4(CGObjChar* pChar);
 };
 
 C_ASSERT(FIELD_OFFSET(sSkillActor, wCastState) == 0x06);
@@ -288,7 +350,7 @@ C_ASSERT(FIELD_OFFSET(sSkillActor, pData2) == 0x20);
 C_ASSERT(sizeof(sSkillActor) == 0x24);
 
 // A target position of a cast (0x0E bytes, packed): the region and the integer position (the
-// teleport of SkillAction_CalcMoveDest loads them with fild); the vector +0x4C of the target
+// teleport of sSkillActor::CalcMoveDest loads them with fild); the vector +0x4C of the target
 // block holds them (sub_5AA6F0 appends, sub_5AA630 writes the first).
 #pragma pack(push, 2)
 struct SKILL_TARGET_POS
@@ -607,6 +669,17 @@ struct sTargetHitResult
     sDamageReturnData* pDamageReturn;           // +70 'dmgr' / 'bldr': back to the attacker
     sDamageReturnData* pLinkShare;              // +74 'lkdr': to the partners of the links
     sDamageReturnData* pPartySplit;             // +78 'lkdd': to the party members nearby
+    // sub_590680 (target hit result in edx, target in ecx, attacker in esi; skill, shield pushed;
+    // ZoeZoeRnd.cpp): the abnormal states of the skill that the target gets: the "resist" states
+    // 'fz', 'fb', 'es', 'bu', 'ps', 'zb' (the target's resistance parameters 27 .. 32 and
+    // 145 .. 150), the "level" states 'se' .. 'csmp' (the level difference, the target's
+    // resistances of CGCharSkillBlock::GetStatusResist) and 'tb'. Every state that the
+    // attacker's roll grants is added to listStatus. pdwShield is the 'pw' value of the target's
+    // shield (bit 8: the resist states and most level states are blocked unless the skill has
+    // 'st'; any shield keeps 'st' away). The mask of the states (0x1000000 for 'tb'); 0 for a
+    // vehicle, a fixed damage target (by05 2) or a siege structure.
+    DWORD ApplyAbnormalStates(CGObjChar* pTarget, CGObjChar* pAttacker, const RefSkill* pSkill,
+                              const DWORD* pdwShield);
 };
 
 C_ASSERT(FIELD_OFFSET(sTargetHitResult, dwTargetID) == 0x08);

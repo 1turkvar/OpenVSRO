@@ -2070,8 +2070,7 @@ void CalcSkillDamage(Skill::sTargetHitResult* pHit, Skill::sSingleHitResult* pSi
             }
             nSum2 = nPhy2 + nMag2;
         }
-        pHit->dwStates |= SkillAttack_ApplyAbnormalStates(pHit, pTarget, pCaster, pSecond,
-                                                          pdwShield);
+        pHit->dwStates |= pHit->ApplyAbnormalStates(pTarget, pCaster, pSecond, pdwShield);
         pSingle->dwPhyDamage += nPhy2;
         pSingle->dwMagDamage += nMag2;
         pSingle->dwDamage += PercentOf(nSum2, pSkill->ParamValueAt(SKILLPTR_att)[4]);
@@ -3410,20 +3409,19 @@ WORD CheckSkillPreEngageCondition_2(CGObjChar* pChar, Skill::sSkillPreEngageData
     return 0;
 }
 
-// CheckSkillPreEngageCondition_2_wrap (0x58D8D0)
-WORD CheckSkillPreEngageCondition_2_wrap(Skill::sSkillActor* pAction, CGObjChar* pChar, int nKind)
+// sSkillActor::CheckPreEngageCondition (0x58D8D0)
+WORD Skill::sSkillActor::CheckPreEngageCondition(CGObjChar* pChar, int nKind)
 {
-    return CheckSkillPreEngageCondition_2(pChar, pAction->pTargetBlock, (BYTE)nKind,
-                                          pAction->pData->pSkill);
+    return CheckSkillPreEngageCondition_2(pChar, pTargetBlock, (BYTE)nKind,
+                                          pData->pSkill);
 }
 
 // sub_590680
-DWORD SkillAttack_ApplyAbnormalStates(Skill::sTargetHitResult* pHit, CGObjChar* pTarget,
-                                      CGObjChar* pAttacker, const RefSkill* pSkill,
-                                      const DWORD* pdwShield)
+DWORD Skill::sTargetHitResult::ApplyAbnormalStates(CGObjChar* pTarget, CGObjChar* pAttacker,
+                                                   const RefSkill* pSkill, const DWORD* pdwShield)
 {
     CGObj* pTargetObj = GObj_Cast(pTarget);
-    if (pTargetObj->IsVehicle() || pHit->by05 == 2 || pTargetObj->IsSiegeStruct())
+    if (pTargetObj->IsVehicle() || by05 == 2 || pTargetObj->IsSiegeStruct())
         return 0;
 
     DWORD dwResult = 0;
@@ -3448,7 +3446,7 @@ DWORD SkillAttack_ApplyAbnormalStates(Skill::sTargetHitResult* pHit, CGObjChar* 
     for (int i = 0; i < (int)(sizeof(g_aResistState) / sizeof(g_aResistState[0])); ++i)
     {
         if (pSkill->ParamValueAt(g_aResistState[i].nPtr) && !bBlocked
-            && ApplyResistState(i, pHit, pTarget, pAttacker, pSkill, nBonus))
+            && ApplyResistState(i, this, pTarget, pAttacker, pSkill, nBonus))
         {
             dwResult |= g_aResistState[i].dwBit;
         }
@@ -3459,11 +3457,11 @@ DWORD SkillAttack_ApplyAbnormalStates(Skill::sTargetHitResult* pHit, CGObjChar* 
             continue;
         if (i == LEVEL_STATE_ST ? (bStunBlocked || pdwShield) : bBlocked)
             continue;
-        if (ApplyLevelState(i, pHit, pTarget, pAttacker, pSkill, nBonus, nHas169))
+        if (ApplyLevelState(i, this, pTarget, pAttacker, pSkill, nBonus, nHas169))
             dwResult |= g_aLevelState[i].dwBit;
     }
     if (pSkill->ParamValueAt(SKILLPTR_tb) && !bBlocked
-        && ApplyStateTB(pHit, pTarget, pAttacker, pSkill, nBonus, nHas169))
+        && ApplyStateTB(this, pTarget, pAttacker, pSkill, nBonus, nHas169))
     {
         return dwResult | 0x1000000;
     }
@@ -3474,16 +3472,16 @@ DWORD SkillAttack_ApplyAbnormalStates(Skill::sTargetHitResult* pHit, CGObjChar* 
 // The attack (sub_58E5F0) and its knock-down test (sub_58E540).
 
 // sub_58E540
-BYTE SkillAttack_CanKnockDown(CGObjChar* pTarget)
+BYTE CGObjChar::CanKnockDown()
 {
-    CGObj* pObj = GObj_Cast(pTarget);
+    CGObj* pObj = GObj_Cast(this);
     const RefObjChar* pRef = (const RefObjChar*)pObj->m_pRecord->m_pRefObj;
     if (!(pRef->Knockdown & 1) || pObj->GetMotionState() == 8)
         return 0;
     CGObjChar* pRider;
     if (pObj->IsPC())
     {
-        pRider = pTarget;
+        pRider = this;
         if (pObj->m_pLifeState[0x0E] == 1)
         {
             if (!GObjPC_GetRide(pRider))
@@ -3492,12 +3490,12 @@ BYTE SkillAttack_CanKnockDown(CGObjChar* pTarget)
         }
         if (pObj->GetMotionState() == 18 || pObj->GetMotionState() == 4)
             return 0;
-        if (pTarget->m_SkillBlock.m_pShieldBuff)   // a shield
+        if (m_SkillBlock.m_pShieldBuff)   // a shield
             return 0;
     }
     else if (pObj->IsVehicle() || pObj->IsCart())
     {
-        pRider = static_cast<CGObjCOS*>(pTarget)->m_pOwner;
+        pRider = static_cast<CGObjCOS*>(this)->m_pOwner;
         if (pRider && GObj_Cast(pRider)->m_pLifeState[0x0E] == 1)
         {
             if (!GObjPC_GetRide(pRider))
@@ -3509,9 +3507,10 @@ BYTE SkillAttack_CanKnockDown(CGObjChar* pTarget)
 }
 
 // sub_58E5F0
-void SkillAttack_HitTargets(CGObjChar* pCaster, Skill::sSkillPreEngageData* pTargetBlock, Skill::sSkillActorData* pParams)
+void Skill::sSkillActorData::HitTargets(CGObjChar* pCaster,
+                                        Skill::sSkillPreEngageData* pTargetBlock)
 {
-    const RefSkill* pSkill = pParams->pSkill;
+    const RefSkill* pSkill = this->pSkill;
     CGObj* pCasterObj = GObj_Cast(pCaster);
     BOOL bNoAttack = FALSE;
     if (!pSkill->ParamValueAt(SKILLPTR_att) && !pSkill->ParamValueAt(SKILLPTR_ck))
@@ -3521,7 +3520,7 @@ void SkillAttack_HitTargets(CGObjChar* pCaster, Skill::sSkillPreEngageData* pTar
         bNoAttack = TRUE;
     }
 
-    Skill::sHitResult*& pResult = pParams->pHitResult;
+    Skill::sHitResult*& pResult = pHitResult;
     if (pResult)
         pResult->ClearTargets();
     else
@@ -3533,7 +3532,7 @@ void SkillAttack_HitTargets(CGObjChar* pCaster, Skill::sSkillPreEngageData* pTar
     pResult->byHit = 0;
     if (!pResult->byHitCount)
         BSAssertFail();
-    pParams->byResultFlags |= 1;
+    byResultFlags |= 1;
 
     // The attack rate: parameter 12 of a physical attacker, raised by 'cr'.
     BYTE byAttackRate = 0;
@@ -3666,7 +3665,7 @@ void SkillAttack_HitTargets(CGObjChar* pCaster, Skill::sSkillPreEngageData* pTar
             const DWORD* pdwShield = NULL;
             if (pShieldSingle
                 && ShieldTakesHit(pShieldHit, pShieldSingle, pSingle, pShield, pCaster, pTarget,
-                                  pSkill, pParams, pdwShield))
+                                  pSkill, this, pdwShield))
             {
                 continue;
             }
@@ -3687,7 +3686,7 @@ void SkillAttack_HitTargets(CGObjChar* pCaster, Skill::sSkillPreEngageData* pTar
                 switch (pHit->by05)
                 {
                 case 0:
-                    CalcSkillDamage(pHit, pSingle, pCaster, pTarget, pSkill, pParams, *it,
+                    CalcSkillDamage(pHit, pSingle, pCaster, pTarget, pSkill, this, *it,
                                     pShield, pdwShield, FALSE);
                     ApplyMonsterClassFactor(pSingle, pCaster);
                     if (!pSingle->dwDamage)
@@ -3715,8 +3714,8 @@ void SkillAttack_HitTargets(CGObjChar* pCaster, Skill::sSkillPreEngageData* pTar
                 default:
                     break;
                 }
-                pSingle->dwStates |= SkillAttack_ApplyAbnormalStates(
-                    pHit, pTarget, pCaster, pParams->pSkill, pdwShield);
+                pSingle->dwStates |= pHit->ApplyAbnormalStates(pTarget, pCaster, this->pSkill,
+                                                               pdwShield);
                 pTarget->m_SkillBlock.ApplyDefenderBuffs(pCaster, pSkill, pHit, pSingle, TRUE);
                 continue;
             }
@@ -3741,7 +3740,7 @@ void SkillAttack_HitTargets(CGObjChar* pCaster, Skill::sSkillPreEngageData* pTar
             switch (pHit->by05)
             {
             case 0:
-                CalcSkillDamage(pHit, pSingle, pCaster, pTarget, pSkill, pParams, *it, pShield,
+                CalcSkillDamage(pHit, pSingle, pCaster, pTarget, pSkill, this, *it, pShield,
                                 pdwShield, bNoAttack);
                 // A monster target with a fixed damage hit by a COS or a monster.
                 if (pTargetObj->IsMonster()
@@ -3796,14 +3795,14 @@ void SkillAttack_HitTargets(CGObjChar* pCaster, Skill::sSkillPreEngageData* pTar
             default:
                 break;
             }
-            pSingle->dwStates |= SkillAttack_ApplyAbnormalStates(
-                pHit, pTarget, pCaster, pParams->pSkill, pdwShield);
+            pSingle->dwStates |= pHit->ApplyAbnormalStates(pTarget, pCaster, this->pSkill,
+                                                           pdwShield);
 
             // Without a shield: 'ko' knocks the target down (20 away), 'kb' back ([1] away).
             if (!pdwShield)
             {
                 const DWORD* pKoValue = pSkill->ParamValueAt(SKILLPTR_ko);
-                if (pKoValue && SkillAttack_CanKnockDown(pTarget) && !it->by04)
+                if (pKoValue && pTarget->CanKnockDown() && !it->by04)
                 {
                     BYTE byRate = GetSingleton_CFormulae()->CalcLevelShareRate(
                         pTarget, pKoValue[0], pKoValue[1]);
@@ -3879,7 +3878,7 @@ void SkillAttack_HitTargets(CGObjChar* pCaster, Skill::sSkillPreEngageData* pTar
                 bDone = TRUE;
                 if (pCasterObj->GetBodyMode() != 1 && pTargetObj->GetLifeState() == 1)
                     pHit->dw54 = 1;
-                pParams->dwTargetDied = 1;
+                dwTargetDied = 1;
             }
         }
     }
@@ -3888,8 +3887,8 @@ void SkillAttack_HitTargets(CGObjChar* pCaster, Skill::sSkillPreEngageData* pTar
 // EngageSkill (0x593540): the costs, the attack, the move of the parameter block's place and the
 // objects of 'pw' / 'onff' / 'summ' (their blocks from the pools of sub_5AA330 / sub_5AA390 /
 // sub_5AA3F0), the marks on the skill block, the relation of 'hntp' (+0x48C) and the
-// three parts SkillEngage_ApplyCharParams (on the COS owner for a COS with Target_Required) /
-// sub_593F50 / SkillAction_AddParamStatus. eax: AddParamStatus's leftover; the callers ignore it.
+// three parts sSkillActor::ApplyCharParams (on the COS owner for a COS with Target_Required) /
+// sub_593F50 / sSkillActor::AddParamStatus. eax: AddParamStatus's leftover; the callers ignore it.
 void EngageSkill(CGObjChar* pChar, Skill::sSkillActor* pAction)
 {
     if (g_bLogDeadSkill)
@@ -3901,8 +3900,7 @@ void EngageSkill(CGObjChar* pChar, Skill::sSkillActor* pAction)
         static_cast<CGObjPC*>(pChar)->AddHwanCount(-(int)pAction->pData->byHwanCost, 0);
     if (pParams->pHitResult)
     {
-        SkillAttack_ApplyHitResult(pAction->pData, pChar,
-                                   pAction->pTargetBlock);
+        pAction->pData->ApplyHitResult(pChar, pAction->pTargetBlock);
     }
     if (pParams->pMoveResult)
     {
@@ -3952,7 +3950,7 @@ void EngageSkill(CGObjChar* pChar, Skill::sSkillActor* pAction)
         pChar->m_SkillBlock.m_pSummonAction = pAction;
     }
     if (Ptr(pSkill, SKILLPTR_ssou) && Obj(pChar)->IsMonster())
-        SkillEngage_SummonMonsters(pChar, pAction);
+        pAction->SummonMonsters(pChar);
     if (Ptr(pSkill, SKILLPTR_hntp))
     {
         Skill::sSkillActorData* pActionParams = pAction->pData;
@@ -3972,22 +3970,23 @@ void EngageSkill(CGObjChar* pChar, Skill::sSkillActor* pAction)
     {
         CGObjChar* pOwner = COSOwnerOf(pChar);
         if (pOwner)
-            SkillEngage_ApplyCharParams(pOwner, pAction, 0);
+            pAction->ApplyCharParams(pOwner, 0);
     }
     else
     {
-        SkillEngage_ApplyCharParams(pChar, pAction, 0);
+        pAction->ApplyCharParams(pChar, 0);
     }
-    SkillEngage_ApplyEffects(pChar, pAction);
-    SkillAction_AddParamStatus(pAction, pChar);
+    pAction->ApplyEffects(pChar);
+    pAction->AddParamStatus(pChar);
 }
 
 // sub_593800: the checked list iterators of the binary (Xran / Xinvarg) are walked as plain
 // iterators. The binary leaves the list's head node in eax.
-void SkillAttack_ApplyHitResult(Skill::sSkillActorData* pParamBlock, CGObjChar* pCaster, Skill::sSkillPreEngageData* pTargetBlock)
+void Skill::sSkillActorData::ApplyHitResult(CGObjChar* pCaster,
+                                            Skill::sSkillPreEngageData* pTargetBlock)
 {
-    Skill::sHitResult* pResult = pParamBlock->pHitResult;
-    const RefSkill* pSkill = pParamBlock->pSkill;
+    Skill::sHitResult* pResult = pHitResult;
+    const RefSkill* pSkill = this->pSkill;
     if (pResult->byHit)
         pCaster->RollBeserkState(0, pResult->byHit);
 
@@ -4177,10 +4176,10 @@ void SkillAttack_ApplyHitResult(Skill::sSkillActorData* pParamBlock, CGObjChar* 
 
 // sub_593F50 (__cdecl): the target vector is walked with checked iterators in the binary
 // (Xran / Xinvarg); plain iterators here. eax is a leftover; EngageSkill ignores it.
-void SkillEngage_ApplyEffects(CGObjChar* pChar, Skill::sSkillActor* pAction)
+void Skill::sSkillActor::ApplyEffects(CGObjChar* pChar)
 {
-    const RefSkill* pSkill = pAction->pData->pSkill;
-    Skill::sSkillPreEngageData* pTargets = pAction->pTargetBlock;
+    const RefSkill* pSkill = pData->pSkill;
+    Skill::sSkillPreEngageData* pTargets = pTargetBlock;
     SkillTargetVector::iterator it;
 
     // 'mcap': a dead monster target gives the caster the item of the reference object.
@@ -4190,7 +4189,7 @@ void SkillEngage_ApplyEffects(CGObjChar* pChar, Skill::sSkillActor* pAction)
         const RefObjCommon* pItemRef = GetSingleton_CGameReferenceData()->FindRefObj((int)pMcap[1]);
         if (pItemRef)
         {
-            SkillTargetVector& targets = pAction->pTargetBlock->vecTargets;
+            SkillTargetVector& targets = pTargetBlock->vecTargets;
             for (it = targets.begin(); it != targets.end(); ++it)
             {
                 CGObjChar* pObj = CGame::FindObjectByID(it->dwGameID);
@@ -4231,7 +4230,7 @@ void SkillEngage_ApplyEffects(CGObjChar* pChar, Skill::sSkillActor* pAction)
                 ((CGObjMob*)pChar)->SetSummoned(*(const BYTE*)pMsch);
             break;
         }
-        pChar->m_SkillBlock.m_pTransformBuff = pAction;
+        pChar->m_SkillBlock.m_pTransformBuff = this;
     }
 
     // 'tran': every living target recovers HP / MP.
@@ -4362,7 +4361,7 @@ void SkillEngage_ApplyEffects(CGObjChar* pChar, Skill::sSkillActor* pAction)
     // not a player for 'dtnt'.
     if (bSendBuff)
     {
-        SkillTargetVector& targets = pAction->pTargetBlock->vecTargets;
+        SkillTargetVector& targets = pTargetBlock->vecTargets;
         if (!Row(pSkill)->Target_Required && !targets.size())
         {
             if (!Ptr(pSkill, SKILLPTR_resu)
@@ -4393,7 +4392,7 @@ void SkillEngage_ApplyEffects(CGObjChar* pChar, Skill::sSkillActor* pAction)
     const DWORD* pResu = Ptr(pSkill, SKILLPTR_resu);
     if (pResu)
     {
-        SkillTargetVector& targets = pAction->pTargetBlock->vecTargets;
+        SkillTargetVector& targets = pTargetBlock->vecTargets;
         for (it = targets.begin(); it != targets.end(); ++it)
         {
             CGObjChar* pObj = CGame::FindObjectByID(it->dwGameID);
@@ -4434,7 +4433,7 @@ void SkillEngage_ApplyEffects(CGObjChar* pChar, Skill::sSkillActor* pAction)
     {
         const ABNORMAL_CURE_CHANCE* pCurl = (const ABNORMAL_CURE_CHANCE*)Ptr(pSkill, SKILLPTR_curl);
         const DWORD* pRcur = Ptr(pSkill, SKILLPTR_rcur);
-        Skill::sSkillPreEngageData* pTargets = pAction->pTargetBlock;
+        Skill::sSkillPreEngageData* pTargets = pTargetBlock;
         SkillTargetVector& targets = pTargets->vecTargets;
         if ((pTargets->byFlag & 1) || targets.size())
         {
@@ -4459,39 +4458,39 @@ void SkillEngage_ApplyEffects(CGObjChar* pChar, Skill::sSkillActor* pAction)
 
 // sub_594AC0 (__cdecl). eax: AddSkillParams' leftover (or the store's after a failed 'reqi');
 // EngageSkill ignores it.
-void SkillEngage_ApplyCharParams(CGObjChar* pChar, Skill::sSkillActor* pAction, BOOL bNoStatsSend)
+void Skill::sSkillActor::ApplyCharParams(CGObjChar* pChar, BOOL bNoStatsSend)
 {
-    const RefSkill* pSkill = pAction->pData->pSkill;
+    const RefSkill* pSkill = pData->pSkill;
     CGCharSkillBlock* pBlock = &pChar->m_SkillBlock;
     BOOL bChanged = FALSE;
-    BYTE byTargetKind = pAction->pData->byHolder;
+    BYTE byTargetKind = pData->byHolder;
     if (byTargetKind == 1)
     {
-        if (!ApplySelfBuffParams(pChar, pAction, pSkill))
+        if (!ApplySelfBuffParams(pChar, this, pSkill))
         {
-            pAction->dwActive = 0;
+            dwActive = 0;
             return;
         }
     }
     else if (byTargetKind == 2)
     {
-        ApplyTargetBuffParams(pChar, pAction, pSkill);
+        ApplyTargetBuffParams(pChar, this, pSkill);
     }
 
-    if (!Ptr(pSkill, SKILLPTR_lnks) || pAction->pData->byHolder != Skill::SKILL_HOLDER_CASTER)
+    if (!Ptr(pSkill, SKILLPTR_lnks) || pData->byHolder != Skill::SKILL_HOLDER_CASTER)
     {
         if (Ptr(pSkill, SKILLPTR_stri))
         {
             float fValue = CalcStatBonus(pChar, pSkill, SKILLPTR_stri,
-                                         pAction->pData->dwStrBonus, 1);
-            pChar->m_Param.Set(1, 0, (DWORD)(DWORD_PTR)pAction, fValue);
+                                         pData->dwStrBonus, 1);
+            pChar->m_Param.Set(1, 0, (DWORD)(DWORD_PTR)this, fValue);
             bChanged = TRUE;
         }
         if (Ptr(pSkill, SKILLPTR_inti))
         {
             float fValue = CalcStatBonus(pChar, pSkill, SKILLPTR_inti,
-                                         pAction->pData->dwIntBonus, 2);
-            pChar->m_Param.Set(2, 0, (DWORD)(DWORD_PTR)pAction, fValue);
+                                         pData->dwIntBonus, 2);
+            pChar->m_Param.Set(2, 0, (DWORD)(DWORD_PTR)this, fValue);
             bChanged = TRUE;
         }
     }
@@ -4508,12 +4507,12 @@ void SkillEngage_ApplyCharParams(CGObjChar* pChar, Skill::sSkillActor* pAction, 
             int nAttack = (int)((double)Ptr(pSkill, SKILLPTR_spda)[1]
                                 * (double)pShield->m_fPD / 100.0);
             if (nDefense > 0)
-                pChar->m_Param.Set(5, 0, (DWORD)(DWORD_PTR)pAction, (float)-(double)nDefense);
+                pChar->m_Param.Set(5, 0, (DWORD)(DWORD_PTR)this, (float)-(double)nDefense);
             if (nAttack > 0)
             {
                 float fAttack = (float)nAttack;
-                pChar->m_Param.Set(13, 0, (DWORD)(DWORD_PTR)pAction, fAttack);
-                pChar->m_Param.Set(14, 0, (DWORD)(DWORD_PTR)pAction, fAttack);
+                pChar->m_Param.Set(13, 0, (DWORD)(DWORD_PTR)this, fAttack);
+                pChar->m_Param.Set(14, 0, (DWORD)(DWORD_PTR)this, fAttack);
             }
             bChanged = TRUE;
         }
@@ -4522,9 +4521,9 @@ void SkillEngage_ApplyCharParams(CGObjChar* pChar, Skill::sSkillActor* pAction, 
     if (Ptr(pSkill, SKILLPTR_dmgr))
     {
         if (Row(pSkill)->Basic_Activity)
-            pBlock->m_pDamageReturnBuff2 = pAction;
+            pBlock->m_pDamageReturnBuff2 = this;
         else
-            pBlock->m_pDamageReturnBuff = pAction;
+            pBlock->m_pDamageReturnBuff = this;
     }
 
     // 'defp': parameters 5 / 6 get the values of the parameter block (+0x34 / +0x38) plus the
@@ -4533,7 +4532,7 @@ void SkillEngage_ApplyCharParams(CGObjChar* pChar, Skill::sSkillActor* pAction, 
     const DWORD* pDefp = Ptr(pSkill, SKILLPTR_defp);
     if (pDefp)
     {
-        Skill::sSkillActorData* pParams = pAction->pData;
+        Skill::sSkillActorData* pParams = pData;
         DWORD dwFirst = pDefp[0] + pParams->dwDefBonus1;
         DWORD dwSecond = pParams->dwDefBonus2 + pDefp[1];
         if (pDefp[2])
@@ -4547,34 +4546,34 @@ void SkillEngage_ApplyCharParams(CGObjChar* pChar, Skill::sSkillActor* pAction, 
             if (dwSecond > dwCapSecond)
                 dwSecond = dwCapSecond;
         }
-        SetValue(pChar, pAction, 5, 0, dwFirst);
-        SetValue(pChar, pAction, 6, 0, dwSecond);
+        SetValue(pChar, this, 5, 0, dwFirst);
+        SetValue(pChar, this, 6, 0, dwSecond);
         bChanged = TRUE;
     }
     const DWORD* p;
     if ((p = Ptr(pSkill, SKILLPTR_defr)) != NULL)
     {
-        SetValue(pChar, pAction, 5, 1, p[0]);
-        SetValue(pChar, pAction, 6, 1, Ptr(pSkill, SKILLPTR_defr)[1]);
+        SetValue(pChar, this, 5, 1, p[0]);
+        SetValue(pChar, this, 6, 1, Ptr(pSkill, SKILLPTR_defr)[1]);
         bChanged = TRUE;
     }
     if ((p = Ptr(pSkill, SKILLPTR_ar)) != NULL)
     {
-        SetValue(pChar, pAction, 7, 0, p[0]);
-        SetValue(pChar, pAction, 8, 0, Ptr(pSkill, SKILLPTR_ar)[1]);
+        SetValue(pChar, this, 7, 0, p[0]);
+        SetValue(pChar, this, 8, 0, Ptr(pSkill, SKILLPTR_ar)[1]);
         bChanged = TRUE;
     }
-    if (ApplyStatParams(pChar, pAction, pSkill))
+    if (ApplyStatParams(pChar, this, pSkill))
         bChanged = TRUE;
-    ApplySpeedParams(pChar, pAction, pSkill);
+    ApplySpeedParams(pChar, this, pSkill);
     if (Ptr(pSkill, SKILLPTR_hide))
-        ApplyHideParams(pChar, pAction, pSkill);
+        ApplyHideParams(pChar, this, pSkill);
     if (Ptr(pSkill, SKILLPTR_dtt))
-        pBlock->m_pAction21C = pAction;
-    if (Ptr(pSkill, SKILLPTR_dttp) && pAction->pData->byHolder == Skill::SKILL_HOLDER_TARGET)
-        pBlock->m_pAction220 = pAction;
+        pBlock->m_pAction21C = this;
+    if (Ptr(pSkill, SKILLPTR_dttp) && pData->byHolder == Skill::SKILL_HOLDER_TARGET)
+        pBlock->m_pAction220 = this;
     if ((p = Ptr(pSkill, SKILLPTR_msid)) != NULL)
-        SetValue(pChar, pAction, 188, 0, p[0]);
+        SetValue(pChar, this, 188, 0, p[0]);
 
     pChar->m_Param.Update();
     if (Ptr(pSkill, SKILLPTR_hste) || Ptr(pSkill, SKILLPTR_hst2) || Ptr(pSkill, SKILLPTR_hst3))
@@ -4583,21 +4582,21 @@ void SkillEngage_ApplyCharParams(CGObjChar* pChar, Skill::sSkillActor* pAction, 
         pChar->SendCharStats();
 
     if ((p = Ptr(pSkill, SKILLPTR_spi)) != NULL)
-        SetValue(pChar, pAction, 194, 0, p[0]);
+        SetValue(pChar, this, 194, 0, p[0]);
     if ((p = Ptr(pSkill, SKILLPTR_hwit)) != NULL)
-        SetValue(pChar, pAction, 195, 0, p[0]);
+        SetValue(pChar, this, 195, 0, p[0]);
     if ((p = Ptr(pSkill, SKILLPTR_msr)) != NULL)
     {
-        SetValue(pChar, pAction, 196, 0, p[0]);
-        SetValue(pChar, pAction, 197, 0, Ptr(pSkill, SKILLPTR_msr)[1]);
-        pBlock->m_pAction2F8 = pAction;
+        SetValue(pChar, this, 196, 0, p[0]);
+        SetValue(pChar, this, 197, 0, Ptr(pSkill, SKILLPTR_msr)[1]);
+        pBlock->m_pAction2F8 = this;
     }
     if ((p = Ptr(pSkill, SKILLPTR_bldr)) != NULL)
     {
-        SetValue(pChar, pAction, 198, 0, p[0]);
-        SetValue(pChar, pAction, 199, 0, Ptr(pSkill, SKILLPTR_bldr)[1]);
-        SetValue(pChar, pAction, 200, 0, Ptr(pSkill, SKILLPTR_bldr)[2]);
-        pBlock->m_pBlockReturnBuff = pAction;
+        SetValue(pChar, this, 198, 0, p[0]);
+        SetValue(pChar, this, 199, 0, Ptr(pSkill, SKILLPTR_bldr)[1]);
+        SetValue(pChar, this, 200, 0, Ptr(pSkill, SKILLPTR_bldr)[2]);
+        pBlock->m_pBlockReturnBuff = this;
     }
     pBlock->AddSkillParams(pSkill);
 }
@@ -4605,12 +4604,12 @@ void SkillEngage_ApplyCharParams(CGObjChar* pChar, Skill::sSkillActor* pAction, 
 // sub_596E50 (character in ebx, action pushed): the returned al is always 0 and EngageSkill
 // ignores it. The flags DWORD of the spawn has only its low byte set in the binary (the rest is
 // a stack leftover); the place's WORD +0x0A is not copied there either.
-void SkillEngage_SummonMonsters(CGObjChar* pChar, Skill::sSkillActor* pAction)
+void Skill::sSkillActor::SummonMonsters(CGObjChar* pChar)
 {
     if (!Obj(pChar)->IsMonster())
         return;
     const SKILL_SUMMON_ENTRY* pTable =
-        (const SKILL_SUMMON_ENTRY*)Ptr(pAction->pData->pSkill, SKILLPTR_ssou);
+        (const SKILL_SUMMON_ENTRY*)Ptr(pData->pSkill, SKILLPTR_ssou);
     if (!pTable)
         BSAssertFail();
     for (int i = 0; i < 9; ++i)
@@ -4657,7 +4656,7 @@ void SkillEngage_SummonMonsters(CGObjChar* pChar, Skill::sSkillActor* pAction)
         BOOL bDrop = FALSE;
         const BYTE* pPoint = NULL;
         BOOL bPoint = FALSE;
-        const char* pszSkill = Row(pAction->pData->pSkill)->Basic_Code.c_str();
+        const char* pszSkill = Row(pData->pSkill)->Basic_Code.c_str();
         if (IsSameCode(CodeNameOf(pChar), "MOB_SD_HAROERIS"))
         {
             bPoint = TRUE;
@@ -5991,8 +5990,7 @@ void CGCharSkillBlock::ApplyDefenderBuffs(CGObjChar* pAttacker, const RefSkill* 
                 const DWORD* pdwShield = NULL;
                 if (pShieldBuff)
                     pdwShield = pShieldBuff->pData->pSkill->ParamValueAt(SKILLPTR_pw);
-                SkillAttack_ApplyAbnormalStates(pNewHit, pAttacker, m_pOwner,
-                                                pBuffSkill, pdwShield);
+                pNewHit->ApplyAbnormalStates(pAttacker, m_pOwner, pBuffSkill, pdwShield);
                 pAttacker->m_SkillBlock.AddReturnedHit(pNewHit);
             }
         }
@@ -6038,10 +6036,8 @@ void CGCharSkillBlock::AddReturnedHit(Skill::sTargetHitResult* pHit)
 }
 
 // sub_599840 (__stdcall). The value list of an entry is a multimap; the removal erases the first
-// node with both the value and the action ID. The binary's eax is the address of a stack
-// temporary of the insert helpers or the Free result; 0 here (SkillAction_587210's caller drops
-// it).
-INT_PTR SKILL_STATUS_RESIST::Update(DWORD dwActionID, DWORD dwLevel, DWORD dwValue,
+// node with both the value and the action ID.
+void SKILL_STATUS_RESIST::Update(DWORD dwActionID, DWORD dwLevel, DWORD dwValue,
                                     BOOL bRemove)
 {
     std::map<DWORD, Skill::sSkillRecoveryStatus*>::iterator it = mapByLevel.find(dwLevel);
@@ -6058,10 +6054,10 @@ INT_PTR SKILL_STATUS_RESIST::Update(DWORD dwActionID, DWORD dwLevel, DWORD dwVal
         {
             it->second->mapValue.insert(std::make_pair(dwValue, dwActionID));
         }
-        return 0;
+        return;
     }
     if (it == mapByLevel.end())
-        return 0;
+        return;
     Skill::sSkillRecoveryStatus* pEntry = it->second;
     std::multimap<DWORD, DWORD>::iterator itValue = pEntry->mapValue.begin();
     for (; itValue != pEntry->mapValue.end(); ++itValue)
@@ -6077,7 +6073,6 @@ INT_PTR SKILL_STATUS_RESIST::Update(DWORD dwActionID, DWORD dwLevel, DWORD dwVal
         mapByLevel.erase(dwLevel);
         Skill::sSkillRecoveryStatus::Delete(&pEntry);
     }
-    return 0;
 }
 
 // sub_59AD90
@@ -6325,16 +6320,14 @@ int CGCharSkillBlock::IsFlag0Set()
 }
 
 // sub_59DF20 (__stdcall). With no bit of the mask set the binary leaves eax as it was; 0 here.
-INT_PTR CGCharSkillBlock::UpdateStatusResist(DWORD dwMask, DWORD dwActionID, DWORD dwLevel,
-                                             DWORD dwValue, BOOL bRemove)
+void CGCharSkillBlock::UpdateStatusResist(DWORD dwMask, DWORD dwActionID, DWORD dwLevel,
+                                          DWORD dwValue, BOOL bRemove)
 {
-    INT_PTR nResult = 0;
     for (int i = 0; i < 17; ++i)
     {
         if (dwMask & s_adwStatusResistMask[i])
-            nResult = m_aStatusResist[i].Update(dwActionID, dwLevel, dwValue, bRemove);
+            m_aStatusResist[i].Update(dwActionID, dwLevel, dwValue, bRemove);
     }
-    return nResult;
 }
 
 // sub_59E220
@@ -6622,9 +6615,9 @@ void CGCharSkillBlock::ApplyActionHeal(DWORD dwHPPercent, int nHP, CGObjChar* pC
 }
 
 // sub_596960
-void SkillAction_AddParamStatus(Skill::sSkillActor* pAction, CGObjChar* pChar)
+void Skill::sSkillActor::AddParamStatus(CGObjChar* pChar)
 {
-    const RefSkill* pSkill = pAction->pData->pSkill;
+    const RefSkill* pSkill = pData->pSkill;
     const DWORD* pPmhp = pSkill->ParamValueAt(SKILLPTR_pmhp);
     const DWORD* pPmmp = pSkill->ParamValueAt(SKILLPTR_pmmp);
     const DWORD* pPmdg = pSkill->ParamValueAt(SKILLPTR_pmdg);
@@ -6784,7 +6777,7 @@ void CGCharSkillBlock::ReapplyItemBuffs()
         {
             if (!pBuff->dwActive)
             {
-                SkillEngage_ApplyCharParams(m_pOwner, (Skill::sSkillActor*)pBuff, 1);
+                ((Skill::sSkillActor*)pBuff)->ApplyCharParams(m_pOwner, 1);
                 pBuff->dwActive = 1;
             }
         }

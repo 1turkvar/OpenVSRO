@@ -184,7 +184,7 @@ enum
 // sub_589D20 (skill in eax): SkillGlobal.cpp.
 BOOL SkillData_589D20(const RefSkill* pSkill);
 // sub_58CB70: SKILL_AREA::CollectTargets (SkillArea.h). sub_58E5F0 (the attack):
-// SkillAttack_HitTargets (SkillAttack.h); sub_593800: SkillAttack_ApplyHitResult (there too). The
+// sSkillActorData::HitTargets (SkillAttack.h); sub_593800: sSkillActorData::ApplyHitResult (there too). The
 // results to the region: CGCharSkillBlock::SendSkillResult / SendObjectResult (sub_59B220 /
 // sub_59B2A0, GObjChar.h).
 // GS63: the buffs of a character (its block +0xA30). sub_59EF90 / sub_59DB10 / sub_59E220:

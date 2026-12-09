@@ -358,10 +358,6 @@ void SkillSystem_Initialize();
 // ---------------------------------------------------------------------------------------------
 // SkillEngage.cpp
 
-// CheckSkillPreEngageCondition_2_wrap (0x58D8D0; action in eax): CheckSkillPreEngageCondition_2
-// of the action's target block (+0x14) and skill (+0x18 -> +8); the kind is a BYTE.
-WORD CheckSkillPreEngageCondition_2_wrap(Skill::sSkillActor* pAction, CGObjChar* pChar, int nKind);
-
 // EngageSkill (0x593540; character in eax, action in edi): SkillEngage.h lists its parts.
 void EngageSkill(CGObjChar* pChar, Skill::sSkillActor* pAction);
 
@@ -401,19 +397,6 @@ class CGObjRelation;
 
 class CGObjRelationMgr;
 
-// sub_587210 (action in ecx, character in edx): the end (event 6) of a kind 4 action: 'dmgr'
-// clears +0xC34 of the character, 'real' goes back through sub_59DF20 (its eax), else eax is the
-// skill.
-INT_PTR SkillAction_587210(Skill::sSkillActor* pAction, CGObjChar* pChar);
-
-
-// sub_582750 (character in eax, action pushed; sub_5830B0): the summoned object of the action
-// hits its target with the fixed damage of 'summ' every interval (0x30D1 to the region).
-void SkillAction_SummonTick(CGObjChar* pChar, Skill::sSkillActor* pAction);
-
-// sub_5829D0 (__cdecl; sub_5830B0): the end of an action (held by the caster or a target): its
-// link or area buff, the marks on the skill block, HP / MP caps. 3.
-int SkillAction_End(CGObjChar* pChar, Skill::sSkillActor* pAction);
 
 
 // ---------------------------------------------------------------------------------------------
@@ -429,12 +412,6 @@ int SkillAction_End(CGObjChar* pChar, Skill::sSkillActor* pAction);
 
 // The manager 0xD6A9B4 (GetSingleton_D6A9B4, GameExtern.h): CManager_D6A9B4::HasRefObj /
 // GetFixedDamage (sub_6159E0 / sub_615A20, Manager_D6A9B4.h), the monsters with a fixed damage.
-
-// sub_5862E0 (first in eax, action in ebx, character in edi; 'tel2', 'tel3' pushed): the
-// destination of a moving attack ('tele' / 'tel2' / 'tel3'); 1 and the place in the parameter
-// block, 0 when there is no target or the move is refused.
-int SkillAction_CalcMoveDest(const DWORD* pTel, Skill::sSkillActor* pAction, CGObjChar* pChar,
-                             const DWORD* pTel2, const DWORD* pTel3);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS62 / GS63 / GS65 / GS90

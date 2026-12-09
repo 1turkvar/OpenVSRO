@@ -495,8 +495,8 @@ void CGSkillObject::FireAttack()
         pParams->dwHPCost = 0;
         pParams->dwMPCost = 0;
         pParams->byHwanCost = 0;
-        SkillAttack_HitTargets(pCaster, pTargets, pParams);
-        SkillAttack_ApplyHitResult(pParams, pCaster, pTargets);
+        pParams->HitTargets(pCaster, pTargets);
+        pParams->ApplyHitResult(pCaster, pTargets);
         if (m_pSkill->ParamValueAt(SKILLPTR_trap))
         {
             pCaster->m_SkillBlock.SendObjectResult(m_dwGameID, pParams->pHitResult);

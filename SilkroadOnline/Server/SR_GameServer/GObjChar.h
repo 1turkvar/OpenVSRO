@@ -546,6 +546,11 @@ public:
     BYTE* GetSkillBlock();                                  // SM address at the definition
     int IsMob();                                            // SM address at the definition
     BYTE& SendAbnormalFlag();                               // SM address at the definition
+    // sub_58E540 (target in eax; ZoeZoeRnd.cpp): TRUE when the character can be knocked down:
+    // its reference allows it (Knockdown bit 0), it is not down already (motion 8); a player
+    // not riding (life state +0x0E 1 asserts a ride), not in motion 18 / 4 and without a shield;
+    // the owner of a vehicle / cart not riding.
+    BYTE CanKnockDown();
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjChar, m_Link) == 0x178);
