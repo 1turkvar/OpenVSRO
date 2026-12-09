@@ -308,8 +308,9 @@ def describe(b, o):
     # compiled with SHARD_DEFS and linked with SHARD_LIBS. GUI exe like the original. No
     # NTService /INCLUDE: with /OPT:REF the original drops the service code (ADVAPI32: only its 4
     # registry imports; with the /INCLUDE 12 service imports more). wininet.lib for CSimpleFTP
-    # (crest uploader) and CCgiCallForMuiltiFarmMgr.
-    cc = b.compiler(CFLAGS + SHARD_DEFS + ['/ISilkroadOnline\\Server'], OBJ, {
+    # (crest uploader) and CCgiCallForMuiltiFarmMgr. SR_SHARDMANAGER selects the shard manager's
+    # members of the shared ServerCommon headers (the game server's are under SR_GAMESERVER).
+    cc = b.compiler(CFLAGS + SHARD_DEFS + ['/DSR_SHARDMANAGER', '/ISilkroadOnline\\Server'], OBJ, {
         'SilkroadOnline\\Server\\ServerCommon': 'ServerCommon',
         'SilkroadOnline\\Server\\SR_ShardManager': 'SR_ShardManager'})
     shard = {name: cc(lst) for name, lst in SHARD_PARTS}
