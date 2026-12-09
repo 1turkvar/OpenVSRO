@@ -538,22 +538,6 @@ inline CLogBuilder* GetSingleton_CLogBuilder()
 // ---------------------------------------------------------------------------------------------
 // Provided by GS19 / GS20 (CGObj): the position fields read by FormatPosition.
 
-// +0x128: the region of the object; its +0x10 holds the region data with the name at +0x30.
-inline void* CGObj::GetRegion()
-{
-    return m_pRegion;
-}
-
-inline const std::string& GObjRegion_GetName(void* pRegion)
-{
-    return *(const std::string*)(*(BYTE**)((BYTE*)pRegion + 0x10) + 0x30);
-}
-
-// +0x84 region ID, +0x88 / +0x8C / +0x90 position.
-inline WORD GObj_GetRegionID(CGObj* pObj)
-{
-    return pObj->m_WorldContext.m_wRegionID;
-}
 
 inline const Vector3* CGObj::GetPos()
 {
@@ -574,11 +558,6 @@ inline const char* CGObj::GetName()
     return GObj_Cast(this)->GetCharName();
 }
 
-// The owner of a pet / mercenary (+0x1CD8).
-inline CGObjChar* GObjCOS_GetOwner(CGObj* pObj)
-{
-    return *(CGObjChar**)((BYTE*)pObj + 0x1CD8);
-}
 
 // sub_466D70 (storage in eax; FillItemLog, sub_4E73D0): +0x14 is set and +0x18 is not -1.
 class CGStorage;

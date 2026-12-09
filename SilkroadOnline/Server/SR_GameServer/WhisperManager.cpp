@@ -79,9 +79,9 @@ int CWhisperManager::DelBlock(std::string strName)
 }
 
 // sub_435930
-int CWhisperManager::OnAddBlockDone(ServerFramework::COverlapJob_Local* pJob)
+int CWhisperManager::OnAddBlockDone(const AQ_WhisperBlockingJob* pJob)
 {
-    switch (WhisperJob_GetResult(pJob))
+    switch ((int)pJob->m_nResult)
     {
     case 1:
         return 3;
@@ -90,7 +90,7 @@ int CWhisperManager::OnAddBlockDone(ServerFramework::COverlapJob_Local* pJob)
     case 3:
         return 2;
     case 100:
-        m_setName.insert(std::string(WhisperJob_GetName(pJob)));
+        m_setName.insert(std::string(pJob->m_szName));
         return 0;
     default:
         return 4;
@@ -98,19 +98,19 @@ int CWhisperManager::OnAddBlockDone(ServerFramework::COverlapJob_Local* pJob)
 }
 
 // sub_435CD0
-int CWhisperManager::OnDelBlockDone(ServerFramework::COverlapJob_Local* pJob)
+int CWhisperManager::OnDelBlockDone(const AQ_WhisperBlockingJob* pJob)
 {
     if (!pJob)
     {
         BSAssertFail();
         return 4;
     }
-    switch (WhisperJob_GetResult(pJob))
+    switch ((int)pJob->m_nResult)
     {
     case 1:
         return 2;
     case 100:
-        m_setName.erase(std::string(WhisperJob_GetName(pJob)));
+        m_setName.erase(std::string(pJob->m_szName));
         return 0;
     default:
         return 4;

@@ -8,6 +8,7 @@
 #include "ServerCommon/ReferenceData.h"
 #include "SR_GameServer/GObjExtern.h"
 #include "SR_GameServer/GObjPC.h"
+#include "SR_GameServer/GObjMob.h"               // CGObjMob::m_byRarity
 
 
 // 0xCC3F8C
@@ -214,7 +215,7 @@ float CFormulae::GetMobAttackRate(CGObjChar* pChar) const
         BSAssertFail();
         break;
     }
-    if ((GObjMob_Field1CD8(pChar) & 0x0F) == 6)
+    if ((static_cast<CGObjMob*>(pChar)->m_byRarity & 0x0F) == 6)
         fRate = (float)(fRate * 1.5);
     return fRate;
 }
@@ -908,7 +909,7 @@ float CFormulae::GetExpBonusRate(CGObjChar* pSource, CGObjChar* pReceiver) const
         if (pObject && (pObject[0x10] & 1))
         {
             int nDiff = nSource - nReceiver;
-            if (GObjPC_RefField88(pReceiver) == 1)
+            if (pReceiver->m_pRecord->m_pRefObj->Country == 1)   // the larger bonus table
             {
                 if (nDiff >= 9)
                     fBonus = 0.9f;

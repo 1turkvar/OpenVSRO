@@ -89,7 +89,7 @@ void CWorldMap::Release()
             {
                 if (!pRegion->m_pRef)
                     BSAssertFail();
-                g_pRegionManager->ReleaseRegion(*(const WORD*)pRegion->m_pRef, 0);
+                g_pRegionManager->ReleaseRegion(pRegion->m_pRef->wRegionID, 0);
             }
             delete pRegion;
         }
@@ -266,7 +266,7 @@ BOOL CWorldMap::AssignClimates()
         if ((DWORD)pRegion->m_nType > 1 || !pRegion->IsActive())
             continue;
 
-        const RefRegionRow* pRef = (const RefRegionRow*)pRegion->m_pRef;
+        const RefRegionRow* pRef = pRegion->m_pRef;
         DWORD dwClimateID;
         if (pRef && pRef->pClimate)
         {
@@ -284,7 +284,7 @@ BOOL CWorldMap::AssignClimates()
             if (!pRegion->m_pRef)
                 BSAssertFail();
             LogPrintf(0x2000000, "Region has no assigned RefClimate! REGIONID[%d]",
-                      *(const WORD*)pRegion->m_pRef);
+                      pRegion->m_pRef->wRegionID);
             return 0;
         }
         m_mapClimate[dwClimateID].push_back(pRegion);

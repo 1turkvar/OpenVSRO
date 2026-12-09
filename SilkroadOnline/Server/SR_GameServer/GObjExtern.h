@@ -5,7 +5,7 @@
 
 #include "ServerCommon/RefRecords.h"            // RefSkill
 #include "SR_GameServer/GameServerExtern.h"
-#include "SR_GameServer/GObjChar.h"              // CGObjChar (GObjPC_RefField88)
+#include "SR_GameServer/GObjChar.h"
 
 // The calls the formulas and the game world (CGame) make into the game objects and the data
 // they read. The classes belong to later parts; the free functions stand for their virtual slots
@@ -44,21 +44,10 @@ struct GOBJ_PARAM_VALUE
 
 // GObjChar_FindParamValue: CGCharSkillBlock::FindParam (sub_5A0330 on +0xA30; asm 0x40F60D; LINKGAP pass 3).
 
-// Fields of the monster and the player the formulas read.
-inline BYTE GObjMob_Field1CD8(CGObjChar* pChar)
-{
-    return *((BYTE*)pChar + 0x1CD8);
-}
 
 // The experience / SP rates (+0x1CD8 / +0x1CDC) are CGObjPC::m_fExpRate / m_fSpRate, the party
 // (+0x1CB8; BYTE +0x10 bit 0 enables the level bonus of the experience, 40FFE0)
-// CGObjPC::GetParty (GObjPC.h). +0x34 -> +0x18 -> BYTE +0x88: 1 selects the larger bonus table.
-inline BYTE GObjPC_RefField88(CGObjChar* pChar)
-{
-    const BYTE* pRef = (BYTE*)pChar->m_pRecord;
-    const BYTE* pData = *(const BYTE**)(pRef + 0x18);
-    return pData[0x88];
-}
+// CGObjPC::GetParty (GObjPC.h).
 
 // ---------------------------------------------------------------------------------------------
 // The attack ranges of a weapon: CGItem::GetPhyAttackMin .. GetMagAttackMax (GItemEquip.cpp).

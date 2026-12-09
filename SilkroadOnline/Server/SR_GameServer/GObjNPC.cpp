@@ -29,6 +29,7 @@
 #include "SR_GameServer/Party.h"
 #include "SR_GameServer/SiegeFortressMgr.h"
 #include "SR_GameServer/AITactics.h"
+#include "SR_GameServer/GObjCOS.h"                // CGObjCOS::GetOwner
 
 // The slots of CGObjNPC in the GS30 range (0x4C3F60 .. 0x4C4BE0): the death of an NPC (slot
 // 311), the drop of its inventory (398), the experience of its damage map (399) and the chat by
@@ -475,7 +476,7 @@ CGObjChar* CGObjNPC::DistributeExp(DWORD dwArg)
         if (!pChar)
             continue;
         if (pChar->IsCOS())
-            pChar = GObjCOS_GetOwner(pChar);                            // +0x1CD8
+            pChar = static_cast<CGObjCOS*>(pChar)->GetOwner();
         if (!pChar || !pChar->IsPC())
             continue;
         const BYTE* pParty = static_cast<CGObjPC*>(pChar)->GetParty();

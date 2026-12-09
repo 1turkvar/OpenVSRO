@@ -21,6 +21,8 @@
 
 class CReferenceData;
 
+class CRegion;
+
 class CGObj;
 
 class CMsg;
@@ -746,7 +748,7 @@ public:
     // region, +0x88 the position), +0x98 the world, +0x9C the layer.
     GameWorldContextEX  m_WorldContext;
     GOBJ_SPAWN_INFO     m_SpawnInfo;        // +0DC slot 227
-    void*               m_pRegion;          // +128 slot 235
+    CRegion*            m_pRegion;          // +128 slot 235
     void*               m_pRegionLink;      // +12C slot 299 (GObjRegionLink_Slot6)
     // +130 the available interactions (slots 89, 227 .. 229; sub_488AD0 / sub_488970).
     std::set<BYTE>      m_setInteraction;
@@ -792,7 +794,6 @@ public:
     CEventHandlers* GetEventHandler();                      // rewrite helper
     const char* GetName();                                  // rewrite helper
     const Vector3* GetPos();                                // rewrite helper
-    void* GetRegion();                                      // rewrite helper
 
 public:
     // Former free functions (R4b2, CGObj placeholders): the address of each body,

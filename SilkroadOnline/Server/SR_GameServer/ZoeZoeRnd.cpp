@@ -74,6 +74,7 @@
 #include "BSLib/DB/Database.h"
 #include "SR_GameServer/EventArg.h"
 #include "SR_GameServer/AISquad.h"
+#include "SR_GameServer/Region.h"                 // CRegion::m_pRef
 
 // GCharSkillBlock.cpp: the leaf functions of the skill block of a character (GCharSkillBlock.h
 // lists the members they use).
@@ -3317,7 +3318,7 @@ WORD CheckSkillPreEngageCondition_2(CGObjChar* pChar, Skill::sSkillPreEngageData
             {
                 const DWORD* pQest = Ptr(pSkill, SKILLPTR_qest);
                 if ((pQest || Row(pSkill)->Basic_Activity != 1)
-                    && !(*(BYTE**)((BYTE*)Obj(pChar)->m_pRegion + 0x10))[2])
+                    && !Obj(pChar)->m_pRegion->m_pRef->IsBattleField)
                 {
                     return pQest ? 0x3009 : 0x3018;
                 }
@@ -3484,7 +3485,7 @@ BYTE CGObjChar::CanKnockDown()
         pRider = this;
         if (pObj->m_pLifeState[0x0E] == 1)
         {
-            if (!GObjPC_GetRide(pRider))
+            if (!static_cast<CGObjPC*>(pRider)->m_COSManager.GetRide())
                 BSAssertFail();
             return 0;
         }
@@ -3498,7 +3499,7 @@ BYTE CGObjChar::CanKnockDown()
         pRider = static_cast<CGObjCOS*>(this)->m_pOwner;
         if (pRider && GObj_Cast(pRider)->m_pLifeState[0x0E] == 1)
         {
-            if (!GObjPC_GetRide(pRider))
+            if (!static_cast<CGObjPC*>(pRider)->m_COSManager.GetRide())
                 BSAssertFail();
             return 0;
         }
@@ -7380,7 +7381,7 @@ int CGCharSkillBlock::PreEngage(Skill::sSkillPreEngageData* pTargetBlock)
         CGObjChar* pTarget = CGame::FindObjectByID(pTargets->vecTargets.front().dwGameID);
         if (pTarget && GObj_Cast(pTarget)->IsPC() && pTarget->IsRiding() == 1)
         {
-            CGObjChar* pRide = GObjPC_GetRide(pTarget);
+            CGObjChar* pRide = static_cast<CGObjPC*>(pTarget)->m_COSManager.GetRide();
             if (!pRide)
             {
                 BSAssertFail();
@@ -7518,7 +7519,7 @@ void CGCharSkillBlock::Update()
             CGCharSkillBlock* pTarget = this;
             if (GObj_Cast(m_pOwner)->IsPC() && m_pOwner->IsRiding() == 1)
             {
-                CGObjChar* pRide = GObjPC_GetRide(m_pOwner);
+                CGObjChar* pRide = static_cast<CGObjPC*>(m_pOwner)->m_COSManager.GetRide();
                 if (!pRide)
                 {
                     BSAssertFail();

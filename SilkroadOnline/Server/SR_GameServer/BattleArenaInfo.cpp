@@ -20,7 +20,6 @@
 #include "SR_GameServer/GItemEquip.h"          // CGObjPC::IsInFreeBattleTeam
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GObjCOS.h"            // CGObjCOS::m_pOwner
-#include "SR_GameServer/GObjChar.h"           // GObjPC_GetRide
 #include "SR_GameServer/GObjPC.h"             // m_COSManager
 #include "SR_GameServer/Region.h"              // CRegion
 #include "SR_GameServer/MainProcess.h"         // GetSingleton_CMainProcess

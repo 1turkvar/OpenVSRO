@@ -43,7 +43,7 @@ CRegion::CRegion(WORD wRegionID)
 
 BOOL CRegion::Initialize(const void* pRef, DWORD /*dwLayerCount*/)
 {
-    m_pRef = pRef;
+    m_pRef = static_cast<const RefRegionRow*>(pRef);
     return TRUE;
 }
 

@@ -21,7 +21,6 @@
 #include "SR_GameServer/GItemEquip.h"          // CGObjPC::IsInFreeBattleTeam
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GObjCOS.h"            // CGObjCOS::m_pOwner
-#include "SR_GameServer/GObjChar.h"           // GObjPC_GetRide
 #include "SR_GameServer/GObjPC.h"             // m_COSManager
 #include "SR_GameServer/Region.h"              // CRegion
 #include "SR_GameServer/MainProcess.h"         // GetSingleton_CMainProcess
@@ -1487,7 +1486,7 @@ BYTE CBattleArenaManager::CanJoin(DWORD dwJID, BYTE byKind)
     {
         return 13;
     }
-    if (GObjPC_GetRide(pPC) || pPC->m_COSManager.GetCart())
+    if (pPC->m_COSManager.GetRide() || pPC->m_COSManager.GetCart())
         return 9;
     return pObj->QB_IsBlocked(0x40000) != 1 ? 0 : 9;
 }

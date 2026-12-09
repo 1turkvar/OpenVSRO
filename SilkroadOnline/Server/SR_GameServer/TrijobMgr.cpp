@@ -207,7 +207,7 @@ void GameInit_60C6C0()
 // sub_60BDD0
 int CGObjPC::GetTradeContinentSide()
 {
-    const RefRegionRow* pRef = (const RefRegionRow*)((CRegion*)m_pRegion)->m_pRef;
+    const RefRegionRow* pRef = m_pRegion->m_pRef;
     const char* pszName = pRef->ContinentName.c_str();
     if (!_stricmp(pszName, "CHINA") || !_stricmp(pszName, "West_China") ||
         !_stricmp(pszName, "Oasis_Kingdom") || !_stricmp(pszName, "Roc"))
@@ -755,7 +755,7 @@ BOOL Caravan::Update(int nElapsed)
         BSAssertFail();
         return FALSE;
     }
-    const RefRegionRow* pRegion = (const RefRegionRow*)((CRegion*)pCOS->m_pRegion)->m_pRef;
+    const RefRegionRow* pRegion = pCOS->m_pRegion->m_pRef;
     if (!pRegion->IsBattleField)
         return TRUE;
     return pPC->SpawnTradeRaiders(pCOS);

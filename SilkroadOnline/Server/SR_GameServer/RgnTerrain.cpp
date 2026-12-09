@@ -502,10 +502,10 @@ int CRgnTerrain::LinkRegion(CRegion* pRegion)
         return BSAssertFail();
     if (!pRegion->m_pRef)
         BSAssertFail();
-    WORD wOther = *(const WORD*)pRegion->m_pRef;
+    WORD wOther = pRegion->m_pRef->wRegionID;
     if (!m_pRef)
         BSAssertFail();
-    WORD wThis = *(const WORD*)m_pRef;
+    WORD wThis = m_pRef->wRegionID;
     int nDX = (int)(wOther & 0xFF) - (int)(wThis & 0xFF);
     int nDZ = (int)(wOther >> 8) - (int)(wThis >> 8);
     UINT nDir = 0;
@@ -527,7 +527,7 @@ DWORD CRgnTerrain::LinkNeighbours(const WORD* pwWorldLayer)
     DWORD dwResult = 0;
     for (int i = 0; i < 10; ++i)
     {
-        const RefRegionRow* pRef = (const RefRegionRow*)m_pRef;
+        const RefRegionRow* pRef = m_pRef;
         dwResult = (DWORD)(DWORD_PTR)pRef;
         const RefRegionRow* pLinked = pRef->apLinkedRegion[i];
         if (!pLinked)

@@ -130,6 +130,7 @@
 #include "SR_GameServer/skill/SkillGlobal.h"       // SKILLPTR_msch
 #include "SR_GameServer/TJ_CharParamKeeper.h"      // CHAR_PARAM_CODE_THP
 #include "SR_GameServer/TJ_CompositeItemKeeper.h"   // COMPOSITE_WORK_*
+#include "SR_GameServer/Region.h"                 // CRegion::m_pRef, m_wTime
 
 // GObjPC_Quest.cpp: the quest, spot and catch slots of CGObjPC (0x4ECE50 .. 0x4ED660, 0x4ED100
 // .. 0x4ED160, 0x4EF030, 0x4F03B0 .. 0x4F0400). Most of them hand their arguments to the quest
@@ -153,7 +154,7 @@
 
 // GObjPC_Ride.cpp: riding a COS and the COS slots of CGObjPC (0x4EC640 .. 0x4EC8B0, 0x4EF300 ..
 // 0x4EF380, 0x4EF880, 0x4F1230). The COS manager is m_COSManager (+0x1CE8); the ridden object
-// is its +0x30 (player +0x1D18, GObjPC_GetRide).
+// is its +0x30 (player +0x1D18, CGObjPC_COSManager::GetRide).
 
 // GObjPC_PK.cpp: the damage between players: the PK partners of a player (the map +0x2030 of
 // game ID -> {game ID, 20}), the relation groups of two players (siege, free battle, jobs,
@@ -4345,7 +4346,7 @@ void CGObjPC::RegenerateHPMP()
         return;
     CInstancePC* pRecord = (CInstancePC*)m_pRecord;
     if (pRecord->PKPenaltyPoint > 0 &&
-        !(*(const BYTE* const*)((const BYTE*)m_pRegion + 0x10))[2])
+        !m_pRegion->m_pRef->IsBattleField)
     {
         int nDamage = (int)(GetMaxHP() * 0.019999999552965164);   // dbl_B45EC8, (float)0.02
         if (GetSingleton_CGame()->m_pTownGuard)
@@ -6063,11 +6064,11 @@ void CGObjPC::ResetOnDie()
 
 // CGObjPC::vf235 (0x4E6FE0): the region; in a saved world the region, the position and the
 // world of the record (LatestRegion / WorldID inline, the position by sub_4F9850). A player
-// that had a region is saved (0x80); 0x3809 sends the WORD +0x28 of the region.
+// that had a region is saved (0x80); 0x3809 sends the region's m_wTime.
 void CGObjPC::SetRegion(void* pRegion)
 {
-    void* pOld = m_pRegion;
-    m_pRegion = pRegion;
+    CRegion* pOld = m_pRegion;
+    m_pRegion = static_cast<CRegion*>(pRegion);
     if (IsSavedWorld(this))
     {
         PCRecord(this)->SetColumn(&InstancePCData::LatestRegion,
@@ -6078,8 +6079,7 @@ void CGObjPC::SetRegion(void* pRegion)
     if (pOld)
         BackupData(0x80, 0);
     CMsg* pMsg = AllocMsgForPeer(0x3809);
-    WORD wRegion = *(WORD*)((BYTE*)m_pRegion + 0x28);
-    *pMsg << wRegion;
+    *pMsg << m_pRegion->m_wTime;
     SendMsgToPeer(pMsg);
 }
 
@@ -8235,7 +8235,7 @@ BOOL CGObjPC::MountCOS(WORD* pwResult, DWORD dwGameID)
 {
     if (!m_COSManager.Mount(dwGameID, pwResult))
         return FALSE;
-    CGObjChar* pRide = GObjPC_GetRide(this);
+    CGObjChar* pRide = m_COSManager.GetRide();
     if (!pRide)
     {
         BSAssertFail();
@@ -8264,7 +8264,7 @@ BOOL CGObjPC::MountCOS(WORD* pwResult, DWORD dwGameID)
 // manager (sub_4FBE20). 0xB0CB to the region.
 BOOL CGObjPC::DismountCOS(WORD* pwResult)
 {
-    CGObjChar* pRide = GObjPC_GetRide(this);
+    CGObjChar* pRide = m_COSManager.GetRide();
     if (!pRide)
     {
         *pwResult = 3;
@@ -9448,7 +9448,7 @@ BOOL CGObjPC::IsMoving()
 {
     if (IsRiding() == 1)
     {
-        CGObjChar* pRide = GObjPC_GetRide(this);
+        CGObjChar* pRide = m_COSManager.GetRide();
         if (pRide)
             return pRide->IsMoving();
     }
@@ -9552,7 +9552,7 @@ int CGObjPC::UseTeleport(const DWORD* pTarget, int nFlag)
     {
         wError = 0x0C03;
     }
-    else if (GObjPC_GetRide(this) || m_COSManager.GetCart())
+    else if (m_COSManager.GetRide() || m_COSManager.GetCart())
     {
         wError = 0x0C04;
     }

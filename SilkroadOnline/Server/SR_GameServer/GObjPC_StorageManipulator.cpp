@@ -68,10 +68,6 @@
 
 // The shop applications of the game server are CGShop objects (CGShopAppGroup::CreateShopApp;
 // GPackageItem.h: CheckAccess sub_617A30, BuyItem sub_618FE0, SellItem sub_6194E0).
-inline CGShop* ShopApp_AsGShop(CShopApp* pShopApp)
-{
-    return static_cast<CGShop*>(pShopApp);
-}
 
 namespace
 {
@@ -1532,9 +1528,9 @@ WORD CGObjPC::StorageOp_BuySilkmallItem(STORAGE_UPDATE* pUpdate)
                   pUpdate->m_w12, pUpdate->m_by14);
         return 2;
     }
-    WORD wResult = ShopApp_AsGShop(pShopApp)->CheckAccess(this);
+    WORD wResult = static_cast<CGShop*>(pShopApp)->CheckAccess(this);
     if (wResult == 1)
-        return ShopApp_AsGShop(pShopApp)->BuyItem(this, &m_Inventory, 13, pUpdate);
+        return static_cast<CGShop*>(pShopApp)->BuyItem(this, &m_Inventory, 13, pUpdate);
     return wResult;
 }
 
@@ -1581,9 +1577,9 @@ WORD CGObjPC::StorageOp_BuyItem(STORAGE_UPDATE* pUpdate)
     CShopApp* pShopApp = pShopNPC->m_pShop->GetShopApp(pUpdate->m_by14);
     if (!pShopApp)
         return 5;
-    wResult = ShopApp_AsGShop(pShopApp)->CheckAccess(this);
+    wResult = static_cast<CGShop*>(pShopApp)->CheckAccess(this);
     if (wResult == 1)
-        return ShopApp_AsGShop(pShopApp)->BuyItem(this, pStorage, nFirst, pUpdate);
+        return static_cast<CGShop*>(pShopApp)->BuyItem(this, pStorage, nFirst, pUpdate);
     return wResult;
 }
 
@@ -1626,7 +1622,7 @@ WORD CGObjPC::StorageOp_SellItem(STORAGE_UPDATE* pUpdate)
     CShopApp* pShopApp = ((CGObjNPCNPC*)pNPC)->m_pShop->GetShopApp(pUpdate->m_by14);
     if (!pShopApp)
         return 5;
-    return ShopApp_AsGShop(pShopApp)->SellItem(pStorage, this, pUpdate);
+    return static_cast<CGShop*>(pShopApp)->SellItem(pStorage, this, pUpdate);
 }
 
 // Operation 4: an inventory item into the trade (its index into +4).

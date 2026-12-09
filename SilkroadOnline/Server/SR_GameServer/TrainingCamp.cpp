@@ -143,7 +143,7 @@ void StoreMemberPosition(TrainingCampMember* pMember, CGObjPC* pPC)
     float x = pPos->x;
     float y = pPos->y;
     float z = pPos->z;
-    WORD wRegionID = GObj_GetRegionID(pPC);
+    WORD wRegionID = GObj_Cast(pPC)->m_WorldContext.m_wRegionID;
     GOBJ_POSITION pos;
     pMember->m_dw08 = *(DWORD*)GObj_Cast(pPC)->GetWorldID(&pos);
     pMember->m_aw0C[0] = wRegionID;

@@ -33,6 +33,7 @@
 #include "SR_GameServer/GObjCOS.h"
 #include "SR_GameServer/MessengerMgr.h"        // CMessengerMgr::OnTrsFailed
 #include "SR_GameServer/EventArg.h"
+#include "SR_GameServer/Region.h"                 // CRegion::m_pRef
 
 namespace
 {
@@ -325,13 +326,13 @@ void CLogBuilder::GetFreeBattleTeamName(CGObjPC* pPC, std::string* pstrName)
 
 void CLogBuilder::FormatPosition(std::string* pstrPos, CGObj* pObj)
 {
-    void* pRegion = pObj->GetRegion();
+    const CRegion* pRegion = pObj->m_pRegion;
     if (!pRegion)
         return;
     const Vector3* pPos = pObj->GetPos();
     char szPos[0x200];
     if (StringCchPrintfA(szPos, sizeof(szPos), "%s(0x%x) (%d, %d)",
-                         GObjRegion_GetName(pRegion).c_str(), GObj_GetRegionID(pObj),
+                         pRegion->m_pRef->AreaName.c_str(), pObj->m_WorldContext.m_wRegionID,
                          (int)pPos->x, (int)pPos->z) != S_OK)
         BSAssertFail();
     pstrPos->assign(szPos, strlen(szPos));
@@ -740,7 +741,7 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
         {
             std::string strName("Unknown");
             std::string strGuild("Unknown");
-            CGObjChar* pOwner = GObjCOS_GetOwner((CGObj*)pObj);
+            CGObjChar* pOwner = static_cast<CGObjCOS*>(pObj)->GetOwner();
             if (pOwner)
             {
                 strName = ((CGObj*)pOwner)->GetName();
@@ -953,7 +954,7 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
             else if (GObj_Cast((CGObj*)pKiller)->IsPet())
             {
                 // A pet of another player: its owner's names.
-                CGObjChar* pOwner = GObjCOS_GetOwner((CGObj*)pKiller);
+                CGObjChar* pOwner = static_cast<CGObjCOS*>(pKiller)->GetOwner();
                 if (pOwner)
                 {
                     mine.Fill(pChar);

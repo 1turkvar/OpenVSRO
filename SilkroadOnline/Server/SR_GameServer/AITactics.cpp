@@ -1891,7 +1891,7 @@ bool AI::CTactics::CheckPosition()
     CGObjChar* pOwner = m_pOwner;
     if (!pOwner->m_pRegion)
         return true;
-    return ((CRegion*)pOwner->m_pRegion)->GetObjLayerPCCountAt(pOwner, pOwner->GetPlace()) != 0;
+    return pOwner->m_pRegion->GetObjLayerPCCountAt(pOwner, pOwner->GetPlace()) != 0;
 }
 
 BYTE AI::CTactics::SetSkillBattleRange(CGObjChar* pTarget, const RefSkill* pSkill)

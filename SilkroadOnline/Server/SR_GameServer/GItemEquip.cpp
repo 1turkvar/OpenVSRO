@@ -33,6 +33,7 @@
 #include "SR_GameServer/OpenMarketAgent.h"
 #include "SR_GameServer/BattleArenaInfoFlag.h"    // IBindingOptionOP
 #include "SR_GameServer/TradeMgr.h"
+#include "SR_GameServer/Region.h"                 // CRegion::m_pRef
 
 namespace
 {
@@ -667,8 +668,7 @@ BOOL CGItemEquip::CheckUnequip(WORD* pwResult)
             *pwResult = 0x18A0;
             return FALSE;
         }
-        const BYTE* pRegionInfo = *(const BYTE**)((BYTE*)pPlayer->m_pRegion + 0x10);
-        if (pRegionInfo[2])
+        if (pPlayer->m_pRegion->m_pRef->IsBattleField)
         {
             *pwResult = 0x18A2;
             return FALSE;

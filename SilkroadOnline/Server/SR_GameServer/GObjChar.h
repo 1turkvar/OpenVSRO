@@ -535,7 +535,6 @@ public:
     int IsAliveSiegeOrMonster();                            // SM address at the definition
     void ApplySetItemOptLevel2ThisGroup(int nValue, void* pArg); // SM address at the definition
     BYTE* GetBlockA30();                                    // SM address at the definition
-    void* GetForcedTarget();                                // SM address at the definition
     int GetHP();                                            // SM address at the definition
     BYTE GetMobRarity();                                    // SM address at the definition
     BYTE GetMurderState();                                  // SM address at the definition
@@ -600,11 +599,6 @@ namespace Quest { class CQuestManager; }
 // GS56 / GS59: the event IDs every kill / pick is shared for (0xCE25FC; RegisterQuest,
 // sub_57FFE0, adds to it).
 extern std::vector<DWORD> g_vecGlobalEventID;
-// CGObjPC +0x1D18: the ridden object (slot 336 set).
-inline CGObjChar* GObjPC_GetRide(CGObjChar* pPC)
-{
-    return *(CGObjChar**)((BYTE*)pPC + 0x1D18);
-}
 // CGObjPC +0x21A4 / +0x21A8 / +0x21AC (the fixed walk and run speeds) are m_Transform's
 // bFixedSpeed / fWalkSpeed / fRunSpeed, +0x1CA0 (set when a talk starts, slot 227) m_bTalking
 // (GObjPC.h).
@@ -615,12 +609,8 @@ struct GOBJ_TALK_MENU_ITEM
 {
     DWORD   adw[3];
 };
-// CGObjNPC (GS37 ..): +0x1D24 the talk menu items, sub_4C93D0 (__stdcall NPC, player),
-// sub_4C95C0 (NPC in eax, out pushed), slot 400 (+0x640).
-inline std::vector<GOBJ_TALK_MENU_ITEM>& GObjNPC_GetTalkMenu(CGObjChar* pNPC)
-{
-    return *(std::vector<GOBJ_TALK_MENU_ITEM>*)((BYTE*)pNPC + 0x1D24);
-}
+// CGObjNPC (GS37 ..): sub_4C93D0 (__stdcall NPC, player), sub_4C95C0 (NPC in eax, out
+// pushed), slot 400 (+0x640). The talk menu items are CGObjNPCNPC::m_vecTalkMenu (+0x1D24).
 void GObjNPC_Slot400(CGObjChar* pNPC, CGObjChar* pPC);
 // sub_645790 / sub_669DD0: CFlagWorldManager::GetKisaengFlag (FlagWorld.h) /
 // CBattleArenaManager::GetNPCFlags (BattleArena.h).

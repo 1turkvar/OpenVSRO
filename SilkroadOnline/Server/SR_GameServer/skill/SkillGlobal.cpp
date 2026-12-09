@@ -12,7 +12,7 @@
 #include "ServerCommon/ShardDB.h"              // GetSingleton_CShardDB (kind 3 summon)
 #include "SR_GameServer/CmdSrcNet.h"           // CCmdSource::OnEvent
 #include "SR_GameServer/Party.h"               // CParty, sPartyMember
-#include "SR_GameServer/Transaction.h"         // GObjCOS_GetOwner
+#include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/skill/SkillGlobal.h"
 
 #include <string.h>
@@ -54,6 +54,7 @@
 #include "SR_GameServer/GItem.h"
 #include "NavMesh_new/RegionID.h"
 #include "BSLib/DB/Database.h"
+#include "SR_GameServer/GObjCOS.h"                // CGObjCOS::GetOwner
 
 // ---------------------------------------------------------------------------------------------
 // Defined elsewhere
@@ -1084,7 +1085,7 @@ int Kind3_Engage(CGObjChar* pChar, Skill::sSkillActor* pAction, const RefSkill* 
                 }
                 else if (pTargetObj->IsCOS())
                 {
-                    CGObjChar* pOwner = GObjCOS_GetOwner(pTargetObj);
+                    CGObjChar* pOwner = static_cast<CGObjCOS*>(pTargetObj)->GetOwner();
                     if (pOwner)
                         pOwner->TakeDamage((int)pChar, 0, 0, 1, 0);
                 }

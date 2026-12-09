@@ -205,8 +205,3 @@ enum
 // GObjChar_CheckAttackable: CGObjChar::CheckAttackable (slot 393, 0x4AA640; LINKGAP pass 3).
 // GObjChar_Slot405: slot 405 of a siege struct (CGObjSiegeStruct::GetState) / siege object
 // (CGObjSiegeObject::GetOwnerLevel) by the callers' type tests (LINKGAP pass 3).
-// The object +0x188 of a monster (its owner's game ID at +0xBC), NULL without one.
-inline const BYTE* GObjMonster_Get188(CGObjChar* pMonster)
-{
-    return *(const BYTE* const*)((const BYTE*)pMonster + 0x188);
-}

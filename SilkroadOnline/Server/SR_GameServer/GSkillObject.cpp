@@ -17,6 +17,7 @@
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GObjSiegeStruct.h"       // CGObjSiegeStruct::GetState
 #include "SR_GameServer/WorldLayerObjContainer.h" // CMsgBlock::GetObjLayerPCs
+#include "SR_GameServer/AITactics.h"              // AI::CTactics::m_aTarget
 
 CChunkAllocatorST<CGSkillObject> g_SkillObjectPool(NULL, 0, 500, "CGSkillObject");
 
@@ -389,10 +390,11 @@ BOOL CGSkillObject::ApplyTo(CGObjChar* pTarget)
                     break;
                 if (GObj_Cast(pTarget)->GetRefObjID() != dwRefObjID)
                     continue;
-                const BYTE* p188 = GObjMonster_Get188(pTarget);
-                if (!p188)
+                // The trap monster's AI (its command source): the game ID of its target.
+                const AI::CTactics* pTactics = static_cast<const AI::CTactics*>(pTarget->m_pCmdSource);
+                if (!pTactics)
                     continue;
-                DWORD dwOwner = *(const DWORD*)(p188 + 0xBC);
+                DWORD dwOwner = pTactics->m_aTarget[0].dwID;
                 if (dwOwner && dwOwner != m_dwCasterID)
                     continue;
                 CGObjChar* pCaster = CGame::FindObjectByID(m_dwCasterID);

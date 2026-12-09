@@ -60,10 +60,6 @@ class CSiegeFortress;
 // GS85: the DWORD +0x0C of a fortress: CSiegeFortressCommon::GetDword0C (SiegeFortress.h).
 // sub_6560C0: CTimedJobManager::Update (TimedJob.h).
 
-inline DWORD ForcedTarget_GetTargetID(void* pForced)
-{
-    return *(DWORD*)(*(BYTE**)((BYTE*)pForced + 0x18) + 0x28);
-}
 
 // ---------------------------------------------------------------------------------------------
 // GObjCombat.cpp / GObjPC_Combat.cpp: the helpers of this part the other parts call.

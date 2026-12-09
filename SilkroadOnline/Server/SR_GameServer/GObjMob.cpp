@@ -38,6 +38,7 @@
 #include <string.h>
 #include "SR_GameServer/GItemEquip.h"
 #include "SR_GameServer/EventArg.h"
+#include "SR_GameServer/Region.h"                 // CRegion::m_pRef
 
 // The source file the CLAMP line of slot 362 names.
 static const char s_szGObjMobFile[] =
@@ -375,8 +376,8 @@ BOOL CGObjMob::ActivateAI(DWORD dwArg1)
 
 void CGObjMob::SetRegion(void* pRegion)
 {
-    m_pRegion = pRegion;
-    if (pRegion && *(*(BYTE**)((BYTE*)pRegion + 0x10) + 2))
+    m_pRegion = static_cast<CRegion*>(pRegion);
+    if (m_pRegion && m_pRegion->m_pRef->IsBattleField)
         return;
     SetLifeState(3, 0xFF, 0.0f);
 }

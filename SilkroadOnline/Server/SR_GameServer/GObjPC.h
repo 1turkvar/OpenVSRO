@@ -875,7 +875,7 @@ public:
     // (sub_4B8F50, 1 for a trade ID, 0 for none).
     void SetTradeID(DWORD dwTradeID);                       // 0x4EA0A0
     // CGObjCOS +0x1CD8 (also read through a player in sub_4A8200), the owner of a COS:
-    // GObjCOS_GetOwner (LogBuilder.h).
+    // CGObjCOS::GetOwner.
     // CGObjPC::vf424 / vf425 (0x4ED120 / 0x4ED160, GObjPC.h), the share slots of a player: 425
     // fills the share of the party for the event ID (TRUE: shared), 424 gets the next member index
     // of kind 0.

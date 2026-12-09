@@ -73,6 +73,7 @@
 #include "SR_GameServer/EventArg.h"
 #include "SR_GameServer/SiegeFortressMgr.h"
 #include "SR_GameServer/skill/SkillGlobal.h"     // SKILLPTR_dura
+#include "SR_GameServer/Region.h"                 // CRegion::m_pRef
 
 namespace
 {
@@ -1070,13 +1071,13 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
             *pwResult = 0x18BC;
             return;
         }
-        const BYTE* pRegionData = *(const BYTE* const*)((const BYTE*)pOwner->m_pRegion + 0x10);
-        if (pRegionData[2])
+        const RefRegionRow* pRegionRef = pOwner->m_pRegion->m_pRef;
+        if (pRegionRef->IsBattleField)
         {
             *pwResult = 0x18C2;
             return;
         }
-        if (*(const WORD*)pRegionData == 0x60B6)
+        if (pRegionRef->wRegionID == 0x60B6)
         {
             *pwResult = 0x18C7;
             return;
@@ -1325,7 +1326,7 @@ void CGItemExpendable::UseSummonOrScroll(CMsg* pMsg, WORD* pwResult, DWORD dwArg
         }
     }
     if (pOwner->GetJobState() == 2 && pOwner->m_pRegion &&
-        !(*(const BYTE* const*)((const BYTE*)pOwner->m_pRegion + 0x10))[2])
+        !pOwner->m_pRegion->m_pRef->IsBattleField)
     {
         wObjTypeID = *(const WORD*)(pObj + 0x80);
         if (TypeID_Is1_2_3_2(&wObjTypeID))
@@ -3363,8 +3364,8 @@ void __stdcall CGItemExpendable::EnterInstanceWorld(CGItem* pItem, CGObjChar* pP
         *pwResult = 6206;
         return;
     }
-    const BYTE* pRegion = (const BYTE*)GObj_Cast(pPC)->m_pRegion;
-    if (pRegion && (*(const BYTE* const*)(pRegion + 0x10))[2] == 1)
+    const CRegion* pRegion = GObj_Cast(pPC)->m_pRegion;
+    if (pRegion && pRegion->m_pRef->IsBattleField == 1)
     {
         *pwResult = 6219;
         return;

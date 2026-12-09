@@ -84,12 +84,6 @@ void SendCommandError(CGObjCOS* pCOS, BYTE byCommand, WORD wError)
 
 }  // namespace
 
-// The flag byte +2 of the reference region (m_pRef, +0x10) of a region object (slot 220).
-BYTE CRegion::GetSafeFlag() const
-{
-    return ((const BYTE*)m_pRef)[2];
-}
-
 // The life state block of a character (+0x30): +6 blocks the move commands of its COS, +0x0C is
 // the murder state.
 BYTE CGObjChar::GetLifeStateByte(int nIndex)
@@ -586,7 +580,7 @@ BOOL CGObjCOS::StartMove(const GOBJ_MOVE_INFO* pInfo)
 {
     if (CGObjMobile::StartMove(pInfo) != 1)
         return FALSE;
-    if (m_pOwner && m_pOwner->IsRiding() == 1 && GObjPC_GetRide(m_pOwner) == this)
+    if (m_pOwner && m_pOwner->IsRiding() == 1 && static_cast<CGObjPC*>(m_pOwner)->m_COSManager.GetRide() == this)
         m_pOwner->StartMove(pInfo);
     return TRUE;
 }
@@ -595,7 +589,7 @@ void CGObjCOS::StopMove(float fAngle, int nArg2)
 {
     CGObjChar::StopMove(fAngle, nArg2);
     if (m_pOwner && m_pOwner->IsRiding() && m_pOwner->IsMoving()
-        && GObjPC_GetRide(m_pOwner) == this)
+        && static_cast<CGObjPC*>(m_pOwner)->m_COSManager.GetRide() == this)
     {
         m_pOwner->StopMove(fAngle, nArg2);
     }
@@ -604,14 +598,14 @@ void CGObjCOS::StopMove(float fAngle, int nArg2)
 void CGObjCOS::StopTurn(float fAngle)
 {
     CGObjMobile::StopTurn(fAngle);
-    if (m_pOwner && m_pOwner->IsRiding() && GObjPC_GetRide(m_pOwner) == this)
+    if (m_pOwner && m_pOwner->IsRiding() && static_cast<CGObjPC*>(m_pOwner)->m_COSManager.GetRide() == this)
         m_pOwner->StopTurn(fAngle);
 }
 
 void CGObjCOS::UpdateSpeed()
 {
     CGObjChar::UpdateSpeed();
-    if (m_pOwner && m_pOwner->IsRiding() && GObjPC_GetRide(m_pOwner) == this)
+    if (m_pOwner && m_pOwner->IsRiding() && static_cast<CGObjPC*>(m_pOwner)->m_COSManager.GetRide() == this)
         m_pOwner->UpdateSpeed();
 }
 
@@ -620,7 +614,7 @@ void CGObjCOS::UpdateSpeed()
 int CGObjCOS::MoveBy(const Vector3* pStep)
 {
     int nResult = CGObjMobile::MoveBy(pStep);
-    if (m_pOwner && m_pOwner->IsRiding() == 1 && GObjPC_GetRide(m_pOwner) == this)
+    if (m_pOwner && m_pOwner->IsRiding() == 1 && static_cast<CGObjPC*>(m_pOwner)->m_COSManager.GetRide() == this)
     {
         // The place is copied field by field; its WORD +0x0A is not set.
         const GOBJ_PLACE& cur = GetPlace();
@@ -649,8 +643,8 @@ int CGObjCOS::CanChangeRegion(DWORD dwFrom, DWORD dwTo)
         return 0;
     if (!m_pOwner)
         return 0;
-    if (!dwFrom || !IsCart() || m_pOwner->GetJobState() != 2 || !((CRegion*)dwFrom)->GetSafeFlag()
-        || ((CRegion*)dwTo)->GetSafeFlag())
+    if (!dwFrom || !IsCart() || m_pOwner->GetJobState() != 2 || !((CRegion*)dwFrom)->m_pRef->IsBattleField
+        || ((CRegion*)dwTo)->m_pRef->IsBattleField)
     {
         return 1;
     }

@@ -12,6 +12,8 @@
 class CMsg;
 class CGObj;
 
+struct RefRegionRow;
+
 // Region.cpp: CRegion, the base of the regions of a world map (CRgnObject: a region of a dungeon
 // with navigation cells, CRgnTerrain / CRgnProxyTerrain: terrain). A region keeps its objects in
 // message blocks (MsgBlock.h) and links to the regions next to it. The wrappers of the region
@@ -82,7 +84,7 @@ public:
     WORD                    m_wRegionID;    // +08
     WORD                    m_w0A;          // +0A
     DWORD                   m_dw0C;         // +0C slot 3 (1 for CRgnObject)
-    const void*             m_pRef;         // +10 the reference region (+0 the region ID)
+    const RefRegionRow*     m_pRef;         // +10 the reference region
     DWORD                   m_dw14;         // +14
     std::vector<CRegion*>   m_vecLinked;    // +18 the regions next to this one (slot 14)
     WORD                    m_wTime;        // +28 slot 9
@@ -99,10 +101,6 @@ public:
     // The region slots 7 (+0x1C: CRegion::SendToLayer, layer 1, the 0x3027 message), 8 (+0x20:
     // CRegion::CollectBlocks, the blocks around the place).
     void WriteTime(int nOne, CMsg* pMsg);                   // rewrite helper
-    // The flag byte +2 of the reference region (m_pRef): the safe flag (GObjCOS.cpp, slot 220 of
-    // the COS) and the PK test (GObjPC_2.cpp); two rewrite helpers with the same body.
-    BYTE GetSafeFlag() const;                               // rewrite helper
-    BYTE AllowsPK() const;                                  // rewrite helper
 };
 
 C_ASSERT(FIELD_OFFSET(CRegion, m_nType) == 0x04);

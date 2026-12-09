@@ -9,7 +9,7 @@
 #include "SR_GameServer/AsyncQuery_LogWriter.h"
 
 class CGObjPC;
-namespace ServerFramework { class COverlapJob_Local; }
+class AQ_WhisperBlockingJob;
 
 namespace WMGR
 {
@@ -53,10 +53,10 @@ public:
     int DelBlock(std::string strName);
     // sub_435930 (job in ecx, manager pushed): the answer of the add job; result 100 adds the
     // job's name.
-    int OnAddBlockDone(ServerFramework::COverlapJob_Local* pJob);
+    int OnAddBlockDone(const AQ_WhisperBlockingJob* pJob);
     // sub_435CD0 (__stdcall): the answer of the delete job (asserts without a job); result 100
     // removes the job's name.
-    int OnDelBlockDone(ServerFramework::COverlapJob_Local* pJob);
+    int OnDelBlockDone(const AQ_WhisperBlockingJob* pJob);
     // sub_435AA0 (name in eax: the string of the loaded record + 0x1C, manager in ecx): a name
     // loaded by AQ_CharDataLoader (added when missing).
     void AddLoadedName(const std::string& strName);
@@ -86,12 +86,4 @@ C_ASSERT(sizeof(WMGR::CWhisperManager) == 0x18);
 // WhisperJob_Init: AQ_WhisperBlockingJob::Init (sub_44E0F0; LINKGAP pass 3).
 // slot 3 of the job (the job pushed as well).
 // WhisperJob_Release: AQ_WhisperBlockingJob::ReturnToPool (slot 3; LINKGAP pass 3).
-// +0x28 the result (1 .. 3 errors, 100 done), +0x34 the name.
-inline int WhisperJob_GetResult(ServerFramework::COverlapJob_Local* pJob)
-{
-    return *(int*)((BYTE*)pJob + 0x28);
-}
-inline const char* WhisperJob_GetName(ServerFramework::COverlapJob_Local* pJob)
-{
-    return (const char*)((BYTE*)pJob + 0x34);
-}
+

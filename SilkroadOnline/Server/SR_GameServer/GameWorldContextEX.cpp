@@ -209,7 +209,7 @@ int CGObj::GetRefPrice()
 // CGObj::vf235 (0x482520)
 void CGObj::SetRegion(void* pRegion)
 {
-    m_pRegion = pRegion;
+    m_pRegion = static_cast<CRegion*>(pRegion);
 }
 
 // Characters (bit 1 set, TypeID1 1)

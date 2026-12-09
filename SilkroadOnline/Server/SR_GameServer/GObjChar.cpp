@@ -72,6 +72,7 @@
 #include "SR_GameServer/GSkillObject.h"
 #include "SR_GameServer/BattleArenaInfoFlag.h"    // IBindingOptionOP
 #include "BSLib/DB/Database.h"
+#include "SR_GameServer/GObjNPCNPC.h"             // CGObjNPCNPC::m_vecTalkMenu
 
 // GObjCharMsg.cpp: the message slots of CGObjChar (376 .. 385; 0x4B0D70 .. 0x4B22A2, with the
 // chat text reader sub_4B16A0), the scheduler callbacks the constructor registers (0x4AC6B0 ..
@@ -633,7 +634,7 @@ void CGObjChar::OnRelationNotify(CGObjChar* pChar, DWORD dwFlags)
         // BUG(GS-490): a player returns here, so bit 0 (the position) is never sent for it.
         if (pChar->IsPC() == 1)
             return;
-        if (pChar->IsCOS() == 1 && GObjCOS_GetOwner(pChar) != this)
+        if (pChar->IsCOS() == 1 && static_cast<CGObjCOS*>(pChar)->GetOwner() != this)
             return;
         CMsg* pMsg = AllocMsgForPeer(0x3057);
         DWORD dwGameID = pChar->m_dwGameID;
@@ -958,8 +959,8 @@ void CGObjChar::UpdateSpeed()
     BOOL bRiding;
     if (IsPC() && IsRiding())
     {
-        // Riding: the speeds of the ridden object (+0x1D18 of the player), not sent.
-        CGObjChar* pRide = GObjPC_GetRide(this);
+        // Riding: the speeds of the ridden object (the player's m_COSManager), not sent.
+        CGObjChar* pRide = static_cast<CGObjPC*>(this)->m_COSManager.GetRide();
         bRiding = TRUE;
         if (!pRide)
         {
@@ -1471,8 +1472,8 @@ BOOL CGObjChar::IsSelfOrOwnCOS(CGObjChar* pObj)
     if (this == pObj)
         return TRUE;
     if (IsPC() && pObj->IsCOS())
-        return GObjCOS_GetOwner(pObj) == this;
-    if (IsCOS() && pObj->IsPC() && GObjCOS_GetOwner(this) == pObj)
+        return static_cast<CGObjCOS*>(pObj)->GetOwner() == this;
+    if (IsCOS() && pObj->IsPC() && static_cast<CGObjCOS*>(this)->GetOwner() == pObj)
         return TRUE;
     return FALSE;
 }
@@ -1498,7 +1499,7 @@ void CGObjChar::WriteAvailableInteractions(DWORD dwArg1, CMsg* pMsg)
         if (IsFirstTalkMenuEnable())
         {
             // The talk menu items of the NPC (+0x1D24, 12-byte entries).
-            std::vector<GOBJ_TALK_MENU_ITEM>& vecMenu = GObjNPC_GetTalkMenu(this);
+            std::vector<GOBJ_TALK_MENU_ITEM>& vecMenu = static_cast<CGObjNPCNPC*>(this)->m_vecTalkMenu;
             DWORD dwCount = (DWORD)vecMenu.size();
             // sub_4F0420
             static_cast<CGObjPC*>(pPC)->ShowTalkMenu(dwCount, &vecMenu.at(0));
@@ -2035,11 +2036,11 @@ BOOL CGObjChar::CanPickItem(DWORD dwItemID, WORD* pwResult, float fRange, CGObj*
         // A quest item: slot 81 event 15 decides for the player (a pet: its owner).
         if (IsPet() == 1)
         {
-            CGObjChar* pOwner = GObjCOS_GetOwner(this);
+            CGObjChar* pOwner = static_cast<CGObjCOS*>(this)->GetOwner();
             if (!pOwner)
                 return FALSE;
             pOwner->RaiseEvent2(15, 0, *ppItem);
-            if (!GObjCOS_GetOwner(this)->m_dwEventResult)
+            if (!static_cast<CGObjCOS*>(this)->GetOwner()->m_dwEventResult)
             {
                 *pwResult = 0x1874;
                 return FALSE;
@@ -2109,7 +2110,7 @@ BOOL CGObjChar::CanPickItem(DWORD dwItemID, WORD* pwResult, float fRange, CGObj*
             *pwResult = 0x1899;
             return FALSE;
         }
-        pPicker = GObjCOS_GetOwner(this);
+        pPicker = static_cast<CGObjCOS*>(this)->GetOwner();
         if (!pPicker)
             return FALSE;
         DWORD dwJID = pPicker->GetJID();
@@ -2290,11 +2291,6 @@ BYTE CGObjChar::GetMobRarity()
 // (moved from GObjPC_2.h: the class is incomplete there)
 // The skill block (CGObjChar +0xA30) +0x1E8: the object that forces the target of a character
 // (+0x18 -> +0x28: the game ID of the target), NULL without one.
-void* CGObjChar::GetForcedTarget()
-{
-    return *(void**)((BYTE*)this + 0xC18);
-}
-
 // (moved from GObjRelationMgr.h: the class is incomplete there)
 // +0x88: the position of the object (GOBJ_PLACE + 0x0C, GS4).
 const Vector3* CGObjChar::GetPlacePos()

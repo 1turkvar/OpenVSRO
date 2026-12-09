@@ -113,11 +113,6 @@ AQ_JOB_POOL_DECL_EX(AQ_TimedJobForPet, AQ_TimedJob);
 // ---------------------------------------------------------------------------------------------
 // Provided by GS34 / GS36 (CGObj, CGObjPC, CGObjCOS)
 
-// The record of a pet (+0x34).
-inline CInstanceCOS* GObjCOS_GetRecord(CGObj* pObj)
-{
-    return (CInstanceCOS*)pObj->m_pRecord;
-}
 
 // slot 375 (+0x5DC): the pet of the player with the COS ID, NULL without one. Slot 373 of the
 // result takes the answer.

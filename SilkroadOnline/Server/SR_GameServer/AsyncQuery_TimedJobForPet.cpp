@@ -38,7 +38,7 @@ BOOL AQ_TimedJobForPet::Init(CGObj* pObj, CTimedJob* pTimedJob)
     if (((CGObjPC*)pObj)->GetCharID64() && pTimedJob && pTimedJob->GetRecord() &&
         !pTimedJob->GetRecordID())
     {
-        m_dwCOSID = GObjCOS_GetRecord(pObj)->ID;
+        m_dwCOSID = static_cast<CInstanceCOS*>(pObj->m_pRecord)->ID;
         InitOwner();
         if (pTimedJob->BuildInsertQuery(&m_strQuery) && m_strQuery.size())
         {

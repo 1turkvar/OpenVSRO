@@ -178,6 +178,11 @@ public:
     // j_STL_tree_Xiter_56 (0x4FD7F0, __thiscall): the COS of the first entry of +4C, NULL
     // without one.
     CGObjCOS* GetCart();
+    // The COS the owner rides (+30), NULL without one.
+    CGObjCOS* GetRide() const
+    {
+        return m_pRide;
+    }
     // sub_4FD820 (manager in eax; CGObjPC::vf303): the speed mode of the ride (asserted without
     // one).
     void SetRideSpeedMode(BYTE byMode);
