@@ -12,7 +12,7 @@ SGWndRuntimeClass g_CIFKeyOptionSlotRuntimeClass("CIFKeyOptionSlot", CIFKeyOptio
 namespace
 {
     const char* const s_szLayout    = "resinfo\\ifkeyoptionslot.txt";
-    const char* const s_szKeySelect = "interface\option\opt_key_select.ddj";
+    const char* const s_szKeySelect = "interface\\option\\opt_key_select.ddj";
     const char* const s_szNoPicture = "";
 }
 

@@ -6,7 +6,7 @@
 namespace
 {
     const char kSrcFile[] =
-        "D:\Project\SilkroadOnline\TOOLS & PLUGINS\SimpleViewer\objengine\IResModData.cpp";
+        "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\IResModData.cpp";
 }
 
 // 0x11146D0 (static initialiser 0xD7A820)
