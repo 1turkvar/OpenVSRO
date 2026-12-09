@@ -39,7 +39,8 @@ struct sShardInfo
     // sub_404880 (MainProcess.cpp): reads the 0x3C06 shard information (the fields in the
     // order of Write).
     void Read(CMsg* pMsg);
-#else
+#endif
+#ifdef SR_SHARDMANAGER
     // sShardInfo_Write (SR_ShardManager 0x41b7f0, SM_main2; ShardData.cpp): the 0x3C06 shard
     // information.
     void Write(CMsg* pMsg) const;
@@ -76,7 +77,7 @@ struct sShardInfo
     WORD        wBattleArenaFlags;      // +A4 bit 0 random, 1 party, 2 guild, 3 job
     BYTE        bServerEventSystem;     // +A6
     BYTE        bA7;                    // +A7
-#ifndef SR_GAMESERVER
+#ifdef SR_SHARDMANAGER
     // SR_ShardManager only: the game server's copy ends at +A8 (RTC_CMainProcess 0xADEBEC gives
     // the object size 0x424A8 = m_ShardInfo +42400 + 0xA8; its ctor 0x404e70 stops at +A6).
     DWORD       dwOsTimeChangeState;    // +A8 SR_ShardManager: 1 after its main process is built
@@ -90,7 +91,8 @@ C_ASSERT(FIELD_OFFSET(sShardInfo, bFlagEvent) == 0x98);
 C_ASSERT(FIELD_OFFSET(sShardInfo, wBattleArenaFlags) == 0xA4);
 #ifdef SR_GAMESERVER
 C_ASSERT(sizeof(sShardInfo) == 0xA8);
-#else
+#endif
+#ifdef SR_SHARDMANAGER
 C_ASSERT(sizeof(sShardInfo) == 0xAC);
 #endif
 
