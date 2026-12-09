@@ -340,16 +340,11 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2151](GS-2151.md) | SR_GameServer navmesh | minor | CJArchiveFm::Refill can leave fewer bytes buffered than the caller reads |
 | [GS-2170](GS-2170.md) | SR_GameServer trigger | wrong | A layer's variable lookup swaps the "Layer" and "Trigger" scopes |
 | [GS-2172](GS-2172.md) | SR_GameServer trigger | wrong | A game world's own variables are looked up by the scope string, not the name |
-| [GS-2193](GS-2193.md) | SR_GameServer world | crash | The party relay entry reads the master's world through NULL |
-| [GS-2210](GS-2210.md) | SR_GameServer game | crash | Shard notices and chat are released again after the broadcast released them |
 | [GS-2230](GS-2230.md) | SR_GameServer item | wrong | A set that falls below two items takes the bonus group of the set before it |
 | [GS-2250](GS-2250.md) | SR_GameServer guild | minor | The guild recall request leaks its message when the recall item is missing |
 | [GS-2270](GS-2270.md) | SR_GameServer reference data | minor | The random event item lookup inserts empty lists and asserts once per key for an unknown kind |
-| [GS-2312](GS-2312.md) | SR_GameServer guild | crash | A failed alliance creation frees the record the new alliance keeps |
-| [GS-2313](GS-2313.md) | SR_GameServer battle arena | crash | The arena begin play writes through a NULL arena |
 | [GS-2314](GS-2314.md) | SR_GameServer game trigger | minor | The trigger conditions never delete their parameters |
 | [GS-2315](GS-2315.md) | SR_GameServer siege | minor | A siege fortress that refuses its record is leaked |
-| [GS-2330](GS-2330.md) | SR_GameServer guild | crash | The guild war answer reads the guilds of both players without a check |
 | [GS-2331](GS-2331.md) | SR_GameServer game trigger | minor | The trigger actions never delete their parameters |
 | [GS-2332](GS-2332.md) | SR_GameServer siege | wrong | The siege quest reward goes to the killer when the top attacker is offline |
 | [GS-2333](GS-2333.md) | SR_GameServer event daemon | minor | The height step of the event daemon monster spawn has no effect |

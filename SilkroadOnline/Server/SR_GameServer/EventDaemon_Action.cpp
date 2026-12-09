@@ -478,9 +478,7 @@ void CEDA_MessageShower::OnTick(DWORD dwTick, DWORD dwTickCount)
     *pMsg << strText.c_str();                                            // CMsg::WriteString
     if (!g_pGameWorldMgr)
         BSAssertFail();
-    g_pGameWorldMgr->Broadcast(pMsg);
-    // BUG(GS-2210): the broadcast released the packet already (0x60ED70).
-    g_pBSNet->ReleaseMsg(pMsg);
+    g_pGameWorldMgr->Broadcast(pMsg);                                    // releases the packet
 }
 
 // CEDA_ObjSpawner::vf03 (0x60EDD0): by the kind of the spawn description; another kind is

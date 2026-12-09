@@ -140,7 +140,7 @@ public:
     // vector deleting 0x610D30: the vftables only.
     virtual ~CEDA_MessageShower() {}
     // CEDA_MessageShower::vf03 (0x60EC90): text (tick - 1) % count of the description to every
-    // player (0x300C {0x0C0B, text}, CGameWorldMgr::Broadcast; see BUG(GS-2210)). No text:
+    // player (0x300C {0x0C0B, text}, CGameWorldMgr::Broadcast, which releases it). No text:
     // asserted.
     virtual void OnTick(DWORD dwTick, DWORD dwTickCount);                   // 3
     // CEDA_MessageShower::vf04 (0x60EC60): an action in use goes back to the pool (no reset);
