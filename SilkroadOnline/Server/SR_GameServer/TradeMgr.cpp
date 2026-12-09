@@ -618,11 +618,11 @@ WORD CTradeMgr::Exchange(CGObjPC* pPC)
               "Exchange(): failed to post AQ_ItemXChanger. both of participants will be logout! "
               "[CharDBIDs: %d, %d]",
               pTrade->aSide[0].dwCharID, pTrade->aSide[1].dwCharID);
+    // The first disconnect closes the trade (0x182B) and deletes it: the ID is kept first.
+    DWORD dwContextID = pTrade->dwContextID;
     for (int i = 0; i < 2; ++i)
         (apPC[i])->Disconnect(4);
-    // BUG(GS-372): the first disconnect closes the trade (0x182B) and deletes it; the ID is
-    // read from the freed trade.
-    CloseTradeSession(0, pTrade->dwContextID, 0x1811);
+    CloseTradeSession(0, dwContextID, 0x1811);
     return 0x1811;
 }
 
