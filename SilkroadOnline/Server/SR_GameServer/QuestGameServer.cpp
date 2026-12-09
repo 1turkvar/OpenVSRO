@@ -264,7 +264,9 @@ int Quest::CGameServer::SpawnMonster(const DWORD* pdwWorldInstance, BYTE byKind,
     }
 
     CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld((WORD)*pdwWorldInstance);
-    // BUG(GS-1150): the world is not checked; a world ID without a world crashes here.
+    // A world ID without a world spawns nothing (the original reads through NULL).
+    if (!pWorld)
+        return 0;
     const BYTE* pRegion = GameWorld_FindRegion(pWorld->GetWorldMap(),
                                                place.wRegionID);
     if (!pRegion || !*(const DWORD*)(pRegion + 0x0C))
@@ -556,9 +558,9 @@ int Quest::CGameServer::SetQuestEventHandler(IQuestEventHandler* pHandler)
 void Quest::CGameServer::LogChar(IGObj* pObj, BYTE byOperation, DWORD dw10, DWORD dw14,
                                  const char* pszDesc)
 {
-    // BUG(GS-1170): the object of the game ID is used without a NULL check.
+    // An object that left the game counts as not PC (the original calls through NULL).
     CGObjChar* pChar = CGame::FindObjectByID(pObj->GetGameID());
-    if (!pChar->IsPC())
+    if (!pChar || !pChar->IsPC())
     {
         Log(0x2000000, "To save quest log, target entity is not PC!!");
         return;
@@ -737,6 +739,9 @@ int Quest::CGameServer::DelItemsMode2(IGObj* pObj, const DWORD* pdwItem, int nIt
     *pnOut2 = 0;
     if (!nItemCount)
         return 1;
+    // More than 10 items are refused (the original writes past the 10 counts on its stack).
+    if (nItemCount > 10)
+        return 0;
     int nMin = 1000;
     int anRemoved[10];
     memset(anRemoved, 0, sizeof(anRemoved));
@@ -754,7 +759,6 @@ int Quest::CGameServer::DelItemsMode2(IGObj* pObj, const DWORD* pdwItem, int nIt
             int nSlot = InquireItem(pObj, pdwItem[i], 0, -1);
             if (!DelItem(pObj, nSlot, nStack, &dwResult, 1))
                 return 0;
-            // BUG(GS-1152): more than 10 items write past the array on the stack.
             anRemoved[i] += nStack;
             nRemoved += nStack;
             nHave -= nStack;

@@ -296,15 +296,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1093](GS-1093.md) | SR_GameServer display window | minor | DrawAI never advances the nearest-monster iterator; only the first monster gets lines |
 | [GS-1095](GS-1095.md) | SR_GameServer display window | minor | Destroy drops the effects without giving them back to the pool |
 | [GS-1096](GS-1096.md) | SR_GameServer display window | minor | Create registers a global WM_KEYDOWN handler that returns 0; no window gets WM_KEYDOWN |
-| [GS-1110](GS-1110.md) | SR_GameServer quest manager | crash | UpdateStartDataAll reads contents 1 .. count via operator[]; a gap inserts NULL and dereferences it |
-| [GS-1111](GS-1111.md) | SR_GameServer quest manager | crash | UpdateQuestStatus only asserts a missing quest, then uses the NULL pointer |
-| [GS-1130](GS-1130.md) | SR_GameServer quest manager | crash | AddAchievementCount only asserts a missing quest, then uses it |
-| [GS-1131](GS-1131.md) | SR_GameServer quest manager | crash | SetAchievementCount only asserts a missing quest, then uses it |
-| [GS-1132](GS-1132.md) | SR_GameServer quest manager | crash | A new quest without a quest reference is only asserted and kept with a NULL reference |
-| [GS-1150](GS-1150.md) | SR_GameServer quest server | crash | Quest::CGameServer::SpawnMonster never checks the game world for NULL |
 | [GS-1151](GS-1151.md) | SR_GameServer quest server | minor | Quest::CGameServer::Log passes the formatted text as the LogPrintf format |
-| [GS-1152](GS-1152.md) | SR_GameServer quest server | crash | DelItemsMode2 writes past a 10-int stack array when given more than 10 items |
-| [GS-1170](GS-1170.md) | SR_GameServer quest server | crash | Quest::CGameServer::LogChar uses Game_FindObjectByID's result without a NULL check |
 | [GS-1171](GS-1171.md) | SR_GameServer quest manager | crash | sub_580240 erases inside a ++ loop; erasing the last value steps past the end and throws out_of_range |
 | [GS-1172](GS-1172.md) | SR_GameServer quest manager | crash | ResetScripts calls slots 13 / 14 on the quest object without a NULL check |
 | [GS-1190](GS-1190.md) | SR_GameServer skills | crash | An unknown skill param or 'getv' value reloads the parse position from stale globals; the server start loops forever |

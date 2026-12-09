@@ -543,11 +543,12 @@ BOOL CGObjPC_QuestManager::UpdateStartDataAll(DWORD dwArg1)
         return FALSE;
 
     BYTE byMask = 8;
-    for (unsigned int i = 0; i < pData->m_mapContents.size(); ++i)
+    // The contents are walked with an iterator (the original reads the indexes 1 .. count
+    // through operator[], which inserts a NULL contents for a missing index and reads it).
+    for (std::map<BYTE, sQuestContents*>::iterator it = pData->m_mapContents.begin();
+         it != pData->m_mapContents.end(); ++it)
     {
-        // BUG(GS-1110): the indexes 1 .. count through operator[]: a missing index inserts a
-        // NULL contents and it is dereferenced.
-        if (pData->m_mapContents[(BYTE)(i + 1)]->m_dwState == 1)
+        if (it->second && it->second->m_dwState == 1)
         {
             byMask = 0x18;
             break;
@@ -583,9 +584,12 @@ BOOL CGObjPC_QuestManager::UpdateQuestStatus(DWORD dwArg1, DWORD dwArg2, DWORD d
     DWORD dwQuestID = dwArg1;
     BYTE byStatus = (BYTE)dwArg2;
     sQuestManagerData* pData = (sQuestManagerData*)FindQuestData(dwQuestID);
-    // BUG(GS-1111): asserted only; a quest the player does not have is dereferenced (NULL).
+    // A quest the player does not have ends here (the original goes on through NULL).
     if (!pData)
+    {
         BSAssertFail();
+        return FALSE;
+    }
     CInstanceQuest* pRecord = pData->m_pRecord;
     if (byStatus == pRecord->Status)
         return TRUE;
@@ -690,9 +694,14 @@ int CGObjPC_QuestManager::AddNewQuest(DWORD dwQuestID, BYTE byOp, short nCount, 
     QuestRefMap& refs = GameRef_QuestMap();
     QuestRefMap::iterator itRef = refs.find(dwQuestID);
     const RefQuest* pQuestRef = itRef == refs.end() ? NULL : itRef->second;   // sub_5793B0
-    // BUG(GS-1132): a quest ID without a reference is only asserted; the quest data keeps NULL.
+    // A quest ID without a reference frees the record and adds nothing (the original keeps the
+    // quest data with a NULL reference).
     if (!pQuestRef)
+    {
         BSAssertFail();
+        GetSingleton_CShardDB()->GetTable(10)->FreeRecord(pRecord);
+        return 0;
+    }
 
     sQuestManagerData* pData = sQuestManagerData::New();
     pData->m_pOwner = m_pOwner;
@@ -803,9 +812,12 @@ BYTE CGObjPC_QuestManager::GetRecvQuestCount()
 BOOL CGObjPC_QuestManager::AddAchievementCount(DWORD dwQuestID)
 {
     sQuestManagerData* pData = (sQuestManagerData*)FindQuestData(dwQuestID);
-    // BUG(GS-1130): a quest the player does not have is only asserted, then dereferenced.
+    // A quest the player does not have ends here (the original goes on through NULL).
     if (!pData)
+    {
         BSAssertFail();
+        return FALSE;
+    }
     GM_GetLocalTimestamp(&pData->m_pRecord->EndTime);
     CInstanceQuest* pRecord = pData->m_pRecord;
     short nCount = (short)(pRecord->AchievementCount + 1);
@@ -821,9 +833,12 @@ BOOL CGObjPC_QuestManager::AddAchievementCount(DWORD dwQuestID)
 BOOL CGObjPC_QuestManager::SetAchievementCount(DWORD dwQuestID, BYTE byCount)
 {
     sQuestManagerData* pData = (sQuestManagerData*)FindQuestData(dwQuestID);
-    // BUG(GS-1131): a quest the player does not have is only asserted, then dereferenced.
+    // A quest the player does not have ends here (the original goes on through NULL).
     if (!pData)
+    {
         BSAssertFail();
+        return FALSE;
+    }
     GM_GetLocalTimestamp(&pData->m_pRecord->EndTime);
     return QuestRecord_SetColumn(pData->m_pRecord, &InstanceQuestData::AchievementCount,
                                     (short)byCount);
