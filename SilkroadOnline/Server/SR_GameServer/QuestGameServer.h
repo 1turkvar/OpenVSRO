@@ -117,7 +117,8 @@ public:
     // 20 (0x57BAE0): TRUE when the places are at most the distance apart.
     virtual BOOL IsInRange(const GOBJ_PLACE* pPlace1, const GOBJ_PLACE* pPlace2,
                            DWORD dwDistance);                               // 20
-    virtual int QuestMgrSub580130(DWORD dwArg1);                            // 21
+    // 21 (0x57BB70): CQuestManager::GetQuestMinLevel.
+    virtual int GetQuestMinLevel(DWORD dwQuestID);                          // 21
     virtual int QuestMgrSub580150(DWORD dwArg1, DWORD dwArg2);              // 22
     virtual int QuestMgrSub5801E0(DWORD dwArg1);                            // 23
     virtual void QuestMgrSub580240(DWORD dwArg1, DWORD dwArg2);             // 24

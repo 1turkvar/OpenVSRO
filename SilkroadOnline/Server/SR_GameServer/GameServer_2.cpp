@@ -99,9 +99,9 @@ int Quest::CQuestManager::Sub580100(DWORD dwQuestID)
     return m_pEventHandler->CheckQuest5(dwQuestID);
 }
 
-int Quest::CQuestManager::Sub580130(DWORD dwArg1)
+int Quest::CQuestManager::GetQuestMinLevel(DWORD dwQuestID)
 {
-    CQuestBase* pQuest = FindQuest(dwArg1);
+    CQuestBase* pQuest = FindQuest(dwQuestID);
     if (!pQuest)
         return 0;
     return pQuest->GetMinLevel();

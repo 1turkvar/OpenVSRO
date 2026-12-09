@@ -9461,7 +9461,7 @@ SR_GameServer	0x57ba70	Quest::CGameServer::vf16	Quest::CGameServer::GetGameHour
 SR_GameServer	0x57ba90	Quest::CGameServer::vf17	Quest::CGameServer::GetGameDay
 SR_GameServer	0x57bab0	Quest::CGameServer::vf19	Quest::CGameServer::RegisterQuest
 SR_GameServer	0x57bae0	Quest::CGameServer::vf20	Quest::CGameServer::IsInRange
-SR_GameServer	0x57bb70	Quest::CGameServer::vf21	Quest::CGameServer::QuestMgrSub580130
+SR_GameServer	0x57bb70	Quest::CGameServer::vf21	Quest::CGameServer::GetQuestMinLevel
 SR_GameServer	0x57bb90	Quest::CGameServer::vf22	Quest::CGameServer::QuestMgrSub580150
 SR_GameServer	0x57bbb0	Quest::CGameServer::vf23	Quest::CGameServer::QuestMgrSub5801E0
 SR_GameServer	0x57bbd0	Quest::CGameServer::vf24	Quest::CGameServer::QuestMgrSub580240
@@ -9703,7 +9703,7 @@ SR_GameServer	0x5800f0	sub_5800F0	CQuestManager::CheckEventSlot3
 SR_GameServer	0x580100	sub_580100	CQuestManager::Sub580100
 SR_GameServer	0x580110	sub_580110	CQuestManager::GetObjEventIDs
 SR_GameServer	0x580120	sub_580120	CQuestManager::GetKind53EventIDs
-SR_GameServer	0x580130	sub_580130	CQuestManager::Sub580130
+SR_GameServer	0x580130	sub_580130	CQuestManager::GetQuestMinLevel
 SR_GameServer	0x580150	sub_580150	QuestManager_Sub580150
 SR_GameServer	0x5801e0	sub_5801E0	QuestManager_Sub5801E0
 SR_GameServer	0x580240	sub_580240	QuestManager_Sub580240

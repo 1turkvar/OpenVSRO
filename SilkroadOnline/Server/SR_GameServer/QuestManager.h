@@ -90,8 +90,9 @@ public:
     int Sub580100(DWORD dwQuestID);                         // 0x580100
     BOOL GetObjEventIDs(CGObjChar* pObj, std::vector<DWORD>* pvecID); // 0x580110
     BOOL GetKind53EventIDs(std::vector<DWORD>* pvecID);     // 0x580120
-    // sub_580130 (quest ID in eax, manager pushed): slot 8 of the quest, 0 without one.
-    int Sub580130(DWORD dwArg1);                            // 0x580130
+    // sub_580130 (quest ID in eax, manager pushed): the minimum level of the quest (slot 8,
+    // GetMinLevel), 0 without one.
+    int GetQuestMinLevel(DWORD dwQuestID);                  // 0x580130
     // sub_580150 (manager in eax; key, value pushed): adds the value to the key's DWORD (+0x20); a
     // new key needs a positive value (else asserted). TRUE, the assert's result for a bad new key.
     int Sub580150(DWORD dwArg1, DWORD dwArg2);              // 0x580150

@@ -425,9 +425,9 @@ BOOL Quest::CGameServer::IsInRange(const GOBJ_PLACE* pPlace1, const GOBJ_PLACE* 
     return (double)dwDistance >= sqrt(fLengthSq);
 }
 
-int Quest::CGameServer::QuestMgrSub580130(DWORD dwArg1)
+int Quest::CGameServer::GetQuestMinLevel(DWORD dwQuestID)
 {
-    return GetSingleton_CQuestManager()->Sub580130(dwArg1);
+    return GetSingleton_CQuestManager()->GetQuestMinLevel(dwQuestID);
 }
 
 int Quest::CGameServer::QuestMgrSub580150(DWORD dwArg1, DWORD dwArg2)
