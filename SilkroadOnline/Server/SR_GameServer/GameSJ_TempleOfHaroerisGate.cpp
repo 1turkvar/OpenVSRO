@@ -16,7 +16,6 @@
 #include "SR_GameServer/PublicInstance.h"      // CPublicInstanceWorldMgr::UnbindWorldLayer
 #include "BSLib/BSDebug.h"
 #include "NavMesh_new/RegionManagerBody.h"     // IRegionManager::ResolveCell
-#include "SR_GameServer/BoxOffice.h"           // Wicket_IsOnThisServer
 #include "SR_GameServer/DataDrivenGameWorld.h" // CDataDrivenGameWorld::AddLayerObject
 #include "SR_GameServer/Game.h"                // GAME_GATE
 #include "SR_GameServer/GObjChar.h"            // CGObjChar (AddLayerObject takes a CGObj)
@@ -243,7 +242,7 @@ void CGameSJ_TempleOfHaroerisGate::OpenGates()
                     pWorld->AddLayerObject(HIWORD(dwKey), pTeleport);
             }
         }
-        if (Wicket_IsOnThisServer(pWorld) == 1)
+        if (pWorld->IsOnThisServer() == 1)
             pWorld->CheckWorldLayer((const WORD*)&dwKey);
     }
     // The world object is not checked again here (NULL crashes in GetLayer).

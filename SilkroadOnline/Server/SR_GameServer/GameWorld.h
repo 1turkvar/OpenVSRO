@@ -232,6 +232,10 @@ public:
     const RefGameWorld* GetRefRow() const { return m_pRef; }
     WORD GetID() const { return (WORD)m_pRef->ID; }
     CWorldMap* GetWorldMap() const { return m_pWorldMap; }
+    // sub_5ECFB0 (world in eax; sub_419900, sub_5F80B0, sub_67A820): the world map (+0x08) is
+    // set and its server index (the folded CWorldMap getter 0x53BFA0) is this game server's
+    // (g_wGameServerIndex).
+    BOOL IsOnThisServer() const;                            // 0x5ECFB0
     // j_STL_vector_Xran_128 (0x5EC640, world in eax, layer in cx; not STL): NULL above the
     // layer count of the reference (WORD +0x22), else the slot of the layer (a checked index).
     CGameWorldLayer* GetLayer(WORD wLayerID)

@@ -73,7 +73,6 @@
 #include "SR_GameServer/SiegeFortressMgr.h"       // CSiegeFortressMgr::OnShardMsg
 #include "SR_GameServer/OpenMarketAgent.h"
 #include "SR_GameServer/GItemExpendable.h"      // CTimedJobManager::HasJobWithID
-#include "SR_GameServer/BoxOffice.h"           // Wicket_IsOnThisServer
 #include "SR_GameServer/DataDrivenGameWorld.h" // CDataDrivenGameWorld::AddLayerObject
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/RefDataObj.h"
@@ -2493,7 +2492,7 @@ void TempleGate_AddTeleports(CPublicInstance* pInstance, GAME_GATE* pGates, DWOR
                 pWorld->AddLayerObject(HIWORD(*pdwKey), pTeleport);
         }
     }
-    if (Wicket_IsOnThisServer(pWorld) == 1)
+    if (pWorld->IsOnThisServer() == 1)
         pWorld->CheckWorldLayer((const WORD*)pdwKey);
 }
 

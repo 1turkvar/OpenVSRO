@@ -17,22 +17,6 @@ class CGObj;
 // group of players (the JIDs of its list) into a game world instance: its world key (+8) and the
 // create parameters of the world (+0x10). The box office keeps the wickets by world key.
 
-// The object +8 of the caller of sub_5ECFB0 (a WICKET_TARGET; only the WORD +8, the folded
-// getter 0x53BFA0, a game server index, is known). The owner class is not known yet: the
-// wicket's own +8 is its world key.
-struct WICKET_TARGET
-{
-    BYTE        ab00[8];
-    WORD        wServerIndex;       // +08
-};
-
-C_ASSERT(FIELD_OFFSET(WICKET_TARGET, wServerIndex) == 0x08);
-
-// sub_5ECFB0 (object in eax; sub_419900, sub_5F80B0, sub_67A820; GameWorld.cpp): the object's
-// target pointer (+8, read through pObj until its class is known) is set and its server index
-// is this game server's (0xC82514).
-BOOL Wicket_IsOnThisServer(const void* pObj);                   // 0x5ECFB0
-
 // The world key of a wicket (one DWORD: WORD world ID, WORD layer).
 struct WICKET_WORLD_KEY
 {

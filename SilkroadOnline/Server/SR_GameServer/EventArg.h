@@ -350,7 +350,7 @@ C_ASSERT(sizeof(CGameWorldMgr) == 0x54);
 
 // CBoxOffice's slots 3, 6, 7 and 10: BoxOffice.h.
 
-// sub_5ECFB0: Wicket_IsOnThisServer (BoxOffice.h).
+// sub_5ECFB0: CGameWorld::IsOnThisServer (GameWorld.h).
 
 // ---------------------------------------------------------------------------------------------
 // CGameWorld_Chins_Floor5 / CGameWorld_Chins_Floor6 (vftables 0xB0057C / 0xB0065C, 55 slots,

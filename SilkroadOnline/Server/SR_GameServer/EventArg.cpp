@@ -879,7 +879,7 @@ void CGameWorldMgr::OnCloseLayer(CMsg* pMsg)
     GObjUserMap* pUsers = pLayer->GetUsers();
     if (!pUsers->size())
     {
-        if (Wicket_IsOnThisServer(pWorld) != 1)
+        if (pWorld->IsOnThisServer() != 1)
             return;
         CMsg* pNotice = g_pBSNet->AllocMsg(FALSE);
         pNotice->SetOpcode(0x7C14);

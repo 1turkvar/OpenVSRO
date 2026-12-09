@@ -29,7 +29,6 @@
 #include "SR_GameServer/GObjStruct.h"          // CGObjStruct::AttachTeleportByCodeName
 #include "SR_GameServer/TriggeredActor.h"      // CFlagWorldManager
 #include "NavMesh_new/RegionManagerBody.h"     // IRegionManager::ResolveCell
-#include "SR_GameServer/BoxOffice.h"           // Wicket_IsOnThisServer
 #include "SR_GameServer/DataDrivenGameWorld.h" // CDataDrivenGameWorld::AddLayerObject
 #include "SR_GameServer/Game.h"                // GAME_GATE
 #include "SR_GameServer/GObjChar.h"            // CGObjChar
@@ -603,7 +602,7 @@ BOOL TempleGate_OpenInstance(GAME_GATE* pGates, DWORD dwKey, DWORD dwTemplateKey
                 pWorld->AddLayerObject(HIWORD(dwKey), pTeleport);
         }
     }
-    if (Wicket_IsOnThisServer(pWorld) == 1)
+    if (pWorld->IsOnThisServer() == 1)
         pWorld->CheckWorldLayer((const WORD*)&dwKey);
     return TRUE;
 }

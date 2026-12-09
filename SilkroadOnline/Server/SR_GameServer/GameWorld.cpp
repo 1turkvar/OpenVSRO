@@ -16,6 +16,7 @@
 #include "SR_GameServer/GameExtern.h"          // g_wGameServerIndex
 #include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CMap
 #include "SR_GameServer/GameWorld.h"
+#include "SR_GameServer/WorldMap.h"             // CWorldMap::m_wServerIndex
 #include "SR_GameServer/GameWorldExtern.h"     // g_pRegionManager, CGObj::GetPlace
 #include "SR_GameServer/GItem.h"               // CMap::FitPlace
 #include "SR_GameServer/GObj.h"
@@ -45,12 +46,10 @@
 #include "SR_GameServer/GObjChar.h"              // CGObjChar::StopMove
 #include "SR_GameServer/WorldContextController.h"
 
-// sub_5ECFB0. Not a CWicket member (the wicket's +8 is its world key); the object's +8 is read
-// through the pointer until its class is known.
-BOOL Wicket_IsOnThisServer(const void* pObj)
+// sub_5ECFB0
+BOOL CGameWorld::IsOnThisServer() const
 {
-    const WICKET_TARGET* pTarget = *(const WICKET_TARGET* const*)((const BYTE*)pObj + 8);
-    return pTarget && pTarget->wServerIndex == g_wGameServerIndex;
+    return m_pWorldMap && m_pWorldMap->m_wServerIndex == g_wGameServerIndex;
 }
 
 // sub_5ECCE0

@@ -9837,7 +9837,7 @@ SR_GameServer	0x5e4390	sub_5E4390	Guild_GetID
 SR_GameServer	0x5e74b0	sub_5E74B0	CVoteResult::CVoteResult
 SR_GameServer	0x5e79c0	sub_5E79C0	Vote_WriteCandidates
 SR_GameServer	0x5e7c80	sub_5E7C80	Vote_IsCandidate
-SR_GameServer	0x5ecfb0	sub_5ECFB0	Wicket_IsOnThisServer
+SR_GameServer	0x5ecfb0	sub_5ECFB0	CGameWorld::IsOnThisServer
 SR_GameServer	0x5f6bf0	sub_5F6BF0	CGameWorldMgr::FindByCodeName
 SR_GameServer	0x5f6c40	sub_5F6C40	CGameWorldMgr::HasWorld48
 SR_GameServer	0x5f8f90	sub_5F8F90	CGameWorldMgr::Sub5F8F90
