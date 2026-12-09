@@ -20,8 +20,7 @@ void PerfCounter_CloseAll()
 {
     if (g_hPerfQuery)
     {
-        // BUG(MM-001): the address of the handle is passed, so the query is never closed.
-        PdhCloseQuery((PDH_HQUERY)&g_hPerfQuery);
+        PdhCloseQuery(g_hPerfQuery);
         g_hPerfQuery = NULL;
     }
     for (std::map<int, PERF_COUNTER*>::iterator it = g_mapPerfCounter.begin();
