@@ -91,8 +91,7 @@ DWORD CProactorIOCP::Run(volatile LONG* pbStop, int /*nIndex*/)
 
         if (!bOk)
         {
-            // BUG(PROACT-001): a failed pooled CMsg is released here and still dispatched; a
-            // non-zero result below releases it a second time.
+            // A failed pooled CMsg is released once here and not dispatched.
             if (pIo->dwNotPooled == 0)
                 NetEngine_ReleaseMsg(pOverlapped);
             if (pHandler->m_nKind == SOCK_KIND_STREAM)
@@ -100,6 +99,8 @@ DWORD CProactorIOCP::Run(volatile LONG* pbStop, int /*nIndex*/)
                 CloseHandler(pHandler, 3);
                 continue;
             }
+            if (pIo->dwNotPooled == 0)
+                continue;
         }
 
         int nResult = pHandler->OnIOCompletion(dwBytes, pOverlapped);
@@ -126,8 +127,7 @@ BOOL CProactorIOCP::PostStopPackets(int nCount)
 {
     for (int i = 0; i < nCount; ++i)
     {
-        // BUG(PROACT-003): PostStopPacket returns 0 or 1, so a failed post is never detected.
-        if (PostStopPacket() == -1)
+        if (!PostStopPacket())
             return FALSE;
     }
     return TRUE;
@@ -221,19 +221,22 @@ BOOL CProactorEvent::ClearSlot(int nIndex)
     if ((unsigned)(nIndex - 2) > 0x3D)
         return FALSE;
 
-    int nHandles = m_nHandles;
+    // The pair always gets placeholder events again, so the waited range has no NULL handle;
+    // placeholders it held go back to the pool first (a socket closes its own events).
+    if (m_apOverlapped[nIndex] == NULL)
+    {
+        if (m_ahEvents[nIndex])
+            m_listFreeEvents.push_back(m_ahEvents[nIndex]);
+        if (m_ahEvents[nIndex + 1])
+            m_listFreeEvents.push_back(m_ahEvents[nIndex + 1]);
+    }
     m_ahEvents[nIndex] = NULL;
     m_ahEvents[nIndex + 1] = NULL;
     m_apOverlapped[nIndex] = NULL;
     m_apOverlapped[nIndex + 1] = NULL;
+    m_ahEvents[nIndex] = TakeFreeEvent();
+    m_ahEvents[nIndex + 1] = TakeFreeEvent();
     RecountHandles();
-    // BUG(PROACT-002): placeholders are put back only when nothing was cleared; a cleared
-    // socket slot stays NULL inside the waited range.
-    if (nHandles == m_nHandles)
-    {
-        m_ahEvents[nIndex] = TakeFreeEvent();
-        m_ahEvents[nIndex + 1] = TakeFreeEvent();
-    }
     return TRUE;
 }
 
@@ -369,6 +372,7 @@ BOOL Proactor_Create(CRuntimeClass* pClass, CTask* pTask, CThreadManager* pThrea
 
     CServiceObject* pJob = static_cast<CServiceObject*>(pClass->CreateObject());
     pTask->m_desc.pJob = pJob;
-    // BUG(PROACT-004): no NULL check; a class without factory (or a faulting one) crashes here.
+    if (!pJob)          // a class without factory, or a faulting one
+        return FALSE;
     return pJob->Initialize(pTask, pParam);
 }

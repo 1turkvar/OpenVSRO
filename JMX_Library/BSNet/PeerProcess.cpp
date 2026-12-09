@@ -55,10 +55,13 @@ DWORD CPeerProcessIOCP::Run(volatile LONG* /*pbStop*/, int /*nIndex*/)
     while (ulKey)
     {
         CEventHandler* pHandler = (CEventHandler*)ulKey;
-        // BUG(PROACT-001): a failed pooled CMsg is released here and still dispatched; a
-        // non-zero result below releases it a second time.
+        // A failed pooled CMsg is released once and not dispatched.
         if (!bOk && pOverlapped && ((BS_OVERLAPPED*)pOverlapped)->dwNotPooled == 0)
+        {
             NetEngine_ReleaseMsg(pOverlapped);
+            bOk = GetQueuedCompletionStatus(m_hPort, &dwBytes, &ulKey, &pOverlapped, INFINITE);
+            continue;
+        }
         if (pHandler->OnIOCompletion(dwBytes, pOverlapped) && pOverlapped
             && ((BS_OVERLAPPED*)pOverlapped)->dwNotPooled == 0)
         {
@@ -81,8 +84,7 @@ BOOL CPeerProcessIOCP::PostStopPackets(int nCount)
 {
     for (int i = 0; i < nCount; ++i)
     {
-        // BUG(PROACT-003): PostStopPacket returns 0 or 1, so a failed post is never detected.
-        if (PostStopPacket() == -1)
+        if (!PostStopPacket())
             return FALSE;
     }
     return TRUE;
@@ -200,11 +202,15 @@ int CPeerProcessOverlapped::SignalStop()
 {
     m_pSendQueue->Stop();
     WSASetEvent(m_ahEvents[0]);
+    // A stopped CQueMT9x hands out its messages but returns FALSE: the pointer ends the loop.
     CMsg* pMsg = NULL;
-    // BUG(PROACT-005): a stopped CQueMT9x hands out one message and returns FALSE, so this loop
-    // never runs: that message is lost and the rest stay queued.
-    while (m_pSendQueue->Pop(&pMsg, 1, TRUE) == TRUE)
+    m_pSendQueue->Pop(&pMsg, 1, TRUE);
+    while (pMsg)
+    {
         g_pNetEngine->ReleaseMsg(pMsg);
+        pMsg = NULL;
+        m_pSendQueue->Pop(&pMsg, 1, TRUE);
+    }
     return 1;
 }
 

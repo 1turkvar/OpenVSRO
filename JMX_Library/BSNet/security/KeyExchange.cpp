@@ -29,9 +29,11 @@ BOOL KeyExchange_FermatWitness(DWORD dwN, DWORD dwWitness)
     return KeyExchange_ModPow(dwWitness, dwN - 1, dwN) == 1;
 }
 
-// BUG(SEC-002): dwN == 3 divides by zero (rand() % 0) and dwN == 1 passes as prime.
 BOOL KeyExchange_IsPrime(DWORD dwN)
 {
+    // The witness range below needs dwN >= 5.
+    if (dwN < 5)
+        return dwN == 2 || dwN == 3;
     DWORD dwRange = dwN - 3;
     for (DWORD i = 0; i < 5; ++i)
     {
@@ -47,6 +49,8 @@ DWORD KeyExchange_RandomPrime()
     GUID guid;
     CoCreateGuid(&guid);
     DWORD dwN = guid.Data1 & 0x7FFFFFFF;
+    if (dwN < 5)        // no modulus of 1 or 3
+        dwN = 5;
     if (!(dwN & 1))
         ++dwN;
     while (!KeyExchange_IsPrime(dwN))
