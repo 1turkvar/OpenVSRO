@@ -361,8 +361,8 @@ public:
     void OnDonateGP(CMsg* pMsg);
     // sub_5CA5A0 (packet in eax, manager in ecx): alliance ID, two guild IDs: a new allied clan
     // record (table 0x0D; asserted without the table) becomes an alliance (slot 8) with the
-    // guilds in slots 0 / 1, both guilds SetAlliance. A missing guild or alliance is asserted
-    // and the record freed (see BUG(GS-2312)).
+    // guilds in slots 0 / 1, both guilds SetAlliance. A missing guild is asserted and the record
+    // freed before the alliance is made.
     void OnAllianceCreated(CMsg* pMsg);
     // sub_5CA740 (packet in eax, manager pushed): alliance ID, guild ID, slot: the guild goes
     // into the slot (CAlliance::SetGuild), SetAlliance, CAlliance::NotifyGuildJoined. An

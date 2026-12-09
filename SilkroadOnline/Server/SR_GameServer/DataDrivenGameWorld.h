@@ -99,8 +99,8 @@ public:
     virtual int IsNoSpawnOverMaxLevel();                                            // 53
     // CDataDrivenGameWorld::vf54 (0x60A740): *pdwInstance (low WORD) 1; with ENTER_LIMIT_
     // CONDITION_PARTY the master enters (0), another member follows the master into its layer
-    // (18 when the master is in another world); 2 without the party or a member. See
-    // BUG(GS-2193).
+    // (18 when the master is in another world or in none this server has); 2 without the party
+    // or a member.
     virtual WORD CreateRelayEntry(CGObjPC* pPC, DWORD* pdwInstance);                // 54
     // CDataDrivenGameWorld::vf55 (0x608630): the parameters of the world's reference (its
     // ConfigGroupCodeName128 group): the flags above, the level limits, the special targets,

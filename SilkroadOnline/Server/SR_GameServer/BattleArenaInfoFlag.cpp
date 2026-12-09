@@ -859,11 +859,9 @@ CBattleArenaInfo* CBattleArenaManager::FindArena(DWORD dwWorld)
 void CBattleArenaManager::BeginPlay(DWORD dwWorld)
 {
     LogPrintf(0x2000000, "Battle Arena Begin Play %d!!", dwWorld);
-    // BUG(GS-2313): the arena is not checked before Set58: an unknown world writes through a
-    // NULL arena (+0x58).
-    CBattleArenaInfo* pArena = FindArena(dwWorld)->Set58(m_dw114);
+    CBattleArenaInfo* pArena = FindArena(dwWorld);
     if (pArena)
-        pArena->SendBeginPlay();
+        pArena->Set58(m_dw114)->SendBeginPlay();
 }
 
 // sub_667640

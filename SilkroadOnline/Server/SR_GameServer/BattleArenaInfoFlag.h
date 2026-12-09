@@ -90,7 +90,7 @@ public:
     // game world ...): the arena of the world, NULL without one.
     CBattleArenaInfo* FindArena(DWORD dwWorld);
     // sub_668DE0 (manager in eax, world in esi): "Battle Arena Begin Play %d!!", the arena of the
-    // world gets m_dw114 (Set58, see BUG(GS-2313)) and SendBeginPlay.
+    // world (none: nothing) gets m_dw114 (Set58) and SendBeginPlay.
     void BeginPlay(DWORD dwWorld);
     // sub_669C80 (owner in eax, caster in ecx, manager pushed; the attack / buff checks): the two
     // are enemies in an arena: both at the same world / layer with an arena, one of them a

@@ -604,9 +604,8 @@ WORD CDataDrivenGameWorld::CreateRelayEntry(CGObjPC* pPC, DWORD* pdwInstance)
         return 2;
     // The member info's +0x54 holds the world (low WORD) and the layer (high WORD) here.
     DWORD dwWorldLayer = pMaster->m_Info.m_dwAngle;
-    // BUG(GS-2193): the master's world is not tested for NULL.
     CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld((WORD)dwWorldLayer);
-    if (GetID() != pWorld->GetID())
+    if (!pWorld || GetID() != pWorld->GetID())
         return 18;
     *(WORD*)pdwInstance = HIWORD(dwWorldLayer);
     return 1;
@@ -921,9 +920,10 @@ WORD CDataDrivenGameWorld::CreatePartyEntry(CGObjPC* pPC, DWORD* pdwInstance)
         if (!pMaster)
             return 2;
         DWORD dwWorldLayer = pMaster->m_Info.m_dwAngle;
-        // BUG(GS-2193): the master's world is not tested for NULL.
-        WORD wWorldID = (WORD)GetSingleton_CGameWorldMgr()->FindWorld((WORD)dwWorldLayer)
-                            ->GetRefRow()->ID;
+        CGameWorld* pMasterWorld = GetSingleton_CGameWorldMgr()->FindWorld((WORD)dwWorldLayer);
+        if (!pMasterWorld)
+            return 18;
+        WORD wWorldID = (WORD)pMasterWorld->GetRefRow()->ID;
         if (*(const WORD*)&m_pRef->ID != wWorldID)
             return 18;
         DWORD dwWorldID = wWorldID;

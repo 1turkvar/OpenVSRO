@@ -226,16 +226,17 @@ void CGuildManager::OnWaitResponse(trs_wait_response* pJob, BYTE byAnswer)
         }
         // Both must be the masters of their guilds (the guild's master record +1C against the
         // 64-bit ID).
-        // BUG(GS-2330): neither guild pointer is checked; a player who left his guild while the
-        // question was open crashes the server here.
+        // A player who left his guild while the question was open is no master either.
         CGuild* pRequesterGuild = pRequester->m_pGuildMember;
         CGuild* pTargetGuild = pTarget->m_pGuildMember;
-        if ((__int64)(DWORD)pRequesterGuild->m_pMasterRecord->CharID != pRequester->GetID64())
+        if (!pRequesterGuild
+            || (__int64)(DWORD)pRequesterGuild->m_pMasterRecord->CharID != pRequester->GetID64())
         {
             WaitResponse_SendError<0xB110>(pJob, 0x4C1E);
             return;
         }
-        if ((__int64)(DWORD)pTargetGuild->m_pMasterRecord->CharID != pTarget->GetID64())
+        if (!pTargetGuild
+            || (__int64)(DWORD)pTargetGuild->m_pMasterRecord->CharID != pTarget->GetID64())
         {
             WaitResponse_SendError<0xB110>(pJob, 0x4C24);
             return;
@@ -892,11 +893,15 @@ void CGuildManager::OnAllianceCreated(CMsg* pMsg)
     pRecord->SetColumn(&InstanceAlliedClanData::ID, (int)dwAllianceID);
     CGuild* pGuild1 = FindGuild(dwGuildID1);
     CGuild* pGuild2 = FindGuild(dwGuildID2);
-    CAlliance* pAlliance = GetSingleton_CGuildManager()->AddAlliance(pRecord);
-    if (!pAlliance || !pGuild1 || !pGuild2)
+    if (!pGuild1 || !pGuild2)
     {
-        // BUG(GS-2312): a missing guild frees the record that AddAlliance already bound to the
-        // new alliance: the alliance keeps a dangling record.
+        BSAssertFail();
+        pTable->FreeRecord(pRecord);
+        return;
+    }
+    CAlliance* pAlliance = GetSingleton_CGuildManager()->AddAlliance(pRecord);
+    if (!pAlliance)
+    {
         BSAssertFail();
         pTable->FreeRecord(pRecord);
         return;
