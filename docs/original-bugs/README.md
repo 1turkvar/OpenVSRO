@@ -144,7 +144,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-230](GS-230.md) | SR_GameServer database jobs | wrong | AQ_QuestDataManager always passes operation 0 to _quest_manage |
 | [GS-231](GS-231.md) | SR_GameServer database jobs | minor | DoWorkReceipt logs the source file name as the line number |
 | [GS-260](GS-260.md) | SR_GameServer database jobs | wrong | The gold-only chest operation queues an unwritten statement |
-| [GS-261](GS-261.md) | SR_GameServer database jobs | crash | OnComplete disconnects a player that may not exist |
 | [GS-300](GS-300.md) | SR_GameServer log builder | minor | The guild text of a kill by a mercenary asserts on success |
 | [GS-301](GS-301.md) | SR_GameServer log builder | wrong | Two item log operations test one item and read another |
 | [GS-310](GS-310.md) | SR_GameServer transactions | minor | The counted unlock log swaps the query type and the lock count |
@@ -367,15 +366,12 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2471](GS-2471.md) | SR_GameServer game worlds | minor | Roc top layer data starts with uninitialised high DWORDs |
 | [GS-2490](GS-2490.md) | SR_GameServer billing | minor | Silk data MD5 mismatch log prints the third value as the received MD5 |
 | [GS-2510](GS-2510.md) | SR_GameServer trijob | wrong | Contribution offset: decreases ignored, overflow past the cap adds twice |
-| [GS-2511](GS-2511.md) | SR_GameServer party | crash | Last member leaving divides by zero in CountMembers |
 | [GS-2512](GS-2512.md) | SR_GameServer siege | minor | Failed structure save leaks the pooled AQ_Siege job |
-| [GS-2531](GS-2531.md) | SR_GameServer shop | crash | Cart limit of a package trade good divides by a price of 0 |
 | [GS-2590](GS-2590.md) | SR_GameServer guild | wrong | Hostile war list writes a bare DWORD 0 for an unknown other guild |
 | [GS-2591](GS-2591.md) | SR_GameServer triggers | wrong | Hive kill condition keeps the spawn slot of the first layer for good |
 | [GS-2690](GS-2690.md) | SR_GameServer rent items | minor | Rent meter time always takes the first value of the rent row |
 | [GS-2691](GS-2691.md) | SR_GameServer guild | minor | Guild vote notification leaks its packet for an unknown kind |
 | [GS-2692](GS-2692.md) | SR_GameServer messenger | minor | Memo whose delete statement fails leaves the list and leaks |
-| [GS-2693](GS-2693.md) | SR_GameServer flag world | crash | Flag world gate notice walks the team map of a NULL match |
 | [GS-2710](GS-2710.md) | SR_GameServer flag world | crash | Flag return notice releases every packet a second time |
 | [GS-2711](GS-2711.md) | SR_GameServer flag world | crash | Flag take / return without a matching team object uses the state past the match |
 | [GS-2712](GS-2712.md) | SR_GameServer trigger | minor | Monster kill condition runs the base set-up twice and leaks parameter copies |

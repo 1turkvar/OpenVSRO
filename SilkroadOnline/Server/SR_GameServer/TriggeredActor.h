@@ -886,8 +886,8 @@ public:
     // helper): the team of the player in the match of his world / layer scores (m_vecScore[team]
     // 1); then 0x34B1 {0xFF, 0x0B, the first DWORD of the gate position counted from the back by
     // the team (0 when there is none), the team, the player's name} to every player of the
-    // match's team map who is in the match's world / layer. BUG(GS-2693): a missing match is
-    // only asserted, then read (crash).
+    // match's team map who is in the match's world / layer. A missing match is asserted and
+    // ends it.
     void OnGateSelected(CGObj* pObj);
     // sub_6473B0 (player in ebx, manager pushed; chunk 75): for a player in a match without a
     // flag holder (m_dwHolderJID 0), every team state with m_dw0C set whose m_dw08 is 0 or the

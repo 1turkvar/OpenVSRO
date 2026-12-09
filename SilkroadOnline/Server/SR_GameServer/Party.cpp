@@ -1989,8 +1989,8 @@ int CParty::RemoveMember(DWORD dwJID, BYTE byReason)
         BroadcastToLocalMember(pMsg, 0);
         CallMembersSlot419(9, m_dwMasterJID);
     }
-    // BUG(GS-2511): with the last member gone the average divides by the empty list's size.
-    CountMembers();
+    if (!m_listMember.empty())
+        CountMembers();
     return 1;
 }
 

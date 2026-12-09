@@ -314,9 +314,9 @@ WORD CGPackageItem::CalcPrice(__int64* pnPrice, WORD* pwCount, void* pBuyer)
     __int64 nLimit = pPC->GetCartValueLimit();
     if (nValue + nPrice > nLimit)
         return 0x1893;
-    if (nValue + *pnPrice <= nLimit)
+    // A trade good whose reference price is 0 always fits.
+    if (!nPrice || nValue + *pnPrice <= nLimit)
         return CPackageItem::CalcPrice(pnPrice, pwCount, pBuyer);
-    // BUG(GS-2531): a trade good whose reference price is 0 divides by zero here.
     __int64 nCount = (nLimit - nValue) / nPrice;
     if (nCount < 0)
         return 0x1893;
@@ -556,7 +556,7 @@ CGPackageItem* CGShop::GetPackageItem(WORD wTab, BYTE bySlot)
 
 // sub_617000. The gold amounts go through RefPrice::SetCost (the binary inlines it: the amount
 // 0x7FFFFFFFFFFFFFFF is asserted, a second silk price asserted and not stored). A trade good
-// whose reference price is 0 divides by zero as in BUG(GS-2531).
+// whose reference price is 0 always fits the cart.
 WORD CGShop::CalcBuyPrice(RefPrice* pPrice, CGPackageItem* pPackageItem, WORD wCount,
                           CGObjPC* pPC, BOOL bWithTax)
 {
@@ -581,7 +581,7 @@ WORD CGShop::CalcBuyPrice(RefPrice* pPrice, CGPackageItem* pPackageItem, WORD wC
             CShopApp::CalcPrice(pPackageItem, &price, &wCount, pPC);
             if (!(price.dwMask & 1))
                 return 2;
-            if (nValue + price.aCost[0] > nLimit)
+            if (nItemPrice && nValue + price.aCost[0] > nLimit)
             {
                 __int64 nCount = (nLimit - nValue) / nItemPrice;
                 if (nCount < 0)

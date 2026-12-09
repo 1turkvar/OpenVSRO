@@ -2263,8 +2263,8 @@ void CFlagWorldManager::OnGateSelected(CGObj* pObj)
     }
     else
     {
-        // BUG(GS-2693): the match is read below anyway.
         BSAssertFail();
+        return;
     }
     DWORD dwGate = 0;
     int nIndex = 0;

@@ -114,7 +114,7 @@ public:
     // (3, JID), it leaves both lists (the second list's entry asserted to be the same), its
     // player loses the dungeon key of the instance record it entered last (backup 0x200) and
     // the member is deleted. A master that left gives the master to the first member: 0x3864
-    // {9, JID} and slot 419 (9, JID). Then the levels are counted (BUG(GS-2511)). 1.
+    // {9, JID} and slot 419 (9, JID). Then the levels are counted (not for the last member). 1.
     int RemoveMember(DWORD dwJID, BYTE byReason);
     // sub_5BC730 (player in eax; party, flags pushed; CGObjPC::NotifyRelations): the player
     // (slot 7 asserted) as member: sPartyMember::UpdateInfo with the flags; a changed part goes

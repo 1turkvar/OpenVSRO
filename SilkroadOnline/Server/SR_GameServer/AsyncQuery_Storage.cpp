@@ -1730,8 +1730,8 @@ bool AQ_StorageUpdater::OnComplete()
             }
             if (pStorage && !SetItemDBID(pStorage))
             {
-                // BUG(GS-261): the query owner is disconnected without a check that it exists.
-                pPC->Disconnect(4);
+                if (pPC)
+                    pPC->Disconnect(4);
                 if (GObj_Cast(pOwner)->IsPC())
                     ((CGObjPC*)pOwner)->Disconnect(4);
             }
