@@ -127,8 +127,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-041](GS-041.md) | SR_GameServer reference data | minor | The skill level cost uses a stale or uninitialised grade |
 | [GS-060](GS-060.md) | SR_GameServer game | minor | The save progress line of the shutdown reads a missing argument |
 | [GS-100](GS-100.md) | SR_GameServer buy-back | minor | A refused sale still drops the oldest buy-back item |
-| [GS-141](GS-141.md) | SR_GameServer lobby | minor | The character data job of a login is lost when it cannot be posted |
-| [GS-160](GS-160.md) | SR_GameServer lobby | minor | The data saver job of a player who leaves the world is lost when it cannot be posted |
 | [GS-161](GS-161.md) | SR_GameServer lobby | minor | A duplicated JID at the world exit deletes the other lobby entry and leaks the new one |
 | [GS-180](GS-180.md) | SR_GameServer character data load | minor | The binding options of the avatar inventory are selected with the item columns |
 | [GS-181](GS-181.md) | SR_GameServer character data load | minor | A failed magic cube storage load leaks the COS records already loaded |
@@ -254,15 +252,12 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1331](GS-1331.md) | SR_GameServer skills | wrong | The party test of the skill areas reads +0x1CB8 of characters that are not players |
 | [GS-1333](GS-1333.md) | SR_GameServer skills | minor | The stun test of a shield is dead code: any shield keeps 'st' away |
 | [GS-1334](GS-1334.md) | SR_GameServer skills | wrong | The attack rate of an area attack is divided by every target's parameter 57 in turn |
-| [GS-1350](GS-1350.md) | SR_GameServer skills | minor | Resetting the default skills of a skill block leaks the learned skill blocks |
 | [GS-1352](GS-1352.md) | SR_GameServer skills | minor | The MP drain of a 'dmgt' skill is capped by the target's HP instead of its MP |
 | [GS-1354](GS-1354.md) | SR_GameServer skills | minor | A skill with 'reqn' and five used 'reqi' slots never passes the equipment check |
-| [GS-1370](GS-1370.md) | SR_GameServer skills | minor | An item skill with 'efr3' never gives its target block back to the pool |
 | [GS-1390](GS-1390.md) | SR_GameServer skills | minor | A mastery request for several levels charges all of them and raises the mastery by one |
 | [GS-1391](GS-1391.md) | SR_GameServer skills | minor | A recovery status with both 'pmdg' and 'pmdp' never applies 'pmdp' (one shared flag) |
 | [GS-1610](GS-1610.md) | SR_GameServer reference data | minor | The item option level lookup returns the rows of the nearest lower key (another level or item) for a key without rows |
 | [GS-1730](GS-1730.md) | SR_GameServer guild | minor | The guild permission update leaks the list for the master when a pair names an unknown member |
-| [GS-1733](GS-1733.md) | SR_GameServer guild | minor | A member value update of an unknown kind leaks the allocated notification |
 | [GS-1734](GS-1734.md) | SR_GameServer guild war | wrong | The guild war kill notification writes an extra empty string before a name taken from the packet |
 | [GS-1735](GS-1735.md) | SR_GameServer guild | minor | A GP history record for an unknown guild is created and never released |
 | [GS-1736](GS-1736.md) | SR_GameServer guild war | minor | A guild war start with an unknown guild or a known war ID leaks the new war record |

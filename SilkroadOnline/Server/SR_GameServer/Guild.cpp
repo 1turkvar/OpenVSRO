@@ -2480,8 +2480,8 @@ void CGuild::OnMemberValueChanged(CMsg* pMsg)
         BroadcastToLocalMember(pNotify, 0);
         break;
     default:
-        // BUG(GS-1733): the notification is neither sent nor freed.
         BSAssertFail();
+        g_pBSNet->ReleaseMsg(pNotify);
         break;
     }
 }

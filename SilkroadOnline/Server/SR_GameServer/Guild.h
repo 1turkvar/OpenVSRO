@@ -170,8 +170,8 @@ public:
     void Rename(const std::string& strName);
     // sub_5C3B50 (packet in eax, guild pushed; sub_5CA480): CharID, kind, value (forward only);
     // kind 1 the CharLevel, kind 2 the member's state; 0x38F5 {6, CharID, kind, value} to the
-    // local members (kinds 4 / 8 assert and send {6, CharID, kind}). BUG(GS-1733): another kind
-    // asserts and leaks the packet.
+    // local members (kinds 4 / 8 assert and send {6, CharID, kind}). Another kind asserts and
+    // releases the packet.
     void OnMemberValueChanged(CMsg* pMsg);
     // sub_5C3C90 (packet in eax, guild pushed; sub_5CA4B0): the mask and the record fields
     // (CInstanceGuild::ReadFromMsg), 0x38F5 {5, mask, the fields} to the local members, then the

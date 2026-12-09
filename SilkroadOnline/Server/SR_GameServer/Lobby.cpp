@@ -272,8 +272,10 @@ BOOL CLobby::LoadCharData(LobbyEntry* pEntry)
     CTask* pTask = GetSingleton_CMainProcess()->m_apOverlapTask[0];
     if (!pTask)
         BSAssertFail();
-    // BUG(GS-141): the job is not released when the post fails.
-    return GetSingleton_CMainProcess()->PostJobToTask(pJob, pTask) ? TRUE : FALSE;
+    if (GetSingleton_CMainProcess()->PostJobToTask(pJob, pTask))
+        return TRUE;
+    pJob->ReturnToPool();                       // a job that could not be posted
+    return FALSE;
 }
 
 // sub_437780
@@ -447,10 +449,10 @@ int CLobby::OnPCLeftWorld(CGObjPC* pPC)
                 return 1;
             }
             CTask* pTask = GetSingleton_CMainProcess()->m_apOverlapTask[1];
-            // BUG(GS-160): the job is not released when the post fails; the entry is removed.
             nResult = GetSingleton_CMainProcess()->PostJobToTask(pJob, pTask) ? 1 : 0;
             if (nResult)
                 return nResult;
+            pJob->ReturnToPool();               // the entry is removed below
         }
     }
 

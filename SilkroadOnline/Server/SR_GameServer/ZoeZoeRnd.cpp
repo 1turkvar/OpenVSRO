@@ -6391,8 +6391,10 @@ void CGCharSkillBlock::RemoveSkill(DWORD dwSkillID)
 // sub_59EB30
 void CGCharSkillBlock::ResetDefaultSkills(CGObjChar* pChar)
 {
-    // BUG(GS-1350): the skills still in the map stay taken in their pool (only the map nodes are
-    // freed), as does a new skill whose ID is already in the map.
+    // The skills still in the map go back to their pool before the map is emptied.
+    for (std::map<DWORD, Skill::sSkill*>::iterator itOld = m_mapSkill.begin();
+         itOld != m_mapSkill.end(); ++itOld)
+        Skill::sSkill::Delete(&itOld->second);
     m_mapSkill.clear();
     const RefObjChar* pRef =
         *(const RefObjChar* const*)((const BYTE*)GObj_Cast(pChar)->m_pRecord + 0x18);
@@ -6405,15 +6407,15 @@ void CGCharSkillBlock::ResetDefaultSkills(CGObjChar* pChar)
         pSkill->dw08 = 0;
         pSkill->pSkill = FindRefSkill(dwSkillID);
         pSkill->byState = 0;
-        if (pSkill->pSkill)
-            m_mapSkill.insert(std::make_pair((DWORD)Row(pSkill->pSkill)->ID, pSkill));
-        else
+        // A skill whose ID is in the map already goes back to its pool.
+        if (!pSkill->pSkill
+            || !m_mapSkill.insert(std::make_pair((DWORD)Row(pSkill->pSkill)->ID, pSkill)).second)
             Skill::sSkill::Delete(&pSkill);
     }
 }
 
-// sub_59A9D0. As in ResetDefaultSkills, a skill whose ID is already in the map stays taken in its
-// pool (BUG(GS-1350)).
+// sub_59A9D0. As in ResetDefaultSkills, a skill whose ID is already in the map goes back to its
+// pool.
 BOOL CGCharSkillBlock::LearnDefaultSkills(CGObjChar* pChar)
 {
     const RefObjChar* pRef =
@@ -6427,9 +6429,8 @@ BOOL CGCharSkillBlock::LearnDefaultSkills(CGObjChar* pChar)
         pSkill->dw08 = 0;
         pSkill->pSkill = FindRefSkill(dwSkillID);
         pSkill->byState = 0;
-        if (pSkill->pSkill)
-            m_mapSkill.insert(std::make_pair((DWORD)Row(pSkill->pSkill)->ID, pSkill));
-        else
+        if (!pSkill->pSkill
+            || !m_mapSkill.insert(std::make_pair((DWORD)Row(pSkill->pSkill)->ID, pSkill)).second)
             Skill::sSkill::Delete(&pSkill);
     }
 
@@ -6657,8 +6658,7 @@ BOOL CGCharSkillBlock::UseSkill(const RefSkill* pSkill, __int64 nItemSerial, DWO
 
     if (pSkill->ParamValueAt(SKILLPTR_efr3))
     {
-        // BUG(GS-1370): the target block is neither used nor given back to its pool (the
-        // binary overwrites its stack slot with the world position below).
+        Skill::sSkillPreEngageData::Delete(&pTargets);     // not needed by the summon
         CDBRecord* pRecord =
             GetSingleton_CShardDB()->GetTable(0x1C)->CreateRecord();
         pRecord->InitData();
@@ -7438,7 +7438,7 @@ void CGCharSkillBlock::EngagePassiveSkills()
 
 // sub_5A1C10 (skill ID in eax, block pushed; CSocketOptionOP::PutonTheBindingItem): the skill
 // of a binding option: a skill entry in state 3 without record joins m_mapSkill (map::insert:
-// an entry of the ID already there stays, the new one stays taken in its pool like GS-1350), a
+// an entry of the ID already there stays, the new one stays taken in its pool), a
 // passive skill is engaged (event 3), then RebuildSkillLists. 0 for an unknown ID, else 1.
 int CGCharSkillBlock::GrantSkill(DWORD dwSkillID)
 {

@@ -482,8 +482,7 @@ public:
     BYTE GetMaxMasteryLevel();
     // sub_59AC40 (__stdcall block; CGameWorld's world entry of a GM): every skill of
     // g_listHarmonySkill goes into the map +0x228 as a new skill in state 3 (dw08 0). The insert
-    // keeps an existing entry of the ID; the new skill then stays taken in its pool (like
-    // GS-1350).
+    // keeps an existing entry of the ID; the new skill then stays taken in its pool.
     void AddHarmonySkills();
     // sub_59EF90 (block in eax, skill ID in ebx, action ID in edi): the buff (m_listBuff) of the
     // skill in stage 1 or 2 (of the action when dwActionID is not 0), NULL without one.
