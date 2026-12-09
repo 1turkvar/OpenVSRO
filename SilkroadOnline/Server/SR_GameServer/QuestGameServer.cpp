@@ -292,7 +292,8 @@ BOOL SpotMgr_UnregisterSpot(DWORD dwSpotID, CGObjPC_SpotManager* pMgr)
 }
 
 // sub_579950 (__stdcall manager, quest ID): every spot of the quest removed (0x30D7 each).
-// Returns the address of the list (+04).
+// TRUE (the original leaves the address of the list, non-zero; CGObjPC::vf136 returns it to the
+// quest scripts, which pass it on).
 BOOL SpotMgr_UnregisterSpotByQuest(CGObjPC_SpotManager* pMgr, DWORD dwQuestID)
 {
     CGObjPC_SpotManager::SpotList& list = pMgr->m_listSpot;
@@ -309,7 +310,7 @@ BOOL SpotMgr_UnregisterSpotByQuest(CGObjPC_SpotManager* pMgr, DWORD dwQuestID)
         Spot_Delete(&pSpot);
         it = list.erase(it);
     }
-    return (BOOL)(INT_PTR)&list;
+    return TRUE;
 }
 
 // sub_579A60 (stream in eax, manager in ecx; CGObjPC::vf294): the count (a BYTE) and every
@@ -382,7 +383,7 @@ int Quest::CGameServer::UpdateTimers()
             pTimer->m_dwLastTick = GetTick();
         }
     }
-    return (int)(INT_PTR)&m_listTimer;
+    return TRUE;    // the original leaves the address of the timer list (non-zero)
 }
 
 int Quest::CGameServer::Log(DWORD dwFlags, const char* pszFormat, ...)

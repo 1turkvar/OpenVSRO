@@ -70,7 +70,7 @@ public:
     CGameServer();
 
     // 0 (0x57ADF0): every timer whose interval passed raises the quest data job of its quest
-    // (kind 0, the arguments 0, 2, 0) and starts again. Returns the address of the list.
+    // (kind 0, the arguments 0, 2, 0) and starts again. TRUE.
     virtual int UpdateTimers();                                             // 0
     // 1 (0x57AC80): the text formatted into 1 KB and logged with the flags.
     virtual int Log(DWORD dwFlags, const char* pszFormat, ...);             // 1
