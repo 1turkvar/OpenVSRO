@@ -3,7 +3,7 @@
 #include <winsock2.h>
 #include <windows.h>
 
-#include "SR_GameServer/UsedItemLimit.h"       // CCompositeItemWork
+#include "SR_GameServer/CompositeItemWork.h"
 
 // CBuffCharacterStatus (vftable 0xB051CC, 7 slots, 0x14 bytes; ctor 0x6548B0 chunk 67): a work
 // of CTJ_CompositeItemKeeper (kind 'BCS1'). Chunk 65 only declares it; the constructor (the

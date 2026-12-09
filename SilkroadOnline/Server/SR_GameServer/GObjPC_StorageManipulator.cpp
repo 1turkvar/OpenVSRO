@@ -29,7 +29,6 @@
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjCOS.h"
 #include "SR_GameServer/GPackageItem.h"          // CGShop
-#include "SR_GameServer/TJ_CompositeItemKeeperForPet.h"          // CParty::RotateMembers
 #include "SR_GameServer/GObjExtern.h"           // CGObjChar::Sub5237A0
 #include "SR_GameServer/GObjNPCNPC.h"
 #include "SR_GameServer/GObjPC.h"

@@ -2,7 +2,7 @@
 #include "SR_GameServer/WorldContextController.h"
 #include "SR_GameServer/GPackageItem.h"          // CGShopAppGroup::SendStockInfo
 #include "SR_GameServer/ShopAppFactory.h"        // CGShopFactory
-#include "SR_GameServer/UsedItemLimit.h"         // CUsedObjectLimit (service objects)
+#include "SR_GameServer/UsedObjectLimit.h"       // CUsedObjectLimit (service objects)
 
 #include <hash_map>
 #include <string>
@@ -74,7 +74,6 @@
 #include "SR_GameServer/GameWorld_Siege.h"
 #include "SR_GameServer/GItem.h"
 #include "SR_GameServer/GItemEquip.h"
-#include "SR_GameServer/TJ_CompositeItemKeeperForPet.h"
 #include "SR_GameServer/GStorageOPPool.h"
 #include "SR_GameServer/TradeMgr.h"
 #include <math.h>
@@ -426,7 +425,7 @@ CGuildCommon* CGObjPC::Guild()
 // (CGShopAppGroup::SendStockInfo sub_6199A0, GPackageItem.h).
 
 // The service objects of the service set of a player (+0x1DFC, the entry's +0x14) are the
-// limited use works (CUsedObjectLimit, UsedItemLimit.h; chunk 110 replaced the placeholders):
+// limited use works (CUsedObjectLimit, UsedObjectLimit.h; chunk 110 replaced the placeholders):
 // sub_653F70 the count byte (GetRemainCount), sub_653F20 one use (UseOnce), slot 7 (+0x1C) the
 // request with the message (Use), sub_654790 the second request (UseAvatarNotice).
 

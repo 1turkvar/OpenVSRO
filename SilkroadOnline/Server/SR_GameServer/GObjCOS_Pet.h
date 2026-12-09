@@ -4,7 +4,10 @@
 #include <windows.h>
 
 #include "BSLib/ChunkAllocator.h"
-#include "SR_GameServer/TJ_CompositeItemKeeperForPet.h"
+#include "SR_GameServer/GObjCOS.h"
+#include "SR_GameServer/TimedJobManagerForPet.h"
+
+struct STORAGE_UPDATE;
 
 // ---------------------------------------------------------------------------------------------
 // CGObjCOS_Pet (vftable 0xAF1A4C, 403 slots; CBase part vftable_4 0xAF209C): runtime class

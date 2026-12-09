@@ -27,7 +27,6 @@
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
 
-#include "SR_GameServer/TJ_CompositeItemKeeperForPet.h"
 #include "SR_GameServer/GObjCOS_Pet.h"
 #include <list>
 #include "SR_GameServer/AsyncQuery_LogWriter.h"

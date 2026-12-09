@@ -20,7 +20,6 @@
 #include "SR_GameServer/GItemExpendable.h"         // the guild IDs
 #include "SR_GameServer/GObjCOS.h"
 #include "SR_GameServer/GObjCOS_Mercenary.h"
-#include "SR_GameServer/TJ_CompositeItemKeeperForPet.h"
 #include "SR_GameServer/GObjCOS_Pet.h"
 #include "SR_GameServer/GObjMob.h"
 #include "SR_GameServer/GObjNPC.h"

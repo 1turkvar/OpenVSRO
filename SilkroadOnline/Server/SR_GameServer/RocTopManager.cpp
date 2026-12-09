@@ -9,7 +9,7 @@
 #include <map>
 #include <stdlib.h>
 
-#include "SR_GameServer/UsedItemLimit.h"         // CCompositeItemWork
+#include "SR_GameServer/CompositeItemWork.h"
 #include "BSNet/Msg.h"
 #include "SR_GameServer/GObjPC.h"
 #include "BSLib/BSDebug.h"

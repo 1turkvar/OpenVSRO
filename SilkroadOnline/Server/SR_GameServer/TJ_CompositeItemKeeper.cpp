@@ -7,10 +7,13 @@
 #include "SR_GameServer/BuffCharacterStatus.h"
 #include "SR_GameServer/TimedJobManager.h"
 #include "SR_GameServer/UsedItemLimit.h"
+#include "SR_GameServer/UsedQuestLimit.h"
+#include "SR_GameServer/BuffItem.h"
 
 // TJ_CompositeItemKeeper.cpp (0x654C00 .. 0x654EB0): the slots of CTJ_CompositeItemKeeper; its
 // constructor sits in TJ_PenaltyKeeper.obj's range (0x650520). The works
-// (CUsedItemLimit, CBuffItem, ...) are in UsedItemLimit.h / BuffCharacterStatus.h.
+// (CUsedItemLimit, CBuffItem, ...) have their own headers (UsedItemLimit.h, BuffItem.h,
+// BuffCharacterStatus.h, ...).
 
 // CTJ_CompositeItemKeeper::ctor (0x650520)
 CTJ_CompositeItemKeeper::CTJ_CompositeItemKeeper()

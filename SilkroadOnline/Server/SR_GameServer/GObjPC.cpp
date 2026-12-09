@@ -92,7 +92,6 @@
 #include "SR_GameServer/AsyncQuery_Storage.h"
 #include "SR_GameServer/InstanceItem.h"
 #include <list>
-#include "SR_GameServer/TJ_CompositeItemKeeperForPet.h"
 #include "NavMesh_new/RegionManagerBody.h"
 #include "BSNet/NetEngineLog.h"
 #include "SR_GameServer/GParamKeeper.h"

@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 #include "BSLib/ChunkAllocator.h"
-#include "SR_GameServer/UsedItemLimit.h"
+#include "SR_GameServer/CompositeItemWork.h"
 
 // ---------------------------------------------------------------------------------------------
 // CTJ_PremiumKeeper (vftable 0xB04FBC, 16 slots, 0x24 bytes; ctor 0x650260, dtor sub_6502C0;

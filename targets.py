@@ -1120,7 +1120,10 @@ GS = files(r"""
     SilkroadOnline\Server\SR_GameServer\TJ_PremiumKeeper.cpp
     SilkroadOnline\Server\SR_GameServer\TJ_CoolTimeKeeper.cpp
     SilkroadOnline\Server\SR_GameServer\CompositeItemWork.cpp
+    SilkroadOnline\Server\SR_GameServer\UsedObjectLimit.cpp
     SilkroadOnline\Server\SR_GameServer\UsedItemLimit.cpp
+    SilkroadOnline\Server\SR_GameServer\UsedQuestLimit.cpp
+    SilkroadOnline\Server\SR_GameServer\BuffItem.cpp
     SilkroadOnline\Server\SR_GameServer\BuffCharacterStatus.cpp
     SilkroadOnline\Server\SR_GameServer\TJ_CompositeItemKeeper.cpp
     SilkroadOnline\Server\SR_GameServer\TJ_CharParamKeeper.cpp
@@ -1130,6 +1133,8 @@ GS = files(r"""
     SilkroadOnline\Server\SR_GameServer\TimedJobManagerForPC.cpp
     SilkroadOnline\Server\SR_GameServer\TJ_SkillKeeperForPet.cpp
     SilkroadOnline\Server\SR_GameServer\TJ_CompositeItemKeeperForPet.cpp
+    SilkroadOnline\Server\SR_GameServer\TimedJobManagerForPet.cpp
+    SilkroadOnline\Server\SR_GameServer\BuffCharacterStatusForPet.cpp
     SilkroadOnline\Server\SR_GameServer\BattleArenaInfo.cpp
     SilkroadOnline\Server\SR_GameServer\BattleArenaInfoOccupy.cpp
     SilkroadOnline\Server\SR_GameServer\BattleArenaInfoPoint.cpp

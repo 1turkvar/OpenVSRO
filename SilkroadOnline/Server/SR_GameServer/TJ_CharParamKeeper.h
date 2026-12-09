@@ -9,7 +9,7 @@
 #include "BSLib/DB/Database.h"             // CDBRecordList
 #include "SR_GameServer/AsyncQuery_TimedJob.h"
 #include "SR_GameServer/BattleArenaInfoFlag.h"
-#include "SR_GameServer/UsedItemLimit.h"
+#include "SR_GameServer/CompositeItemWork.h"
 #include "SR_GameServer/CharParamKeeperEntry.h"
 #include "SR_GameServer/TimedJob.h"
 

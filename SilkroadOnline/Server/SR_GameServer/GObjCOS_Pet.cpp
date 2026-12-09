@@ -1,4 +1,4 @@
-#include "SR_GameServer/TJ_CompositeItemKeeperForPet.h"
+#include "SR_GameServer/GObjCOS_Pet.h"
 
 #include <string.h>
 
@@ -23,7 +23,6 @@
 #include "SR_GameServer/GameWorldExtern.h"
 #include "SR_GameServer/Transaction.h"
 
-#include "SR_GameServer/GObjCOS_Pet.h"
 #include <map>
 #include <strsafe.h>
 #include "BSNet/NetEngineLog.h"
