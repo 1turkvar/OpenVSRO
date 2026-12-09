@@ -62,7 +62,7 @@ void CSession::CloseInternal(DWORD dwReason)
         NetEngine_Cast(g_pNetEngine)->ClearKeepAliveSession(m_dwID);
     if (m_pSocket)
     {
-        SockPool_CloseSocket(m_pSocket, g_pNetEngine);
+        m_pSocket->CloseAndRelease(g_pNetEngine);
         m_pSocket = NULL;
     }
     CloseTransferFile();

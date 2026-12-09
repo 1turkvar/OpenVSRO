@@ -110,7 +110,7 @@ int CSockListener::OnIOCompletion(DWORD, LPOVERLAPPED pOverlapped)
         CSockStream* pSock = NetEngine_GetAcceptPool(g_pNetEngine)->Alloc();
         if (!pSock->PrepareAccept(m_hSocket))
         {
-            Sock_ReleaseToAcceptPool(pSock, g_pNetEngine);
+            pSock->ReleaseToAcceptPool(g_pNetEngine);
             return SOCK_ERR_ACCEPT;
         }
         nResult = CreateSessionForAccepted(pSock);

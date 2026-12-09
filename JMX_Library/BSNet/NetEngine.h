@@ -48,6 +48,9 @@ struct NETENGINE_DATAGRAM
     // datagram socket. Returns the send result; when the send failed but left an extra
     // reference, it is released.
     int SendDatagram(const struct sockaddr* pTo, CMsg* pMsg);
+    // Sock_ReleaseToPool528AndClear (0x4962f0): a socket goes back to the datagram pool of the
+    // global engine (when there is one); pSocket becomes NULL.
+    void ReleaseSocket();
 };
 
 // Published through 0x53AD80 by the engine's datagram member.

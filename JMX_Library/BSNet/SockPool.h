@@ -15,19 +15,9 @@ struct IBSNet;
 typedef CChunkAllocatorMT<CSockStream> CSockStreamPool;
 typedef CChunkAllocatorMT<CSockDatagram> CSockDatagramPool;
 
-// Close the socket (virtual Close) and return it to the engine's pool; NULL is ignored.
-void Sock_ReleaseToConnectPool(CSockStream* pSock, IBSNet* pEngine);
-void Sock_ReleaseToAcceptPool(CSockStream* pSock, IBSNet* pEngine);
-void Sock_ReleaseToDatagramPool(CSockDatagram* pSock, IBSNet* pEngine);
-
-// Sock_ReleaseToPool528AndClear: releases *ppSock to the datagram pool of the global engine
-// (when there is one) and clears the pointer.
-void Sock_ReleaseToDatagramPoolAndClear(CSockDatagram** ppSock);
-
-// Session_CloseSocketByType: closes a session's socket; an accepted socket gets a new AcceptEx
-// on the listener (back to the accept pool when that fails), a connecting socket goes back to
-// the connect pool.
-void SockPool_CloseSocket(CSockStream* pSock, IBSNet* pEngine);
+// The pool releases of the sockets are members (bodies in SockPool.cpp):
+// CSockStream::ReleaseToConnectPool / ReleaseToAcceptPool / CloseAndRelease,
+// CSockDatagram::ReleaseToPool and NETENGINE_DATAGRAM::ReleaseSocket (NetEngine.cpp).
 
 // NetStat_GetPoolCounters_B: capacity, objects in use and free objects under the pool lock.
 template <class T>

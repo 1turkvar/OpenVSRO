@@ -12,6 +12,7 @@ class CMsg;
 class CSession;
 class CTask;
 class IFile;
+struct IBSNet;
 
 // The callback slots hold plain code pointers in the original.
 class __single_inheritance CSockStream;
@@ -76,6 +77,16 @@ public:
     // Clears the counters, the I/O blocks and the security state and returns the current
     // send/receive messages to the engine.
     void ResetState();
+
+    // Sock_Release_ConnectSockAddr / Sock_Release_Listener (SockPool.cpp): Close, then back to
+    // the engine's connect / accept pool. The original takes the socket as a parameter and does
+    // nothing for NULL; the callers test it.
+    void ReleaseToConnectPool(IBSNet* pEngine);
+    void ReleaseToAcceptPool(IBSNet* pEngine);
+    // Session_CloseSocketByType (SockPool.cpp): Close; an accepted socket gets a new AcceptEx on
+    // the listener (back to the accept pool when that fails), a connecting socket goes back to
+    // the connect pool. The original does nothing for NULL; the caller (CSession) tests it.
+    void CloseAndRelease(IBSNet* pEngine);
 
     // Client side: optional bind, connect, events, callbacks; stores the peer address.
     BOOL Connect(const sockaddr* pBindAddr, const sockaddr* pAddr);

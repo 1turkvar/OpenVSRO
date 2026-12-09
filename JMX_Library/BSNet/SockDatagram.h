@@ -9,6 +9,7 @@
 
 class CMsg;
 class CTask;
+struct IBSNet;
 struct NETENGINE_DATAGRAM;
 
 class __single_inheritance CSockDatagram;
@@ -35,6 +36,10 @@ public:
     virtual SOCK_OVERLAPPED* GetOverlapped(int nType);                           // 5
 
     void ResetState();
+
+    // Sock_Release_Pool528 (SockPool.cpp): Close, then back to the engine's datagram pool. The
+    // original takes the socket as a parameter and does nothing for NULL; the caller tests it.
+    void ReleaseToPool(IBSNet* pEngine);
 
     // CSockDatagram_OpenAndBind: UDP socket bound to INADDR_ANY:wPort (SO_REUSEADDR for a
     // non-zero port), event (event model) and callbacks.

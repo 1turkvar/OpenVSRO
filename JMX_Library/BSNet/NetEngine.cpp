@@ -66,7 +66,18 @@ CNetEngineDatagram::CNetEngineDatagram()
 // j_MsgObj_CallVfn16_PushQueue_wrap (0x4961f0).
 CNetEngineDatagram::~CNetEngineDatagram()
 {
-    Sock_ReleaseToDatagramPoolAndClear(&pSocket);
+    ReleaseSocket();
+}
+
+// Sock_ReleaseToPool528AndClear (0x4962f0)
+void NETENGINE_DATAGRAM::ReleaseSocket()
+{
+    if (pSocket)
+    {
+        if (g_pNetEngine)
+            pSocket->ReleaseToPool(g_pNetEngine);
+        pSocket = NULL;
+    }
 }
 
 BOOL CNetEngineDatagram::RegisterPeerProcessClass(DWORD dwTaskIDArg)
@@ -222,7 +233,7 @@ DWORD CNetEngine::ConnectSockAddr(const sockaddr* pTo, const sockaddr* pBind, DW
     {
         if (!pSock->Connect(pBind, pTo))
         {
-            Sock_ReleaseToConnectPool(pSock, this);
+            pSock->ReleaseToConnectPool(this);
             dwSessionID = 0;
         }
         else
@@ -757,7 +768,7 @@ BOOL CSockListener::PostOneAccept(IBSNet* pEngine)
         return FALSE;
     if (!pSock->PrepareAccept(NetEngine_GetListener(pEngine)->m_hSocket))
     {
-        Sock_ReleaseToAcceptPool(pSock, g_pNetEngine);
+        pSock->ReleaseToAcceptPool(g_pNetEngine);
         return FALSE;
     }
     return TRUE;
