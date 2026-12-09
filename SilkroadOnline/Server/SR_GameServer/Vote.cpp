@@ -184,7 +184,7 @@ WORD CVoteManager::Vote(DWORD dwVoteID, DWORD dwCharID, BYTE byChoice)
 }
 
 // sub_5E84E0
-BOOL CVoteManager::OnVoteValueChanged(CMsg* pMsg)
+void CVoteManager::OnVoteValueChanged(CMsg* pMsg)
 {
     DWORD dwVoteID;
     DWORD dwValue;
@@ -192,14 +192,23 @@ BOOL CVoteManager::OnVoteValueChanged(CMsg* pMsg)
     *pMsg >> dwValue;
     CVote* pVote = FindVote(dwVoteID);
     if (!pVote)
-        return BSAssertFail();
+    {
+        BSAssertFail();
+        return;
+    }
     pVote->m_dw14 = dwValue;
     if (pVote->m_byKind)
-        return BSAssertFail();
+    {
+        BSAssertFail();
+        return;
+    }
     CGuild* pGuild = GetSingleton_CGuildManager()->FindGuild(pVote->m_dw10);
     if (!pGuild)
-        return BSAssertFail();
-    return pGuild->OnVoteNotify(pVote, 5, 0, 0);
+    {
+        BSAssertFail();
+        return;
+    }
+    pGuild->OnVoteNotify(pVote, 5, 0, 0);
 }
 
 // ---------------------------------------------------------------------------------------------

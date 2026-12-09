@@ -144,8 +144,8 @@ public:
     // sub_5E84E0 (packet in eax, manager pushed; chunk 75): vote ID, value; the vote's m_dw14
     // becomes the value; a master vote (kind 0) of a known guild (m_dw10) then goes to the
     // guild as CGuild::OnVoteNotify kind 5. An unknown vote, another kind or an unknown guild
-    // asserts. eax: the notification's or the assert's result (the caller ignores it).
-    BOOL OnVoteValueChanged(CMsg* pMsg);
+    // asserts.
+    void OnVoteValueChanged(CMsg* pMsg);
 
     // Chunk 86.
     // sub_5E7E20 (ID in eax, pool in ecx; manager, kind, guild ID pushed): a vote from the pool
