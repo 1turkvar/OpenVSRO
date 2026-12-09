@@ -17,20 +17,6 @@
 // ---------------------------------------------------------------------------------------------
 // Provided by GS59: the quest reference manager (g_pQuestManager).
 
-// ---------------------------------------------------------------------------------------------
-// GObjPC_SpotManager.cpp: the spot manager of a player (CGObjPC::m_SpotManager, +0x1DE8).
-
-// sub_5797E0 (the first argument in eax; manager, kind, the third, the object ID, the fifth and
-// the place pushed): registers a spot; 0x82 / 2 the kind of an object spot, 1 of a position.
-int SpotMgr_RegisterSpot(DWORD dwArg1, CGObjPC_SpotManager* pMgr, BYTE byKind, DWORD dwArg3,
-                         DWORD dwObjID, DWORD dwArg5, GOBJ_PLACE place);
-
-// sub_5798B0 (ID in ecx, manager pushed): TRUE when the spot was removed
-BOOL SpotMgr_UnregisterSpot(DWORD dwSpotID, CGObjPC_SpotManager* pMgr);
-
-// sub_579950 (manager, quest pushed): the address of the list
-BOOL SpotMgr_UnregisterSpotByQuest(CGObjPC_SpotManager* pMgr, DWORD dwQuestID);
-
 // The COS of a player (CGObjPC::m_COSManager, +0x1CE8) is CGObjPC_COSManager (GS38): sub_4FD150
 // FindCartWithInventory, sub_4FD990 AddMonster, sub_4FDA20 FindMonster, sub_4FDA80
 // RemoveMonster, sub_4FC4D0 Mount, sub_4FC6D0 Dismount, sub_4FBE20 ReleaseCOSByID, sub_4FD820

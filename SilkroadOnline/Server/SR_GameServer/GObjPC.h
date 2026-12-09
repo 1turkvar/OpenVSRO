@@ -22,7 +22,7 @@
 #include "SR_GameServer/WhisperManager.h"
 #include <string>
 #include "SR_GameServer/CollectionBook.h"
-#include "SR_GameServer/QuestGameServer.h"         // CGObjPC_SpotManager (+0x1DE8)
+#include "SR_GameServer/GObjPC_SpotManager.h"      // CGObjPC_SpotManager (+0x1DE8)
 
 class AlchemyMeritOp;
 
@@ -2203,7 +2203,6 @@ struct PC_BLOCK_22C0;
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjPC_Stream.cpp calls
 
-CByteStream* SpotManager_WriteToStream(CByteStream* pStream, CGObjPC_SpotManager* pMgr);
 // sub_69E530 is PC_BLOCK_22C0::WriteToStream (GObjPC.h).
 // sub_60E370: PC_TRIJOB_BLOCK::WriteToStream (GObjPC.h).
 // sub_645B70: CFlagWorldManager::WriteToStream (FlagWorld.h).

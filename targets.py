@@ -1065,6 +1065,8 @@ GS = files(r"""
     SilkroadOnline\Server\SR_GameServer\GObjEventHandler.cpp
     SilkroadOnline\Server\SR_GameServer\GObjPC_QuestManager.cpp
     SilkroadOnline\Server\SR_GameServer\QuestGameServer.cpp
+    SilkroadOnline\Server\SR_GameServer\sSpot.cpp
+    SilkroadOnline\Server\SR_GameServer\GObjPC_SpotManager.cpp
     SilkroadOnline\Server\SR_GameServer\QuestManager.cpp
     SilkroadOnline\Server\SR_GameServer\GameServer_2.cpp
     SilkroadOnline\Server\SR_GameServer\skill\SkillGlobal.cpp

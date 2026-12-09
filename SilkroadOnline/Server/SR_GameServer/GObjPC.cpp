@@ -2440,7 +2440,7 @@ void CGObjPC::Release()
     m_PotionRecovery.Clear();
     m_Chest.Clear();
     m_QuestManager.Clear();
-    SpotManager_Clear(&m_SpotManager);
+    m_SpotManager.Clear();
     m_TimedJobMgr.Clear();
     m_StaticAvatar.Release();
 
@@ -5593,7 +5593,7 @@ void CGObjPC::WriteToStream(CByteStream* pStream, int nMode)
     {
         m_SkillBlock.WriteSkillListToStream(pStream);
         m_QuestManager.WriteToStream(pStream);
-        SpotManager_WriteToStream(pStream, &m_SpotManager);
+        m_SpotManager.WriteToStream(pStream);
         m_Block22C0.WriteToStream(pStream, nMode);
     }
     else if (m_Transform.pRefObj)
@@ -8780,7 +8780,7 @@ int CGObjPC::RegisterSpot_Object(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD
     BYTE byKind = 2;
     if (dwArg3)
         byKind = 0x82;
-    return SpotMgr_RegisterSpot(dwArg1, &m_SpotManager, byKind, dwArg4, dwArg2, dwArg5, place);
+    return m_SpotManager.RegisterSpot(dwArg1, byKind, dwArg4, dwArg2, dwArg5, place);
 }
 
 // 134 (0x4ED5D0): a spot of kind 1 at the region (WORD) and the position of the arguments.
@@ -8795,19 +8795,19 @@ int CGObjPC::RegisterSpot_Position(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWO
     place.x = *(float*)&dwArg3;
     place.y = *(float*)&dwArg4;
     place.z = *(float*)&dwArg5;
-    return SpotMgr_RegisterSpot(dwArg1, &m_SpotManager, 1, 0, (BYTE)dwArg6, dwArg7, place);
+    return m_SpotManager.RegisterSpot(dwArg1, 1, 0, (BYTE)dwArg6, dwArg7, place);
 }
 
 // 135 (0x4ED640)
 BOOL CGObjPC::UnregisterSpot(DWORD dwArg1)
 {
-    return SpotMgr_UnregisterSpot(dwArg1, &m_SpotManager);
+    return m_SpotManager.UnregisterSpot(dwArg1);
 }
 
 // 136 (0x4ED660)
 BOOL CGObjPC::UnregisterSpotByQuest(DWORD dwArg1)
 {
-    return SpotMgr_UnregisterSpotByQuest(&m_SpotManager, dwArg1);
+    return m_SpotManager.UnregisterSpotByQuest(dwArg1);
 }
 
 // 137 (0x4ED680): about the items of the code name (a 3-x item) in the inventory (kind 0), the
