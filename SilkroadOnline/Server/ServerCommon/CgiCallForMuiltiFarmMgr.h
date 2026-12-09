@@ -24,8 +24,8 @@ public:
     virtual ~CCgiCallForMuiltiFarmMgr();                                    // 0
 
     // sub_6A1060 (__stdcall manager, URL in edx; CMainProcess's shard info 0x3C06, C111): the
-    // base URL takes the text. 1 (the caller ignores it).
-    BOOL SetBaseURL(const char* pszURL);                                    // 0x6A1060
+    // base URL takes the text.
+    void SetBaseURL(const char* pszURL);                                    // 0x6A1060
 
     // sub_6A1090 (URL in eax; buffer, elapsed pushed): reads the page at pszURL into pBuffer
     // (at most 255 bytes, 0-terminated); pdwElapsed gets the time in ms. FALSE when the page

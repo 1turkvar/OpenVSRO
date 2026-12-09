@@ -259,8 +259,7 @@ CCgiCallForMuiltiFarmMgr::~CCgiCallForMuiltiFarmMgr()
 CCgiCallForMuiltiFarmMgr g_CgiCallForMuiltiFarmMgr;
 
 // sub_6A1060
-BOOL CCgiCallForMuiltiFarmMgr::SetBaseURL(const char* pszURL)
+void CCgiCallForMuiltiFarmMgr::SetBaseURL(const char* pszURL)
 {
     m_strBaseURL.assign(pszURL, strlen(pszURL));
-    return 1;
 }
