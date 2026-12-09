@@ -45,7 +45,7 @@ public:
     DWORD GetRemainCount();
     // sub_653F90 (work in eax): Data5.
     DWORD GetMaxCount();
-    // sub_653F20 (work in eax): one use less (none below 0); eax: SetData5's leftover.
+    // sub_653F20 (work in eax): one use less (none below 0).
     void UseOnce();
 
 public:

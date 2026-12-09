@@ -1012,7 +1012,7 @@ public:
     // sub_85FCA0 (rent row in edi, record in esi; SR_GameServer, ServerCommon\ShardDB.cpp; the
     // caller CInstanceItem::CreatePackedRentInfo): like SetFromRentItem, but flag 1 sets the
     // period through the setters and flag 2 sets nCanRecharge, nPackingState 1 and nPackingTime
-    // the row's PickValue (no MeterRateTime). All setters dirty group 2. eax: a leftover.
+    // the row's PickValue (no MeterRateTime). All setters dirty group 2.
     void SetFromPackedRentItem(const RefRentItem* pRent);
     // sub_85FDD0 (record in edi; SR_GameServer, ServerCommon\ShardDB.cpp; the caller
     // CInstanceItem::StartPackedRentMeter): nPackingState 0 (setter, dirty group 2), then
@@ -1173,7 +1173,7 @@ public:
     BYTE AttachRentInfo(CInstanceRentItemInfo* pRentInfo);  // 0x8459E0
     // sub_845E50 (record in eax; CGItem::vf214, chunk 97): with binding options, every option of
     // every list back to its table (NULL in the list; an option without its table asserts and
-    // stays), each list emptied, then the map. eax: a leftover (void here).
+    // stays), each list emptied, then the map.
     void ReleaseBindingOptions();                           // 0x845E50
     // sub_6BEA80 (__thiscall, chunk 97; CGObjPC::vf139, sub_60F8A0; game server only, defined in
     // ServerCommon\RefInstanceGenerator.cpp): ItemVariance_Init without an option block for the
@@ -1957,7 +1957,7 @@ public:
     // structure code, between CGObjSiegeStruct's CBase slot 1 and CGObjCOS.
     void SetStateColumn(short nState);                      // 0x4D17F0
     // Column setters of SR_GameServer (sub_6232C0; defined in
-    // SR_GameServer/SiegeFortressCommon.cpp). eax: the record / value or the assert's leftover.
+    // SR_GameServer/SiegeFortressCommon.cpp).
     // sub_6277E0 (record in eax, the timestamp by value): MakeDate (group 3).
     void SetMakeDateColumn(TIMESTAMP_STRUCT tsMakeDate);    // 0x6277E0
     // sub_627890 (value in eax, record in ecx): RefObjID (group 0, no dirty bit).
