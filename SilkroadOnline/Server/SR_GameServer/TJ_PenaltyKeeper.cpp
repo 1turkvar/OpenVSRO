@@ -282,11 +282,11 @@ BOOL CTJ_PenaltyKeeper::Start()
     return TRUE;
 }
 
-// CTJ_PenaltyKeeper::vf13. eax is not kept (the base's slot 13 is empty; the caller ignores it).
-int CTJ_PenaltyKeeper::Slot13()
+// CTJ_PenaltyKeeper::vf13
+void CTJ_PenaltyKeeper::OnInitialized()
 {
     if (!m_pPeer)
-        return 0;
+        return;
     switch (GetRecord()->GetJobID())
     {
     case 0:
@@ -306,7 +306,6 @@ int CTJ_PenaltyKeeper::Slot13()
         BSAssertFail();
         break;
     }
-    return 0;
 }
 
 // CTJ_PenaltyKeeper::vf14

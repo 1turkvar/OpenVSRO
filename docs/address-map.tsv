@@ -10884,7 +10884,7 @@ SR_GameServer	0x6523c0	CTJ_PenaltyKeeper::vf16	CTJ_PenaltyKeeper::ClearPK
 SR_GameServer	0x6523f0	CTJ_PenaltyKeeper::vf17	CTJ_PenaltyKeeper::OffsetTotalPK
 SR_GameServer	0x652430	CTJ_PenaltyKeeper::vf18	CTJ_PenaltyKeeper::GetPKPenaltyPoint
 SR_GameServer	0x6563f0	sub_6563F0	CTimedJobManager::RegisterPKStateJob
-SR_GameServer	0x652220	CTJ_PenaltyKeeper::vf13	CTJ_PenaltyKeeper::Slot13
+SR_GameServer	0x652220	CTJ_PenaltyKeeper::vf13	CTJ_PenaltyKeeper::OnInitialized
 SR_GameServer	0x651b20	CTJ_PenaltyKeeper::vf03	CTJ_PenaltyKeeper::Initialize
 SR_GameServer	0x955d00	ServerFramework::CWin32Control_Base::vf02	ServerFramework::CWin32Control_Base::SetFont
 SR_GameServer	0x955d20	ServerFramework::CWin32Control_Base::vf04	ServerFramework::CWin32Control_Base::SetText

@@ -59,7 +59,7 @@ int CTimedJob::Initialize(CTimedJobManager* pMgr, CGObjChar* pOwner, ITimedJobCo
     m_pPeer = pMgr;
     m_pOwner = pOwner;
     m_pRecord = pRecord;
-    Slot13();
+    OnInitialized();
     return 1;
 }
 
@@ -166,10 +166,9 @@ int CTimedJob::Slot11()
     return 0;
 }
 
-// nullsub_1 (0x66B100, shared): empty; eax is left as it was (0 here).
-int CTimedJob::Slot13()
+// nullsub_1 (0x66B100, shared): empty.
+void CTimedJob::OnInitialized()
 {
-    return 0;
 }
 
 // nullsub_2 (0x9371F0, shared)

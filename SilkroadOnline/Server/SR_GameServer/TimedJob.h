@@ -58,8 +58,9 @@ public:
     // Slot 12 (pure): starts the job. FALSE when it could not start (CTimedJobManager::AddJob
     // then gives the job back; CTimedJobManager::Start ignores it).
     virtual BOOL Start() = 0;                                               // 12
-    // Slot 13 (nullsub_1 0x66B100): empty.
-    virtual int Slot13();                                                   // 13
+    // Slot 13 (nullsub_1 0x66B100): empty; the last step of Initialize (slot 3), after the
+    // manager, the owner and the record are set (CTJ_PenaltyKeeper registers its PK state job).
+    virtual void OnInitialized();                                           // 13
     // Slot 14 (empty in the base, 0x9371F0): a state of the owner changed (kind, value;
     // CTimedJobManagerForPC::OnPKStateChanged passes kind 7).
     virtual void OnOwnerStateChanged(int nKind, int nValue);                // 14

@@ -36,7 +36,7 @@ public:
     virtual BOOL Start();                                                   // 12
     // CTJ_PenaltyKeeper::vf13 (0x652220): with a manager, JobID 0 registers the job for the PK
     // state changes (CTimedJobManager::RegisterPKStateJob); an unknown JobID asserts.
-    virtual int Slot13();                                                   // 13
+    virtual void OnInitialized();                                           // 13
     // CTJ_PenaltyKeeper::vf14 (0x652270): JobID 0, kind 7 with the state 2 (the low byte): the
     // job stops while the player has PK penalty points, else "kek! PenaltyKeeper State Error".
     virtual void OnOwnerStateChanged(int nKind, int nValue);                // 14
