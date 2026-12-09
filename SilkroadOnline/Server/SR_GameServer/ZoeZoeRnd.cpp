@@ -98,19 +98,9 @@ namespace
 
 typedef CGCharSkillBlock::ActionList SkillBlockList;
 
-typedef std::map<DWORD, BYTE*> SkillBlockMap;
+typedef std::map<DWORD, Skill::sSkillMastery*> MasteryMap;
 
 typedef std::map<CGItem*, DWORD> SkillItemMap;     // the mapped type is not known yet
-
-inline DWORD& Data_DWORD(BYTE* p, DWORD dwOffset)
-{
-    return *(DWORD*)(p + dwOffset);
-}
-
-inline BYTE* Data_Ptr(BYTE* p, DWORD dwOffset)
-{
-    return *(BYTE**)(p + dwOffset);
-}
 
 // ---------------------------------------------------------------------------------------------
 // CGCharSkillBlock (chunk 6)
@@ -118,25 +108,19 @@ inline BYTE* Data_Ptr(BYTE* p, DWORD dwOffset)
 
 typedef std::vector<DWORD> SkillIDVector;
 
-typedef std::vector<BYTE*> MasteryVector;
+typedef std::vector<Skill::sSkillMastery*> MasteryVector;
 
 inline const RefSkill* Row(const RefSkill* pSkill)
 {
     return pSkill;
 }
 
-// The level of a mastery entry of the map +0x234 (+8 the mastery: +0x1C ID, +0x20 level).
-inline BYTE Mastery_Level(BYTE* pEntry)
-{
-    return Data_Ptr(pEntry, 8)[0x20];
-}
-
 // The predicate of the sort of sub_5A1890 (inlined into its std::sort, sub_5A8470).
 struct MasteryLevelGreater
 {
-    bool operator()(BYTE* pLeft, BYTE* pRight) const
+    bool operator()(const Skill::sSkillMastery* pLeft, const Skill::sSkillMastery* pRight) const
     {
-        return Mastery_Level(pLeft) > Mastery_Level(pRight);
+        return pLeft->GetLevel() > pRight->GetLevel();
     }
 };
 
@@ -247,11 +231,6 @@ inline void PushAction(CGCharSkillBlock::ActionList& list, Skill::sSkillActor* p
         list.push_back(pAction);
 }
 
-// The mastery record of a mastery entry of the map +0x234 (+8).
-inline CInstanceSkillMastery* MasteryRecord(BYTE* pMastery)
-{
-    return (CInstanceSkillMastery*)Data_Ptr(pMastery, 8);
-}
 
 // The fields of a parameter block UseSkill's buff action gets.
 inline void InitBuffParams(Skill::sSkillActorData* pParams, const RefSkill* pSkill)
@@ -413,10 +392,6 @@ inline DWORD FortressWeaponSkillID(BYTE byCountry)
     return byCountry ? g_dwEuFortressWeaponSkillID : g_dwChFortressWeaponSkillID;
 }
 
-inline Skill::sSkillMastery* MasteryEntry(BYTE* pEntry)
-{
-    return (Skill::sSkillMastery*)pEntry;
-}
 
 inline const RefSkill* NextLevelSkill(const RefSkill* pSkill)
 {
@@ -5076,12 +5051,11 @@ void CGCharSkillBlock::AddItemResist(int nIndex, DWORD dwValue, void* pSource)
 int CGCharSkillBlock::SumMasteryLevels()
 {
     int nSum = 0;
-    SkillBlockMap& map = m_mapMastery;
-    for (SkillBlockMap::iterator it = map.begin(); it != map.end(); ++it)
+    for (MasteryMap::iterator it = m_mapMastery.begin(); it != m_mapMastery.end(); ++it)
     {
-        BYTE* pEntry = it->second;
-        if (pEntry[0x0C] != 3)
-            nSum += Data_Ptr(pEntry, 8)[0x20];
+        const Skill::sSkillMastery* pMastery = it->second;
+        if (pMastery->byState != Skill::sSkillMastery::STATE_UNUSABLE)
+            nSum += pMastery->GetLevel();
     }
     return nSum;
 }
@@ -5090,13 +5064,12 @@ int CGCharSkillBlock::SumMasteryLevels()
 BYTE CGCharSkillBlock::GetMaxMasteryLevel()
 {
     BYTE byMax = 0;
-    SkillBlockMap& map = m_mapMastery;
-    for (SkillBlockMap::iterator it = map.begin(); it != map.end(); ++it)
+    for (MasteryMap::iterator it = m_mapMastery.begin(); it != m_mapMastery.end(); ++it)
     {
-        BYTE* pEntry = it->second;
-        if (pEntry[0x0C] != 3)
+        const Skill::sSkillMastery* pMastery = it->second;
+        if (pMastery->byState != Skill::sSkillMastery::STATE_UNUSABLE)
         {
-            BYTE byLevel = Data_Ptr(pEntry, 8)[0x20];
+            BYTE byLevel = pMastery->GetLevel();
             if (byMax < byLevel)
                 byMax = byLevel;
         }
@@ -5368,10 +5341,10 @@ WORD CGCharSkillBlock::CanLearnSkill(DWORD dwSkillID)
     {
         if (pnMastery[i])
         {
-            BYTE* pEntry = FindMastery(pnMastery[i]);
-            if (!pEntry)
+            const Skill::sSkillMastery* pMastery = FindMastery(pnMastery[i]);
+            if (!pMastery)
                 return 0x3401;
-            if (pbyMasteryLevel[i] > Mastery_Level(pEntry))
+            if (pbyMasteryLevel[i] > pMastery->GetLevel())
                 return 0x3402;
         }
     }
@@ -5429,12 +5402,12 @@ DWORD CGCharSkillBlock::GetBasicAttackSkillID()
     return GetWeaponSkillID(*pOwner->GetWeaponTypeID(&wTypeID) & 0xF800);
 }
 
-// sub_59E750: al only (the upper bits of eax hold the entry or 0).
+// sub_59E750
 BYTE CGCharSkillBlock::GetMasteryLevel(DWORD dwMasteryID)
 {
-    BYTE* pEntry = FindMastery(dwMasteryID);
-    if (pEntry)
-        return Mastery_Level(pEntry);
+    const Skill::sSkillMastery* pMastery = FindMastery(dwMasteryID);
+    if (pMastery)
+        return pMastery->GetLevel();
     return 0;
 }
 
@@ -5524,18 +5497,17 @@ void CGCharSkillBlock::GetTopMasteries(DWORD* pdwFirst, DWORD* pdwSecond)
     *pdwSecond = 0;
     *pdwFirst = 0;
     MasteryVector vecMastery;
-    SkillBlockMap& map = m_mapMastery;
-    for (SkillBlockMap::iterator it = map.begin(); it != map.end(); ++it)
+    for (MasteryMap::iterator it = m_mapMastery.begin(); it != m_mapMastery.end(); ++it)
     {
-        BYTE* pEntry = it->second;
-        if (pEntry[0x0C] != 3 && Mastery_Level(pEntry))
-            vecMastery.push_back(pEntry);
+        Skill::sSkillMastery* pMastery = it->second;
+        if (pMastery->byState != Skill::sSkillMastery::STATE_UNUSABLE && pMastery->GetLevel())
+            vecMastery.push_back(pMastery);
     }
     std::sort(vecMastery.begin(), vecMastery.end(), MasteryLevelGreater());
     if (vecMastery.size())
-        *pdwFirst = Data_DWORD(Data_Ptr(vecMastery[0], 8), 0x1C);
+        *pdwFirst = (DWORD)vecMastery[0]->pRecord->MasteryID;
     if (vecMastery.size() > 1)
-        *pdwSecond = Data_DWORD(Data_Ptr(vecMastery[1], 8), 0x1C);
+        *pdwSecond = (DWORD)vecMastery[1]->pRecord->MasteryID;
 }
 
 // sub_5A1A20: the roll of m_Rnd (sub_599CC0) for a positive chance.
@@ -6851,10 +6823,10 @@ WORD CGCharSkillBlock::CheckMasteryWithdraw(const char* pszCodeName, DWORD dwMas
     if (!GObj_Cast(m_pOwner)->IsPC())
         BSAssertFail();
     CGObjChar* pOwner = m_pOwner;
-    BYTE* pMastery = FindMastery(dwMasteryID);
+    const Skill::sSkillMastery* pMastery = FindMastery(dwMasteryID);
     if (!pMastery)
         return 0x7801;
-    BYTE byCurLevel = MasteryRecord(pMastery)->Level;
+    BYTE byCurLevel = pMastery->GetLevel();
     if (byLevel && byCurLevel <= byLevel)
         return 0x7802;
     if (dwFlags & 1)
@@ -7024,7 +6996,7 @@ WORD CGCharSkillBlock::WithdrawMastery(DWORD dwFlags, const char* pszCodeName, D
     WORD wResult = CheckMasteryWithdraw(pszCodeName, dwMasteryID, byLevel, dwFlags);
     if (wResult != 0x7800)
         return wResult;
-    CInstanceSkillMastery* pRecord = MasteryRecord(FindMastery(dwMasteryID));
+    CInstanceSkillMastery* pRecord = FindMastery(dwMasteryID)->pRecord;
     DWORD dwGold = dwFlags & 1;
     if (dwGold)
     {
@@ -7709,7 +7681,7 @@ int CGCharSkillBlock::RaiseMastery(DWORD dwMasteryID, BYTE byAmount)
         BSAssertFail();
     CGObj* pOwner = GObj_Cast(m_pOwner);
     int nCost = 0;
-    BYTE* pEntry = FindMastery(dwMasteryID);
+    Skill::sSkillMastery* pEntry = FindMastery(dwMasteryID);
     if (!pEntry)
     {
         SendMasteryError(pOwner, 0x3801);
@@ -7747,7 +7719,7 @@ int CGCharSkillBlock::RaiseMastery(DWORD dwMasteryID, BYTE byAmount)
         return 0;
     }
 
-    CInstanceSkillMastery* pRecord = MasteryRecord(pEntry);
+    CInstanceSkillMastery* pRecord = pEntry->pRecord;
     if (byAmount + pRecord->Level > pOwner->GetLevel())
     {
         SendMasteryError(pOwner, 0x3804);
@@ -7769,7 +7741,7 @@ int CGCharSkillBlock::RaiseMastery(DWORD dwMasteryID, BYTE byAmount)
                 nCost += *(const int*)(pLevelData + 0x10);
                 ++nCur;
             }
-            while (nCur < byAmount + MasteryRecord(pEntry)->Level);
+            while (nCur < byAmount + pEntry->pRecord->Level);
         }
         CInstancePC* pPCRecord = (CInstancePC*)GObj_Cast(m_pOwner)->m_pRecord;
         if ((unsigned int)nCost > (unsigned int)pPCRecord->RemainSkillPoint)
@@ -7784,12 +7756,12 @@ int CGCharSkillBlock::RaiseMastery(DWORD dwMasteryID, BYTE byAmount)
     {
         pRecord->SetColumn(&InstanceSkillMasteryData::Level, (BYTE)1);     // sub_5A8BF0
     }
-    MasteryRecord(pEntry)->ClearAllDirty();
+    pEntry->pRecord->ClearAllDirty();
     ((CGObjPC*)m_pOwner)->UpdateExpRates();
     pOwner->BackupData(0x20, 0);
     AQ_SkillManager* pJob = AQ_SkillManager::Alloc();
-    pJob->Init((CGObjPC*)m_pOwner, 1, (DWORD)MasteryRecord(pEntry)->MasteryID,
-               MasteryRecord(pEntry)->Level);
+    pJob->Init((CGObjPC*)m_pOwner, 1, (DWORD)pEntry->pRecord->MasteryID,
+               pEntry->pRecord->Level);
     if (!GameDBJob_Post(pJob, 1))
     {
         SendMasteryError(pOwner, 0x3803);
@@ -7801,7 +7773,7 @@ int CGCharSkillBlock::RaiseMastery(DWORD dwMasteryID, BYTE byAmount)
         pOwner->BackupData(0x80, 0);
         char szDesc[0x200];
         StringCchPrintfA(szDesc, 0x200, "%d,%d", nCost, pOwner->GetRemainSkillPoint());
-        CInstanceSkillMastery* pDone = MasteryRecord(pEntry);
+        CInstanceSkillMastery* pDone = pEntry->pRecord;
         GetSingleton_CLogBuilder()->LogChar(szDesc, (CGObjPC*)pOwner, 26,
                                             (DWORD)pDone->MasteryID, pDone->Level);
     }
@@ -7838,12 +7810,12 @@ void CGCharSkillBlock::Release()
     }
     m_mapSkill.clear();
     CDBObjectList_DetachAndClear(&listSkillRecord, pSkillTable);
-    for (std::map<DWORD, BYTE*>::iterator it = m_mapMastery.begin(); it != m_mapMastery.end();)
+    for (MasteryMap::iterator it = m_mapMastery.begin(); it != m_mapMastery.end();)
     {
-        BYTE* pMastery = it->second;
-        if (Data_DWORD(pMastery, 8))
-            listMasteryRecord.push_back((CDBRecord*)Data_Ptr(pMastery, 8));
-        Skill::sSkillMastery::Delete((Skill::sSkillMastery**)&pMastery);
+        Skill::sSkillMastery* pMastery = it->second;
+        if (pMastery->pRecord)
+            listMasteryRecord.push_back(pMastery->pRecord);
+        Skill::sSkillMastery::Delete(&pMastery);
         it = m_mapMastery.erase(it);
     }
     m_mapMastery.clear();
@@ -7973,11 +7945,11 @@ void CGCharSkillBlock::RebuildSkillLists()
         return;
 
     m_vec2B8.erase(m_vec2B8.begin(), m_vec2B8.end());
-    for (SkillBlockMap::iterator it = m_mapMastery.begin(); it != m_mapMastery.end(); ++it)
+    for (MasteryMap::iterator it = m_mapMastery.begin(); it != m_mapMastery.end(); ++it)
     {
-        Skill::sSkillMastery* pMastery = MasteryEntry(it->second);
-        if (pMastery->byState != 3)
-            m_vec2B8.push_back(*(const DWORD*)pMastery->pRef);     // the row's ID
+        const Skill::sSkillMastery* pMastery = it->second;
+        if (pMastery->byState != Skill::sSkillMastery::STATE_UNUSABLE)
+            m_vec2B8.push_back((DWORD)pMastery->pRef->ID);
     }
 
     m_vecSkillID.erase(m_vecSkillID.begin(), m_vecSkillID.end());
@@ -8008,12 +7980,12 @@ void CGCharSkillBlock::RebuildSkillLists()
 }
 
 // sub_59D6F0
-BYTE* CGCharSkillBlock::FindMastery(DWORD dwMasteryID)
+Skill::sSkillMastery* CGCharSkillBlock::FindMastery(DWORD dwMasteryID)
 {
-    SkillBlockMap::iterator it = m_mapMastery.find(dwMasteryID);
+    MasteryMap::iterator it = m_mapMastery.find(dwMasteryID);
     if (it == m_mapMastery.end())
         return NULL;
-    return MasteryEntry(it->second)->byState != 3 ? it->second : NULL;
+    return it->second->byState != Skill::sSkillMastery::STATE_UNUSABLE ? it->second : NULL;
 }
 
 // sub_59D040. A mastery ID whose entry went to state 3 since the last rebuild would make
@@ -8023,8 +7995,7 @@ void CGCharSkillBlock::WriteSkillListToStream(CByteStream* pStream)
     pStream->Write<BYTE>(0);
     for (std::vector<DWORD>::iterator it = m_vec2B8.begin(); it != m_vec2B8.end(); ++it)
     {
-        CInstanceSkillMastery* pRecord =
-            (CInstanceSkillMastery*)MasteryEntry(FindMastery(*it))->pRecord;
+        const CInstanceSkillMastery* pRecord = FindMastery(*it)->pRecord;
         pStream->Write<BYTE>(1);
         pStream->Write<int>(pRecord->MasteryID);
         pStream->Write<BYTE>(pRecord->Level);
@@ -8162,7 +8133,7 @@ BOOL CGCharSkillBlock::LoadPCSkills(CDBRecordList* pSkillList, CGObjChar* pOwner
             return FALSE;
         }
         pMasteryList->pop_front();
-        m_mapMastery.insert(std::make_pair((DWORD)pRecord->MasteryID, (BYTE*)pMastery));
+        m_mapMastery.insert(std::make_pair((DWORD)pRecord->MasteryID, pMastery));
     }
 
     BYTE byCountry = GObj_Cast(pOwner)->m_pRecord->m_pRefObj->Country;

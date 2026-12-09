@@ -64,6 +64,8 @@ struct sLinkSkillData;
 
 struct sSkill;
 
+struct sSkillMastery;
+
 struct sSingleHitResult;
 
 struct sTargetHitResult;
@@ -299,7 +301,7 @@ public:
     BOOL Roll(int nChance, DWORD dwFlags);
     // sub_59D6F0 (block in eax, ID pushed): the mastery entry of the map +0x234 whose state
     // +0x0C is not 3, else NULL.
-    BYTE* FindMastery(DWORD dwMasteryID);
+    Skill::sSkillMastery* FindMastery(DWORD dwMasteryID);
     // sub_59E650 (block in eax, TypeID pushed): the basic attack skill of the weapon kind
     // (TypeID bits 11 .. 15; a TypeID without them counts as kind 1, kind 16 is the fortress
     // weapon of the owner's country) when it is learned, else 0. A player with a transform buff
@@ -591,7 +593,7 @@ public:
     Skill::sSkillActor*                       m_pAction220;           // +220 'dttp'
     const RefSkill*                     m_pChainSkill;          // +224 the skill a chain goes on with
     std::map<DWORD, Skill::sSkill*>     m_mapSkill;             // +228 the learned skills
-    std::map<DWORD, BYTE*>              m_mapMastery;           // +234 Skill::sSkillMastery*
+    std::map<DWORD, Skill::sSkillMastery*> m_mapMastery;        // +234 by mastery ID
                                                                 //      (+0x0C state, +8 ->
                                                                 //      +0x20 the level)
     stdext::hash_map<DWORD, const DWORD*> m_mapParam;           // +240 the active parameters

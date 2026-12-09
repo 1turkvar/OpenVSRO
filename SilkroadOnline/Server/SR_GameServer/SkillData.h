@@ -12,6 +12,8 @@
 #include "EngineCommon/EngineMath.h"             // Vector3
 #include "NavMesh_new/RegionID.h"                // NavPlace
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
+#include "ServerCommon/InstanceRecords.h"        // CInstanceSkillMastery
+#include "ServerCommon/ReferenceData.h"         // RefSkillMasteryRow
 #include "SR_GameServer/GSkillObject.h"    // SKILLOBJ_TARGET
 #include "SR_GameServer/ZoeZoeRnd.h"
 #include "SR_GameServer/sTargetHitResult.h"
@@ -59,12 +61,21 @@ struct sSkillMastery
     }
     virtual void Release();                     // 0 (0x599E80)
 
-    BYTE            byInUse;        // +04
-    BYTE            ab05[3];        // +05
-    void*           pRecord;        // +08 the CInstanceSkillMastery record
-    BYTE            byState;        // +0C 3: not usable
-    BYTE            ab0D[3];        // +0D
-    const void*     pRef;           // +10 the _RefSkillMastery row (RefSkillMasteryRow)
+    // The mastery is held but not usable (byState).
+    static const BYTE STATE_UNUSABLE = 3;
+
+    // The level of the mastery (its record's).
+    BYTE GetLevel() const
+    {
+        return pRecord->Level;
+    }
+
+    BYTE                        byInUse;    // +04
+    BYTE                        ab05[3];    // +05
+    CInstanceSkillMastery*      pRecord;    // +08
+    BYTE                        byState;    // +0C STATE_UNUSABLE or 0
+    BYTE                        ab0D[3];    // +0D
+    const RefSkillMasteryRow*   pRef;       // +10 the _RefSkillMastery row
     // The pool getter (one template body with 0x5E3400; in-use byte set) and release (the
     // pointer NULL).
     static sSkillMastery* New();                            // 0x599E50
