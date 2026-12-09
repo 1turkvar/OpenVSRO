@@ -152,12 +152,11 @@ public:
     // sub_5DE6C0 (__stdcall camp, CharID, kind, value; CGObjPC's level / honor / model changes,
     // was TrainingCamp_OnMemberChanged): 0x7C81 {5, the camp ID, CharID, the kind BYTE, the
     // value} to the shard manager (kinds 2 / 6 the level, 3 the honor points, 7 the RefObjID of
-    // a new model). al: the send result; the callers ignore it.
-    static BYTE SendMemberChanged(CTrainingCampCommon* pCamp, DWORD dwCharID, int nKind,
+    // a new model).
+    static void SendMemberChanged(CTrainingCampCommon* pCamp, DWORD dwCharID, int nKind,
                                   DWORD dwValue);
     // sub_5DE760 (text in eax, sender name in ecx, camp pushed; CGObjChar::vf382): the training camp
-    // chat to the shard manager: 0x7C81 {6, the camp ID, 16, the name, the text}. al: the send
-    // result; the caller ignores it.
+    // chat to the shard manager: 0x7C81 {6, the camp ID, 16, the name, the text}.
     // 0x5DE760
     static void SendChat(const std::string& strText, const std::string& strName,
                          CTrainingCampCommon* pCamp);

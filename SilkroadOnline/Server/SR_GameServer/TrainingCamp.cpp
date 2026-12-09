@@ -242,7 +242,7 @@ std::string g_astrTrainingCampHonorBuffSkill[TRAINING_CAMP_HONOR_BUFF_COUNT] =
 };
 
 // sub_5DE6C0: the camp ID by sub_5E4390 as in SendChat.
-BYTE CTrainingCamp::SendMemberChanged(CTrainingCampCommon* pCamp, DWORD dwCharID, int nKind,
+void CTrainingCamp::SendMemberChanged(CTrainingCampCommon* pCamp, DWORD dwCharID, int nKind,
                                       DWORD dwValue)
 {
     CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
@@ -255,7 +255,7 @@ BYTE CTrainingCamp::SendMemberChanged(CTrainingCampCommon* pCamp, DWORD dwCharID
     pMsg->WriteBytes(&dwCharID, 4);
     pMsg->WriteBytes(&byKind, 1);
     pMsg->WriteBytes(&dwValue, 4);
-    return (BYTE)CMainProcess::SendToShardManager(pMsg);
+    CMainProcess::SendToShardManager(pMsg);
 }
 
 // sub_5DE760: the camp ID is read by the guild's sub_5E4390 (the record at +4, its ID +0x18).
