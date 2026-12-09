@@ -104,7 +104,7 @@ void CGItemMonsterCapsule::UseSummonOrScroll(CMsg* pMsg, WORD* pwResult, DWORD n
     int nData = GetRecord()->Data;
     __int64 nSerial = GetSerial();
     CGCharSkillBlock& block = ((CGObjChar*)m_pOwner)->m_SkillBlock;
-    if (!block.UseSkill(reinterpret_cast<const CSkillData*>(pSkill), nSerial, nData))
+    if (!block.UseSkill(pSkill, nSerial, nData))
     {
         *pwResult = 5;
         return;

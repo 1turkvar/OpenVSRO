@@ -1125,7 +1125,7 @@ int AI::CTactics::Act_5472A0(DWORD dwParam1, DWORD dwParam2)
         if (!dwSkill)
             return 1;
     }
-    const CSkillData* pSkill = (const CSkillData*)(DWORD_PTR)dwSkill;
+    const RefSkill* pSkill = (const RefSkill*)(DWORD_PTR)dwSkill;
     m_pSkill->SetCurrentSkill(pSkill);
     SetSkillBattleRange(pTarget, pSkill);
     m_TimeManager.SetTimer(m_pSkill->m_dw48, 5, 0, g_dwAITick, 0);

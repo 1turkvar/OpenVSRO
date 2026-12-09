@@ -12,7 +12,7 @@
 
 class CByteStream;
 class CGObjChar;
-class CSkillData;
+struct RefSkill;
 class CSkillAction;
 class CGSkillObject;
 
@@ -61,6 +61,8 @@ C_ASSERT(sizeof(SKILLOBJ_TARGET) == 8);
 // g_SkillObjectPool; its getter GObjPool_New5_2 (sub_48C950, GObjFactory.h) is defined in
 // GSkillObject.cpp.
 
+struct SKILL_AREA;
+
 class CGSkillObject : public CGObj
 {
 public:
@@ -100,10 +102,13 @@ protected:
     // sub_48D9B0 (object in esi): fires the attack on the collected targets, then clears them.
     void FireAttack();
 
+    // The area of the skill (its efr3 parameter block).
+    const SKILL_AREA* GetArea() const;                      // rewrite helper
+
 public:
     CClassLink<CGSkillObject>   m_Link;             // +14C
     DWORD               m_dwSkillID;                // +15C
-    CSkillData*         m_pSkill;                   // +160
+    RefSkill*         m_pSkill;                   // +160
     DWORD               m_dwLastUpdate;             // +164 tick of the last target search
     DWORD               m_dwPartyID;                // +168 of a player caster
     DWORD               m_dwCreateTime;             // +16C tick of slot 212
@@ -140,7 +145,7 @@ extern std::vector<void*> g_vecSkillCells;
 void SkillCells_Reserve();
 
 // ---------------------------------------------------------------------------------------------
-// Provided by the skill part (CSkillData, the data of a skill of the reference data map +0x888)
+// Provided by the skill part (RefSkill, the data of a skill of the reference data map +0x888)
 
 // +0x294: the area block of the skill.
 struct SKILL_AREA
@@ -156,7 +161,7 @@ struct SKILL_AREA
     // exactly) through g_apfnSkillAreaCollect. The first entry of the list (a character) is the
     // target, its game ID goes to +0x14 of the block; a player caster remembers the skill ID.
     // 0x3006 without a skill, else 0.
-    WORD CollectTargets(CGObjChar* pCaster, BYTE* pTargetBlock, const CSkillData* pSkill,
+    WORD CollectTargets(CGObjChar* pCaster, BYTE* pTargetBlock, const RefSkill* pSkill,
                         BYTE byFlag) const;                                 // 0x58CB70
 };
 
@@ -170,55 +175,8 @@ enum
     SKILL_AREA_20           = 0x20,
 };
 
-inline DWORD SkillData_GetID(const CSkillData* pSkill)
-{
-    return *(const DWORD*)((const BYTE*)pSkill + 4);
-}
-// +0x8C: Action_Overlap.
-inline DWORD SkillData_GetOverlap(const CSkillData* pSkill)
-{
-    return *(const DWORD*)((const BYTE*)pSkill + 0x8C);
-}
-// +0x280: the lifetime (ms) of the skill object, NULL without one.
-inline const DWORD* SkillData_GetDuration(const CSkillData* pSkill)
-{
-    return *(const DWORD* const*)((const BYTE*)pSkill + 0x280);
-}
-// +0x28C: a value of the caster's part of an attack.
-inline DWORD SkillData_Get28C(const CSkillData* pSkill)
-{
-    return *(const DWORD*)((const BYTE*)pSkill + 0x28C);
-}
-inline const SKILL_AREA* SkillData_GetArea(const CSkillData* pSkill)
-{
-    return *(const SKILL_AREA* const*)((const BYTE*)pSkill + 0x294);
-}
-inline DWORD SkillData_Get324(const CSkillData* pSkill)
-{
-    return *(const DWORD*)((const BYTE*)pSkill + 0x324);
-}
-// +0x384: the interval (ms) of the attack, NULL without one.
-inline const DWORD* SkillData_GetInterval(const CSkillData* pSkill)
-{
-    return *(const DWORD* const*)((const BYTE*)pSkill + 0x384);
-}
-inline DWORD SkillData_Get3D0(const CSkillData* pSkill)
-{
-    return *(const DWORD*)((const BYTE*)pSkill + 0x3D0);
-}
-// +0x49C: the trap block (DWORDs +4 .. +C: RefObjIDs of the monsters it catches, 0 ends).
-inline const DWORD* SkillData_GetTrapTargets(const CSkillData* pSkill)
-{
-    return *(const DWORD* const*)((const BYTE*)pSkill + 0x49C);
-}
-// +0x4A0: the object ends after its first hit.
-inline DWORD SkillData_GetOneShot(const CSkillData* pSkill)
-{
-    return *(const DWORD*)((const BYTE*)pSkill + 0x4A0);
-}
-
 // sub_589D20 (skill in eax): SkillGlobal.cpp.
-BOOL SkillData_589D20(const CSkillData* pSkill);
+BOOL SkillData_589D20(const RefSkill* pSkill);
 // SkillData.cpp: sub_5A9E60 (a new skill action), sub_5A9E80 (the pointer in esi: frees the
 // action); GS65: sub_5AA0B0 / sub_5A9AE0 (its target block +0x1C / +0x14 and parameter block +0x20 / +0x18).
 // The heal block of the parameter block +0x70 (sub_5A9DF0): SkillHealData_New (SkillData.h).

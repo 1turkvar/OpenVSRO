@@ -12,7 +12,7 @@ class CGObjChar;
 
 class CMsg;
 
-class CSkillData;
+struct RefSkill;
 
 struct GOBJ_PLACE;
 
@@ -62,13 +62,13 @@ public:
     BYTE                m_bInUse;           // +04 1 while handed out
     BYTE                m_byType;           // +05 AUTO_CMD_*
     BYTE                m_pad06[2];         // +06
-    const CSkillData*   m_pSkill;           // +08 AUTO_CMD_SKILL / AUTO_CMD_CANCEL_BUFF
+    const RefSkill*   m_pSkill;           // +08 AUTO_CMD_SKILL / AUTO_CMD_CANCEL_BUFF
     DWORD               m_dwBuffArg;        // +0C AUTO_CMD_CANCEL_BUFF: read when the skill +0x370
     DWORD               m_dwStateTime;      // +10 GetTickCount() of the last state change
     float               m_fMinRange;        // +14
     float               m_fMaxRange;        // +18
     int                 m_nState;           // +1C AUTO_CMD_STATE_*
-    const CSkillData*   m_pChainSkill;      // +20 the skill whose chain is running
+    const RefSkill*   m_pChainSkill;      // +20 the skill whose chain is running
     DWORD               m_dwChainWait;      // +24 the duration left of the chain step
     DWORD               m_dwChainTime;      // +28 500 after a reset
     DWORD               m_dwChainExtra;     // +2C

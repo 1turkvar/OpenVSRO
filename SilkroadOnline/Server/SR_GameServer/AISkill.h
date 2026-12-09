@@ -7,7 +7,7 @@
 #include "BSLib/BSDebug.h"
 
 class CGObjChar;
-class CSkillData;
+struct RefSkill;
 struct RefAISkill;
 
 // AISkill.h: AI::CAISkill and its kinds, the skills a tactics uses (the basic one and the three
@@ -39,7 +39,7 @@ public:
     virtual ~CAIExecConditioner() {}                                           // 0
 
     // sub_561150 (in eax; the row in edx, the skill in ecx): the skill and its row; synced.
-    void Set(const CSkillData* pSkill, const RefAISkill* pAISkill)
+    void Set(const RefSkill* pSkill, const RefAISkill* pAISkill)
     {
         m_pSkill = pSkill;
         m_pAISkill = pAISkill;
@@ -57,7 +57,7 @@ public:
     BYTE CheckHP(CTactics* pTactics);
 
 public:
-    const CSkillData*   m_pSkill;           // +04
+    const RefSkill*   m_pSkill;           // +04
     const RefAISkill*   m_pAISkill;         // +08
     BYTE                m_bEnabled;         // +0C cleared after an HP condition held
     BYTE                m_ab0D[3];          // +0D
@@ -78,7 +78,7 @@ class CAISkill
 {
 public:
     typedef std::vector<CAIExecConditioner> CondVector;
-    typedef std::vector<const CSkillData*>  SkillVector;
+    typedef std::vector<const RefSkill*>  SkillVector;
 
     // sub_561270 (__stdcall): the vectors empty; +44 .. +4C are left as they are.
     CAISkill() {}
@@ -90,8 +90,8 @@ public:
     virtual int Clear();                                                        // 2
     // vf03 (0x5614D0): a skill of the owner with its _RefAISkill row (a conditioned skill), or
     // without one by its type (+166: 'D' dead, 'S' self / buff, else attack).
-    virtual void AddSkill(const CSkillData* pSkill, const RefAISkill* pAISkill); // 3
-    // Obj::GetField_0x11 (0x561060): the current skill (+44, a CSkillData*).
+    virtual void AddSkill(const RefSkill* pSkill, const RefAISkill* pAISkill); // 3
+    // Obj::GetField_0x11 (0x561060): the current skill (+44, a RefSkill*).
     virtual DWORD GetCurrentSkill()                                             // 4
     {
         return m_dwTarget;
@@ -104,7 +104,7 @@ public:
         return 0;
     }
     // vf07 (0x561070, slots 7 and 8: 0): the skill to use against the target (*pdwSkill, a
-    // CSkillData*), and whether the skill may be used now.
+    // RefSkill*), and whether the skill may be used now.
     virtual BYTE ChooseSkill(CTactics* pTactics, CGObjChar* pTarget, DWORD* pdwSkill) // 7
     {
         return 0;
@@ -136,7 +136,7 @@ public:
     void UseDeadSkill(CGObjChar* pOwner);
     // sub_561890 (AI skill in ecx, skill in edx; Act_5472A0): bit 0 of +4C is set when the
     // skill's +578 is nonzero (it waits for timer 5); returns that.
-    bool SetCurrentSkill(const CSkillData* pSkill);
+    bool SetCurrentSkill(const RefSkill* pSkill);
     // Obj::SetField_0x4C (0x5618B0, in eax; the BYTE in cl; CTactics::CheckSkillWait).
     void SetWaitFlag(BYTE byFlag)
     {
@@ -145,7 +145,7 @@ public:
 
 protected:
     // The 16-bit count of the conditioned skills, the slot of a new one (AddSkill).
-    static void AddCondSkill(CondVector* pVec, const CSkillData* pSkill,
+    static void AddCondSkill(CondVector* pVec, const RefSkill* pSkill,
                              const RefAISkill* pAISkill);
 
 public:
@@ -153,7 +153,7 @@ public:
     SkillVector     m_vecSkill;             // +14 the attack skills
     SkillVector     m_vecSelfSkill;         // +24 'S': sent as 0x7070 commands (SendSkillCmds)
     SkillVector     m_vecDeadSkill;         // +34 'D': used when the owner dies
-    DWORD           m_dwTarget;             // +44 the current skill (CSkillData*, slot 4);
+    DWORD           m_dwTarget;             // +44 the current skill (RefSkill*, slot 4);
                                             //     cleared by the tactics; its +78 is a range
                                             //     (sub_540D80)
     DWORD           m_dw48;                 // +48 the delay of the current skill (timer 5);
@@ -234,7 +234,7 @@ public:
     virtual int Clear();                                                        // 2
     // vf03 (0x562060): a summon skill (+354) takes the free HP grade slot of its weight
     // (+164 / 100: below 0.4: 3, 0.6: 2, 0.8: 1, else 0).
-    virtual void AddSkill(const CSkillData* pSkill, const RefAISkill* pAISkill); // 3
+    virtual void AddSkill(const RefSkill* pSkill, const RefAISkill* pAISkill); // 3
     // sub_562540 (shared with B): the summon time of a summon skill, the damage +B0 0.
     virtual int Slot06(CTactics* pTactics);                                     // 6
     // vf07 (0x5621B0): Basic's below 10 % of the damage +B0, else the HP grade's summon.
@@ -257,7 +257,7 @@ public:
     // 0x562520 (A's)
     virtual int Clear();                                                        // 2
     // vf03 (0x562470): the summon skills (+354) in their order.
-    virtual void AddSkill(const CSkillData* pSkill, const RefAISkill* pAISkill); // 3
+    virtual void AddSkill(const RefSkill* pSkill, const RefAISkill* pAISkill); // 3
     // 0x562540 (A's)
     virtual int Slot06(CTactics* pTactics);                                     // 6
     // vf07 (0x562570): Basic's below 10 % of the damage +B0, else a summon of the HP grade
@@ -279,7 +279,7 @@ public:
     // AI::CAISkill_Unique_Summon_C::dtor (0x5627E0, deleting vf00 0x5627C0)
     virtual ~CAISkill_Unique_Summon_C() {}                                      // 0
     // vf03 (0x5628B0): the 'X' / 'Y' skills to their own vectors.
-    virtual void AddSkill(const CSkillData* pSkill, const RefAISkill* pAISkill); // 3
+    virtual void AddSkill(const RefSkill* pSkill, const RefAISkill* pAISkill); // 3
     // vf07 (0x562AC0): a conditioned skill, else a random attack skill (of the summoned
     // value's vector) whose range reaches the target.
     virtual BYTE ChooseSkill(CTactics* pTactics, CGObjChar* pTarget, DWORD* pdwSkill); // 7

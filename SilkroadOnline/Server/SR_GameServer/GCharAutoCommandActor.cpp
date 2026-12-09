@@ -31,30 +31,30 @@ namespace
 {
 
 // The skill data of the reference map (+0x888): the _RefSkill row, then the parsed parameters.
-inline const RefSkill* SkillRow(const CSkillData* pSkill)
+inline const RefSkill* SkillRow(const RefSkill* pSkill)
 {
-    return reinterpret_cast<const RefSkill*>(pSkill);
+    return pSkill;
 }
 
 // A parameter pointer (RefSkill::m_apParamValue, SKILLPTR_* place nOffset) as a DWORD.
-inline DWORD SkillExt(const CSkillData* pSkill, int nOffset)
+inline DWORD SkillExt(const RefSkill* pSkill, int nOffset)
 {
     return (DWORD)SkillRow(pSkill)->ParamValueAt(nOffset);
 }
 
 // +0x250 / +0x4E8 / +0x50C: a pointer to a DWORD (a parameter ID or a range bonus), NULL without.
-inline const DWORD* SkillExtPtr(const CSkillData* pSkill, int nOffset)
+inline const DWORD* SkillExtPtr(const RefSkill* pSkill, int nOffset)
 {
     return SkillRow(pSkill)->ParamValueAt(nOffset);
 }
 
 // sub_404CA0 + sub_46C1F0: the skill of the reference data, NULL for an unknown ID.
-const CSkillData* FindRefSkill(DWORD dwSkillID)
+const RefSkill* FindRefSkill(DWORD dwSkillID)
 {
     const CReferenceData::RefSkillMap& skills =
         GetSingleton_CGameReferenceData()->m_mapSkill;
     CReferenceData::RefSkillMap::const_iterator it = skills.find(dwSkillID);
-    return it == skills.end() ? NULL : reinterpret_cast<const CSkillData*>(it->second);
+    return it == skills.end() ? NULL : it->second;
 }
 
 // The target block of a cast (sub_5AA0B0).
@@ -102,7 +102,7 @@ inline CGCharSkillBlock* SkillBlockOf(CGObjChar* pChar)
 // The range of a skill (inlined four times): the skill range (or the default range of the
 // character, with the bonus +0x250 when bWithExtra), the parameters +0x50C / +0x4E8, reduced by
 // parameter 183 (percent), then added to the minimum / maximum range of the command.
-void AddSkillRange(sAutoCommand* pCmd, CGObjChar* pOwner, const CSkillData* pSkill,
+void AddSkillRange(sAutoCommand* pCmd, CGObjChar* pOwner, const RefSkill* pSkill,
                    BOOL bWithExtra)
 {
     float fRange;
@@ -597,7 +597,7 @@ void CGCharAutoCommandActor::OnRequest(CMsg* pMsg, BOOL bReject)
     pCmd->m_byType = byType;
     m_dwRequestTime = GetTickCount();
     DWORD dwSkillID = 0;
-    const CSkillData* pSkill = NULL;
+    const RefSkill* pSkill = NULL;
     if (pCmd->m_byType == AUTO_CMD_SKILL || pCmd->m_byType == AUTO_CMD_CANCEL_BUFF)
     {
         pMsg->Read(dwSkillID);
@@ -886,7 +886,7 @@ BOOL CGCharAutoCommandActor::HandleAttack(sAutoCommand* pCmd, WORD* pwError)
         if (m_pOwner->GetMotionState() == 15)
             return FALSE;
         TargetSkillID(pCmd->m_pTarget) = m_pOwner->m_SkillBlock.GetBasicAttackSkillID();
-        const CSkillData* pSkill = FindRefSkill(TargetSkillID(pCmd->m_pTarget));
+        const RefSkill* pSkill = FindRefSkill(TargetSkillID(pCmd->m_pTarget));
         if (!pSkill)
         {
             SkillBlockOf(m_pOwner)->SendError(0x3003);
@@ -969,7 +969,7 @@ BOOL CGCharAutoCommandActor::HandleAttack(sAutoCommand* pCmd, WORD* pwError)
     {
         if (!pCmd->m_pTarget)
             return FALSE;
-        const CSkillData* pSkill =
+        const RefSkill* pSkill =
             SkillBlockOf(m_pOwner)->FindUsableSkill(TargetSkillID(pCmd->m_pTarget));
         if (!pSkill)
         {
@@ -1164,7 +1164,7 @@ BOOL CGCharAutoCommandActor::HandleSkill(sAutoCommand* pCmd, WORD* pwError)
     {
     case AUTO_CMD_STATE_INIT:
     {
-        const CSkillData* pSkill = pCmd->m_pSkill;
+        const RefSkill* pSkill = pCmd->m_pSkill;
         if (!pSkill)
         {
             SkillBlockOf(m_pOwner)->SendError(0x3003);
@@ -1275,7 +1275,7 @@ BOOL CGCharAutoCommandActor::HandleSkill(sAutoCommand* pCmd, WORD* pwError)
             return FALSE;
         if (CheckSkillPreEngageCondition_2(m_pOwner, pCmd->m_pTarget, 0x91, NULL))
             return FALSE;
-        const CSkillData* pSkill;
+        const RefSkill* pSkill;
         if (pCmd->m_pChainSkill)
         {
             pSkill = FindRefSkill(SkillRow(pCmd->m_pSkill)->ID);
@@ -1329,7 +1329,7 @@ BOOL CGCharAutoCommandActor::HandleSkill(sAutoCommand* pCmd, WORD* pwError)
 
     case AUTO_CMD_STATE_WAIT:
     {
-        const CSkillData* pSkill = pCmd->m_pSkill;
+        const RefSkill* pSkill = pCmd->m_pSkill;
         if (!pSkill)
             return FALSE;
         DWORD dwWait;
@@ -1400,7 +1400,7 @@ void CGCharAutoCommandActor::RefreshRange()
     if (pCmd->m_byType == AUTO_CMD_ATTACK && pCmd->m_nState != AUTO_CMD_STATE_NEW)
     {
         TargetSkillID(pCmd->m_pTarget) = m_pOwner->m_SkillBlock.GetBasicAttackSkillID();
-        const CSkillData* pSkill = FindRefSkill(TargetSkillID(pCmd->m_pTarget));
+        const RefSkill* pSkill = FindRefSkill(TargetSkillID(pCmd->m_pTarget));
         if (!pSkill)
             return;
         CGObjChar* pTarget = CGame::FindObjectByID(TargetID(pCmd->m_pTarget));
@@ -1412,7 +1412,7 @@ void CGCharAutoCommandActor::RefreshRange()
     }
     else if (pCmd->m_byType == AUTO_CMD_SKILL && pCmd->m_nState != AUTO_CMD_STATE_NEW)
     {
-        const CSkillData* pSkill = pCmd->m_pSkill;
+        const RefSkill* pSkill = pCmd->m_pSkill;
         if (!pSkill)
             return;
         CGObjChar* pTarget = CGame::FindObjectByID(TargetID(pCmd->m_pTarget));

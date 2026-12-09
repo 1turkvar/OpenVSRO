@@ -17,7 +17,7 @@ class CGObjPC;
 
 class CInstanceTimedJob;
 
-class CSkillData;
+struct RefSkill;
 
 struct PC_BLOCK_1F40;
 
@@ -72,7 +72,7 @@ struct PC_BLOCK_1F40
     // reuse delay; FALSE during the common delay (+0x50 / +0x54), with nFlag for a chain start
     // skill (activity 2, duration, no chain code) during +0x58 / +0x5C, or while the cool time
     // of the skill's group (+0x8F) or of the skill runs.
-    BOOL IsSkillReady(const CSkillData* pSkill, int nFlag, BYTE bAnySkill);
+    BOOL IsSkillReady(const RefSkill* pSkill, int nFlag, BYTE bAnySkill);
 
     // sub_64B340 (__stdcall; CGObjPC::vf214): back to the empty state: the owner and the four
     // delay values cleared, every item / skill cool time back to its pool, the record set and
@@ -106,7 +106,7 @@ struct PC_BLOCK_1F40
     // columns / Serial64) keeps it and the record is written back (AQ_BrutalQuery); without such
     // a record a new timed job (category 6, job ID 200) is added through the owner's slot 374.
     // The group's entry (+0x8F) is set too.
-    void StartSkillCoolTime(const CSkillData* pSkill);
+    void StartSkillCoolTime(const RefSkill* pSkill);
     // sub_64B5F0 (remaining ms in eax; block, record, kind, RefObjID, elapsed seconds pushed;
     // RestoreFromRecord): an item cool time of the record restarts with the time left after
     // the elapsed seconds; FALSE for an unknown item, no time or 3 ms and less left. The entry

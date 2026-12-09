@@ -7,7 +7,7 @@
 
 class CFormulae;
 class CGObjChar;
-class CSkillData;
+struct RefSkill;
 class CReferenceData;
 
 // 0xD6A8E4
@@ -50,13 +50,13 @@ public:
     float GetMobAttackRate(CGObjChar* pChar) const;
     // sub_40DB50 / sub_40DC10: the minimum (bMax 0) or maximum attack point of the character
     // (parameters 13 / 14, 15 / 16) plus the range of the skill.
-    float GetPhyAttackPoint(CGObjChar* pChar, BOOL bMax, const CSkillData* pSkill) const;
-    float GetMagAttackPoint(CGObjChar* pChar, BOOL bMax, const CSkillData* pSkill) const;
+    float GetPhyAttackPoint(CGObjChar* pChar, BOOL bMax, const RefSkill* pSkill) const;
+    float GetMagAttackPoint(CGObjChar* pChar, BOOL bMax, const RefSkill* pSkill) const;
     // sub_40DCE0 / sub_40DFF0: the attack power of the skill, a random place between the
     // attack points (rate of GetAttackRate, buff parameters of the skill).
-    float CalcPhyAttackPower(const CSkillData* pSkill, CGObjChar* pAttacker, CGObjChar* pTarget,
+    float CalcPhyAttackPower(const RefSkill* pSkill, CGObjChar* pAttacker, CGObjChar* pTarget,
                              BYTE byBonus) const;
-    float CalcMagAttackPower(const CSkillData* pSkill, CGObjChar* pAttacker, CGObjChar* pTarget,
+    float CalcMagAttackPower(const RefSkill* pSkill, CGObjChar* pAttacker, CGObjChar* pTarget,
                              BYTE byBonus) const;
 
     // --- damage -------------------------------------------------------------------------
@@ -64,14 +64,14 @@ public:
     // double critical (physical only), 0x04 critical, 0x08 add parameter 0x524 (physical
     // only), 0x20 ignore the defence. pTargetSkill: the skill data whose attack flags select
     // the resistance of the target.
-    int CalcPhyDamage(const CSkillData* pSkill, CGObjChar* pTarget, BYTE byFlags,
-                      CGObjChar* pAttacker, BYTE byBonus, const CSkillData* pTargetSkill) const;
-    int CalcMagDamage(const CSkillData* pSkill, CGObjChar* pTarget, BYTE byFlags,
-                      CGObjChar* pAttacker, BYTE byBonus, const CSkillData* pTargetSkill) const;
+    int CalcPhyDamage(const RefSkill* pSkill, CGObjChar* pTarget, BYTE byFlags,
+                      CGObjChar* pAttacker, BYTE byBonus, const RefSkill* pTargetSkill) const;
+    int CalcMagDamage(const RefSkill* pSkill, CGObjChar* pTarget, BYTE byFlags,
+                      CGObjChar* pAttacker, BYTE byBonus, const RefSkill* pTargetSkill) const;
     // sub_40EBE0 / sub_40EEF0: the damage of the skill against an object with a fixed defence.
-    int CalcPhyDamageToObject(const CSkillData* pSkill, CGObjChar* pAttacker, CGObjChar* pTarget,
+    int CalcPhyDamageToObject(const RefSkill* pSkill, CGObjChar* pAttacker, CGObjChar* pTarget,
                               DWORD dwFlags, BYTE byBonus, const FORMULA_DEFENCE* pDefence) const;
-    int CalcMagDamageToObject(const CSkillData* pSkill, CGObjChar* pAttacker, CGObjChar* pTarget,
+    int CalcMagDamageToObject(const RefSkill* pSkill, CGObjChar* pAttacker, CGObjChar* pTarget,
                               DWORD dwFlags, BYTE byBonus, const FORMULA_DEFENCE* pDefence) const;
     // sub_40F1B0 / sub_40F3D0: a fixed damage against the target (no skill).
     int CalcPhyFixedDamage(CGObjChar* pTarget, CGObjChar* pAttacker,
@@ -87,7 +87,7 @@ public:
     // sub_40F6F0: the percent of the maximum HP.
     int GetMaxHPPercent(CGObjChar* pChar, const DWORD* pdwPercent) const;
     // sub_40F750: the amount the attacker takes from the target's HP and gets back.
-    int CalcAbsorb(const CSkillData* pSkill, CGObjChar* pTarget, CGObjChar* pAttacker,
+    int CalcAbsorb(const RefSkill* pSkill, CGObjChar* pTarget, CGObjChar* pAttacker,
                    BYTE byPercent) const;
     // sub_40F890: a random value from 5 x level up to 10 x level.
     int RandomByLevel(CGObjChar* pChar) const;

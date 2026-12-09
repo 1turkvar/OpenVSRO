@@ -24,7 +24,7 @@ class IBindingOptionOP;
 class CSkillAction;
 
 class CTimedJobManager;
-class CSkillData;
+struct RefSkill;
 class CGStorageOP;
 class CInstanceChar;
 class CMsg;

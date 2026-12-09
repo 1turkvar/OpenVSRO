@@ -49,7 +49,7 @@ class CGameWorld;
 
 class CMsgBlock;
 
-class CSkillData;
+struct RefSkill;
 
 struct RefAISkill;
 
@@ -200,7 +200,7 @@ public:
     RefTacticsRow* SetupSkills();
     // sub_53FA70 (skill in edi, tactics in esi): a skill the owner's type / class may use goes
     // to the AI skill (the ranges grow with it).
-    void AddSkill(const CSkillData* pSkill);
+    void AddSkill(const RefSkill* pSkill);
     // sub_53FB20 (in eax): out of the squad, the squad data cleared; 0.
     int ResetSquad();
     // sub_53FBA0 (in eax): the target of the AI skill cleared; returns the AI skill.
@@ -301,7 +301,7 @@ public:
     bool CheckPosition();
     // sub_541DC0 (target in ecx, tactics in edi, skill in esi): the battle range becomes the
     // target's BC radius + the owner's + the skill range; 0 without one of them.
-    BYTE SetSkillBattleRange(CGObjChar* pTarget, const CSkillData* pSkill);
+    BYTE SetSkillBattleRange(CGObjChar* pTarget, const RefSkill* pSkill);
     // sub_541D70 (in esi): the HP grade of the owner (0 .. 4).
     int GetHPGrade();
 

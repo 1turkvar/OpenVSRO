@@ -22,7 +22,7 @@
 // CAITimeManager
 
 // ---------------------------------------------------------------------------------------------
-// Provided by the skill part (CSkillData) and GS104 (the reference tactics).
+// Provided by the skill part (RefSkill) and GS104 (the reference tactics).
 
 // ---------------------------------------------------------------------------------------------
 // AI::CAIMsg

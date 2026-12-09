@@ -75,22 +75,22 @@ inline ITimedJobCommonData* RecordOf(CTimedJob* pJob)
 
 // sub_404CA0 (asserts) + sub_46C1F0 on the skill map +0x888 of the reference data: NULL for an
 // unknown ID.
-const CSkillData* FindRefSkill(DWORD dwSkillID)
+const RefSkill* FindRefSkill(DWORD dwSkillID)
 {
     const CReferenceData::RefSkillMap& skills =
         GetSingleton_CGameReferenceData()->m_mapSkill;
     CReferenceData::RefSkillMap::const_iterator it = skills.find(dwSkillID);
-    return it == skills.end() ? NULL : reinterpret_cast<const CSkillData*>(it->second);
+    return it == skills.end() ? NULL : it->second;
 }
 
 // A new parameter block of the job's action (sub_5A9AE0 and the stores of vf12).
-BYTE* NewSkillParams(const CSkillData* pSkill)
+BYTE* NewSkillParams(const RefSkill* pSkill)
 {
     BYTE* pParams = SkillParamBlock_New();
     *(DWORD*)(pParams + 0x10) = 0;
     *(DWORD*)(pParams + 0x14) = 0;
     pParams[0x18] = 0;
-    *(const CSkillData**)(pParams + 8) = pSkill;
+    *(const RefSkill**)(pParams + 8) = pSkill;
     pParams[0x4C] = 0;
     return pParams;
 }
@@ -462,15 +462,15 @@ void CTJ_SkillKeeper::Start()
     pBlock->dwSkillID = (DWORD)pRecord->GetJobID();
     *(void**)(pTargets + 0x1C) = &m_Trigger;
     // BUG(GS-1351): an unknown skill ID of the record is read through NULL.
-    const CSkillData* pSkill = FindRefSkill((DWORD)RecordOf(this)->GetJobID());
-    if (*pdwDuration > *SkillData_Ptr(pSkill, SKILLPTR_dura))
+    const RefSkill* pSkill = FindRefSkill((DWORD)RecordOf(this)->GetJobID());
+    if (*pdwDuration > *pSkill->ParamValueAt(SKILLPTR_dura))
     {
-        const char* pszCode = reinterpret_cast<const RefSkill*>(pSkill)->Basic_Code.c_str();
+        const char* pszCode = pSkill->Basic_Code.c_str();
         if (CompareStringA(LOCALE_USER_DEFAULT, 0, pszCode, lstrlenA(pszCode),
                            "SKILL_MALL_PRE_APRU_4W_01",
                            lstrlenA("SKILL_MALL_PRE_APRU_4W_01")) != CSTR_EQUAL)
         {
-            *pdwDuration = *SkillData_Ptr(pSkill, SKILLPTR_dura);
+            *pdwDuration = *pSkill->ParamValueAt(SKILLPTR_dura);
         }
     }
     *(BYTE**)((BYTE*)pAction + 0x14) = pTargets;
@@ -478,7 +478,7 @@ void CTJ_SkillKeeper::Start()
     *(DWORD*)(pParams + 0x10) = 0;
     *(DWORD*)(pParams + 0x14) = 0;
     pParams[0x18] = 0;
-    *(const CSkillData**)(pParams + 8) = pSkill;
+    *(const RefSkill**)(pParams + 8) = pSkill;
     pParams[0x4C] = 0;
     *(WORD*)((BYTE*)pAction + 6) = 0x3000;
     *(DWORD*)((BYTE*)pAction + 8) = GetTickCount();
@@ -514,10 +514,10 @@ void CTJ_SkillKeeper::Start()
         m_pPeer->SendMsg(pMsg);
     }
     *(DWORD*)((BYTE*)pAction + 8) = GetTickCount();
-    const RefSkill* pRow = reinterpret_cast<const RefSkill*>(pSkill);
+    const RefSkill* pRow = pSkill;
     if (pRow->Action_Overlap)
         block.SetOverlapBits((DWORD)pRow->Action_Overlap, 0);
-    const DWORD* pOvl2 = SkillData_Ptr(pSkill, SKILLPTR_ovl2);
+    const DWORD* pOvl2 = pSkill->ParamValueAt(SKILLPTR_ovl2);
     if (pOvl2)
         block.SetOverlapBits(*pOvl2, 0);
     EngageSkill(pOwner, pAction);
@@ -545,15 +545,15 @@ BOOL CTJ_SkillKeeper::CanEngage(DWORD dwSkillID, CGObjChar* pChar)
     pBlock->dwTargetID = 0;
     pBlock->dwSkillID = dwSkillID;
     // BUG(GS-1351): an unknown skill ID is read through NULL here too.
-    const CSkillData* pSkill = FindRefSkill(dwSkillID);
-    const DWORD* pDura = SkillData_Ptr(pSkill, SKILLPTR_dura);
+    const RefSkill* pSkill = FindRefSkill(dwSkillID);
+    const DWORD* pDura = pSkill->ParamValueAt(SKILLPTR_dura);
     WORD wError;
     if (pDura)
     {
         if (*(DWORD*)(pTargets + 0x18) > *pDura)
         {
             BSAssertFail();
-            *(DWORD*)(pTargets + 0x18) = *SkillData_Ptr(pSkill, SKILLPTR_dura);
+            *(DWORD*)(pTargets + 0x18) = *pSkill->ParamValueAt(SKILLPTR_dura);
         }
         wError = CheckSkillPreEngageCondition_2(pChar, pTargets, 255, NULL);
     }

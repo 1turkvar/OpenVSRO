@@ -1069,7 +1069,7 @@ int CServerEvent_Middleman::EngageBuffForPlayer(BYTE byTarget, DWORD dwServerEve
             return 0;
         }
         if (pBlock->FindBuff(pSkill->ID, 0)
-            || pBlock->UseSkill((const CSkillData*)pSkill, 0, 0))
+            || pBlock->UseSkill((const RefSkill*)pSkill, 0, 0))
         {
             return 1;
         }

@@ -33,47 +33,47 @@ using AI::CTactics;
 namespace
 {
 
-// The fields of a skill (CSkillData) the AI reads.
-inline DWORD Skill_GetID(const CSkillData* p)                  // +04
+// The fields of a skill (RefSkill) the AI reads.
+inline DWORD Skill_GetID(const RefSkill* p)                  // +04
 {
     return *(const DWORD*)((const BYTE*)p + 0x04);
 }
-inline DWORD Skill_GetDelay(const CSkillData* p)               // +7C
+inline DWORD Skill_GetDelay(const RefSkill* p)               // +7C
 {
     return *(const DWORD*)((const BYTE*)p + 0x7C);
 }
-inline WORD Skill_GetRange(const CSkillData* p)                // +92
+inline WORD Skill_GetRange(const RefSkill* p)                // +92
 {
     return *(const WORD*)((const BYTE*)p + 0x92);
 }
-inline BYTE Skill_HasTarget(const CSkillData* p)               // +9C
+inline BYTE Skill_HasTarget(const RefSkill* p)               // +9C
 {
     return *((const BYTE*)p + 0x9C);
 }
-inline WORD Skill_GetWeight(const CSkillData* p)               // +164
+inline WORD Skill_GetWeight(const RefSkill* p)               // +164
 {
     return *(const WORD*)((const BYTE*)p + 0x164);
 }
-inline BYTE Skill_GetAIType(const CSkillData* p)               // +166 'D', 'S', 'X', 'Y'
+inline BYTE Skill_GetAIType(const RefSkill* p)               // +166 'D', 'S', 'X', 'Y'
 {
     return *((const BYTE*)p + 0x166);
 }
-inline DWORD Skill_GetSummon(const CSkillData* p)              // +354
+inline DWORD Skill_GetSummon(const RefSkill* p)              // +354
 {
     return *(const DWORD*)((const BYTE*)p + 0x354);
 }
-inline DWORD Skill_Get4A4(const CSkillData* p)                 // +4A4
+inline DWORD Skill_Get4A4(const RefSkill* p)                 // +4A4
 {
     return *(const DWORD*)((const BYTE*)p + 0x4A4);
 }
-inline DWORD Skill_GetWait(const CSkillData* p)                // +578
+inline DWORD Skill_GetWait(const RefSkill* p)                // +578
 {
     return *(const DWORD*)((const BYTE*)p + 0x578);
 }
 
-inline const CSkillData* ToSkill(DWORD dwSkill)
+inline const RefSkill* ToSkill(DWORD dwSkill)
 {
-    return (const CSkillData*)(DWORD_PTR)dwSkill;
+    return (const RefSkill*)(DWORD_PTR)dwSkill;
 }
 
 // The code name of the reference object of an object (the record +0x34, its reference +0x18,
@@ -87,7 +87,7 @@ inline const char* GObj_RefCodeName(CGObjChar* pObj)
 
 // The attack range of a skill against the target from the owner's battle radius (+158): the
 // skill range + the target's BC radius + the tactics' BC radius less the distance.
-inline float Skill_RangeLeft(const CSkillData* pSkill, CTactics* pTactics, CGObjChar* pTarget,
+inline float Skill_RangeLeft(const RefSkill* pSkill, CTactics* pTactics, CGObjChar* pTarget,
                              float fDist)
 {
     float fBCRadius = pTactics->m_fBCRadius;
@@ -111,7 +111,7 @@ inline T* SummonC_Select(CGObjChar* pOwner, T* pX, T* pY, T* pDefault)
 // One weighted entry of CAISkill_Basic::ChooseSkill.
 struct AI_SKILL_WEIGHT
 {
-    const CSkillData*   pSkill;
+    const RefSkill*   pSkill;
     DWORD               dwSum;
 };
 
@@ -205,7 +205,7 @@ int AI::CAISkill::Clear()
     return 0;
 }
 
-void AI::CAISkill::AddCondSkill(CondVector* pVec, const CSkillData* pSkill,
+void AI::CAISkill::AddCondSkill(CondVector* pVec, const RefSkill* pSkill,
                                 const RefAISkill* pAISkill)
 {
     // The count is computed in 16 bits (signed) by the original.
@@ -214,7 +214,7 @@ void AI::CAISkill::AddCondSkill(CondVector* pVec, const CSkillData* pSkill,
     pVec->at(wCount).Set(pSkill, pAISkill);
 }
 
-void AI::CAISkill::AddSkill(const CSkillData* pSkill, const RefAISkill* pAISkill)
+void AI::CAISkill::AddSkill(const RefSkill* pSkill, const RefAISkill* pAISkill)
 {
     if (pAISkill)
     {
@@ -242,7 +242,7 @@ void AI::CAISkill::SendSkillCmds(CTactics* pTactics)
 {
     for (SkillVector::iterator it = m_vecSelfSkill.begin(); it != m_vecSelfSkill.end(); ++it)
     {
-        const CSkillData* pSkill = *it;
+        const RefSkill* pSkill = *it;
         CMsg* pMsg = pTactics->AllocCmdMsg(0x7070);
         BYTE byZero = 0;
         pMsg->WriteBytes((const BYTE*)pSkill + 0x04, 4);
@@ -268,7 +268,7 @@ void AI::CAISkill::UseDeadSkill(CGObjChar* pOwner)
         for (SkillVector::iterator it = m_vecDeadSkill.begin(); it != m_vecDeadSkill.end();
              ++it)
         {
-            const CSkillData* pSkill = *it;
+            const RefSkill* pSkill = *it;
             WORD wWeight = Skill_GetWeight(pSkill);
             fSum = (float)(fSum + (double)wWeight);
             if (wWeight && fSum < fTarget)
@@ -302,7 +302,7 @@ void AI::CAISkill::UseDeadSkill(CGObjChar* pOwner)
         g_bLogDeadSkill = 0;
 }
 
-bool AI::CAISkill::SetCurrentSkill(const CSkillData* pSkill)
+bool AI::CAISkill::SetCurrentSkill(const RefSkill* pSkill)
 {
     bool bWait = Skill_GetWait(pSkill) != 0;
     m_b4C = bWait;
@@ -405,7 +405,7 @@ BYTE AI::CAISkill_Basic::ChooseSkill(CTactics* pTactics, CGObjChar* pTarget, DWO
     DWORD dwSum = 0;
     for (DWORD i = 0; i < dwCount; ++i)
     {
-        const CSkillData* pSkill = m_vecSkill.at(i);
+        const RefSkill* pSkill = m_vecSkill.at(i);
         if (!pSkill || !Skill_GetWeight(pSkill))
             continue;
         DWORD dwWeight = Skill_GetWeight(pSkill);
@@ -526,7 +526,7 @@ int AI::CAISkill_Unique_Summon_A::Clear()
     return nResult;
 }
 
-void AI::CAISkill_Unique_Summon_A::AddSkill(const CSkillData* pSkill,
+void AI::CAISkill_Unique_Summon_A::AddSkill(const RefSkill* pSkill,
                                             const RefAISkill* pAISkill)
 {
     if (pAISkill)
@@ -607,7 +607,7 @@ int AI::CAISkill_Unique_Summon_B::Clear()
     return nResult;
 }
 
-void AI::CAISkill_Unique_Summon_B::AddSkill(const CSkillData* pSkill,
+void AI::CAISkill_Unique_Summon_B::AddSkill(const RefSkill* pSkill,
                                             const RefAISkill* pAISkill)
 {
     if (pAISkill)
@@ -667,7 +667,7 @@ AI::CAISkill_Unique_Summon_C::CAISkill_Unique_Summon_C()
 {
 }
 
-void AI::CAISkill_Unique_Summon_C::AddSkill(const CSkillData* pSkill,
+void AI::CAISkill_Unique_Summon_C::AddSkill(const RefSkill* pSkill,
                                             const RefAISkill* pAISkill)
 {
     BYTE byType = Skill_GetAIType(pSkill);
@@ -742,7 +742,7 @@ BYTE AI::CAISkill_Unique_Summon_C::ChooseSkill(CTactics* pTactics, CGObjChar* pT
     float fDist = AI_GetDistance((CGObj*)pOwner, (CGObj*)pTarget);
     for (DWORD i = 0; i < dwCount; ++i)
     {
-        const CSkillData* pSkill = pVec->at(i);
+        const RefSkill* pSkill = pVec->at(i);
         if (pSkill && Skill_GetWeight(pSkill)
             && Skill_RangeLeft(pSkill, pTactics, pTarget, fDist) > 0.0)
             vecReach.push_back(pSkill);
@@ -750,7 +750,7 @@ BYTE AI::CAISkill_Unique_Summon_C::ChooseSkill(CTactics* pTactics, CGObjChar* pT
     if (!vecReach.empty())
     {
         DWORD dwPick = (DWORD)abs(rand()) % (DWORD)vecReach.size();
-        const CSkillData* pSkill = vecReach.at(dwPick);
+        const RefSkill* pSkill = vecReach.at(dwPick);
         *pdwSkill = (DWORD)(DWORD_PTR)pSkill;
         SetSkill((DWORD)(DWORD_PTR)pSkill);
     }

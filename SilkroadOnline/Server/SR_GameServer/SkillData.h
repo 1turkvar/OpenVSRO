@@ -22,7 +22,7 @@ class CMsg;
 
 class CSkillAction;
 
-class CSkillData;
+struct RefSkill;
 
 namespace Skill
 {
@@ -84,7 +84,7 @@ struct sSkill
     DWORD           dw08;           // +08
     BYTE            byState;        // +0C 2: not usable
     BYTE            ab0D[3];        // +0D
-    const CSkillData* pSkill;       // +10 the reference skill
+    const RefSkill* pSkill;       // +10 the reference skill
     // The pool getter and release (the pointer NULL).
     static sSkill* New();                                   // 0x599EB0
     static void Delete(sSkill** ppSkill);                   // 0x599EC0
@@ -162,7 +162,7 @@ struct sSkillActorData
 
     BYTE                    byInUse;            // +04
     BYTE                    ab05[3];            // +05
-    const CSkillData*       pSkill;             // +08
+    const RefSkill*       pSkill;             // +08
     DWORD                   dwActionID;         // +0C
     DWORD                   dw10;               // +10
     DWORD                   dw14;               // +14

@@ -1335,7 +1335,7 @@ int OnTimer_Second::Handle(CGameEventArg* pArg)
             BSAssertFail();
             return 2;
         }
-        pRoc->m_SkillBlock.UseSkill(reinterpret_cast<const CSkillData*>(pSkill), 0, 0);
+        pRoc->m_SkillBlock.UseSkill(pSkill, 0, 0);
     }
     return 4;
 }

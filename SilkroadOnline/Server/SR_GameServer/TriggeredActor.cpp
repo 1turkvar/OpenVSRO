@@ -2464,7 +2464,7 @@ void CFlagWorldManager::SetFlagHolder(const DWORD* pdwWorldLayer, DWORD dwJID)
         BSAssertFail();
         return;
     }
-    if (!((CGObjChar*)pPC)->m_SkillBlock.UseSkill(reinterpret_cast<const CSkillData*>(pSkill),
+    if (!((CGObjChar*)pPC)->m_SkillBlock.UseSkill(pSkill,
                                                   0, 0))
     {
         LogPrintf(0x2000001, "EngageBuffSkill Failed( %s). TeamNo : %d",

@@ -126,14 +126,14 @@ inline void Msg_WriteByte(CMsg* pMsg, BYTE byValue)
     pMsg->WriteBytes(&byValue, 1);
 }
 
-// The skill of an honor buff code: the skill (CSkillData) of the code name, NULL when the code
+// The skill of an honor buff code: the skill (RefSkill) of the code name, NULL when the code
 // is unknown or the entry holds none.
-const CSkillData* FindHonorBuffSkill(const std::string& strCode)
+const RefSkill* FindHonorBuffSkill(const std::string& strCode)
 {
     // The map find (sub_4956E0) of CReferenceData::FindSkillByCodeName, inlined here.
     const RefSkill* pSkill =
         GetSingleton_CGameReferenceData()->FindSkillByCodeName(strCode);
-    return reinterpret_cast<const CSkillData*>(pSkill);
+    return pSkill;
 }
 
 // The member keeps the player's world / layer, region and truncated position.
@@ -771,12 +771,12 @@ BYTE CTrainingCamp::EngageHonorBuffs(CGObjPC* pPC)
     for (int i = TRAINING_CAMP_HONOR_BUFF_COUNT - 1; i >= 0; --i)
     {
         const std::string& strCode = g_astrTrainingCampHonorBuffSkill[i];
-        const CSkillData* pSkill = FindHonorBuffSkill(strCode);
+        const RefSkill* pSkill = FindHonorBuffSkill(strCode);
         if (pSkill)
         {
             if (!pPC->m_SkillBlock.UseSkill(pSkill, 0, 0))
             {
-                const RefSkill* pRef = reinterpret_cast<const RefSkill*>(pSkill);
+                const RefSkill* pRef = pSkill;
                 LogPrintf(0x2000001, "EngageBuffSkill Failed (%s)", pRef->Basic_Code.c_str());
             }
         }

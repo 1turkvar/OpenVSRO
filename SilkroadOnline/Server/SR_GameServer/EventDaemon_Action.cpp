@@ -289,7 +289,7 @@ void CEDA_ObjSpawner::CastPandoraSkill()
     }
     CGObjMob* pBox = (CGObjMob*)pSpawn->m_dw278;
     if (pBox)
-        pBox->m_SkillBlock.UseSkill(reinterpret_cast<const CSkillData*>(pSkill), 0, 0);
+        pBox->m_SkillBlock.UseSkill(pSkill, 0, 0);
 }
 
 // sub_60F070

@@ -3546,8 +3546,8 @@ int CSiegeFortress::AddBattleKill(CGObjPC* pPC)
     const CReferenceData::RefSkillMap& skills =
         GetSingleton_CGameReferenceData()->m_mapSkill;
     CReferenceData::RefSkillMap::const_iterator itSkill = skills.find(pNext->BindedSkillID);
-    const CSkillData* pSkill =
-        itSkill == skills.end() ? NULL : reinterpret_cast<const CSkillData*>(itSkill->second);
+    const RefSkill* pSkill =
+        itSkill == skills.end() ? NULL : itSkill->second;
     if (!pSkill)
     {
         BSAssertFail();
@@ -4213,8 +4213,8 @@ void CSiegeFortress::OnQuerySucceeded(AQ_Siege* pJob)
         const CReferenceData::RefSkillMap& skills =
             GetSingleton_CGameReferenceData()->m_mapSkill;
         CReferenceData::RefSkillMap::const_iterator itSkill = skills.find(pBless->RefBlessBuffID);
-        const CSkillData* pSkill =
-            itSkill == skills.end() ? NULL : reinterpret_cast<const CSkillData*>(itSkill->second);
+        const RefSkill* pSkill =
+            itSkill == skills.end() ? NULL : itSkill->second;
         if (!pPC->m_Block1F40.IsSkillReady(pSkill, 0, 1))                   // sub_64C1A0
         {
             SiegeQuery_SendResultChecked(pPC, 28, 2, 0x284A);

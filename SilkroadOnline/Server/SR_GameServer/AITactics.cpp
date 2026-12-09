@@ -1,4 +1,5 @@
 #include "SR_GameServer/AITactics.h"
+#include "SR_GameServer/skill/SkillGlobal.h"     // SKILLPTR_*
 
 #include <stdlib.h>
 #include <string.h>
@@ -46,7 +47,7 @@
 #include "SR_GameServer/AISquad.h"
 
 // ---------------------------------------------------------------------------------------------
-// Provided by the skill part (CSkillData) and GS104 (the reference tactics).
+// Provided by the skill part (RefSkill) and GS104 (the reference tactics).
 
 // AITacticsTarget.cpp: the targets of AI::CTactics, its squad, the scans of the cells around
 // the owner and the AI messages between the monsters.
@@ -64,28 +65,6 @@
 
 namespace
 {
-
-inline DWORD SkillData_GetID(const CSkillData* pSkill)
-{
-    return *(const DWORD*)((const BYTE*)pSkill + 0x04);
-}
-
-inline WORD SkillData_GetRange(const CSkillData* pSkill)
-{
-    return *(const WORD*)((const BYTE*)pSkill + 0x92);
-}
-
-// The masks of the monster types (+4BC) and classes (+4C0) that may use the skill, NULL for
-// every one.
-inline const DWORD* SkillData_GetTypeMask(const CSkillData* pSkill)
-{
-    return *(const DWORD* const*)((const BYTE*)pSkill + 0x4BC);
-}
-
-inline const DWORD* SkillData_GetClassMask(const CSkillData* pSkill)
-{
-    return *(const DWORD* const*)((const BYTE*)pSkill + 0x4C0);
-}
 
 // The extra skills of the reference objects (CReferenceData +AB0, by RefObjID; the key is
 // compared unsigned).
@@ -782,7 +761,7 @@ RefTacticsRow* AI::CTactics::SetupSkills()
         *(const RefObjChar* const*)((const BYTE*)pOwner->m_pRecord + 0x18);
     for (int i = 0; i < 10; ++i)
     {
-        const CSkillData* pSkill =
+        const RefSkill* pSkill =
             pSkillBlock->FindUsableSkill((DWORD)pRefObj->DefaultSkill[i]);
         if (pSkill)
             AddSkill(pSkill);
@@ -798,7 +777,7 @@ RefTacticsRow* AI::CTactics::SetupSkills()
         {
             for (int i = 0; i < 20; ++i)
             {
-                const CSkillData* pSkill =
+                const RefSkill* pSkill =
                     pSkillBlock->FindUsableSkill((DWORD)pExtra->aSkillID[i]);
                 if (pSkill)
                     AddSkill(pSkill);
@@ -811,26 +790,26 @@ RefTacticsRow* AI::CTactics::SetupSkills()
     return m_pRef;
 }
 
-void AI::CTactics::AddSkill(const CSkillData* pSkill)
+void AI::CTactics::AddSkill(const RefSkill* pSkill)
 {
-    if (SkillData_GetTypeMask(pSkill))
+    if (pSkill->ParamValueAt(0x4BC))
     {
         BYTE byType = m_pOwner->GetMonsterType();
-        if (!(g_adwAISkillUserBit[byType] & *SkillData_GetTypeMask(pSkill)))
+        if (!(g_adwAISkillUserBit[byType] & *pSkill->ParamValueAt(0x4BC)))
             return;
     }
-    if (SkillData_GetClassMask(pSkill))
+    if (pSkill->ParamValueAt(SKILLPTR_mscc))
     {
         BYTE byClass = m_pOwner->GetMonsterClass();
-        if (!(g_adwAISkillUserBit[2 + byClass] & *SkillData_GetClassMask(pSkill)))
+        if (!(g_adwAISkillUserBit[2 + byClass] & *pSkill->ParamValueAt(SKILLPTR_mscc)))
             return;
     }
-    WORD wRange = SkillData_GetRange(pSkill);
+    WORD wRange = (WORD)pSkill->Action_Range;
     if (m_wMaxSkillRange < wRange)
         m_wMaxSkillRange = wRange;
     if (m_pRef->dw14 && (float)(int)wRange > m_fBattleRange)
         m_fBattleRange = (float)(int)wRange;
-    m_pSkill->AddSkill(pSkill, m_pRef->FindAISkill(SkillData_GetID(pSkill)));
+    m_pSkill->AddSkill(pSkill, m_pRef->FindAISkill(pSkill->GetID()));
 }
 
 int AI::CTactics::ResetSquad()
@@ -1915,7 +1894,7 @@ bool AI::CTactics::CheckPosition()
     return ((CRegion*)pOwner->m_pRegion)->GetObjLayerPCCountAt(pOwner, pOwner->GetPlace()) != 0;
 }
 
-BYTE AI::CTactics::SetSkillBattleRange(CGObjChar* pTarget, const CSkillData* pSkill)
+BYTE AI::CTactics::SetSkillBattleRange(CGObjChar* pTarget, const RefSkill* pSkill)
 {
     if (!pSkill || !pTarget)
         return 0;

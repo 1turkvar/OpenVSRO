@@ -16,7 +16,7 @@ class CGObjChar;
 
 class CGObjPC;
 
-class CSkillData;
+struct RefSkill;
 
 class CGItem;
 
@@ -64,7 +64,7 @@ inline BYTE GObjPC_RefField88(CGObjChar* pChar)
 // The attack ranges of a weapon: CGItem::GetPhyAttackMin .. GetMagAttackMax (GItemEquip.cpp).
 
 // ---------------------------------------------------------------------------------------------
-// Provided by the skill part (CSkillData, the data of a skill the formulas get)
+// Provided by the skill part (RefSkill, the data of a skill the formulas get)
 
 // +0x230: the attack block of the skill.
 struct SKILL_ATTACK
@@ -83,16 +83,16 @@ enum
     SKILL_ATTACK_MAGICAL    = 0x08,
 };
 
-inline const SKILL_ATTACK* SkillData_GetAttack(const CSkillData* pSkill)
+inline const SKILL_ATTACK* SkillData_GetAttack(const RefSkill* pSkill)
 {
-    return (const SKILL_ATTACK*)reinterpret_cast<const RefSkill*>(pSkill)->ParamValueAt(0x230);
+    return (const SKILL_ATTACK*)pSkill->ParamValueAt(0x230);
 }
 
 // The pointers to parameter IDs at +0x400 .. +0x560 (the parameters that change the formulas;
 // NULL without one).
-inline const DWORD* SkillData_GetParamID(const CSkillData* pSkill, DWORD dwOffset)
+inline const DWORD* SkillData_GetParamID(const RefSkill* pSkill, DWORD dwOffset)
 {
-    return reinterpret_cast<const RefSkill*>(pSkill)->ParamValueAt((int)dwOffset);
+    return pSkill->ParamValueAt((int)dwOffset);
 }
 
 // The chain of the skill's lower levels (+0x59C) and the fields the cost sums read.

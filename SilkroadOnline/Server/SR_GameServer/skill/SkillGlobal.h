@@ -9,7 +9,7 @@
 
 class CGObjChar;
 
-class CSkillData;
+struct RefSkill;
 
 class CSkillAction;
 
@@ -19,7 +19,7 @@ class CSkillAction;
 // tests of a skill's parameters.
 
 // ---------------------------------------------------------------------------------------------
-// The parameters of a skill. CSkillData is the RefSkill of the reference data (RefRecords.h,
+// The parameters of a skill. RefSkill is the RefSkill of the reference data (RefRecords.h,
 // 0x5AC bytes): the _RefSkill row (0x230 bytes; Param1 at +0x168 is the action kind, Param2 ..
 // Param50 the coded parameters) followed by the pointers sub_587630 sets
 // (RefSkill::m_apParamValue: for every known code the pointer to its values, the DWORD after the
@@ -253,31 +253,6 @@ enum
     SKILLPTR_nmh             = 0x598,
 };
 
-// The parameter pointer of the SKILLPTR_* place nOffset.
-inline const DWORD* SkillData_Ptr(const CSkillData* pSkill, int nOffset)
-{
-    return reinterpret_cast<const RefSkill*>(pSkill)->ParamValueAt(nOffset);
-}
-
-// The links of a skill (RefSkill +0x59C .. +0x5A8).
-inline const CSkillData* SkillData_PrevLevel(const CSkillData* pSkill)
-{
-    return reinterpret_cast<const CSkillData*>(
-        reinterpret_cast<const RefSkill*>(pSkill)->m_pPrevLevel);
-}
-
-inline const CSkillData* SkillData_NextLevel(const CSkillData* pSkill)
-{
-    return reinterpret_cast<const CSkillData*>(
-        reinterpret_cast<const RefSkill*>(pSkill)->m_pNextLevel);
-}
-
-inline const CSkillData* SkillData_ChainedFrom(const CSkillData* pSkill)
-{
-    return reinterpret_cast<const CSkillData*>(
-        reinterpret_cast<const RefSkill*>(pSkill)->m_pChainedFrom);
-}
-
 // The kinds of a parsed code (the table of sub_587630).
 enum
 {
@@ -290,7 +265,7 @@ enum
 // +0x5AB (0x16C on, at most 50 DWORDs; 0xC63F60 / 0xC826BC hold the count and the position).
 // eax: the last position, the position of 'ssou' (the parse ends there) or BSAssertFail's result
 // when the five 'reqi' / 'setv' slots are taken.
-INT_PTR SkillData_ParseParams(CSkillData* pSkill);
+INT_PTR SkillData_ParseParams(RefSkill* pSkill);
 
 extern DWORD g_nSkillParamCount;            // 0xC63F60 (1 statically)
 
@@ -298,14 +273,14 @@ extern const DWORD* g_pSkillParamPos;       // 0xC826BC
 
 // sub_589D20 (skill in eax): TRUE for a skill that hurts its target (any of the damage or
 // state-effect parameters) and has no 'abnb'.
-BOOL SkillData_589D20(const CSkillData* pSkill);
+BOOL SkillData_589D20(const RefSkill* pSkill);
 
 // sub_589EE0 (skill in eax): TRUE with one of the pointers +0x248, +0x400, +0x234, +0x238.
-BOOL SkillData_589EE0(const CSkillData* pSkill);
+BOOL SkillData_589EE0(const RefSkill* pSkill);
 
 // sub_589F10 (skill in eax): TRUE for a skill with a state-effect parameter (the list of
 // sub_589D20 without its first entries) and without +0x230.
-BOOL SkillData_589F10(const CSkillData* pSkill);
+BOOL SkillData_589F10(const RefSkill* pSkill);
 
 // ---------------------------------------------------------------------------------------------
 // The actions of a skill (Param1, +0x168): the handler of the kind gets the event of the action
@@ -340,7 +315,7 @@ extern DWORD g_dwEuFortressWeaponSkillID;   // 0xC82630 SKILL_EU_FORTRESSWEAPON
 extern DWORD g_dwAutoMobRefObjID;           // 0xC82628 MOB_AUTOMOB
 
 // 0xCE266C: the skills SKILL_OP_HARMONY_A_01 (sub_589390).
-extern std::list<CSkillData*> g_listHarmonySkill;
+extern std::list<RefSkill*> g_listHarmonySkill;
 
 // The IDs of the skill actions (0xCE2650; dynamic initializer sub_587310, atexit sub_587390):
 // the free IDs from dwNextID on, grown by dwGrowCount when they run low (sub_5A9420).
@@ -368,7 +343,7 @@ DWORD SkillActionIDPool_Grow(DWORD nCount);
 DWORD SkillActionIDPool_Pop();
 
 // sub_589390 (__cdecl): a SKILL_OP_HARMONY_A_01 skill goes into g_listHarmonySkill.
-void SkillData_RegisterHarmony(CSkillData* pSkill);
+void SkillData_RegisterHarmony(RefSkill* pSkill);
 
 // sub_5893E0 (InitializeGame): the parameters of every skill (Action_CastingTime +=
 // Action_PreparingTime, ReqCast_Weapon1/2 asserted), the level and chain links, the basic
@@ -386,8 +361,6 @@ WORD CheckSkillPreEngageCondition_2_wrap(CSkillAction* pAction, CGObjChar* pChar
 void EngageSkill(CGObjChar* pChar, CSkillAction* pAction);
 
 class CGObjChar;
-
-class CSkillData;
 
 class CSkillAction;
 
@@ -412,9 +385,9 @@ inline BYTE* SkillAction_Params(CSkillAction* pAction)
     return *(BYTE**)((BYTE*)pAction + 0x18);
 }
 
-inline const CSkillData* SkillAction_GetSkill(CSkillAction* pAction)
+inline const RefSkill* SkillAction_GetSkill(CSkillAction* pAction)
 {
-    return *(const CSkillData**)(SkillAction_Params(pAction) + 8);
+    return *(const RefSkill**)(SkillAction_Params(pAction) + 8);
 }
 
 // ---------------------------------------------------------------------------------------------

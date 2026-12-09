@@ -344,7 +344,7 @@ BYTE CBattleArenaInfoFlag::PickUpFlag(DWORD dwJID)
         return 0;
     }
     if (m_pFlagSkill &&
-        !pCarrier->m_SkillBlock.UseSkill(reinterpret_cast<const CSkillData*>(m_pFlagSkill), 0, 0))
+        !pCarrier->m_SkillBlock.UseSkill(m_pFlagSkill, 0, 0))
     {
         LogPrintf(0x2000001, "EngageBuffSkill Failed (%s)", m_pFlagSkill->Basic_Code.c_str());
         BSAssertFail();

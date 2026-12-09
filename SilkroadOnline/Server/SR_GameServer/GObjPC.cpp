@@ -8167,7 +8167,7 @@ void CGObjPC::SendCharStats()
         WORD wTypeID;
         GObj_Cast(pWeapon)->GetTID(&wTypeID);
         DWORD dwSkillID = m_SkillBlock.GetWeaponSkillID(wTypeID);
-        const CSkillData* pSkill = m_SkillBlock.FindUsableSkill(dwSkillID);
+        const RefSkill* pSkill = m_SkillBlock.FindUsableSkill(dwSkillID);
         if (pSkill)
         {
             int nLevel = m_SkillBlock.GetSkillMasteryLevel(pSkill);
@@ -10872,7 +10872,7 @@ BOOL CGObjPC::EngageBuffSkill(DWORD dwArg1, DWORD /*dwArg2*/)
     void* pBuff = m_SkillBlock.FindBuff(pSkill->GetID(), 0);
     if (pBuff)
         Buff_End(pBuff, 0);
-    return m_SkillBlock.UseSkill(reinterpret_cast<const CSkillData*>(pSkill), 0, 0);
+    return m_SkillBlock.UseSkill(pSkill, 0, 0);
 }
 
 // 204 (0x4F1920): the buff of the skill runs (0, asserted, without the skill).

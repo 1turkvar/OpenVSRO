@@ -36,51 +36,51 @@ namespace
 {
 
 // The fields of the skill reference row the cool times read.
-inline DWORD CoolSkill_GetID(const CSkillData* pSkill)
+inline DWORD CoolSkill_GetID(const RefSkill* pSkill)
 {
     return *(const DWORD*)((const BYTE*)pSkill + 0x04);
 }
 
-inline BYTE CoolSkill_GetActivity(const CSkillData* pSkill)
+inline BYTE CoolSkill_GetActivity(const RefSkill* pSkill)
 {
     return *((const BYTE*)pSkill + 0x65);
 }
 
-inline DWORD CoolSkill_GetChainCode(const CSkillData* pSkill)
+inline DWORD CoolSkill_GetChainCode(const RefSkill* pSkill)
 {
     return *(const DWORD*)((const BYTE*)pSkill + 0x68);
 }
 
-inline DWORD CoolSkill_GetActionDuration(const CSkillData* pSkill)
+inline DWORD CoolSkill_GetActionDuration(const RefSkill* pSkill)
 {
     return *(const DWORD*)((const BYTE*)pSkill + 0x78);
 }
 
-inline DWORD CoolSkill_GetReuseDelay(const CSkillData* pSkill)
+inline DWORD CoolSkill_GetReuseDelay(const RefSkill* pSkill)
 {
     return *(const DWORD*)((const BYTE*)pSkill + 0x7C);
 }
 
-inline BYTE CoolSkill_GetCoolTimeGroup(const CSkillData* pSkill)
+inline BYTE CoolSkill_GetCoolTimeGroup(const RefSkill* pSkill)
 {
     return *((const BYTE*)pSkill + 0x8F);
 }
 
-// CSkillData is only forward-declared in the rewrite (its layout comes with its class), so the
+// RefSkill is only forward-declared in the rewrite (its layout comes with its class), so the
 // fields StartSkillCoolTime reads are taken by offset like the ones above.
-inline DWORD CoolSkill_GetCastingTime(const CSkillData* pSkill)
+inline DWORD CoolSkill_GetCastingTime(const RefSkill* pSkill)
 {
     return *(const DWORD*)((const BYTE*)pSkill + 0x74);
 }
 
-inline DWORD CoolSkill_GetCoolTime(const CSkillData* pSkill)
+inline DWORD CoolSkill_GetCoolTime(const RefSkill* pSkill)
 {
     return *(const DWORD*)((const BYTE*)pSkill + 0x80);
 }
 
 // The DWORD +0x358 of the skill (meaning not known): a skill with it set and no reuse delay
 // starts no cool time entry.
-inline DWORD CoolSkill_GetDword358(const CSkillData* pSkill)
+inline DWORD CoolSkill_GetDword358(const RefSkill* pSkill)
 {
     return *(const DWORD*)((const BYTE*)pSkill + 0x358);
 }
@@ -121,12 +121,12 @@ void WriteCoolTimes(CMsg* pMsg, PC_BLOCK_1F40::CoolTimeMap& map)
 
 // sub_404CA0 (asserts) + sub_46C1F0 on the skill map +0x888 of the reference data: NULL for an
 // unknown ID.
-const CSkillData* FindRefSkill(DWORD dwSkillID)
+const RefSkill* FindRefSkill(DWORD dwSkillID)
 {
     const CReferenceData::RefSkillMap& skills =
         GetSingleton_CGameReferenceData()->m_mapSkill;
     CReferenceData::RefSkillMap::const_iterator it = skills.find(dwSkillID);
-    return it == skills.end() ? NULL : reinterpret_cast<const CSkillData*>(it->second);
+    return it == skills.end() ? NULL : it->second;
 }
 
 }  // namespace
@@ -234,7 +234,7 @@ BOOL PC_BLOCK_1F40::RestoreItemCoolTime(DWORD dwRemain, CInstanceTimedJob* pReco
 BOOL PC_BLOCK_1F40::RestoreSkillCoolTime(int nElapsed, CInstanceTimedJob* pRecord, DWORD dwKind,
                                          DWORD dwSkillID)
 {
-    const CSkillData* pSkill = FindRefSkill(dwSkillID);
+    const RefSkill* pSkill = FindRefSkill(dwSkillID);
     if (!pSkill)
         return FALSE;
     int nDelay = (int)CoolSkill_GetReuseDelay(pSkill);
@@ -435,7 +435,7 @@ BOOL PC_BLOCK_1F40::IsCoolTimeOver(int nCoolTimeID, DWORD dwRefObjID)
 }
 
 // sub_64C1A0
-BOOL PC_BLOCK_1F40::IsSkillReady(const CSkillData* pSkill, int nFlag, BYTE bAnySkill)
+BOOL PC_BLOCK_1F40::IsSkillReady(const RefSkill* pSkill, int nFlag, BYTE bAnySkill)
 {
     if ((!bAnySkill && !m_pOwner->m_SkillBlock.FindUsableSkill(CoolSkill_GetID(pSkill)))
         || !CoolSkill_GetReuseDelay(pSkill))
@@ -649,7 +649,7 @@ void PC_BLOCK_1F40::StartItemCoolTime(DWORD dwRefObjID, int nCoolTimeID, int nCo
 // sub_64C700. The x87 code: the action time is an unsigned sum stored as float, the rest of the
 // reuse delay a float, the scaled time a float (parameter * time / 100.0); both delays are
 // truncated through 64-bit integers.
-void PC_BLOCK_1F40::StartSkillCoolTime(const CSkillData* pSkill)
+void PC_BLOCK_1F40::StartSkillCoolTime(const RefSkill* pSkill)
 {
     if (!pSkill)
         return;
