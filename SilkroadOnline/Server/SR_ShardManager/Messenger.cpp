@@ -284,8 +284,8 @@ WORD CMessenger::RemoveFriend(DWORD dwFriendCharID)
         return 2;
     }
 
-    // BUG(SM-240): the int return value is read into an __int64 whose high half stays 0, so
-    // the error-code asserts below never match.
+    // The int return value fills only the low half of the __int64; the error codes are matched
+    // on that int (the original switches over the whole __int64 and never matches them).
     __int64 llRet = 0;
     if (CDatabase::ExecDirectWithReturnValue(GetSingleton_CShardDB()->GetSession(), 0, szSql,
                                              DBEXEC_RETURN_INT | DBEXEC_RETURN_BIGINT,
@@ -297,7 +297,7 @@ WORD CMessenger::RemoveFriend(DWORD dwFriendCharID)
     }
     if ((int)llRet <= 0)
     {
-        switch (llRet)
+        switch ((int)llRet)
         {
         case -1001:
         case -1000:

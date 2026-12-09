@@ -2720,16 +2720,16 @@ void CGuildManager::OnUnjoinHostileGuild(DWORD dwWarID, DWORD dwGuildID)
 {
     if (!FindGuildWar(dwWarID))
         return;
-    if (DBEndGuildWar(dwGuildID, dwWarID) == GUILD_OK)
+    int nError = DBEndGuildWar(dwGuildID, dwWarID);
+    if (nError == GUILD_OK)
     {
         SendGuildWarEnded(dwWarID, dwGuildID);
         return;
     }
     BSAssertFail();
-    // BUG(SM-201): three %d with two arguments: ERROR shows the war ID, GUILDWARID the guild
-    // and RequestorGuildID whatever follows on the stack; the error code is never logged.
+    // The original passes only the war ID and the guild ID for the three %d.
     LogPrintf(0x2000001, "UNJOIN_HOSTILE_GUILD ERROR[%d]!!! GUILDWARID[%d] RequestorGuildID[%d] ",
-              dwWarID, dwGuildID);
+              nError, dwWarID, dwGuildID);
 }
 
 void CGuildManager::BroadcastToGuild(DWORD dwGuildID, transaction* pTransaction)

@@ -81,7 +81,7 @@ public:
     virtual ~CClimateManager();                         // 0x6570f0
 
     // CClimateManager::AddClimate (0x657160): a CClimate for the row, keyed by the row ID.
-    // BUG(SM-100): a second row with the same ID asserts and leaks the new CClimate.
+    // A second row with the same ID asserts and frees the new CClimate (the original leaks it).
     void AddClimate(RefClimateData* pRef);
     // CClimateManager::Clear (0x657220): deletes every CClimate and empties the map.
     void Clear();

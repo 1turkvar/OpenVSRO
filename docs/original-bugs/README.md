@@ -87,17 +87,12 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SM-031](SM-031.md) | SR_ShardManager reference data | major | A _RefMonster_AssignedItemRndDrop row out of service fails the reference build |
 | [SM-033](SM-033.md) | SR_ShardManager reference data | wrong | A customizing drop of group 16 is written over the monster's Except columns |
 | [SM-083](SM-083.md) | SR_ShardManager shard DB | minor | The mixed-case table names of the SQL keyword check never match |
-| [SM-100](SM-100.md) | SR_ShardManager climate | minor | A second climate row with the same ID leaks its CClimate |
 | [SM-101](SM-101.md) | SR_ShardManager climate | minor | Rain and snow amounts wrap instead of being held at 255 |
 | [SM-102](SM-102.md) | SR_ShardManager game worlds | minor | A reused game world layer keeps the old create parameter list |
-| [SM-110](SM-110.md) | SR_ShardManager association reputation | minor | The association records are never given back |
 | [SM-111](SM-111.md) | SR_ShardManager association reputation | minor | Unknown temple codes count as Anubis |
 | [SM-112](SM-112.md) | SR_ShardManager association reputation | minor | A Haroeris draw has no winner |
 | [SM-114](SM-114.md) | SR_ShardManager guild siege authority | minor | The missing member check of the siege authority never fires |
-| [SM-131](SM-131.md) | SR_ShardManager schedules | minor | A service-start event without a group crashes before the NULL check |
 | [SM-132](SM-132.md) | SR_ShardManager schedules | minor | DeleteInstance destroys the running job copy as IScheduleJob |
-| [SM-133](SM-133.md) | SR_ShardManager schedules | minor | The "WorkingStateWhenServiceStart is not exist" log passes the string object for %s |
-| [SM-134](SM-134.md) | SR_ShardManager temple gates | cosmetic | The Anubis and Isis temple opening is logged as "Anubis And Neith" |
 | [SM-137](SM-137.md) | SR_ShardManager server events | minor | The delayed job heap is ordered by the delay, not by the due time |
 | [SM-139](SM-139.md) | SR_ShardManager server events | major | A recycled CServerEvent cannot be attached again |
 | [SM-145](SM-145.md) | SR_ShardManager schedules | minor | The running copy of a schedule job is never freed |
@@ -106,10 +101,8 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SM-164](SM-164.md) | SR_ShardManager battle arena | minor | Random arena team keeps the level of the removed member |
 | [SM-165](SM-165.md) | SR_ShardManager battle arena | minor | Party and guild level lists are not cleared before the team building |
 | [SM-200](SM-200.md) | SR_ShardManager guilds | minor | A guild level-up whose master is offline is answered as a failure |
-| [SM-201](SM-201.md) | SR_ShardManager guilds | minor | The failed hostile-guild withdrawal is logged with a missing argument |
 | [SM-202](SM-202.md) | SR_ShardManager guilds | minor | The GP history clean-up result of a guild load is never checked |
 | [SM-203](SM-203.md) | SR_ShardManager guilds | major | A guild war start that fails is answered as success or not at all |
-| [SM-240](SM-240.md) | SR_ShardManager messenger | minor | `_Friend_Remove` error codes are never recognised |
 | [SM-241](SM-241.md) | SR_ShardManager party matching | minor | The master's party matching notice names the requester |
 | [SM-242](SM-242.md) | SR_ShardManager party matching | minor | A failed accepted party matching join keeps the entry locked |
 | [SM-271](SM-271.md) | SR_ShardManager party matching | minor | A party matching entry that fails to write leaves bytes in the list page |

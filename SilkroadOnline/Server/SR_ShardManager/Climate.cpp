@@ -233,8 +233,8 @@ void CClimateManager::AddClimate(RefClimateData* pRef)
     DWORD dwID = (DWORD)pRef->ID;
     if (m_mapClimate.find(dwID) != m_mapClimate.end())
     {
-        // BUG(SM-100): pClimate is not deleted.
         BSAssertFail();
+        delete pClimate;
         return;
     }
     m_mapClimate.insert(std::make_pair(dwID, pClimate));

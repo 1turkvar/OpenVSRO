@@ -34,8 +34,8 @@ CAssociationReputationMgr::~CAssociationReputationMgr()
 {
 }
 
-CInstanceAssociatedReputation* CAssociationReputationMgr::SelectAssociation(
-    const std::string& strTemple, const std::string& strCode)
+int CAssociationReputationMgr::SelectAssociation(const std::string& strTemple,
+                                                 const std::string& strCode)
 {
     if (!g_pShardDB)
         BSAssertFail();
@@ -44,13 +44,13 @@ CInstanceAssociatedReputation* CAssociationReputationMgr::SelectAssociation(
     {
         BSAssertFail();
         BSAssertFail();
-        return NULL;
+        return 0;
     }
     CDBTable* pTable = vecTables[SHARD_TABLE_ASSOCIATION_REPUTATION];
     if (!pTable)
     {
         BSAssertFail();
-        return NULL;
+        return 0;
     }
 
     CDBRecordList list;
@@ -60,34 +60,33 @@ CInstanceAssociatedReputation* CAssociationReputationMgr::SelectAssociation(
                          strCode.c_str(), strTemple.c_str()) != S_OK)
     {
         BSAssertFail();
-        return NULL;
+        return 0;
     }
     if (!pTable->SelectWhere(szClause, 6, &list, 0))
     {
         CDBObjectList_DetachAndClear(&list, pTable);
         BSAssertFail();
-        return NULL;
+        return 0;
     }
     if (list.empty())
+    {
         BSAssertFail();
-    // BUG(SM-110): the record is not given back to the table; the list only forgets it.
-    return static_cast<CInstanceAssociatedReputation*>(list.front());
+        return 0;
+    }
+    int nReputation = static_cast<CInstanceAssociatedReputation*>(list.front())->Reputation;
+    CDBObjectList_DetachAndClear(&list, pTable);
+    return nReputation;
 }
 
 void CAssociationReputationMgr::LoadAssociations()
 {
-    // The records are used without a check: a failed select ends here with a NULL access like
-    // in the original.
-    CInstanceAssociatedReputation* pRecord;
-    pRecord = SelectAssociation(std::string("TEMPLE_ANUBIS"), std::string("TraderHunter"));
-    m_Anubis.nHunter = pRecord->Reputation;
-    pRecord = SelectAssociation(std::string("TEMPLE_ANUBIS"), std::string("Robber"));
-    m_Anubis.nRobber = pRecord->Reputation;
+    m_Anubis.nHunter =
+        SelectAssociation(std::string("TEMPLE_ANUBIS"), std::string("TraderHunter"));
+    m_Anubis.nRobber = SelectAssociation(std::string("TEMPLE_ANUBIS"), std::string("Robber"));
     m_SavedAnubis = m_Anubis;
-    pRecord = SelectAssociation(std::string("TEMPLE_HAROERIS"), std::string("TraderHunter"));
-    m_Haroeris.nHunter = pRecord->Reputation;
-    pRecord = SelectAssociation(std::string("TEMPLE_HAROERIS"), std::string("Robber"));
-    m_Haroeris.nRobber = pRecord->Reputation;
+    m_Haroeris.nHunter =
+        SelectAssociation(std::string("TEMPLE_HAROERIS"), std::string("TraderHunter"));
+    m_Haroeris.nRobber = SelectAssociation(std::string("TEMPLE_HAROERIS"), std::string("Robber"));
     m_SavedHaroeris = m_Haroeris;
     m_bLoaded = TRUE;
     m_nAnubisWinner = ASSOC_WINNER_NONE;

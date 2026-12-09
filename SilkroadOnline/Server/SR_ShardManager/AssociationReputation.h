@@ -51,10 +51,10 @@ public:
 
     // 0x434600 (CShardManager::vf11): the four reputations of _AssociationReputation.
     void LoadAssociations();
-    // 0x434910: the record of strCode ("TraderHunter" / "Robber") in strTemple; NULL on the
-    // failures (asserted).
-    static CInstanceAssociatedReputation* SelectAssociation(const std::string& strTemple,
-                                                            const std::string& strCode);
+    // 0x434910: the reputation of strCode ("TraderHunter" / "Robber") in strTemple; the record
+    // goes back to its table. The original returns the record (never given back) and NULL on
+    // the failures, which LoadAssociations reads through; here a failure (asserted) gives 0.
+    static int SelectAssociation(const std::string& strTemple, const std::string& strCode);
 
     // AssocRep_TempleIndexFromCode (0x434b70).
     static int TempleIndexFromCode(const std::string& strCode);

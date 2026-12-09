@@ -47,24 +47,15 @@ void CShard_ScheduleManager::RebuildEventList()
     NewSchedule::CScheduleManager::RebuildEventList();
 }
 
-// The bytes of a std::string as the original pushes it into the varargs of LogPrintf.
-struct STRING_OBJECT_BYTES
-{
-    DWORD adw[sizeof(std::string) / sizeof(DWORD)];
-};
-
-C_ASSERT(sizeof(STRING_OBJECT_BYTES) == sizeof(std::string));
-
 void CShard_ScheduleManager::OnServiceStartSchedule(sScheduleEvent& event)
 {
     CScheduleGroup* pGroup = event.pGroup;
-    // BUG(SM-131): the group is used before the NULL check.
-    ISchedule* pSchedule = pGroup->FindActiveSchedule(event.dwScheduleID);
     if (!pGroup)
     {
         LogPrintf(0x2000001, "Schedule Manager : Do not Found ScheduleDefine ");
         return;
     }
+    ISchedule* pSchedule = pGroup->FindActiveSchedule(event.dwScheduleID);
     if (!pSchedule)
     {
         LogPrintf(0x2000001, "Schedule Manager : Do not Found Schedule - %d", event.dwScheduleID);
@@ -75,11 +66,9 @@ void CShard_ScheduleManager::OnServiceStartSchedule(sScheduleEvent& event)
     if (nState < 0)
     {
         std::string strDefine = pGroup->GetDefineName();
-        // BUG(SM-133): the string object itself is passed for %s.
-        STRING_OBJECT_BYTES bytes;
-        memcpy(&bytes, &strDefine, sizeof(bytes));
+        // The original passes the string object itself for %s.
         LogPrintf(0x2000001, "Schedule Manager : WorkingStateWhenServiceStart is not exist - %s",
-                  bytes);
+                  strDefine.c_str());
     }
     if (nState == 0)
         g_ShardScheduleExecutor.Dispatch(info);
