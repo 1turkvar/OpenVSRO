@@ -53,8 +53,8 @@ static void ObjRelation_GetOffset(Vector3* pOut, CGObjChar* pFrom, CGObjChar* pT
     vFrom.y = pFromPos->y;
     vFrom.z = pFromPos->z;
     WORD awRegion[2];
-    const WORD* pToRegion = GObjChar_GetRegionID(pTo, &awRegion[0]);
-    const WORD* pFromRegion = GObjChar_GetRegionID(pFrom, &awRegion[1]);
+    const WORD* pToRegion = pTo->GetRegionID(&awRegion[0]);
+    const WORD* pFromRegion = pFrom->GetRegionID(&awRegion[1]);
     RegionID::GetOffsetXZ(pOut, &vFrom, &vTo, pFromRegion, pToRegion);
 }
 

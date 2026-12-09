@@ -8,6 +8,7 @@
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GItem.h"
 #include "SR_GameServer/GItemEquip.h"
+#include "SR_GameServer/GObjChar.h"                // UpdateSpeed / SendCharStats
 #include "SR_GameServer/GParamKeeper.h"
 #include "SR_GameServer/InstanceCOS.h"
 #include "SR_GameServer/GStorageOP.h"
@@ -74,8 +75,8 @@ struct PCData;
 // GS27: sub_4B3660 CParamKeeper::RemoveFromAllAndNotify (GParamKeeper.h); sub_4B7CF0
 // (CGStorage::IsMovableItem) / sub_4B7F10 (CGStorage::PopItem): GStorage.h.
 
-// GS25 / the player part: owner slots 314 (+0x4E8) and 334 (+0x538): GObjChar_UpdateSpeed /
-// GObjChar_SendCharStats, GParamKeeper.h.
+// GS25 / the player part: owner slots 314 (+0x4E8) and 334 (+0x538): CGObjChar::UpdateSpeed /
+// CGObjChar::SendCharStats, GParamKeeper.h.
 
 
 // The parameter / ability part
@@ -139,8 +140,8 @@ inline void GStorageOP_UpdateRentItems(CGStorage* pStorage, int nSlots)
     }
     if (bChanged == 1)
     {
-        GObjChar_UpdateSpeed((CGObjChar*)pOwner);
-        GObjChar_SendCharStats((CGObjChar*)pOwner);
+        ((CGObjChar*)pOwner)->UpdateSpeed();
+        ((CGObjChar*)pOwner)->SendCharStats();
     }
 }
 

@@ -1442,17 +1442,6 @@ CGChestOP            g_ChestOP;                 // 0xC66AD0 vftable 0xAECA84
 CGGuildChestOP       g_GuildChestOP;            // 0xC66ADC vftable 0xAECB3C
 CGMagicCubeStorageOP g_MagicCubeStorageOP;      // 0xC66AE8 vftable 0xAECBF4
 
-// Rewrite helpers (GParamKeeper.h): the slots 314 / 334 for GStorageOPPool.h.
-void GObjChar_UpdateSpeed(CGObjChar* pChar)
-{
-    pChar->UpdateSpeed();
-}
-
-void GObjChar_SendCharStats(CGObjChar* pChar)
-{
-    pChar->SendCharStats();
-}
-
 CGStorageOP* CGStorageOP::GetByType(int nType)
 {
     switch (nType)

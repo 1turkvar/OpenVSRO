@@ -1389,9 +1389,3 @@ BOOL CGObjFactory::Create()
 
 #undef GOBJ_TYPEID_TEST
 
-// LINKGAP pass: the former placeholder of GObjRelationMgr.h forwards to CGObj::GetRegionID
-// (sub_485C10, buffer in eax, object in ecx).
-const WORD* GObjChar_GetRegionID(CGObjChar* pChar, WORD* pBuffer)
-{
-    return pChar->GetRegionID(pBuffer);
-}

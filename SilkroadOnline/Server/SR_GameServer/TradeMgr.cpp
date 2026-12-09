@@ -408,8 +408,8 @@ void CTradeMgr::EstablishTradeSession(DWORD dwTargetID, DWORD dwTradeID)
                 Vector3 vFrom = { pPos0->x, pPos0->y, pPos0->z };
                 WORD wRegion1;
                 WORD wRegion0;
-                const WORD* pRegion1 = GObjChar_GetRegionID((CGObjChar*)apPC[1], &wRegion1);
-                const WORD* pRegion0 = GObjChar_GetRegionID((CGObjChar*)apPC[0], &wRegion0);
+                const WORD* pRegion1 = ((CGObjChar*)apPC[1])->GetRegionID(&wRegion1);
+                const WORD* pRegion0 = ((CGObjChar*)apPC[0])->GetRegionID(&wRegion0);
                 Vector3 vOffset;
                 RegionID::GetOffset(&vOffset, &vTo, &vFrom, pRegion0, pRegion1);
                 float fLengthSq = vOffset.y * vOffset.y + vOffset.x * vOffset.x

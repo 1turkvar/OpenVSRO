@@ -220,10 +220,6 @@ C_ASSERT(sizeof(CGObjRelationMgr) == 0x38);
 // slot 369 (+0x5C4): an observer of the character leaves (its character, the argument).
 // GObjChar_OnObserverLeft: CGObjChar::OnRelationDetached (slot 369).
 
-// sub_485C10 (buffer in eax, object in ecx): the region ID of the object, written to the
-// buffer.
-const WORD* GObjChar_GetRegionID(CGObjChar* pChar, WORD* pBuffer);
-
 class CMsg;
 
 class CByteStream;

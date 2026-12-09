@@ -234,12 +234,6 @@ float ParamKeeper_GetBaseModifier(WORD wID, BYTE* pKeeper, void* pKey);
 // ---------------------------------------------------------------------------------------------
 // Provided by GS34 .. GS37 (CGObjChar): the calls of the keeper into its owner.
 
-// Forwarders to CGObjChar::UpdateSpeed / SendCharStats (slots 314 / 334, +0x4E8 / +0x538) for
-// the inline GStorageOP_UpdateRentItems (GStorageOPPool.h), which cannot see CGObjChar; GObjChar.cpp.
-void GObjChar_UpdateSpeed(CGObjChar* pChar);
-
-void GObjChar_SendCharStats(CGObjChar* pChar);
-
 class CGItem;
 
 class CGObjPC;
