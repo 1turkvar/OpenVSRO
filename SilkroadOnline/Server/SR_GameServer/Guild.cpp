@@ -2608,17 +2608,17 @@ void CGuild::AttachPC(CGObjPC* pPC)
 }
 
 // sub_5C62E0
-WORD CGuild::GatherSkillPoints(CGObjPC* pPC, int nPoints)
+void CGuild::GatherSkillPoints(CGObjPC* pPC, int nPoints)
 {
     if (!nPoints || !pPC)
-        return 2;
+        return;
     if (GObj_Cast(pPC)->GetLifeState() != 1)
-        return 0x4C07;
+        return;
     CGuild* pGuild = (CGuild*)pPC->m_pGuildMember;
     if (!pGuild)
-        return 0x4C0D;
+        return;
     if (CGuild::GetLevelChecked(pGuild) > 5)
-        return 2;
+        return;
     CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
     pMsg->SetOpcode(0x78F7);
     DWORD dwCharID = (DWORD)GObj_Cast(pPC)->GetID64();
@@ -2629,7 +2629,6 @@ WORD CGuild::GatherSkillPoints(CGObjPC* pPC, int nPoints)
     pMsg->WriteBytes(&dwCharID, 4);
     pMsg->WriteBytes(&nPoints, 4);
     CMainProcess::SendToShardManager(pMsg);
-    return 1;
 }
 
 // sub_5C6550
