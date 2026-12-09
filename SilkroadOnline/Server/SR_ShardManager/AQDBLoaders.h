@@ -74,15 +74,25 @@ BYTE AQ_DB_LoadCharSkills(int nCharID, CDBRecordList* pSkills, CDBRecordList* pM
 // 0x485b50: the training camp of a member, its members and their buffs.
 BYTE AQ_DB_LoadCharTrainingCamp(CDBRecordList* pMembers, CDBRecordList* pBuffs,
                                 const std::string& strCharName, CDBRecordList* pCamps);
+// The lists of AQ_DB_LoadCharTrainingCamp back to their tables (not in the original, whose
+// queries keep the records).
+void AQ_DB_FreeCharTrainingCamp(CDBRecordList* pMembers, CDBRecordList* pBuffs,
+                                CDBRecordList* pCamps);
 // 0x486190: a guild by name, its members, its alliance and its siege fortress.
 BYTE AQ_DB_LoadGuildData(CDBRecordList* pAlliances, CDBRecordList* pFortresses,
                          const std::string& strGuildName, CDBRecordList* pGuilds,
                          CDBRecordList* pMembers);
+// The lists of AQ_DB_LoadGuildData back to their tables (not in the original).
+void AQ_DB_FreeGuildData(CDBRecordList* pAlliances, CDBRecordList* pFortresses,
+                         CDBRecordList* pGuilds, CDBRecordList* pMembers);
 
 // 0x485df0: a siege fortress, its structures, the members of its owner guild and the guilds
 // that requested the siege. The lists of the last three are only freed and logged when their
 // select fails.
 BYTE AQ_DB_LoadFortressData(CDBRecordList* pMembers, CDBRecordList* pRequests, int nFortressID,
+                            CDBRecordList* pFortresses, CDBRecordList* pStructs);
+// The lists of AQ_DB_LoadFortressData back to their tables (not in the original).
+void AQ_DB_FreeFortressData(CDBRecordList* pMembers, CDBRecordList* pRequests,
                             CDBRecordList* pFortresses, CDBRecordList* pStructs);
 
 // First int column of the first record of a list (the ID of the row).

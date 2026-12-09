@@ -68,7 +68,7 @@ bool AQ_SiegeDataSelector::Execute()
         return false;
     }
 
-    // BUG(SM-313): the selected records are never returned to their tables.
+    // The selected records go back to their tables (the original keeps them).
     CDBRecordList listFortress;
     CDBRecordList listStructs;
     CDBRecordList listMembers;
@@ -76,13 +76,17 @@ bool AQ_SiegeDataSelector::Execute()
     m_byResult = AQ_DB_LoadFortressData(&listMembers, &listRequests, (int)m_dwFortressID,
                                         &listFortress, &listStructs);
     if (m_byResult != AQ_RESULT_OK)
+    {
+        AQ_DB_FreeFortressData(&listMembers, &listRequests, &listFortress, &listStructs);
         return false;
+    }
 
     CMassiveMsg* pMsg = m_pResponse;
     BYTE byOK = 1;
     pMsg->Write(&byOK, 1);
     pMsg->Write(&m_byQueryTarget, 1);
     WriteFortressData(&listFortress, &listRequests, &listStructs, &listMembers, m_pResponse);
+    AQ_DB_FreeFortressData(&listMembers, &listRequests, &listFortress, &listStructs);
     return true;
 }
 
@@ -226,7 +230,7 @@ bool AQ_SiegeLogSelector::Execute()
         return false;
     }
 
-    // BUG(SM-313): the selected records are never returned to their table.
+    // The selected records go back to their table (the original keeps them).
     CDBRecordList listRows;
     std::string strQuery(szQuery);
     if (strFilter.size())
@@ -234,6 +238,7 @@ bool AQ_SiegeLogSelector::Execute()
     if (!pTable->SelectCustom(strQuery, 3, &listRows, 1))
     {
         m_byResult = AQ_RESULT_NO_ROW;
+        CDBObjectList_DetachAndClear(&listRows, pTable);
         return false;
     }
     CMassiveMsg* pMsg = m_pResponse;
@@ -243,6 +248,7 @@ bool AQ_SiegeLogSelector::Execute()
     pMsg->Write(&m_byEventType, 1);
     pMsg->Write(&wCount, 2);
     WriteLogRows(m_pResponse, &listRows);
+    CDBObjectList_DetachAndClear(&listRows, pTable);
     return true;
 }
 

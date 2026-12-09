@@ -92,7 +92,8 @@ bool AQ_CharDataSelector::QueryCharInfo()
         BSAssertFail();
         return false;
     }
-    // BUG(SM-310): the selected records are never freed on success.
+    // The selected records go back to their tables on every return (the original frees them only
+    // when a select fails).
     CDBRecordList listChar;
     if (!pCharTable->SelectWhere(szClause, 4, &listChar, 1) || !listChar.size())
     {
@@ -125,16 +126,21 @@ bool AQ_CharDataSelector::QueryCharInfo()
     if (StringCchPrintfA(szClause, 0xC00, "WHERE CharID = %d", pPC->CharID) != S_OK)
     {
         BSAssertFail();
+        CDBObjectList_DetachAndClear(&listChar, pCharTable);
         return false;
     }
     CDBRecordList listTrijob;
     CDBTable* pTrijobTable = GetTable(SHARD_TABLE_CHAR_TRIJOB);
     if (!pTrijobTable)
+    {
+        CDBObjectList_DetachAndClear(&listChar, pCharTable);
         return false;
+    }
     if (!pTrijobTable->SelectWhere(szClause, 1, &listTrijob, 0) || !listTrijob.size())
     {
         m_byResult = AQ_RESULT_NO_ROW;
         CDBObjectList_DetachAndClear(&listTrijob, pTrijobTable);
+        CDBObjectList_DetachAndClear(&listChar, pCharTable);
         return false;
     }
     if (listTrijob.size() != 1)
@@ -146,6 +152,8 @@ bool AQ_CharDataSelector::QueryCharInfo()
     pMsg->Write(&pTrijob->Exp, 4);
     pMsg->Write(&pTrijob->Contribution, 4);
     pMsg->Write(&pTrijob->Reward, 4);
+    CDBObjectList_DetachAndClear(&listTrijob, pTrijobTable);
+    CDBObjectList_DetachAndClear(&listChar, pCharTable);
     return true;
 }
 
@@ -277,9 +285,8 @@ bool AQ_CharDataSelector::QueryItems()
 void AQ_CharDataSelector_WriteSkills(CMassiveMsg* pMsg, CDBRecordList* pSkills,
                                      CDBRecordList* pMasteries)
 {
-    // BUG(SM-311): the reference row is looked up with find (0x49E1A0, named
-    // STL_tree_LowerBound_3 in the database) and read without a NULL check: an unknown ID reads
-    // through NULL.
+    // The reference row is looked up with find (0x49E1A0, named STL_tree_LowerBound_3 in the
+    // database); an unknown ID writes 0 (the original reads through NULL).
     for (CDBRecordList::iterator it = pSkills->begin(); it != pSkills->end(); ++it)
     {
         CInstanceSkill* pSkill = (CInstanceSkill*)*it;
@@ -288,8 +295,9 @@ void AQ_CharDataSelector_WriteSkills(CMassiveMsg* pMsg, CDBRecordList* pSkills,
         CReferenceData::RefSkillMap& mapSkill = g_pReferenceData->m_mapSkill;
         CReferenceData::RefSkillMap::iterator itRef = mapSkill.find(pSkill->SkillID);
         RefSkill* pRef = itRef == mapSkill.end() ? NULL : itRef->second;
+        BYTE byLevel = pRef ? pRef->Basic_Level : 0;
         pMsg->Write(&pSkill->SkillID, 4);
-        pMsg->Write(&pRef->Basic_Level, 1);
+        pMsg->Write(&byLevel, 1);
     }
     for (CDBRecordList::iterator it = pMasteries->begin(); it != pMasteries->end(); ++it)
     {
@@ -300,7 +308,8 @@ void AQ_CharDataSelector_WriteSkills(CMassiveMsg* pMsg, CDBRecordList* pSkills,
         CReferenceData::RefSkillMasteryMap::iterator itRef =
             mapMastery.find(pMastery->MasteryID);
         const void* pRef = itRef == mapMastery.end() ? NULL : itRef->second;
-        pMsg->Write(pRef, 4);
+        DWORD dwZero = 0;
+        pMsg->Write(pRef ? pRef : &dwZero, 4);
         pMsg->Write(&pMastery->Level, 1);
     }
 }
@@ -447,7 +456,8 @@ BYTE AQ_CharDataSelector::LoadByItemDBID(CDBRecordList* pList)
 
 bool AQ_CharDataSelector::QueryItemExtra()
 {
-    // BUG(SM-317): the selected _RentItemInfo records are never returned to their table.
+    // The selected _RentItemInfo records go back to their table after the answer (the original
+    // keeps them).
     CDBRecordList listRows;
     m_byResult = LoadByItemDBID(&listRows);
     if (m_byResult != AQ_RESULT_OK)
@@ -472,6 +482,7 @@ bool AQ_CharDataSelector::QueryItemExtra()
         DWORD dwNone = 0;
         m_pResponse->Write(&dwNone, 4);
     }
+    CDBObjectList_DetachAndClear(&listRows, GetTable(SHARD_TABLE_RENT_ITEM_INFO));
     return true;
 }
 
@@ -916,7 +927,7 @@ void AQ_CharDataSelector_WriteGuildInfo(CDBRecordList* pGuilds, CDBRecordList* p
 
 bool AQ_CharDataSelector::QueryGuild()
 {
-    // BUG(SM-351): the selected records are never returned to their tables.
+    // The selected records go back to their tables (the original keeps them).
     CDBRecordList listGuilds;
     CDBRecordList listMembers;
     CDBRecordList listAlliances;
@@ -924,13 +935,17 @@ bool AQ_CharDataSelector::QueryGuild()
     m_byResult = AQ_DB_LoadGuildData(&listAlliances, &listFortresses, m_strName, &listGuilds,
                                      &listMembers);
     if (m_byResult != AQ_RESULT_OK)
+    {
+        AQ_DB_FreeGuildData(&listAlliances, &listFortresses, &listGuilds, &listMembers);
         return false;
+    }
     CMassiveMsg* pMsg = m_pResponse;
     BYTE byOK = 1;
     pMsg->Write(&byOK, 1);
     pMsg->Write(&m_byQueryTarget, 1);
     AQ_CharDataSelector_WriteGuildInfo(&listGuilds, &listFortresses, m_pResponse, &listMembers,
                                        &listAlliances);
+    AQ_DB_FreeGuildData(&listAlliances, &listFortresses, &listGuilds, &listMembers);
     return true;
 }
 
@@ -1016,18 +1031,22 @@ void AQ_CharDataSelector_WriteTrainingCampInfo(CDBRecordList* pBuffs, CDBRecordL
 
 bool AQ_CharDataSelector::QueryTrainingCamp()
 {
-    // BUG(SM-351): the selected records are never returned to their tables.
+    // The selected records go back to their tables (the original keeps them).
     CDBRecordList listCamps;
     CDBRecordList listMembers;
     CDBRecordList listBuffs;
     m_byResult = AQ_DB_LoadCharTrainingCamp(&listMembers, &listBuffs, m_strName, &listCamps);
     if (m_byResult != AQ_RESULT_OK)
+    {
+        AQ_DB_FreeCharTrainingCamp(&listMembers, &listBuffs, &listCamps);
         return false;
+    }
     CMassiveMsg* pMsg = m_pResponse;
     BYTE byOK = 1;
     pMsg->Write(&byOK, 1);
     pMsg->Write(&m_byQueryTarget, 1);
     AQ_CharDataSelector_WriteTrainingCampInfo(&listBuffs, &listCamps, m_pResponse, &listMembers);
+    AQ_DB_FreeCharTrainingCamp(&listMembers, &listBuffs, &listCamps);
     return true;
 }
 
@@ -1046,9 +1065,8 @@ BOOL AQ_CharDataSelector::LoadPetItem(CDBRecordList* pItems, CDBRecordList* pCOS
     CDBTable* pCOSTable = GetTable(SHARD_TABLE_CHAR_COS);
     if (!pCOSTable)
     {
+        // The caller frees the pet list (the original frees it here through the NULL table).
         BSAssertFail();
-        // BUG(SM-353): the pet list is freed through the missing (NULL) table.
-        CDBObjectList_DetachAndClear(pCOS, NULL);
         return FALSE;
     }
 
@@ -1159,8 +1177,8 @@ bool AQ_CharDataSelector::QueryPetDetail()
 
     // The latest pet of the character, then the pets of the summon items in its inventory and
     // in the storage of the account.
-    // BUG(SM-352): when an item query fails, the pet records (and, for the storage query, the
-    // inventory items) are never returned to their tables.
+    // When an item query fails the pet records (and the inventory items) go back to their tables
+    // too (the original keeps them).
     CDBTable* pCOSTable = GetTable(SHARD_TABLE_CHAR_COS);
     if (!pCOSTable)
     {
@@ -1193,6 +1211,7 @@ bool AQ_CharDataSelector::QueryPetDetail()
             nCharID) != S_OK)
     {
         BSAssertFail();
+        CDBObjectList_DetachAndClear(&listCOS, pCOSTable);
         return false;
     }
     strQuery = szQuery;
@@ -1200,6 +1219,7 @@ bool AQ_CharDataSelector::QueryPetDetail()
     {
         if (listInventory.size())
             CDBObjectList_DetachAndClear(&listInventory, pItemTable);
+        CDBObjectList_DetachAndClear(&listCOS, pCOSTable);
         return false;
     }
     if (StringCchPrintfA(szQuery, 0xC00,
@@ -1209,6 +1229,8 @@ bool AQ_CharDataSelector::QueryPetDetail()
             nJID) != S_OK)
     {
         BSAssertFail();
+        CDBObjectList_DetachAndClear(&listCOS, pCOSTable);
+        CDBObjectList_DetachAndClear(&listInventory, pItemTable);
         return false;
     }
     strQuery = szQuery;
@@ -1216,6 +1238,8 @@ bool AQ_CharDataSelector::QueryPetDetail()
     {
         if (listChest.size())
             CDBObjectList_DetachAndClear(&listChest, pItemTable);
+        CDBObjectList_DetachAndClear(&listCOS, pCOSTable);
+        CDBObjectList_DetachAndClear(&listInventory, pItemTable);
         return false;
     }
     if (!LoadPetItem(&listInventory, &listCOS, &wInventoryCount) ||

@@ -302,8 +302,7 @@ BYTE AQ_DB_LoadCharSkills(int nCharID, CDBRecordList* pSkills, CDBRecordList* pM
     }
     if (!pMasteryTable->SelectWhere(szClause, 4, pMasteries, 1))
     {
-        // BUG(SM-309): the mastery records go back through the skill table.
-        CDBObjectList_DetachAndClear(pMasteries, pSkillTable);
+        CDBObjectList_DetachAndClear(pMasteries, pMasteryTable);
         return 7;
     }
     return 1;
@@ -375,8 +374,7 @@ BYTE AQ_DB_LoadCharTrainingCamp(CDBRecordList* pMembers, CDBRecordList* pBuffs,
     }
     if (!pBuffTable->SelectWhere(szClause, 4, pBuffs, 1))
     {
-        // BUG(SM-309): the buff records go back through the member table.
-        CDBObjectList_DetachAndClear(pBuffs, pMemberTable);
+        CDBObjectList_DetachAndClear(pBuffs, pBuffTable);
         LogPrintf(0, "There are no member buff status in this user camp. ( char name : %s)",
                   strCharName.c_str());
     }
@@ -523,4 +521,30 @@ BYTE AQ_DB_LoadFortressData(CDBRecordList* pMembers, CDBRecordList* pRequests, i
         LogPrintf(0, "There are no request guild list. ( fortress id : %d)", nRecordFortressID);
     }
     return 1;
+}
+
+void AQ_DB_FreeCharTrainingCamp(CDBRecordList* pMembers, CDBRecordList* pBuffs,
+                                CDBRecordList* pCamps)
+{
+    CDBObjectList_DetachAndClear(pCamps, GetTable(SHARD_TABLE_TRAINING_CAMP));
+    CDBObjectList_DetachAndClear(pMembers, GetTable(SHARD_TABLE_TRAINING_CAMP_MEMBER));
+    CDBObjectList_DetachAndClear(pBuffs, GetTable(SHARD_TABLE_TRAINING_CAMP_BUFF));
+}
+
+void AQ_DB_FreeGuildData(CDBRecordList* pAlliances, CDBRecordList* pFortresses,
+                         CDBRecordList* pGuilds, CDBRecordList* pMembers)
+{
+    CDBObjectList_DetachAndClear(pGuilds, GetTable(SHARD_TABLE_GUILD));
+    CDBObjectList_DetachAndClear(pMembers, GetTable(SHARD_TABLE_GUILD_MEMBER));
+    CDBObjectList_DetachAndClear(pAlliances, GetTable(SHARD_TABLE_ALLIANCE));
+    CDBObjectList_DetachAndClear(pFortresses, GetTable(SHARD_TABLE_SIEGE_FORTRESS));
+}
+
+void AQ_DB_FreeFortressData(CDBRecordList* pMembers, CDBRecordList* pRequests,
+                            CDBRecordList* pFortresses, CDBRecordList* pStructs)
+{
+    CDBObjectList_DetachAndClear(pFortresses, GetTable(SHARD_TABLE_SIEGE_FORTRESS));
+    CDBObjectList_DetachAndClear(pStructs, GetTable(SHARD_TABLE_SIEGE_FORTRESS_STRUCT));
+    CDBObjectList_DetachAndClear(pMembers, GetTable(SHARD_TABLE_GUILD_MEMBER));
+    CDBObjectList_DetachAndClear(pRequests, GetTable(SHARD_TABLE_SIEGE_FORTRESS_REQUEST));
 }

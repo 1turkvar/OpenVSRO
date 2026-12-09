@@ -200,7 +200,7 @@ bool AQ_LogSelector::Execute()
         return false;
     }
 
-    // BUG(SM-313): the selected records are never returned to their table.
+    // The selected records go back to their table (the original keeps them).
     CDBRecordList listRows;
     std::string strQuery(szQuery);
     if (strFilter.size())
@@ -208,6 +208,7 @@ bool AQ_LogSelector::Execute()
     if (!pTable->SelectCustom(strQuery, 3, &listRows, 1))
     {
         m_byResult = AQ_RESULT_NO_ROW;
+        CDBObjectList_DetachAndClear(&listRows, pTable);
         return false;
     }
 
@@ -219,6 +220,7 @@ bool AQ_LogSelector::Execute()
     pMsg->Write(&m_bySubType, 1);
     pMsg->Write(&wCount, 2);
     WriteLogRows(m_pResponse, &listRows);
+    CDBObjectList_DetachAndClear(&listRows, pTable);
     return true;
 }
 

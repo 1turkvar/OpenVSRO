@@ -282,14 +282,16 @@ bool AQ_ScheduleLog::Execute()
                      "OccureTime <= '%s'",
                      m_strFrom.c_str(), m_strTo.c_str());
     std::string strQuery(szQuery, strlen(szQuery));
-    // BUG(SM-313): the selected records are never returned to their table.
+    // The selected records go back to their table (the original keeps them).
     CDBRecordList listRows;
     if (!pTable->SelectCustom(strQuery, 3, &listRows, 1))
     {
         m_byResult = AQ_RESULT_NO_ROW;
+        CDBObjectList_DetachAndClear(&listRows, pTable);
         return false;
     }
     WriteLogRows(m_pResponse, &listRows);
+    CDBObjectList_DetachAndClear(&listRows, pTable);
     return true;
 }
 
@@ -442,8 +444,8 @@ SCHEDULE_DATA* AQ_STANDARD_SCHEDULE_ROW::CopyTo(SCHEDULE_DATA* pDst, DWORD dwSch
     pDst->nRepeatInterval = src.nRepeatInterval;
     pDst->nRepeatLength = src.nRepeatLength;
     strcpy_s(pDst->szName, 0x100, src.szName);
-    // BUG(SM-314): the parameter text is copied with a 256-byte limit.
-    strcpy_s(pDst->szParam, 0x100, src.szParam);
+    // The original copies the 2000-byte parameter text with a 256-byte limit.
+    strcpy_s(pDst->szParam, sizeof(pDst->szParam), src.szParam);
     return pDst;
 }
 

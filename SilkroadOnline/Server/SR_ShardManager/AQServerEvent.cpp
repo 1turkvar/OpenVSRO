@@ -38,9 +38,9 @@ bool AQ_ServerEvent::Execute()
     case 4:
         return ExecDeleteOrUpdateReward();
     default:
-        // BUG(SM-312): the second %d has no argument.
+        // The original passes only the event ID.
         LogPrintf(0x2000001, "Not supported DoWork AQ_ServerEventType[%d]!!!. ServerEventID[%d]",
-                  m_dwServerEventID);
+                  m_nEventType, m_dwServerEventID);
         BSAssertFail();
         return false;
     }
@@ -170,7 +170,8 @@ AQ_ServerEventLog::AQ_ServerEventLog()
 void AQ_ServerEventLog::ReleaseId()
 {
     AQ_Base::ReleaseId();
-    // BUG(SM-315): m_strDesc is not cleared; the next request appends to it.
+    // m_strDesc is cleared too (the original keeps it and the next request appends to it).
+    m_strDesc.clear();
     m_strQuery.clear();
 }
 
@@ -261,11 +262,12 @@ bool AQ_ServerEventLog::Execute()
             m_byResult = AQ_RESULT_FAILED;
             return false;
         }
-        // BUG(SM-313): the selected records are never returned to their table.
+        // The selected records go back to their table (the original keeps them).
         CDBRecordList listRows;
         if (!pTable->SelectCustom(m_strQuery, 3, &listRows, 1))
         {
             m_byResult = AQ_RESULT_NO_ROW;
+            CDBObjectList_DetachAndClear(&listRows, pTable);
             return false;
         }
         CMassiveMsg* pMsg = m_pResponse;
@@ -275,6 +277,7 @@ bool AQ_ServerEventLog::Execute()
         pMsg->Write(&m_byLogType, 1);
         pMsg->Write(&byCount, 1);
         WriteLogRows(&listRows, m_pResponse);
+        CDBObjectList_DetachAndClear(&listRows, pTable);
         return true;
     }
     if (m_nMode == AQ_SERVER_EVENT_LOG_INSERT)

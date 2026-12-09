@@ -142,22 +142,11 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SM-306](SM-306.md) | SR_ShardManager one-by-one processor | minor | A repeated silk history key leaks its request data |
 | [SM-307](SM-307.md) | SR_ShardManager admin queries | minor | The statement jobs use their statement as a format string |
 | [SM-308](SM-308.md) | SR_ShardManager admin queries | major | Statement jobs put console strings into SQL unchecked |
-| [SM-309](SM-309.md) | SR_ShardManager admin queries | minor | Record lists freed through the wrong table |
-| [SM-310](SM-310.md) | SR_ShardManager admin queries | minor | The character information query leaks its records |
-| [SM-311](SM-311.md) | SR_ShardManager admin queries | crash | Skill page reads the reference row of an unknown skill or mastery (find result end) through NULL |
-| [SM-312](SM-312.md) | SR_ShardManager admin queries | minor | The unknown server event type log misses an argument |
-| [SM-313](SM-313.md) | SR_ShardManager admin queries | minor | The log query jobs leak the selected records |
-| [SM-314](SM-314.md) | SR_ShardManager admin queries | major | Standard shard schedules copy their parameter text with a 256-byte limit |
-| [SM-315](SM-315.md) | SR_ShardManager admin queries | minor | Log job descriptions grow with every reuse of the job object |
 | [SM-316](SM-316.md) | SR_ShardManager admin queries | minor | The siege data answer counts requests it does not write |
-| [SM-317](SM-317.md) | SR_ShardManager admin queries | minor | The rent information query leaks its records |
 | [SM-318](SM-318.md) | SR_ShardManager admin queries | minor | A cut SMC log statement of the character data editor is still executed |
 | [SM-340](SM-340.md) | SR_ShardManager admin queries | major | A timed job edit with an unknown operation runs an uninitialised statement |
 | [SM-341](SM-341.md) | SR_ShardManager admin queries | major | Item edits put unchecked names from the item row into the statement |
 | [SM-350](SM-350.md) | SR_ShardManager admin queries | minor | Some magic options replace the item description built so far |
-| [SM-351](SM-351.md) | SR_ShardManager admin queries | minor | The guild and training camp queries leak their records |
-| [SM-352](SM-352.md) | SR_ShardManager admin queries | minor | The pet query leaks records when an item query fails |
-| [SM-353](SM-353.md) | SR_ShardManager admin queries | minor | LoadPetItem frees the pet list through a NULL table |
 | [SM-400](SM-400.md) | SR_ShardManager main process | minor | The main loop's exception filter writes a dump only for repeated faults |
 | [SM-401](SM-401.md) | SR_ShardManager main process | minor | A broken enter sequence is disconnected but still processed |
 | [SM-402](SM-402.md) | SR_ShardManager main process | minor | A character name that is not available leaks the create data |
