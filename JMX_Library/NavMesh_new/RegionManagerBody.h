@@ -413,8 +413,7 @@ protected:
                        const std::string* pstrName);
 
     // The mesh callbacks of VisitMeshes (IDA's NoOp_17 / NoOp_16, retn 4; not empty): a terrain
-    // mesh (m_nType 1) gets RemoveNonInternalCellEdges / LinkEdges(0) (the global edges). eax
-    // (OnVisitMeshA: the result or the mesh) is not read by the cache.
+    // mesh (m_nType 1) gets RemoveNonInternalCellEdges / LinkEdges(0) (the global edges).
     void OnVisitMeshA(CRTNavMesh* pMesh);       // 0x98AA70
     void OnVisitMeshB(CRTNavMesh* pMesh);       // 0x98AA50
     // sub_98D2B0 (__stdcall): slot 4 of the mesh.

@@ -196,8 +196,7 @@ public:
     // index (bits 0 .. 5; the name m_vecEventName.at(index)). The name "event" / "EVENT" makes the
     // area the instance position without edges; otherwise the first cell sets the centre (the
     // cell's centroid) and its three side values, each further cell halves the sum of the
-    // centre and its centroid and toggles its side values in the set. eax: the vector end
-    // (the only caller ignores it).
+    // centre and its centroid and toggles its side values in the set.
     static void CollectEventAreas(SNavMeshInst* pInst, EventAreaMap* pAreas);
     // sub_9A0030 (pCur in eax, instance in ecx, this pushed; ResolveMove, HitsCellInstance):
     // the move inside the instance's object mesh (its space; a dungeon instance through its
@@ -218,9 +217,8 @@ public:
     // another kind.
     void* LinkEdges(int nKind);
     // sub_99F320 (terrain in eax; CRegionManagerBody::OnVisitMeshA): every cell drops its edges
-    // that are not internal (CRTNavCellQuad::RemoveNonInternalEdges). eax: the address of the
-    // cell vector (the caller passes it on; nobody reads it).
-    void* RemoveNonInternalCellEdges();
+    // that are not internal (CRTNavCellQuad::RemoveNonInternalEdges).
+    void RemoveNonInternalCellEdges();
     // sub_99F820 (terrain in eax, position in edi): the value of the tile at x / z (no range
     // check; the indexes are computed with the divisor -20 as in the binary).
     DWORD GetTileValue(const Vector3* pPos);

@@ -328,14 +328,13 @@ void CRTNavMeshTerrain::ResetForPool(int nValue)
 }
 
 // sub_99F320. The binary checks the iterators (_Xinvarg / _Xran).
-void* CRTNavMeshTerrain::RemoveNonInternalCellEdges()
+void CRTNavMeshTerrain::RemoveNonInternalCellEdges()
 {
     for (std::vector<CRTNavCellQuad>::iterator it = m_vecCell.begin(); it != m_vecCell.end();
          ++it)
     {
         it->RemoveNonInternalEdges();
     }
-    return &m_vecCell;
 }
 
 // ---------------------------------------------------------------------------------------------
