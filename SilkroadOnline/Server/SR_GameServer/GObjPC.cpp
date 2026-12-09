@@ -3297,9 +3297,9 @@ BOOL CGObjPC::HasExInventoryQuest()
 
     for (DWORD i = 0; !vecQuestID.empty() && i < vecQuestID.size(); ++i)
     {
-        if (QuestMgr_GetQuestStatus(vecQuestID[i], &m_QuestManager) == 8)
+        if (m_QuestManager.GetQuestStatus(vecQuestID[i]) == 8)
             return TRUE;
-        if (QuestMgr_GetAchievementCount(vecQuestID.at(i), &m_QuestManager))
+        if (m_QuestManager.GetAchievementCount(vecQuestID.at(i)))
             return TRUE;
     }
     return FALSE;
@@ -4662,8 +4662,7 @@ void CGObjPC::PrepareEnterWorld()
     const BYTE* pQuest = g_pQuestManager->FindQuestByName("QEVENT_GUIDE");
     if (!pQuest)
         BSAssertFail();
-    const BYTE* pData = QuestMgr_FindQuestData(&m_QuestManager,
-                                               *(const DWORD*)(pQuest + 4));
+    const BYTE* pData = m_QuestManager.FindQuestData(*(const DWORD*)(pQuest + 4));
     __int64 nValue;
     if (pData)
         nValue = *(const __int64*)(pData + 0x11);
@@ -5262,7 +5261,7 @@ void CGObjPC::SetLevel(BYTE byOldLevel, BYTE byLevel)
             const BYTE* pQuest =
                 g_pQuestManager->FindQuestByName(pRow->Name.c_str());
             if (pQuest)
-                QuestMgr_PrepareQuestData(&m_QuestManager, *(const DWORD*)(pQuest + 4));
+                m_QuestManager.PrepareQuestData(*(const DWORD*)(pQuest + 4));
         }
     }
 
@@ -8513,7 +8512,7 @@ int CGObjPC::GetPCGuildMemberHighestLevel()
 // 97 (0x4ECE70): the quest data +0x11, NULL without the quest.
 int CGObjPC::GetQuestData(DWORD dwArg1)
 {
-    BYTE* pData = QuestMgr_FindQuestData(&m_QuestManager, dwArg1);
+    BYTE* pData = m_QuestManager.FindQuestData(dwArg1);
     if (!pData)
         return 0;
     return (int)(pData + 0x11);
@@ -8522,25 +8521,25 @@ int CGObjPC::GetQuestData(DWORD dwArg1)
 // 98 (0x4ECE90): the second and the third argument are not used.
 int CGObjPC::PrepareQuestData(DWORD dwArg1, DWORD /*dwArg2*/, DWORD /*dwArg3*/)
 {
-    return QuestMgr_PrepareQuestData(&m_QuestManager, dwArg1);
+    return m_QuestManager.PrepareQuestData(dwArg1);
 }
 
 // 99 (0x4ECEB0)
 int CGObjPC::PrepareClosedQuestData(DWORD dwArg1)
 {
-    return QuestMgr_PrepareClosedQuestData(&m_QuestManager, dwArg1);
+    return m_QuestManager.PrepareClosedQuestData(dwArg1);
 }
 
 // 100 (0x4ECED0)
 int CGObjPC::SaveClearQuestNow(DWORD dwArg1)
 {
-    return QuestMgr_SaveClearQuestNow(&m_QuestManager, dwArg1);
+    return m_QuestManager.SaveClearQuestNow(dwArg1);
 }
 
 // 101 (0x4ECEF0)
 BYTE CGObjPC::GetQuestStatus(DWORD dwArg1)
 {
-    return QuestMgr_GetQuestStatus(dwArg1, &m_QuestManager);
+    return m_QuestManager.GetQuestStatus(dwArg1);
 }
 
 // 102 (0x4ECF10): the quest of the code name (asserted) gives the ID; the quest is used even
@@ -8552,56 +8551,56 @@ BYTE CGObjPC::GetQuestStatusByName(DWORD dwArg1)
     const BYTE* pQuest = g_pQuestManager->FindQuestByName((const char*)dwArg1);
     if (!pQuest)
         BSAssertFail();
-    return QuestMgr_GetQuestStatus(*(const DWORD*)(pQuest + 4), &m_QuestManager);
+    return m_QuestManager.GetQuestStatus(*(const DWORD*)(pQuest + 4));
 }
 
 // 103 (0x4ECF50)
 BOOL CGObjPC::UpdateQuestStatus(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwArg4)
 {
-    return QuestMgr_UpdateQuestStatus(&m_QuestManager, dwArg1, dwArg2, dwArg3, dwArg4);
+    return m_QuestManager.UpdateQuestStatus(dwArg1, dwArg2, dwArg3, dwArg4);
 }
 
 // 104 (0x4ECF80)
 BOOL CGObjPC::SaveQuestNow(DWORD dwArg1)
 {
-    return QuestMgr_SaveQuestNow(dwArg1, &m_QuestManager);
+    return m_QuestManager.SaveQuestNow(dwArg1);
 }
 
 // 105 (0x4ECFA0)
 WORD CGObjPC::GetQuestAchievementCount(DWORD dwArg1)
 {
-    return QuestMgr_GetAchievementCount(dwArg1, &m_QuestManager);
+    return m_QuestManager.GetAchievementCount(dwArg1);
 }
 
 // 106 (0x4ECFC0): the first argument is the buffer of the returned date (returned).
 int CGObjPC::GetQuestEndDate(DWORD dwArg1, DWORD dwArg2)
 {
-    QuestMgr_GetQuestEndDate(dwArg2, (void*)dwArg1, &m_QuestManager);
+    m_QuestManager.GetQuestEndDate(dwArg2, (void*)dwArg1);
     return (int)dwArg1;
 }
 
 // 107 (0x4ECFE0)
 WORD CGObjPC::GetQuestAchievementCountByName(DWORD dwArg1)
 {
-    return QuestMgr_GetAchievementCountByName(dwArg1, &m_QuestManager);
+    return m_QuestManager.GetAchievementCountByName(dwArg1);
 }
 
 // 108 (0x4ED000)
 BOOL CGObjPC::AddQuestAchievementCount(DWORD dwArg1)
 {
-    return QuestMgr_AddAchievementCount(dwArg1, &m_QuestManager);
+    return m_QuestManager.AddAchievementCount(dwArg1);
 }
 
 // 109 (0x4ED030)
 BOOL CGObjPC::SetQuestAchievementCount(DWORD dwArg1, DWORD dwArg2)
 {
-    return QuestMgr_SetAchievementCount(dwArg1, &m_QuestManager, (BYTE)dwArg2);
+    return m_QuestManager.SetAchievementCount(dwArg1, (BYTE)dwArg2);
 }
 
 // 110 (0x4ED020)
 BYTE CGObjPC::GetRecvQuestCount()
 {
-    return QuestMgr_GetRecvQuestCount(&m_QuestManager);
+    return m_QuestManager.GetRecvQuestCount();
 }
 
 // 111 (0x4ED050)
@@ -8609,26 +8608,26 @@ BOOL CGObjPC::UpdateQuestContentsString(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3
                                         DWORD dwArg5, DWORD dwArg6, DWORD dwArg7, DWORD dwArg8,
                                         DWORD dwArg9)
 {
-    return QuestMgr_UpdateContentsString(&m_QuestManager, dwArg1, dwArg2, dwArg3, dwArg4,
-                                         dwArg5, dwArg6, dwArg7, dwArg8, dwArg9);
+    return m_QuestManager.UpdateContentsString(dwArg1, dwArg2, dwArg3, dwArg4, dwArg5, dwArg6,
+                                               dwArg7, dwArg8, dwArg9);
 }
 
 // 112 (0x4ED0C0)
 BOOL CGObjPC::UpdateQuestStartDataAll(DWORD dwArg1)
 {
-    return QuestMgr_UpdateStartDataAll(dwArg1, &m_QuestManager);
+    return m_QuestManager.UpdateStartDataAll(dwArg1);
 }
 
 // 113 (0x4ED090)
 BOOL CGObjPC::UpdateQuestTimeLimit(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwArg4)
 {
-    return QuestMgr_UpdateTimeLimit(dwArg1, dwArg3, &m_QuestManager, dwArg2, dwArg4);
+    return m_QuestManager.UpdateTimeLimit(dwArg1, dwArg2, dwArg3, dwArg4);
 }
 
 // 114 (0x4ED0E0)
 BOOL CGObjPC::UpdateQuestNpcID(DWORD dwArg1, DWORD dwArg2)
 {
-    return QuestMgr_UpdateNpcID(&m_QuestManager, dwArg1, dwArg2);
+    return m_QuestManager.UpdateNpcID(dwArg1, dwArg2);
 }
 
 // 115 (0x4ED4A0): 0x30EC with the text; the other two arguments are not used. 0 without a
@@ -8726,39 +8725,39 @@ BOOL CGObjPC::DeleteCatchCOS(DWORD dwArg1)
 // 126 (0x4ED460)
 BOOL CGObjPC::SetInsDungeonInfo(DWORD dwArg1, DWORD dwArg2)
 {
-    return QuestMgr_SetInsDungeonInfo(&m_QuestManager, dwArg1, dwArg2);
+    return m_QuestManager.SetInsDungeonInfo(dwArg1, dwArg2);
 }
 
 // 127 (0x4ED470)
 int CGObjPC::GetInsDungeonInfo(DWORD dwArg1)
 {
-    return QuestMgr_GetInsDungeonInfo(&m_QuestManager, dwArg1);
+    return m_QuestManager.GetInsDungeonInfo(dwArg1);
 }
 
 // 128 (0x4ED480)
 BOOL CGObjPC::SetEventResultInfo(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3)
 {
-    return QuestMgr_SetEventResultInfo(&m_QuestManager, dwArg1, dwArg2, dwArg3);
+    return m_QuestManager.SetEventResultInfo(dwArg1, dwArg2, dwArg3);
 }
 
 // 129 (0x4ED490)
 BYTE CGObjPC::GetEventResultInfo(DWORD dwArg1, DWORD dwArg2)
 {
-    return QuestMgr_GetEventResultInfo(&m_QuestManager, dwArg1, dwArg2);
+    return m_QuestManager.GetEventResultInfo(dwArg1, dwArg2);
 }
 
 // 131 (0x4ED4E0)
 int CGObjPC::GetVolatileQuestData(DWORD dwArg1)
 {
     // BUG(GS-710): no test of the quest data; an unknown quest gives the pointer 0x21.
-    return (int)(QuestMgr_FindQuestData(&m_QuestManager, dwArg1) + 0x21);
+    return (int)(m_QuestManager.FindQuestData(dwArg1) + 0x21);
 }
 
 // 132 (0x4ED500)
 int CGObjPC::GetVolatileEventData(DWORD dwArg1)
 {
     // BUG(GS-710): as slot 131 (the pointer 5).
-    return (int)(QuestMgr_FindVolatileEventData(&m_QuestManager, dwArg1) + 5);
+    return (int)(m_QuestManager.FindVolatileEventData(dwArg1) + 5);
 }
 
 // 133 (0x4ED520): a spot on the object of the ID (kind 0x82 with the flag, else 2) at its place
@@ -9417,7 +9416,7 @@ void CGObjPC::RefreshEventGuideData()
     const BYTE* pQuest = g_pQuestManager->FindQuestByName("QEVENT_GUIDE");
     if (!pQuest)
         BSAssertFail();
-    BYTE* pData = QuestMgr_FindQuestData(&m_QuestManager, *(const DWORD*)(pQuest + 4));
+    BYTE* pData = m_QuestManager.FindQuestData(*(const DWORD*)(pQuest + 4));
     DWORD adwGuide[2];
     adwGuide[0] = *(DWORD*)(pData + 0x11);
     adwGuide[1] = *(DWORD*)(pData + 0x15);
@@ -10164,25 +10163,25 @@ WORD DB_Update_CHAR(DWORD dwRefObjID, CGObjPC* pPC, BYTE byScale)
 // 165 (0x4F03B0)
 void CGObjPC::ResetQuestBlock()
 {
-    QuestMgr_ResetQuestBlock(&m_QuestManager);
+    m_QuestManager.ResetQuestBlock();
 }
 
 // 166 (0x4F03C0)
 int CGObjPC::RegisterNPCInteractionBlock(DWORD dwArg1, DWORD dwArg2)
 {
-    return QuestMgr_RegisterNPCInteractionBlock(dwArg1, &m_QuestManager, dwArg2);
+    return m_QuestManager.RegisterNPCInteractionBlock(dwArg1, dwArg2);
 }
 
 // 167 (0x4F03E0)
 int CGObjPC::UnregisterNPCInteractionBlock(DWORD dwArg1, DWORD dwArg2)
 {
-    return QuestMgr_UnregisterNPCInteractionBlock(dwArg1, &m_QuestManager, dwArg2);
+    return m_QuestManager.UnregisterNPCInteractionBlock(dwArg1, dwArg2);
 }
 
 // 168 (0x4F0400)
 int CGObjPC::IsInteractionAble(DWORD dwArg1)
 {
-    return QuestMgr_IsInteractionAble(&m_QuestManager, dwArg1);
+    return m_QuestManager.IsInteractionAble(dwArg1);
 }
 
 // 185 (0x4ED300)

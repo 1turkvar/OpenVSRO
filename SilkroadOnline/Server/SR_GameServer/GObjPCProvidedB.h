@@ -31,8 +31,8 @@ struct STORAGE_UPDATE;
 // CGObjPC_COSManager::SpawnLoaded, sub_4F9820 Timestamp_GetSpanToNow / sub_4F9380
 // GameRefData_FindQuestID (GObjPCRecord.h).
 
-// GS56: the quest manager calls (QuestMgr_GetQuestStatus, QuestMgr_GetAchievementCount,
-// QuestMgr_FindQuestData, ..) are declared in GObjPC_Calls.h (GS36).
+// GS56: the quest manager calls (GetQuestStatus, GetAchievementCount, FindQuestData, ..) are
+// members of CGObjPC_QuestManager (GObjPC_QuestManager.h).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the guild part (CGuild, CGuildManager, the alliance)

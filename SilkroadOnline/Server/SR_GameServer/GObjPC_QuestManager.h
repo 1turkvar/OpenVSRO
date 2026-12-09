@@ -18,9 +18,7 @@ namespace Quest { class CQuestManager; }
 // GObjPC_QuestManager.cpp: the quest manager of a player (CGObjPC::m_QuestManager, +0x1D98) and
 // its pooled records: sQuestManagerData (one quest of the player with its _CHARQUEST record),
 // sQuestContents (one contents string of a quest), sEventData (the volatile data of an event)
-// and sEventResult (the result infos of the events), with their pools. The free functions of
-// the manager are declared where their callers have them (GObjPC_Calls.h, GObjPCProvidedA.h,
-// GObjPC_Jobs.h, GObjPC_Stream.h, GObjPC_Requests.h, GObjPC_Trijob.cpp).
+// and sEventResult (the result infos of the events), with their pools.
 
 struct sQuestContents;
 
@@ -127,7 +125,7 @@ struct sEventData
 C_ASSERT(sizeof(sEventData) == 0x41);
 
 // sEventResult (vftable 1 slot, 7 bytes, packed): the result info of an event
-// (QuestMgr_SetEventResultInfo / QuestMgr_GetEventResultInfo).
+// (CGObjPC_QuestManager::SetEventResultInfo / GetEventResultInfo).
 struct sEventResult
 {
     // Inlined in the pool's block constructor (AllocItemBlock 0x575BB0): +05 and +06 zero.
@@ -191,29 +189,82 @@ public:
     QuestMap        m_mapQuest;         // +04 quest ID -> data
     QuestList       m_listQuest;        // +10 the same data in load order
     EventDataMap    m_mapEventData;     // +1C event ID -> volatile data
-    CGObjPC*        m_pOwner;           // +28 (CGObjPC_QuestManager::Init, NULL in CGObjPC_QuestManager::Clear)
+    CGObjPC*        m_pOwner;           // +28 (Init; NULL in Clear)
     NpcBlockMap     m_mapNpcBlock;      // +2C the NPC interaction blocks (name -> value)
     EventResultMap  m_mapEventResult;   // +38
     InsDungeonMap   m_mapInsDungeon;    // +44 the instance dungeon infos
 
 public:
-    // Former free functions (R4b, CGObjPC_QuestManager placeholders): the address of each body,
-    // "rewrite helper" where the original has no function of its own.
-    // GObjPC_QuestManager.cpp: sub_56F4F0 (__stdcall; CGObjPC::vf212): the quests of the player from the list (PCData +0x84).
+    // The quests of the player from the list (PCData +0x84); CGObjPC::vf212.
     BOOL Init(CGObjPC* pOwner, void* pQuestList);           // 0x56F4F0
-    // sub_56F9A0 (__stdcall; CGObjPC::vf214): every quest let go.
+    // Every quest let go; CGObjPC::vf214.
     void Clear();                                           // 0x56F9A0
-    // GS38: sub_4FC770 (list, mask, game ID pushed) is CGObjPC_COSManager::BackupDB (slot 320 of
-    // the COS with the list and the mask).
-    // sub_56FDF0 (list in ecx, quest manager pushed): GObjPC_QuestManager.cpp.
+    // The UPDATE queries of the quest records into the list; CGObjPC::vf320.
     void CollectUpdateQueries(std::list<std::string>* pList); // 0x56FDF0
-    // GS38: sub_4FD7E0 is CGObjPC_COSManager::GetRideID.
-    // sub_570010 (stream in eax, quest manager pushed; GObjPC_QuestManager.cpp); sub_579A60
-    // (stream in eax, spot manager in ecx; GObjPC_SpotManager.cpp, returns the stream); GS63:
-    // sub_59D040 (CGCharSkillBlock::WriteSkillListToStream); GS103: sub_69E530 (stream in eax; block,
-    // mode pushed): their parts of the mode 1 stream (slot 294).
+    // The quest part of the mode 1 stream; CGObjPC::vf294.
     void WriteToStream(CByteStream* pStream);               // 0x570010
     int Sub572340();                                        // 0x572340
+
+    // The quest data / volatile event data of an ID, NULL without one.
+    BYTE* FindQuestData(DWORD dwQuestID);                   // 0x56FF50
+    BYTE* FindVolatileEventData(DWORD dwID);                // 0x56FFB0
+
+    // The quest updates (CGObjPC slots 111, 113, 112, 114, 103).
+    BOOL UpdateContentsString(DWORD dwQuestID, DWORD dwIndex, DWORD dwText, DWORD dwArg4,
+                              DWORD dwArg5, DWORD dwArg6, DWORD dwArg7, DWORD dwArg8,
+                              DWORD dwArg9);                // 0x5703B0
+    BOOL UpdateTimeLimit(DWORD dwQuestID, DWORD dwHours, DWORD dwMonth, DWORD dwNoSend); // 0x570650
+    BOOL UpdateStartDataAll(DWORD dwArg1);                  // 0x5707E0
+    BOOL UpdateNpcID(DWORD dwArg1, DWORD dwArg2);           // 0x570960
+    BOOL UpdateQuestStatus(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwArg4); // 0x5709C0
+    BYTE GetQuestStatus(DWORD dwQuestID);                   // 0x570C90
+
+    // The quest records (new quests, achievement counts, end dates, saving).
+    int PrepareQuestData(DWORD dwQuestID);                  // 0x570CB0
+    int PrepareClosedQuestData(DWORD dwQuestID);            // 0x570F10
+    int SaveClearQuestNow(DWORD dwQuestID);                 // 0x571170
+    WORD GetAchievementCount(DWORD dwQuestID);              // 0x5713D0
+    void* GetQuestEndDate(DWORD dwQuestID, void* pOut);     // 0x5713F0
+    WORD GetAchievementCountByName(DWORD dwName);           // 0x571450
+    BYTE GetRecvQuestCount();                               // 0x5714B0
+    BOOL AddAchievementCount(DWORD dwQuestID);              // 0x571520
+    BOOL SetAchievementCount(DWORD dwQuestID, BYTE byCount); // 0x571590
+    BOOL SaveQuestNow(DWORD dwQuestID);                     // 0x571600
+
+    // The accepted / completed quest ID vectors of the owner.
+    void FillQuestIDVectors();                              // 0x5716E0
+    void AddAcceptedQuestID(DWORD dwQuestID);               // 0x571770
+    void RemoveAcceptedQuestID(DWORD dwQuestID);            // 0x5717F0
+    void AddCompletedQuestID(DWORD dwQuestID);              // 0x571880
+    void RemoveCompletedQuestID(DWORD dwQuestID);           // 0x5718F0
+
+    // The quest requests of the player (0xB0DB / 0xB0D8 have no callers in the binary).
+    int RequestB0DB(DWORD dwQuestID);                       // 0x571970
+    int RequestB0D8(DWORD dwQuestID);                       // 0x571A80
+    int Sub571B80(DWORD dwQuestID);                         // 0x571B80
+
+    // The NPC interaction blocks of the quests (CGObjPC slots 165 .. 168).
+    void ResetQuestBlock();                                 // 0x571F10
+    BYTE RegisterNPCInteractionBlock(DWORD dwArg1, DWORD dwArg2);   // 0x571FB0
+    BYTE UnregisterNPCInteractionBlock(DWORD dwArg1, DWORD dwArg2); // 0x572080
+    int IsInteractionAble(DWORD dwArg1);                    // 0x572100
+
+    // The instance dungeon and event result infos (CGObjPC slots 126 .. 129).
+    BOOL SetInsDungeonInfo(DWORD dwArg1, DWORD dwArg2);     // 0x572150
+    int GetInsDungeonInfo(DWORD dwArg1);                    // 0x5721D0
+    BOOL SetEventResultInfo(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3); // 0x572230
+    BYTE GetEventResultInfo(DWORD dwArg1, DWORD dwArg2);    // 0x5722D0
+
+private:
+    // Rewrite helpers: code the original inlines into the members above.
+    BOOL IsActiveQuest(DWORD dwQuestID);
+    BOOL SendQuestUpdate(sQuestManagerData* pData, BYTE byKind, BYTE byMask);
+    void SendQuestNotice(sQuestManagerData* pData, BYTE byKind);
+    int AddNewQuest(DWORD dwQuestID, BYTE byOp, short nCount, BYTE byStatus);
+    int RaiseQuestEvent(DWORD dwQuestID, int nEvent);
+    int SendAnswer(CMsg* pMsg, BYTE by1, BYTE by2);
+    int AnswerAndRaise(DWORD dwQuestID, WORD wOpcode, BOOL (*pfnAllowed)(BYTE byStatus),
+                       int nEvent);
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjPC_QuestManager, m_mapQuest) == 0x04);
@@ -225,8 +276,3 @@ C_ASSERT(FIELD_OFFSET(CGObjPC_QuestManager, m_mapEventResult) == 0x38);
 C_ASSERT(FIELD_OFFSET(CGObjPC_QuestManager, m_mapInsDungeon) == 0x44);
 C_ASSERT(sizeof(CGObjPC_QuestManager) == 0x50);
 
-// sub_571970 / sub_571A80 (manager in eax, quest ID pushed; no callers in the binary): the answers
-// 0xB0DB (an active quest: event 23) and 0xB0D8 (a quest of status 2: event 7) of the quest
-// manager: {1, ID} and the event, {2, 1} without the quest, {2, 2} for another status.
-int QuestMgr_RequestB0DB(CGObjPC_QuestManager* pMgr, DWORD dwQuestID);
-int QuestMgr_RequestB0D8(CGObjPC_QuestManager* pMgr, DWORD dwQuestID);

@@ -587,9 +587,9 @@ int CGObjPC::SelectObject(CGObjChar* pObj)
             BYTE byGate = 0;
             if (GetLevel() >= 100)
                 byGate = 1;
-            if (QuestMgr_GetAchievementCountByName((DWORD)"QNO_SD_MA_021", &m_QuestManager))
+            if (m_QuestManager.GetAchievementCountByName((DWORD)"QNO_SD_MA_021"))
                 byGate = 2;
-            if (QuestMgr_GetAchievementCountByName((DWORD)"QNO_SD_HW_008", &m_QuestManager))
+            if (m_QuestManager.GetAchievementCountByName((DWORD)"QNO_SD_HW_008"))
                 byGate = 3;
             pAck->WriteBytes(&byGate, 1);
         }

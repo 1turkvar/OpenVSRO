@@ -2050,7 +2050,7 @@ void CGObjPC::OnQuestReqB0D8(CMsg* pMsg)
 {
     DWORD dwQuestID;
     *pMsg >> dwQuestID;
-    QuestMgr_RequestB0D8(&m_QuestManager, dwQuestID);
+    m_QuestManager.RequestB0D8(dwQuestID);
 }
 
 // sub_516820 (__thiscall player): {quest ID} to the quest manager (sub_571970).
@@ -2058,7 +2058,7 @@ void CGObjPC::OnQuestReqB0DB(CMsg* pMsg)
 {
     DWORD dwQuestID;
     *pMsg >> dwQuestID;
-    QuestMgr_RequestB0DB(&m_QuestManager, dwQuestID);
+    m_QuestManager.RequestB0DB(dwQuestID);
 }
 
 // sub_516960: the 0x700D request is skipped while the shard information has locale 0;
@@ -5377,7 +5377,7 @@ void CGObjPC::OnQuestReq5167D0(CMsg* pMsg)
 {
     DWORD dwQuestID;
     *pMsg >> dwQuestID;
-    QuestMgr_Sub571B80(&m_QuestManager, dwQuestID);
+    m_QuestManager.Sub571B80(dwQuestID);
 }
 
 // sub_516870 (__thiscall player): the bits of the QWORD go into QuestData1 of the player's
@@ -5390,8 +5390,7 @@ void CGObjPC::OnEventGuideReq(CMsg* pMsg)
     const BYTE* pQuest = GetSingleton_CQuestManager()->FindQuestByName("QEVENT_GUIDE");
     PC_QUEST_DATA_HEAD* pData = NULL;
     if (pQuest)
-        pData = (PC_QUEST_DATA_HEAD*)QuestMgr_FindQuestData(&m_QuestManager,
-                                                            *(const DWORD*)(pQuest + 4));
+        pData = (PC_QUEST_DATA_HEAD*)m_QuestManager.FindQuestData(*(const DWORD*)(pQuest + 4));
     BYTE byResult;
     WORD wLen;
     if (pData)

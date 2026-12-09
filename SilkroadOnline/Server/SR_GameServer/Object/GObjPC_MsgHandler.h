@@ -287,9 +287,6 @@ class CGObjChar;
 
 class CGObjPC_QuestManager;
 
-// sub_571B80 (__thiscall quest manager +0x1D98, quest ID): GObjPC_QuestManager.cpp.
-int QuestMgr_Sub571B80(CGObjPC_QuestManager* pMgr, DWORD dwQuestID);
-
 // ---------------------------------------------------------------------------------------------
 // Part 43: GObjPC_Requests.cpp / GObjPC_Messenger.cpp (CGObjPC::OnClientConfigRequest is in
 // GObjPC_Calls.h, the auto invest request in GObjPC_Exp.h)

@@ -2028,8 +2028,7 @@ namespace Quest { class CQuestManager; }
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjPC_Exp.cpp calls
 
-// GS57: sub_570CB0 (quest manager, quest ID pushed) QuestMgr_PrepareQuestData (GObjPC_Calls.h):
-// the default quest of a new level.
+// GS57: sub_570CB0 is CGObjPC_QuestManager::PrepareQuestData: the default quest of a new level.
 
 // GS73: sub_5DE6C0 is CTrainingCamp::SendMemberChanged (TrainingCamp.h).
 // sub_5E3A20: TrainingCampMember::CountDonorBuffs (TrainingCampCommon.h).
