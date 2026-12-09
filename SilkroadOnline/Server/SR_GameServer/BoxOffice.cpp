@@ -181,9 +181,9 @@ BYTE CWicket::EnterInstance(CGObjChar* pChar, BYTE byActivated)
     {
         BSAssertFail();
         LogPrintf(0x2000000, "There are no start position (WorldID : %d)", m_Key.wWorldID);
+        // The original goes on and divides by zero.
+        return 0;
     }
-    // BUG(GS-2310): a world without start positions goes on after the log: the modulo divides
-    // by zero (integer divide exception).
     size_t nIndex = (size_t)abs(rand()) % nCount;
     const RefInstanceWorldStartPosData* pStart = pWorld->m_vecStartPos.at(nIndex);
     if (!pStart)
@@ -241,8 +241,10 @@ DWORD CWicket::CollectMembers()
         return (DWORD)m_listJID.size();
     case 4:
     {
-        // BUG(GS-2311): the party is not checked: an unknown party ID is a NULL dereference.
+        // An unknown party adds nobody (the original reads through NULL).
         CParty* pParty = GetSingleton_CPartyManager()->FindParty(m_Param.m_dw8);
+        if (!pParty)
+            return (DWORD)m_listJID.size();
         for (PartyMemberList::iterator it = pParty->m_listMember.begin();
              it != pParty->m_listMember.end(); ++it)
         {

@@ -98,11 +98,14 @@ const RefDropItemAssign* RefDropClassSlot::PickItem(int nCountry, int nClass, in
     RefDropClassEntry* pEntry = &vecEntry.at(nClass);
     if (!pEntry->mapProb.size())
     {
-        if (bFallback != 1 || nClass <= 0)
+        // A step of 0 is no fall-back and the walk stops before the index goes below 0 (the
+        // original never ends with step 0 and throws from at() below 0).
+        if (bFallback != 1 || nClass <= 0 || !b30)
             return NULL;
-        // BUG(GS-2290): the index can step below 0 (at() throws); a step of 0 never ends.
         while (nClass > 0)
         {
+            if (nClass < (int)b30)
+                break;
             nClass -= b30;
             if (vecEntry.at(nClass).mapProb.size())
             {

@@ -340,16 +340,11 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2151](GS-2151.md) | SR_GameServer navmesh | minor | CJArchiveFm::Refill can leave fewer bytes buffered than the caller reads |
 | [GS-2170](GS-2170.md) | SR_GameServer trigger | wrong | A layer's variable lookup swaps the "Layer" and "Trigger" scopes |
 | [GS-2172](GS-2172.md) | SR_GameServer trigger | wrong | A game world's own variables are looked up by the scope string, not the name |
-| [GS-2191](GS-2191.md) | SR_GameServer world | crash | The world / layer check reads through NULL after its asserts |
-| [GS-2192](GS-2192.md) | SR_GameServer world | crash | The temple association entry check crashes without a suit |
 | [GS-2193](GS-2193.md) | SR_GameServer world | crash | The party relay entry reads the master's world through NULL |
 | [GS-2210](GS-2210.md) | SR_GameServer game | crash | Shard notices and chat are released again after the broadcast released them |
 | [GS-2230](GS-2230.md) | SR_GameServer item | wrong | A set that falls below two items takes the bonus group of the set before it |
 | [GS-2250](GS-2250.md) | SR_GameServer guild | minor | The guild recall request leaks its message when the recall item is missing |
 | [GS-2270](GS-2270.md) | SR_GameServer reference data | minor | The random event item lookup inserts empty lists and asserts once per key for an unknown kind |
-| [GS-2290](GS-2290.md) | SR_GameServer item drop | crash | The drop class fall-back can step below class 0 and throw out_of_range (step 0 hangs) |
-| [GS-2310](GS-2310.md) | SR_GameServer wicket | crash | The wicket entry divides by zero for a world without start positions |
-| [GS-2311](GS-2311.md) | SR_GameServer wicket | crash | The party wicket dereferences an unknown party |
 | [GS-2312](GS-2312.md) | SR_GameServer guild | crash | A failed alliance creation frees the record the new alliance keeps |
 | [GS-2313](GS-2313.md) | SR_GameServer battle arena | crash | The arena begin play writes through a NULL arena |
 | [GS-2314](GS-2314.md) | SR_GameServer game trigger | minor | The trigger conditions never delete their parameters |

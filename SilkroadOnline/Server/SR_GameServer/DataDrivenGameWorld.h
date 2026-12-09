@@ -60,7 +60,7 @@ public:
     // CDataDrivenGameWorld::vf20 (0x609C30): CGameWorld::CheckEnter, then the entry limits of
     // the parameters (16 LIMIT, 19 party, 23 / 22 job suit, 20 level, 27 / 26 riding, 25 / 24
     // cart, 29 / 28 free battle team, 21 temple association rates, 31 group cool time, 32 / 33
-    // stall / trade state); 1 when all pass. See BUG(GS-2192).
+    // stall / trade state); 1 when all pass. Without a suit the temple rate checks are skipped.
     virtual DWORD CheckEnter(CGObjPC* pPC, WORD wLayerID);                          // 20
     // CDataDrivenGameWorld::vf21 (0x60A230): slot 20 with layer 0 is 1; else FALSE with 0x18F5
     // in the low WORD of *pdwResult.
@@ -79,7 +79,8 @@ public:
     virtual float GetEntryUntouchableTime();                                        // 28
     // CDataDrivenGameWorld::vf29 (0x608340): MAX_SQUAD_MEMBER_COUNT.
     virtual DWORD GetSquadMax();                                                    // 29
-    // CDataDrivenGameWorld::vf47 (0x609760): see BUG(GS-2191).
+    // CDataDrivenGameWorld::vf47 (0x609760): 1 when the layer of the pair exists; 0 (logged and
+    // asserted) without the world, its reference or the layer.
     virtual BYTE CheckWorldLayer(const WORD* pwWorldLayer);                         // 47
     // CDataDrivenGameWorld::vf48 (0x60A360): ENTER_LIMIT_CONDITION_RIDE_COS_NOT_RIDING is not
     // 1.

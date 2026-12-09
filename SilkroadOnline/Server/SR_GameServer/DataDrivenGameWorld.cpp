@@ -417,16 +417,17 @@ DWORD CDataDrivenGameWorld::CheckEnter(CGObjPC* pPC, WORD wLayerID)
             DWORD dwTotal = (DWORD)(nMerchantHunter + nThief);
             if (m_dwTempleMinimum <= dwTotal)
             {
-                // BUG(GS-2192): the suit of slot 8 is not tested for NULL here.
+                // Without a suit in slot 8 the rate checks are skipped (the original calls it
+                // through NULL).
                 CGItem* pSuit = pPC->m_Inventory.GetItem(8);
                 WORD wRateMH = (WORD)((DWORD)(100 * nMerchantHunter) / dwTotal);
                 WORD wRateThief = (WORD)((DWORD)(100 * nThief) / dwTotal);
-                if ((pSuit->IsJobSuitType3() || pSuit->IsTraderSuit())
+                if (pSuit && (pSuit->IsJobSuitType3() || pSuit->IsTraderSuit())
                     && wRateMH >= m_nTempleRateMerchantHunter)
                 {
                     return 21;
                 }
-                if (pSuit->IsJobSuitType2() && wRateThief >= m_nTempleRateThief)
+                if (pSuit && pSuit->IsJobSuitType2() && wRateThief >= m_nTempleRateThief)
                     return 21;
             }
         }
@@ -509,14 +510,16 @@ BYTE CDataDrivenGameWorld::CheckWorldLayer(const WORD* pwWorldLayer)
     {
         LogPrintf(0x2000000, "not exists GameWorld = %d !!", pwWorldLayer[0]);
         BSAssertFail();
+        return 0;
     }
-    // BUG(GS-2191): a missing world is read through NULL after the assert, and a missing
-    // reference is logged with the ID read through NULL.
+    // A missing world or reference fails the check, the reference with the world ID in the log
+    // (the original goes on through NULL and logs the ID read from address 0).
     const RefGameWorld* pRef = pWorld->GetRefRow();
     if (!pRef)
     {
-        LogPrintf(0x2000000, "Invalid RefGameWorld = %d!!", ((const RefGameWorld*)NULL)->ID);
+        LogPrintf(0x2000000, "Invalid RefGameWorld = %d!!", pwWorldLayer[0]);
         BSAssertFail();
+        return 0;
     }
     if (pWorld->GetLayer(pwWorldLayer[1]))
         return 1;
