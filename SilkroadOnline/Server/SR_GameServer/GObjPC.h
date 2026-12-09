@@ -943,9 +943,9 @@ public:
     // GS35: sub_4EA670 (player in eax): BYTE +0x98 of the guild (+4 of the guild member +0x1CBC),
     // 0 without a guild member.
     BYTE GetGuildMercenaryFlags();                          // 0x4EA670
-    // sub_4EA690 (player in eax): sub_4FDC70 of the COS manager (void there: the original returns
-    // what it leaves in eax, 0 here; no caller reads it).
-    int Sub4EA690();                                        // 0x4EA690
+    // sub_4EA690 (player in eax; CGuildManager::OnMercenaryAttrPaid): the COS manager's
+    // ApplyMercenaryGuildBonus (sub_4FDC70).
+    void ApplyMercenaryGuildBonus();                        // 0x4EA690
     // sub_4EACA0 (player in eax, amount in edi): the gold of a picked-up gold item.
     void AddGold(int nAmount);                              // 0x4EACA0
     // sub_4EAE70 (amount in eax, player in ecx): PKPenaltyPoint offset (0 .. 200000), the murder

@@ -7377,10 +7377,9 @@ DWORD CGObjPC::GetHonorPoint()
 }
 
 // sub_4EA690
-int CGObjPC::Sub4EA690()
+void CGObjPC::ApplyMercenaryGuildBonus()
 {
     m_COSManager.ApplyMercenaryGuildBonus();
-    return 0;
 }
 
 // ---------------------------------------------------------------------------------------------

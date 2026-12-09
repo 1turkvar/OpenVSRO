@@ -7988,7 +7988,7 @@ SR_GameServer	0x4ea600	sub_4EA600	CGObjPC::GetHonorPoint
 SR_GameServer	0x4ea630	sub_4EA630	GObjPC_GetAllianceID
 SR_GameServer	0x4ea640	CGObjPC::vf94	CGObjPC::GetGuildName
 SR_GameServer	0x4ea670	sub_4EA670	CGObjPC::GetGuildMercenaryFlags
-SR_GameServer	0x4ea690	sub_4EA690	CGObjPC::Sub4EA690
+SR_GameServer	0x4ea690	sub_4EA690	CGObjPC::ApplyMercenaryGuildBonus
 SR_GameServer	0x4ea6a0	CGObjPC::vf420	CGObjPC::GainKillExp
 SR_GameServer	0x4eac40	CGObjPC::vf421	CGObjPC::vf421
 SR_GameServer	0x4eaca0	sub_4EACA0	GObjPC_AddGold

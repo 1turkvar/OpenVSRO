@@ -3775,7 +3775,7 @@ void CGuildManager::OnMercenaryAttrPaid(trs_sm_guildjob* pJob)
         BSAssertFail();
     pPC->OffsetGold(-(__int64)pJob->m_dwParam1, 15, 1, 0);
     pPC->BackupData(0x80, 0);
-    pPC->Sub4EA690();
+    pPC->ApplyMercenaryGuildBonus();
     BYTE byAttr = (BYTE)pJob->m_dwParam3;
     BYTE byGuildAttr = pGuild->m_pRecord->MercenaryAttr;
     GetSingleton_CLogBuilder()->LogCharByID(NULL, (DWORD)GObj_Cast(pPC)->GetID64(), 84, byAttr,
