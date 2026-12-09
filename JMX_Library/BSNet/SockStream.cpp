@@ -106,6 +106,7 @@ void CSockStream::ResetState()
     m_nPendingSends = 0;
     m_dwCloseState = 0;
     m_bHandshaked = FALSE;
+    m_bHandshakeState = 0;
     m_Security.bOptions = 0;
     m_Security.bCountAdd = 0;
     m_Security.bCountMul = 0;
@@ -138,13 +139,13 @@ BYTE CSockStream::DisconnectReuse(DWORD dwReason)
         return bResult;
     }
 
-    // BUG(NET-013): a socket that is already disconnecting (close state set) gets the new
-    // reason and a second TransmitFile unless the reason is 2.
+    // A disconnect already in progress keeps its reason (and no second TransmitFile).
+    if (bResult == 2)
+        return bResult;
+
     m_dwCloseState = dwReason;
-    // BUG(SOCK-004): TransmitFile returns a BOOL; the check for -1 never sees a failure, so a
-    // failed disconnect leaves the socket open.
-    if (g_pfnTransmitFile(m_hSocket, NULL, 0, 0, &m_ovDisconnect.ov, NULL,
-                          TF_DISCONNECT | TF_REUSE_SOCKET) == -1
+    if (!g_pfnTransmitFile(m_hSocket, NULL, 0, 0, &m_ovDisconnect.ov, NULL,
+                           TF_DISCONNECT | TF_REUSE_SOCKET)
         && WSAGetLastError() != WSA_IO_PENDING)
     {
         CBaseSocket::Close();
@@ -568,8 +569,8 @@ int CSockStream::SendQueuedWithLimit(CMsg* pMsg)
         LONG nLimit = pConfig->nSendQueueLimit;
         if ((DWORD)m_pSendQueue->GetSize() > (DWORD)nLimit)
         {
-            // BUG(SOCK-003): the reference taken by PrepareOutgoingMsg (or the encrypted copy)
-            // is never released, so the message never returns to the pool.
+            // The reference taken by PrepareOutgoingMsg (or the encrypted copy) is dropped.
+            g_pNetEngine->ReleaseMsg(pMsg);
 #ifdef JMX_FRAMEWORK_2011
             // AgentServer 0x464ef0
             NetEngineLog(0x2000001, "NERR_PEER_DOESNT_RESPONSE - %d:%d", m_nRole, nLimit);

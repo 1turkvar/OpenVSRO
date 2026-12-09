@@ -17,8 +17,11 @@ ULONG UdpPing_ResolveHost(const std::string& strHost)
     ULONG ulAddr = inet_addr(pszHost);
     if (ulAddr == INADDR_NONE)
     {
-        // BUG(SOCK-007): no NULL check; an unknown host name crashes here.
-        ulAddr = *(ULONG*)gethostbyname(pszHost)->h_addr_list[0];
+        // An unknown host name resolves to 0.
+        hostent* pHost = gethostbyname(pszHost);
+        if (!pHost || pHost->h_length != 4 || !pHost->h_addr_list[0])
+            return 0;
+        ulAddr = *(ULONG*)pHost->h_addr_list[0];
     }
     return ulAddr;
 }
@@ -27,11 +30,11 @@ int UdpPing_Send(SOCKET s, const sockaddr* pTo, char c0, char c1, char c2, DWORD
                  DWORD dwHigh)
 {
     char buf[UDPPING_PACKET_SIZE];
+    memset(buf, 0, sizeof(buf));
     buf[0] = c0;
     buf[1] = c1;
     buf[2] = c2;
     buf[3] = 0;
-    // BUG(SOCK-006): bytes 4..7 are not initialised and go out with stack contents.
     *(DWORD*)(buf + 8) = dwLow;
     *(DWORD*)(buf + 12) = dwHigh;
     return sendto(s, buf, UDPPING_PACKET_SIZE, 0, pTo, sizeof(sockaddr_in));
@@ -52,9 +55,7 @@ int UdpPing_BindServerPort(SOCKET s, ULONG ulAddr)
 void UdpPing_ReportRecvError(int nError)
 {
     char szText[255];
-    // BUG(SOCK-008): StringCchPrintfA returns S_OK (0) on success, so the message is only
-    // printed when formatting fails.
-    if (StringCchPrintfA(szText, 255, "recvfrom failed! [err: %d]\n", nError))
+    if (SUCCEEDED(StringCchPrintfA(szText, 255, "recvfrom failed! [err: %d]\n", nError)))
         OutputDebugStringA(szText);
 }
 
@@ -249,9 +250,7 @@ WORD CUdpPingClient::AddTarget(WORD wID, const std::string& strHost, u_short wPo
 void CUdpPingClient::RemoveTarget(WORD wID)
 {
     TargetMap::iterator it = m_mapTargets.find(wID);
-    // BUG(SOCK-009): inverted test: an existing target is kept, a missing one is erased
-    // (end()), which throws std::out_of_range("invalid map/set<T> iterator").
-    if (it == m_mapTargets.end())
+    if (it != m_mapTargets.end())
         m_mapTargets.erase(it);
 }
 

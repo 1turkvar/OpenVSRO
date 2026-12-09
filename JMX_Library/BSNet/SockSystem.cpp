@@ -70,9 +70,7 @@ BOOL Winsock_LoadAcceptExFuncs()
         }
     }
 
-    // BUG(SOCK-001): releases mswsock.dll after taking function pointers from it.
-    if (hModule)
-        FreeLibrary(hModule);
+    // mswsock.dll (when it was loaded) stays loaded: the function pointers point into it.
     closesocket(s);
     return TRUE;
 
@@ -151,16 +149,15 @@ int Socket_SetBufferSizeFallback(SOCKET s, int nOption, int nSize)
     if (nValue <= 1460)
         return nResult;
 
-    // BUG(SOCK-002): keeps halving the size after every successful setsockopt instead of after
-    // a failure, so it ends with the smallest size above 1460 and returns 0.
+    // The size is halved after each failure; the first accepted size is returned.
     for (;;)
     {
         nLen = setsockopt(s, SOL_SOCKET, nOption, (const char*)&nValue, 4);
-        if (nLen == SOCKET_ERROR)
-            break;
+        if (nLen != SOCKET_ERROR)
+            return nValue;
         nValue >>= 1;
         if (nValue <= 1460)
-            return nResult;
+            break;
     }
 
     int nError = WSAGetLastError();
