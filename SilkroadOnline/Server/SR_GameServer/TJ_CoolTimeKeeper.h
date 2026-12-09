@@ -26,8 +26,8 @@ public:
     // CTJ_CoolTimeKeeper::vf10 (0x6537E0): slot 9, then back to g_TJCoolTimeKeeperPool.
     virtual void __stdcall ReturnToPool();                                  // 10
     // CTJ_CoolTimeKeeper::vf12 (0x653820): the cool times of the record into the owner's cool
-    // time block (PC_BLOCK_1F40::RestoreFromRecord). eax: its result (the caller ignores it).
-    virtual void Start();                                                   // 12
+    // time block (PC_BLOCK_1F40::RestoreFromRecord), its result.
+    virtual BOOL Start();                                                   // 12
     // CTJ_CoolTimeKeeper::vf15 (0x653860): the cool time block of the owner (CGObjPC +0x1F40);
     // NULL (asserted) for an owner that is no player.
     virtual PC_BLOCK_1F40* GetCoolTimeBlock();                              // 15

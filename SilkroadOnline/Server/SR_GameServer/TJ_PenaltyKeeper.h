@@ -333,9 +333,9 @@ public:
     virtual void __stdcall ReturnToPool() = 0;                              // 10
     // Slot 11 (ReturnConst_0_6 0x559C70, shared code): 0.
     virtual int Slot11();                                                   // 11
-    // Slot 12 (pure): starts the job (CTimedJobManager::Start). The slots return 1; the only
-    // caller ignores it.
-    virtual void Start() = 0;                                               // 12
+    // Slot 12 (pure): starts the job. FALSE when it could not start (CTimedJobManager::AddJob
+    // then gives the job back; CTimedJobManager::Start ignores it).
+    virtual BOOL Start() = 0;                                               // 12
     // Slot 13 (nullsub_1 0x66B100): empty.
     virtual int Slot13();                                                   // 13
     // Slot 14 (empty in the base, 0x9371F0): a state of the owner changed (kind, value;
@@ -405,7 +405,7 @@ public:
     // CTJ_SkillKeeper::vf10 (0x650CE0): slot 9, then back to g_TJSkillKeeperPool.
     virtual void __stdcall ReturnToPool();                                  // 10
     // CTJ_SkillKeeper::vf12 (0x650E70): see the class comment. Always 1.
-    virtual void Start();                                                   // 12
+    virtual BOOL Start();                                                   // 12
 
     // sub_651480 (the trigger's slot 1): kind 1 stops the job at the next Update (no buff end
     // there: m_bStopRequested). Always 0.
@@ -462,7 +462,7 @@ public:
     virtual void __stdcall ReturnToPool();                                  // 10
     // CTJ_SpecialTradeKeeper::vf12 (0x651970): job ID 1 sends 0x320C {7, the seconds to the
     // TimeToKeep} to the owner (1); job ID 0 nothing (1); another asserts (0).
-    virtual void Start();                                                   // 12
+    virtual BOOL Start();                                                   // 12
 };
 
 C_ASSERT(sizeof(CTJ_SpecialTradeKeeper) == 0x14);
@@ -494,8 +494,8 @@ public:
     // CTJ_NoneSkillExpDateJob::vf12 (0x6515A0): m_fTick 0; past the TimeToKeep m_bActive 0
     // (1). Else 0x3209 {JobID, the seconds left, Data1}; a JobID other than 0 asserts and the
     // packet is released unsent (0), JobID 0 sets m_dwInterval 3600 and m_bActive 1 and sends
-    // it (1). The packet is not checked for NULL there. The only caller ignores eax.
-    virtual void Start();                                                   // 12
+    // it (1). The packet is not checked for NULL there.
+    virtual BOOL Start();                                                   // 12
 
     // sub_6517F0 (__stdcall job): the seconds from now to the TimeToKeep, 0 when it is not in
     // the future (CDateTime / CTimeSpan).
@@ -533,8 +533,9 @@ public:
     // CTJ_OpenMarketTicketKeeper::vf10 (0x6554D0): slot 9, then back to
     // g_TJOpenMarketTicketKeeperPool.
     virtual void __stdcall ReturnToPool();                                  // 10
-    // CTJ_OpenMarketTicketKeeper::vf12 (0x655560): 0x3530 {job ID, seconds left} to the owner.
-    virtual void Start();                                                   // 12
+    // CTJ_OpenMarketTicketKeeper::vf12 (0x655560): 0x3530 {job ID, seconds left} to the owner;
+    // FALSE without a message.
+    virtual BOOL Start();                                                   // 12
 
     // sub_655670 (job in esi): the ticket ends: the open market goods of the service and the
     // owner's JID are updated (COpenMarketMgr::UpdateOpenMarketGoods), 0x3532 {job ID} to the
@@ -569,8 +570,8 @@ public:
     virtual int Update(float fElapsed);                                     // 8
     // CTJ_PenaltyKeeper::vf10 (0x651AE0): slot 9, then back to g_TJPenaltyKeeperPool.
     virtual void __stdcall ReturnToPool();                                  // 10
-    // CTJ_PenaltyKeeper::vf12 (0x651D30)
-    virtual void Start();                                                   // 12
+    // CTJ_PenaltyKeeper::vf12 (0x651D30): FALSE (asserted) for an unknown JobID, else TRUE.
+    virtual BOOL Start();                                                   // 12
     // CTJ_PenaltyKeeper::vf13 (0x652220): with a manager, JobID 0 registers the job for the PK
     // state changes (CTimedJobManager::RegisterPKStateJob); an unknown JobID asserts.
     virtual int Slot13();                                                   // 13
@@ -598,15 +599,6 @@ C_ASSERT(sizeof(CTJ_PenaltyKeeper) == 0x18);
 // "CTJ_PenaltyKeeper"; defined in TJ_PenaltyKeeper.cpp; the AllocItemBlock body 0x65AB70 is the
 // template's).
 extern CChunkAllocatorST<CTJ_PenaltyKeeper> g_TJPenaltyKeeperPool;
-
-// ---------------------------------------------------------------------------------------------
-// CTimedJobManager (vftable 0xB04EBC, 10 slots, 0x124 bytes; ctor sub_655970, dtor sub_655A50):
-// the timed jobs of a character. The set holds every job; the 17 vectors (eh vector constructor
-// of sub_655970, 0x10 each) hold the jobs by kind. Slot 1 (0x6565F0) creates a job by kind,
-// slots 2 .. 9 are pure (the CMsg / log slots 5 .. 8 are the ones CTimedJob::m_pPeer calls).
-// CTimedJobManagerForPC (ctor 0x6566D0, dtor sub_656750) is the player's (CGObjPC +0x1DFC, slot
-// 374; OpenMarket.h reads it as CTimedJobManager); CTimedJobManagerForPet (GObjCOS_Pet.h) is the
-// pet's (COS slot 374).
 
 const int TIMED_JOB_KIND_COUNT = 17;
 

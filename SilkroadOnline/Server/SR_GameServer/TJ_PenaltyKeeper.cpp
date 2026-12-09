@@ -12,6 +12,7 @@
 #include "SR_GameServer/TJ_CoolTimeKeeper.h"
 #include "SR_GameServer/TJ_CompositeItemKeeper.h"
 #include "SR_GameServer/TJ_CharParamKeeper.h"
+#include "SR_GameServer/TimedJobManager.h"
 #include <string.h>
 #include <time.h>
 #include <strsafe.h>
@@ -426,7 +427,7 @@ void __stdcall CTJ_SkillKeeper::ReturnToPool()
 // (0xB070 kind 1, 0xB071 kind 1) and gets a second parameter block (the first goes back to its
 // pool) whose action ID (+0x0C, as the pool left it) goes out with 0x3206 {8 and the COS game ID
 // / 0, action ID, duration}; then the overlaps are set and the skill is engaged.
-void CTJ_SkillKeeper::Start()
+BOOL CTJ_SkillKeeper::Start()
 {
     ITimedJobCommonData* pRecord = RecordOf(this);
     m_fTick = 0.0f;
@@ -436,7 +437,7 @@ void CTJ_SkillKeeper::Start()
     if (!bValid)
     {
         m_bActive = 0;
-        return;
+        return TRUE;
     }
     Skill::sSkillPreEngageData* pTargets = Skill::sSkillPreEngageData::New();
     Skill::sSkillActorData* pParams = Skill::sSkillActorData::New();
@@ -522,6 +523,7 @@ void CTJ_SkillKeeper::Start()
         block.SetOverlapBits(*pOvl2, 0);
     EngageSkill(pOwner, pAction);
     m_bActive = 1;
+    return TRUE;
 }
 
 // sub_651480
@@ -818,7 +820,7 @@ void CTJ_PenaltyKeeper::ReturnToPool()
 // TotalPK - periods left - 1) and the rest of the current period is the TimeToKeep. JobIDs 3 ..
 // 5 send 0x320C {2, JobID, the seconds to the end} through the manager (its slot 8 also gets a
 // NULL message).
-void CTJ_PenaltyKeeper::Start()
+BOOL CTJ_PenaltyKeeper::Start()
 {
     m_bActive = 1;
     BYTE byKind;
@@ -836,7 +838,7 @@ void CTJ_PenaltyKeeper::Start()
         CDateTime now((__time32_t)_time32(NULL));
         int nElapsed = (now - start).GetTotalSeconds();
         if (nElapsed <= 0)
-            return;
+            return TRUE;
         int nTotalPK = GetTotalPK();
         int nLimit = GetRecord()->GetTimeToKeep() + PENALTY_PK_PERIOD * nTotalPK -
                      PENALTY_PK_PERIOD;
@@ -845,14 +847,14 @@ void CTJ_PenaltyKeeper::Start()
             ClearPK(1);
             GetRecord()->SetTimeToKeep(0);
             m_bActive = 0;
-            return;
+            return TRUE;
         }
         int nRemain = nLimit - nElapsed;
         int nPoints = abs(nTotalPK - nRemain / PENALTY_PK_PERIOD - 1);
         if (nPoints > 0)
             OffsetTotalPK(-nPoints, 1);
         GetRecord()->SetTimeToKeep(nRemain % PENALTY_PK_PERIOD);
-        return;
+        return TRUE;
     }
     case 1:
     case 2:
@@ -861,7 +863,7 @@ void CTJ_PenaltyKeeper::Start()
     case 9:
     case 10:
         m_bActive = 1;
-        return;
+        return TRUE;
     case 3:
         byKind = 3;
         break;
@@ -873,7 +875,7 @@ void CTJ_PenaltyKeeper::Start()
         break;
     default:
         BSAssertFail();
-        return;
+        return FALSE;
     }
     m_bActive = 1;
     CDateTime now = CDateTime::GetCurrent();
@@ -888,6 +890,7 @@ void CTJ_PenaltyKeeper::Start()
         pMsg->WriteBytes(&dwRemain, 4);
     }
     m_pPeer->SendMsg(pMsg);
+    return TRUE;
 }
 
 // CTJ_PenaltyKeeper::vf13. eax is not kept (the base's slot 13 is empty; the caller ignores it).
@@ -1074,28 +1077,29 @@ void CTJ_SpecialTradeKeeper::ReturnToPool()
 }
 
 // CTJ_SpecialTradeKeeper::vf12
-void CTJ_SpecialTradeKeeper::Start()
+BOOL CTJ_SpecialTradeKeeper::Start()
 {
     switch (GetRecord()->GetJobID())
     {
     case 0:
-        return;
+        return TRUE;
     case 1:
         break;
     default:
         BSAssertFail();
-        return;
+        return FALSE;
     }
     CDateTime dtNow = CDateTime::GetCurrent();
     CDateTime dtEnd(GetRecord()->GetTimeToKeep());
     int nSeconds = (dtEnd - dtNow).GetTotalSeconds();
     CMsg* pMsg = m_pPeer->AllocMsg(MSG_SPECIAL_TRADE_TIME);
     if (!pMsg)
-        return;
+        return TRUE;
     BYTE byKind = SPECIAL_TRADE_TIME_KIND;
     pMsg->WriteBytes(&byKind, 1);
     pMsg->WriteBytes(&nSeconds, 4);
     m_pPeer->SendMsg(pMsg);
+    return TRUE;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1194,14 +1198,14 @@ void CTJ_NoneSkillExpDateJob::ReturnToPool()
 }
 
 // CTJ_NoneSkillExpDateJob::vf12
-void CTJ_NoneSkillExpDateJob::Start()
+BOOL CTJ_NoneSkillExpDateJob::Start()
 {
     m_fTick = 0.0f;
     unsigned int nNow = (unsigned int)time(NULL);
     if (nNow >= (unsigned int)GetRecord()->GetTimeToKeep())
     {
         m_bActive = 0;
-        return;
+        return TRUE;
     }
     // BUG(GS-2713): a NULL packet is released or sent below.
     CMsg* pMsg = m_pPeer->AllocMsg(MSG_NONE_SKILL_EXP_START);
@@ -1218,11 +1222,12 @@ void CTJ_NoneSkillExpDateJob::Start()
     {
         BSAssertFail();
         g_pBSNet->ReleaseMsg(pMsg);
-        return;
+        return FALSE;
     }
     m_dwInterval = 3600;
     m_bActive = 1;
     m_pPeer->SendMsg(pMsg);
+    return TRUE;
 }
 // CTJ_OpenMarketTicketKeeper::ctor
 CTJ_OpenMarketTicketKeeper::CTJ_OpenMarketTicketKeeper()

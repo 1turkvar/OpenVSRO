@@ -1118,6 +1118,8 @@ GS = files(r"""
     SilkroadOnline\Server\SR_GameServer\BuffCharacterStatus.cpp
     SilkroadOnline\Server\SR_GameServer\TJ_CompositeItemKeeper.cpp
     SilkroadOnline\Server\SR_GameServer\TJ_CharParamKeeper.cpp
+    SilkroadOnline\Server\SR_GameServer\TimedJobManager.cpp
+    SilkroadOnline\Server\SR_GameServer\TimedJobManagerForPC.cpp
     SilkroadOnline\Server\SR_GameServer\TJ_SkillKeeperForPet.cpp
     SilkroadOnline\Server\SR_GameServer\TJ_CompositeItemKeeperForPet.cpp
     SilkroadOnline\Server\SR_GameServer\BattleArenaInfo.cpp

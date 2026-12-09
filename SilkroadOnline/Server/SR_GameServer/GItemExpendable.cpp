@@ -68,7 +68,8 @@
 #include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/MainProcess.h"
 #include "SR_GameServer/TrainingCamp.h"           // CTrainingCamp::RefreshLeaderHonorBuffs
-#include "SR_GameServer/TJ_CharParamKeeper.h"
+#include "SR_GameServer/TimedJobManager.h"
+#include "SR_GameServer/TJ_CompositeItemKeeper.h"     // COMPOSITE_WORK_*
 #include "SR_GameServer/EventArg.h"
 #include "SR_GameServer/SiegeFortressMgr.h"
 #include "SR_GameServer/skill/SkillGlobal.h"     // SKILLPTR_dura
@@ -578,39 +579,39 @@ WORD CGItemExpendable::CheckEquipSlot(CGObjPC* pPC, BYTE bySlot)
 // ---------------------------------------------------------------------------------------------
 // Searches of the service set
 
-BOOL CTimedJobManager::HasOtherJobOfKind11(int nValue)
+BOOL CTimedJobManager::HasOtherOpenMarketTicket(int nJobID)
 {
     for (std::set<CTimedJob*>::iterator it = m_setJobs.begin();
          it != m_setJobs.end(); ++it)
     {
         ITimedJobCommonData* pItem = (*it)->GetRecord();
-        if (pItem->GetCategory() == 11 && pItem->GetJobID() != nValue)
+        if (pItem->GetCategory() == TIMED_JOB_OPEN_MARKET_TICKET && pItem->GetJobID() != nJobID)
             return TRUE;
     }
     return FALSE;
 }
 
-BOOL CTimedJobManager::HasKind10Data(int nValue)
+BOOL CTimedJobManager::HasCharParamJob(int nParamCode)
 {
     for (std::set<CTimedJob*>::iterator it = m_setJobs.begin();
          it != m_setJobs.end(); ++it)
     {
         ITimedJobCommonData* pItem = (*it)->GetRecord();
-        if (pItem->GetCategory() == 10 && pItem->GetData1() == nValue)
+        if (pItem->GetCategory() == TIMED_JOB_CHAR_PARAM && pItem->GetData1() == nParamCode)
             return TRUE;
     }
     return FALSE;
 }
 
-CTimedJob* CTimedJobManager::FindKind5(int nValue29, int nValue30)
+CTimedJob* CTimedJobManager::FindCompositeItemJob(int nWorkKind, int nID)
 {
     for (std::set<CTimedJob*>::iterator it = m_setJobs.begin();
          it != m_setJobs.end(); ++it)
     {
         CTimedJob* pEntry = *it;
-        if (pEntry->GetRecord()->GetCategory() == 5 &&
-            pEntry->GetRecord()->GetData1() == nValue29 &&
-            pEntry->GetRecord()->GetData2() == nValue30)
+        if (pEntry->GetRecord()->GetCategory() == TIMED_JOB_COMPOSITE_ITEM &&
+            pEntry->GetRecord()->GetData1() == nWorkKind &&
+            pEntry->GetRecord()->GetData2() == nID)
         {
             return pEntry;
         }
@@ -628,26 +629,25 @@ int CGObjPC::RegisterTimedJob(int nKind, DWORD dwRefID, DWORD dwEndTime, int nAr
 }
 
 // sub_49A400
-int CGObjPC::HasServiceOfKind(BYTE byKind)
+int CGObjPC::HasTimedJobOfCategory(BYTE byCategory)
 {
     if (!vf374())
         return 0;
-    CTimedJobManager* pMgr = reinterpret_cast<CTimedJobManager*>(vf374());
-    return pMgr->HasJobOfCategory(byKind);
+    return vf374()->HasJobOfCategory(byCategory);
 }
 
-BOOL CGObjPC::HasServiceKind10(int nValue)
+BOOL CGObjPC::HasCharParamJob(int nParamCode)
 {
     if (!vf374())
         return FALSE;
-    return vf374()->HasKind10Data(nValue);
+    return vf374()->HasCharParamJob(nParamCode);
 }
 
-BOOL CGObjPC::HasServiceKind5(int nValue29, int nValue30)
+BOOL CGObjPC::HasCompositeItemJob(int nWorkKind, int nID)
 {
     if (!vf374())
         return FALSE;
-    return vf374()->FindKind5(nValue29, nValue30) != NULL;
+    return vf374()->FindCompositeItemJob(nWorkKind, nID) != NULL;
 }
 
 DWORD CGCharSkillBlock::Sub49A1B0() const
@@ -969,7 +969,7 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
             *pwResult = 2;
             return;
         }
-        if (pPC->HasServiceEntry(2, 4) == 1)
+        if (pPC->HasTimedJob(TIMED_JOB_PENALTY, 4) == 1)
         {
             *pwResult = 0x18BF;
             return;
@@ -1082,7 +1082,7 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
             return;
         }
         int nValue = pRef->Params[0].Param / 1000;
-        if (pPC->HasServiceEntry(2, 3))
+        if (pPC->HasTimedJob(TIMED_JOB_PENALTY, 3))
         {
             *pwResult = 0x185B;
             return;
@@ -1881,7 +1881,7 @@ void CGItemExpendable::UseMiscItem(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWOR
     case 4:
     {
         *pwResult = 2;
-        if (pPC->HasServiceOfKind(3))
+        if (pPC->HasTimedJobOfCategory(TIMED_JOB_PREMIUM))
         {
             *pwResult = 0x1894;
             return;
@@ -1901,7 +1901,7 @@ void CGItemExpendable::UseMiscItem(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWOR
     case 5:
     {
         *pwResult = 2;
-        if (pPC->HasServiceOfKind(9))
+        if (pPC->HasTimedJobOfCategory(TIMED_JOB_PREMIUM_9))
         {
             *pwResult = 0x1894;
             return;
@@ -2098,7 +2098,7 @@ void CGItemExpendable::UseMiscItem(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWOR
         }
         int nID = pRef->ID;
         if (pPC->vf374() &&
-            pPC->vf374()->HasOtherJobOfKind11(nID) == 1)
+            pPC->vf374()->HasOtherOpenMarketTicket(nID) == 1)
         {
             *pwResult = 0x1894;
             return;
@@ -2107,7 +2107,7 @@ void CGItemExpendable::UseMiscItem(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWOR
         int nParam2 = pRef->Params[2].Param;
         int nParam3 = pRef->Params[3].Param;
         int nParam1 = pRef->Params[1].Param;
-        CTimedJob* pEntry = pPC->vf374()->FindByKind(11);
+        CTimedJob* pEntry = pPC->vf374()->FindByCategory(TIMED_JOB_OPEN_MARKET_TICKET);
         if (pEntry)
         {
             ITimedJobCommonData* pService = pEntry->GetRecord();
@@ -2139,7 +2139,7 @@ void CGItemExpendable::UseMiscItem(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWOR
                 return;
             }
             *pwResult = 1;
-            pEntry = pPC->vf374()->FindByKind(11);
+            pEntry = pPC->vf374()->FindByCategory(TIMED_JOB_OPEN_MARKET_TICKET);
         }
         ITimedJobCommonData* pService = pEntry->GetRecord();
         GetSingleton_CLogBuilder()->LogItem((CGObjChar*)pPC, NULL, 0xAA, 0xFF, 0xFF, 0, 0, this,
@@ -2663,7 +2663,7 @@ WORD CGItemExpendable::CheckDataStreams(CGObj* pTarget)
         static_cast<const RefObjItem*>(GObj_Cast(this)->m_pRecord->m_pRefObj);
     CGObjPC* pPC = (CGObjPC*)pTarget;
     if (pPC->vf374() &&
-        pPC->vf374()->HasEntry(5, pRef->ID))
+        pPC->vf374()->HasJobWithID(TIMED_JOB_COMPOSITE_ITEM, pRef->ID))
     {
         return 0x1894;
     }
@@ -2682,7 +2682,7 @@ WORD CGItemExpendable::CheckDataStreams(CGObj* pTarget)
             int nKind = pStream->GetStatusKind();
             if (!nKind)
                 return 2;
-            if (pPC->HasServiceKind5('BCS1', nKind))
+            if (pPC->HasCompositeItemJob(COMPOSITE_WORK_BUFF_CHAR_STATUS, nKind))
                 return 0x1894;
             if (pTarget->IsGoldPet())
             {
@@ -2736,7 +2736,7 @@ WORD CGItemExpendable::CheckDataStreams(CGObj* pTarget)
                 BSAssertFail();
                 return 2;
             }
-            if (pPC->HasServiceEntry(0, pSkill->GetID()))
+            if (pPC->HasTimedJob(TIMED_JOB_SKILL, pSkill->GetID()))
                 return 0x1894;
             if (!GObjChar_CanTakeSkill(pSkill->GetID(), pTarget))
                 return 2;
@@ -2768,7 +2768,7 @@ WORD CGItemExpendable::CheckDataStreams(CGObj* pTarget)
                 BSAssertFail();
                 return 2;
             }
-            if (pPC->HasServiceKind5((int)dwTag, *(const int*)(pObj + 8)))
+            if (pPC->HasCompositeItemJob((int)dwTag, *(const int*)(pObj + 8)))
                 return 0x1894;
             break;
         }
@@ -2782,7 +2782,7 @@ WORD CGItemExpendable::CheckDataStreams(CGObj* pTarget)
             }
             WORD wObjTypeID = *(const WORD*)(pObj + 0x80);
             if (InstanceItem_IsTypeID(wObjTypeID, 3, 13) && (wObjTypeID & 0xF800) == 0x2000 &&
-                pPC->HasServiceOfKind(3))
+                pPC->HasTimedJobOfCategory(TIMED_JOB_PREMIUM))
             {
                 return 0x1894;
             }
@@ -2796,7 +2796,7 @@ WORD CGItemExpendable::CheckDataStreams(CGObj* pTarget)
                 BSAssertFail();
                 return 2;
             }
-            if (pPC->HasServiceEntry(0, pSkill->GetID()))
+            if (pPC->HasTimedJob(TIMED_JOB_SKILL, pSkill->GetID()))
                 return 0x1894;
             if (!GObjChar_CanTakeSkill(pSkill->GetID(), pTarget))
                 return 2;
@@ -3057,7 +3057,7 @@ WORD CGItemExpendable::UseDataStreams(CGObjPC* pPC, int* pnMinutes)
                 int nSeconds = pJobObj->Params[0].Param;
                 dtEnd = (__time32_t)time(NULL);
                 dtEnd += CTimeSpan(nSeconds);
-                if (((CGObjPC*)pItem->GetOwner())->HasServiceEntry(10, nJobID))
+                if (((CGObjPC*)pItem->GetOwner())->HasTimedJob(TIMED_JOB_CHAR_PARAM, nJobID))
                     return 6292;
                 if (!pItem->RegisterTimedJob(pPC, 10, pJobObj->ID, dtEnd.GetTime(), nJobID,
                                             nValue, 0, 0, 0))
@@ -3310,7 +3310,7 @@ void CGItemExpendable::UseTimedJobItem(CGItem* pItem, WORD* pwResult)
 
     CGObjPC* pOwner = (CGObjPC*)pItem->GetOwner();
     if (pOwner->vf374() &&
-        pOwner->vf374()->HasKind10Data(nJobID))
+        pOwner->vf374()->HasCharParamJob(nJobID))
     {
         *pwResult = 6292;
         return;

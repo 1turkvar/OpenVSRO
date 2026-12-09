@@ -2057,7 +2057,7 @@ BOOL CLogBuilder::FillOpenMarketLog(_LogItem* pLog, openmarket_goods* pGoods, CG
         int nDays = 0;
         GM_FormatTimestamp(&strText, &pGoods->RegDate);
         if (pGoods->UseCash)
-            nDays = pPC->GetService11Days();
+            nDays = pPC->GetOpenMarketTicketDays();
         if (StringCchPrintfA(szText, sizeof(szText), "(+%d Day),", nDays) != S_OK)
             break;
         strText.append(szText, strlen(szText));

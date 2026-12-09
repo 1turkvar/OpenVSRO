@@ -406,7 +406,7 @@ namespace Quest { class CQuestManager; }
 // ---------------------------------------------------------------------------------------------
 // Provided by GS23 (CGItemExpendable) / GS21 (CGItem) / GS34 .. GS41 (CGObjPC) / GS77
 
-// sub_49A260 CTimedJobManager::HasKind10Data, sub_49A390 CGObjPC::RegisterTimedJob: GItemExpendable.h.
+// sub_49A260 CTimedJobManager::HasCharParamJob, sub_49A390 CGObjPC::RegisterTimedJob: GItemExpendable.h.
 // CGObjPC slot 374 (+0x5D8), the timed job manager: OpenMarket.h->vf374().
 
 // CGItem slot 319 (+0x4FC, CGItem::vf319 0x48F6D0): CGItem::GetSerial, GItem.h.

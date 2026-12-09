@@ -5,7 +5,8 @@
 #include "ServerCommon/InstanceRecords.h"        // ITimedJobCommonData
 #include "SR_GameServer/TJ_PenaltyKeeper.h"
 #include "SR_GameServer/TJ_PremiumKeeper.h"
-#include "SR_GameServer/TJ_CharParamKeeper.h"
+#include "SR_GameServer/TJ_CharParamKeeper.h"      // CHAR_PARAM_CODE_THP
+#include "SR_GameServer/TJ_CompositeItemKeeper.h"   // COMPOSITE_WORK_*
 #include "BSLib/BSDebug.h"
 #include "ServerCommon/RefDataObj.h"            // RefObjItem, RefTypeID_Is
 #include "ServerCommon/ReferenceData.h"         // CReferenceData::FindRefObj
@@ -334,9 +335,9 @@ WORD CUsedItemLimit::Use(CMsg* pMsg)
             }
             if ((int)(BYTE)GetRemainCount() - 1 <= 0)
             {
-                if (pPC->HasServiceKind5('UIL1', pRecord->GetData2()))
+                if (pPC->HasCompositeItemJob(COMPOSITE_WORK_USED_ITEM_LIMIT, pRecord->GetData2()))
                     pRecord->SetTimeToKeep((int)time(NULL));
-                if (pPC->HasServiceKind10(0x706874))
+                if (pPC->HasCharParamJob(CHAR_PARAM_CODE_THP))
                 {
                     // The kind 10 service is a timed job (its slot 11).
                     CTimedJob* pJob = reinterpret_cast<CTimedJob*>(pPC->FindKind10Service());

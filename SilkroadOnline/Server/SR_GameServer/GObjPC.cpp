@@ -128,6 +128,8 @@
 #include "BSLib/DB/Database.h"
 #include "SR_GameServer/SkillData.h"              // Skill::sSkillActor::End
 #include "SR_GameServer/skill/SkillGlobal.h"       // SKILLPTR_msch
+#include "SR_GameServer/TJ_CharParamKeeper.h"      // CHAR_PARAM_CODE_THP
+#include "SR_GameServer/TJ_CompositeItemKeeper.h"   // COMPOSITE_WORK_*
 
 // GObjPC_Quest.cpp: the quest, spot and catch slots of CGObjPC (0x4ECE50 .. 0x4ED660, 0x4ED100
 // .. 0x4ED160, 0x4EF030, 0x4F03B0 .. 0x4F0400). Most of them hand their arguments to the quest
@@ -250,9 +252,6 @@ inline CInstancePC* PCRecord(CInstanceObj* pRecord)
 {
     return (CInstancePC*)pRecord;
 }
-
-// The value slot 29 of the service of sub_4DD620 is compared with.
-const int SERVICE_KIND10_VALUE = 0x706874;
 
 // The guild member of a player (+0x1CBC): +0x48 the highest, +0x4C the average level of the
 // members (read by the shared tails 0x5D0F40 / 0x5D0F30).
@@ -462,9 +461,7 @@ const int SHARDDB_SLOT_CHEST_INFO = 0x2F;
 // The share of the maximum HP / MP an empty record starts with (dbl_B460F0: 0.4f as a double).
 const double EMPTY_RECORD_HPMP_RATE = (double)0.4f;
 
-// The service kind of sub_4F2B10 and the seconds of a day.
-const BYTE SERVICE_KIND_11 = 11;
-
+// The seconds of a day.
 const int SECONDS_PER_DAY = 86400;
 
 // The chest (+0x1D74) or guild chest (+0x1FD8) to the client: the gold (0x3047 / 0x3253), the
@@ -640,9 +637,6 @@ const RefSkill* PC_FindSkill(const char* pszCodeName)
 const WORD INTERACTION_NPC_TYPE_FILTER = 0x146;
 
 const WORD ERROR_NO_INTERACTION = 0x1C0D;
-
-// Slot 29 of the composite item services.
-const int SERVICE_COMPOSITE_QUEST = 0x55514C31;
 
 // The timed job of a service entry (+0x14).
 inline void* ServiceEntry_GetTimedJob(CTimedJob* pEntry)
@@ -1824,11 +1818,6 @@ void CGObjPC::SendRideState(BYTE byRiding, CGObjChar* pRide)
     SendToRegion(this, pMsg);
 }
 
-CTimedJobManager* CGObjPC::ServiceSet()
-{
-    return (CTimedJobManager*)&m_TimedJobMgr;
-}
-
 // slot 372 / 399 / 400: the item of the slot is missing or not broken.
 BOOL CGObjPC::IsSlotUsable(int nSlot)
 {
@@ -2228,14 +2217,14 @@ BOOL Map20_HasLowerBound(void* pObj, DWORD dwKey)
     return set.find((CObserver*)dwKey) != set.end();
 }
 
-CTimedJob* CTimedJobManager::FindKind10Entry()
+CTimedJob* CTimedJobManager::FindThpCharParamJob()
 {
     for (std::set<CTimedJob*>::iterator it = m_setJobs.begin();
          it != m_setJobs.end(); ++it)
     {
         CTimedJob* pEntry = *it;
-        if (pEntry->GetRecord()->GetCategory() == 10 &&
-            pEntry->GetRecord()->GetData1() == SERVICE_KIND10_VALUE)
+        if (pEntry->GetRecord()->GetCategory() == TIMED_JOB_CHAR_PARAM &&
+            pEntry->GetRecord()->GetData1() == (int)CHAR_PARAM_CODE_THP)
             return pEntry;
     }
     return NULL;
@@ -3240,7 +3229,7 @@ void CGObjPC::InitStates()
         if (PCRecord(m_pRecord)->TotalPK > 0)
         {
             if (!vf374()
-                || !reinterpret_cast<CTimedJobManager*>(vf374())->HasJobOfCategory(2))
+                || !vf374()->HasJobOfCategory(TIMED_JOB_PENALTY))
             {
                 LogPrintf(0x2000001, "kek! Penalty ( record empty ) -_-; [ID: %s]",
                           GetCharName());
@@ -4944,7 +4933,7 @@ WORD CGObjPC::CheckCreateCamp(DWORD* pdwOut)
         return 0x680A;
     if (m_pTrainingCamp)
         return 0x6812;
-    CTimedJob* pEntry = ServiceSet()->FindEntry(2, 7);
+    CTimedJob* pEntry = m_TimedJobMgr.FindJobWithID(TIMED_JOB_PENALTY, 7);
     if (!pEntry)
         return 1;
     // CDateTime::GetCurrent (0x4B51D0), CDateTime(__time32_t) (IDA's CTJ_PenaltyKeeper::
@@ -4995,7 +4984,7 @@ WORD CGObjPC::CheckCampInvite(DWORD dwGameID)
         return 0x6816;
     if (dwGameID == m_dwGameID)
         return 3;
-    return ServiceSet()->HasEntry(2, 8) == 1 ? 0x681F : 1;
+    return m_TimedJobMgr.HasJobWithID(TIMED_JOB_PENALTY, 8) == 1 ? 0x681F : 1;
 }
 
 // sub_4E4890 (player in eax, inviter pushed; sub_519230): busy or byte 6 set (0x6806), not alive
@@ -5007,8 +4996,8 @@ WORD CGObjPC::CheckCampJoin(CGObjPC* pInviter)
         return 0x6806;
     if (GetLifeState() != 1)
         return 3;
-    if (ServiceSet()->HasEntry(2, 9) == 1 ||
-        ServiceSet()->HasEntry(2, 10) == 1)
+    if (m_TimedJobMgr.HasJobWithID(TIMED_JOB_PENALTY, 9) == 1 ||
+        m_TimedJobMgr.HasJobWithID(TIMED_JOB_PENALTY, 10) == 1)
         return 0x681E;
     CTrainingCampCommon* pCamp = m_pTrainingCamp;
     if (!pCamp)
@@ -5038,7 +5027,7 @@ WORD CGObjPC::CheckCampLeaderAction()
         return 3;
     if (!pCamp->IsMemberLeader((DWORD)GetID64()))
         return 0x6816;
-    return ServiceSet()->HasEntry(2, 8) == 1 ? 0x681F : 1;
+    return m_TimedJobMgr.HasJobWithID(TIMED_JOB_PENALTY, 8) == 1 ? 0x681F : 1;
 }
 
 // sub_4E4A10 (player in edi; sub_4E4A90, sub_5DF1E0): busy or not alive (0x6808), no camp ID
@@ -5075,8 +5064,8 @@ WORD CGObjPC::CheckCampApply()
         return 0x6808;
     if (GetLifeState() != 1 && GetLifeState() != 2)
         return 3;
-    if (ServiceSet()->HasEntry(2, 9) == 1 ||
-        ServiceSet()->HasEntry(2, 10) == 1)
+    if (m_TimedJobMgr.HasJobWithID(TIMED_JOB_PENALTY, 9) == 1 ||
+        m_TimedJobMgr.HasJobWithID(TIMED_JOB_PENALTY, 10) == 1)
         return 0x681E;
     return GetTrainingCampID() ? 0x6812 : 1;
 }
@@ -10533,7 +10522,7 @@ int CGObjPC::IsQuestByCompositeItem(DWORD dwArg1)
 {
     if (!vf374())
         return 0;
-    return ((CTimedJobManager*)vf374())->FindKind5(SERVICE_COMPOSITE_QUEST, (int)dwArg1) != NULL;
+    return vf374()->FindCompositeItemJob(COMPOSITE_WORK_USED_QUEST_LIMIT, (int)dwArg1) != NULL;
 }
 
 // 178 (0x4F0F70): one use of the quest service of the ID while it has uses left and its slot 7
@@ -10541,7 +10530,7 @@ int CGObjPC::IsQuestByCompositeItem(DWORD dwArg1)
 int CGObjPC::UseQuestByCompositeItem(DWORD dwArg1)
 {
     CTimedJob* pEntry =
-        ServiceSet()->FindKind5(SERVICE_COMPOSITE_QUEST, (int)dwArg1);
+        m_TimedJobMgr.FindCompositeItemJob(COMPOSITE_WORK_USED_QUEST_LIMIT, (int)dwArg1);
     if (!pEntry)
         return 0;
     void* pJob = ServiceEntry_GetTimedJob(pEntry);
@@ -10556,7 +10545,7 @@ int CGObjPC::UseQuestByCompositeItem(DWORD dwArg1)
 BYTE CGObjPC::GetRemainCountOfQuestByCompositeItem(DWORD dwArg1)
 {
     CTimedJob* pEntry =
-        ServiceSet()->FindKind5(SERVICE_COMPOSITE_QUEST, (int)dwArg1);
+        m_TimedJobMgr.FindCompositeItemJob(COMPOSITE_WORK_USED_QUEST_LIMIT, (int)dwArg1);
     if (!pEntry)
         return 0;
     void* pJob = ServiceEntry_GetTimedJob(pEntry);
@@ -10569,7 +10558,7 @@ BYTE CGObjPC::GetRemainCountOfQuestByCompositeItem(DWORD dwArg1)
 BYTE CGObjPC::GetMaxCountOfQuestByCompositeItem(DWORD dwArg1)
 {
     CTimedJob* pEntry =
-        ServiceSet()->FindKind5(SERVICE_COMPOSITE_QUEST, (int)dwArg1);
+        m_TimedJobMgr.FindCompositeItemJob(COMPOSITE_WORK_USED_QUEST_LIMIT, (int)dwArg1);
     if (!pEntry)
         return 0;
     void* pJob = ServiceEntry_GetTimedJob(pEntry);
@@ -10581,9 +10570,9 @@ BYTE CGObjPC::GetMaxCountOfQuestByCompositeItem(DWORD dwArg1)
 // 175 (0x4F1030): the gold time service (kind 3) runs its bonus time (sub_653510).
 int CGObjPC::IsUsingBunusTimeOfGoldTimeItem()
 {
-    if (!vf374() || !reinterpret_cast<CTimedJobManager*>(vf374())->HasJobOfCategory(3))
+    if (!vf374() || !vf374()->HasJobOfCategory(TIMED_JOB_PREMIUM))
         return 0;
-    CTimedJob* pEntry = ServiceSet()->FindByKind(3);
+    CTimedJob* pEntry = m_TimedJobMgr.FindByCategory(TIMED_JOB_PREMIUM);
     if (!pEntry)
         return 0;
     return reinterpret_cast<CTJ_PremiumKeeper*>(pEntry)->IsBonusTime();
@@ -10593,9 +10582,9 @@ int CGObjPC::IsUsingBunusTimeOfGoldTimeItem()
 // item is 0).
 int CGObjPC::IsPremiumItemPlayState()
 {
-    if (!vf374() || !reinterpret_cast<CTimedJobManager*>(vf374())->HasJobOfCategory(3))
+    if (!vf374() || !vf374()->HasJobOfCategory(TIMED_JOB_PREMIUM))
         return 0;
-    CTimedJob* pEntry = ServiceSet()->FindByKind(3);
+    CTimedJob* pEntry = m_TimedJobMgr.FindByCategory(TIMED_JOB_PREMIUM);
     if (!pEntry)
         return 0;
     return pEntry->GetRecord()->GetData4() == 0;
@@ -10693,7 +10682,7 @@ int CGObjPC::EnterScriptMode(DWORD dwArg1, DWORD dwArg2)
 // job manager (+0x1DFC).
 CTimedJob* CGObjPC::FindKind10Service()
 {
-    return ((CTimedJobManager*)&m_TimedJobMgr)->FindKind10Entry();
+    return m_TimedJobMgr.FindThpCharParamJob();
 }
 
 // sub_4F14D0 (player in eax; CGObjPC::vf394): the second DWORDs of the map +0x2030 add up to 1.
@@ -11213,11 +11202,10 @@ int CGObjPC::IsRegisteredCollectionBook_Item2(DWORD dwArg1)
 // ---------------------------------------------------------------------------------------------
 // Helpers
 
-// sub_4F2B10: the time of the first service of kind 11 in whole days.
-int CGObjPC::GetService11Days()
+// sub_4F2B10: the time of the first open market ticket in whole days.
+int CGObjPC::GetOpenMarketTicketDays()
 {
-    CTimedJob* pEntry =
-        ((CTimedJobManager*)&m_TimedJobMgr)->FindByKind(SERVICE_KIND_11);
+    CTimedJob* pEntry = m_TimedJobMgr.FindByCategory(TIMED_JOB_OPEN_MARKET_TICKET);
     if (!pEntry)
         return 0;
     return pEntry->GetRecord()->GetData2() / SECONDS_PER_DAY;

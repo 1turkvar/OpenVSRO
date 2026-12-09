@@ -11,7 +11,7 @@
 #include "SR_GameServer/GObjCOS.h"
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/InstanceItem.h"         // GameDBJob_Post
-#include "SR_GameServer/TJ_CharParamKeeper.h"
+#include "SR_GameServer/TimedJobManager.h"
 #include "SR_GameServer/Transaction.h"          // CLogBuilder
 #include "SR_GameServer/GStorage.h"             // CGStorage::SetSize / WriteRangeToPCData
 #include "SR_GameServer/PCClientConfig.h"       // g_PCDataStream

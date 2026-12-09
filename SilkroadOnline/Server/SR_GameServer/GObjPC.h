@@ -18,7 +18,7 @@
 #include "SR_GameServer/OpenMarketAgent.h"          // COpenMarketAgent (+0x21DC)
 #include "SR_GameServer/PotionRecovery.h"
 #include "SR_GameServer/GItemExpendable.h"
-#include "SR_GameServer/TJ_CharParamKeeper.h"
+#include "SR_GameServer/TimedJobManagerForPC.h"
 #include "SR_GameServer/WhisperManager.h"
 #include <string>
 #include "SR_GameServer/CollectionBook.h"
@@ -655,15 +655,17 @@ public:
     // service set (the timed job manager of the player, slot 374) registers a timed job; 0
     // without one, 1 on success.
     // 0x49A390
-    int RegisterTimedJob(int nKind, DWORD dwRefID, DWORD dwEndTime, int nArg5, int nArg6, int nArg7,
+    int RegisterTimedJob(int nCategory, DWORD dwRefID, DWORD dwEndTime, int nArg5, int nArg6, int nArg7,
                          int nArg8, int nArg9, __int64 nItemID, int nArg12);
-    // sub_49A400 (player in esi, kind in bl): sub_656570 on the service set, 0 without one.
-    int HasServiceOfKind(BYTE byKind);                      // 0x49A400
-    // sub_49A430 (player in esi, value in ebx; CUsedItemLimit::vf07): CTimedJobManager::HasKind10Data on
-    // the service set, 0 without one.
-    BOOL HasServiceKind10(int nValue);                      // 0x49A430
-    // sub_49A460 (player in esi; CUsedItemLimit::vf07): CTimedJobManager::FindKind5 found an entry.
-    BOOL HasServiceKind5(int nValue29, int nValue30);       // 0x49A460
+    // sub_49A400 (player in esi, category in bl): CTimedJobManager::HasJobOfCategory, 0 without
+    // a manager.
+    int HasTimedJobOfCategory(BYTE byCategory);             // 0x49A400
+    // sub_49A430 (player in esi, code in ebx; CUsedItemLimit::vf07):
+    // CTimedJobManager::HasCharParamJob, 0 without a manager.
+    BOOL HasCharParamJob(int nParamCode);                   // 0x49A430
+    // sub_49A460 (player in esi; CUsedItemLimit::vf07): CTimedJobManager::FindCompositeItemJob
+    // found a job.
+    BOOL HasCompositeItemJob(int nWorkKind, int nID);       // 0x49A460
     // sub_4AC8D0 (out in eax, player in ecx; sub_4AD4A0, sub_4B0490): the place +0x2284 of the
     // player (a copy of the place a structure is used from).
     GOBJ_PLACE* CopyPlace2284(GOBJ_PLACE* pOut);            // 0x4AC8D0
@@ -1078,7 +1080,7 @@ public:
     BOOL RegisterCollectionBookItem(const char* pszCodeName); // 0x4F2A80
     // sub_4F2B10 (player in eax; GObjPC_TailHelpers.cpp): the days added to open market goods paid
     // with cash (0xA3 / 0xA4 / 0xA8 logs).
-    int GetService11Days();                                 // 0x4F2B10
+    int GetOpenMarketTicketDays();                          // 0x4F2B10
     // sub_4F2B50 (__stdcall): the teleport request 0x705A of a player (answer 0xB05A).
     void OnTeleportRequest(CMsg* pMsg);                     // 0x4F2B50
     // sub_506740 (__stdcall; CGObjPC::vf415): runs the stored request (kinds 3 .. 8); answers
@@ -1565,7 +1567,6 @@ public:
     void OnGuildNPCRequest(CMsg* pMsg, const GUILD_NPC_REQUEST& request); // rewrite helper
     void SendRideState(BYTE byRiding, CGObjChar* pRide);    // rewrite helper
     void SendTransform();                                   // rewrite helper
-    CTimedJobManager* ServiceSet();                         // rewrite helper
 
     static CChunkAllocatorST<CGObjPC>   s_Pool;                 // 0xCD3A20
 
@@ -1718,8 +1719,8 @@ public:
     // sub_411560 (player in esi; kind, ID pushed; Game.cpp): 1 when the service set (slot 374)
     // holds an entry of the kind for the reference ID, 0 without a set; sub_4115A0: the entry
     // of kind 12 (vf4 +0x10: its time, vf5 +0x14: its instance), NULL without one.
-    int HasServiceEntry(int nKind, DWORD dwRefID);
-    CTimedJob* FindServiceEntry12(DWORD dwRefID);
+    int HasTimedJob(int nCategory, DWORD dwJobID);
+    CTimedJob* FindEnterWorldGroupJob(DWORD dwJobID);
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_bTalking) == 0x1CA0);

@@ -5,7 +5,7 @@
 #include "BSLib/BSDebug.h"
 #include "ServerCommon/InstanceRecords.h"       // ITimedJobCommonData
 #include "SR_GameServer/BuffCharacterStatus.h"
-#include "SR_GameServer/TJ_CharParamKeeper.h"   // CTimedJobManager
+#include "SR_GameServer/TimedJobManager.h"
 #include "SR_GameServer/UsedItemLimit.h"
 
 // TJ_CompositeItemKeeper.cpp (0x654C00 .. 0x654EB0): the slots of CTJ_CompositeItemKeeper; its
@@ -55,13 +55,12 @@ int CTJ_CompositeItemKeeper::Initialize(CTimedJobManager* pMgr, CGObjChar* pOwne
 }
 
 // CTJ_CompositeItemKeeper::vf12
-void CTJ_CompositeItemKeeper::Start()
+BOOL CTJ_CompositeItemKeeper::Start()
 {
     if (!m_pWork)
         BSAssertFail();
     m_pWork->Slot01();
-    // The binary returns time(0) < TimeToKeep (unsigned); nobody reads it.
-    (void)((unsigned int)time(NULL) < (unsigned int)GetRecord()->GetTimeToKeep());
+    return (unsigned int)time(NULL) < (unsigned int)GetRecord()->GetTimeToKeep();
 }
 
 // CTJ_CompositeItemKeeper::vf08

@@ -968,7 +968,7 @@ WORD CGShop::CheckBuyItem(CGStorage* pStorage, CGItem* pItem, CGObjPC* pPC, WORD
             {
                 if (!GetSingleton_CMainProcess()->m_ShardInfo.b05)
                     return 0x18AF;
-                if (pPC->HasServiceEntry(7, 1))
+                if (pPC->HasTimedJob(TIMED_JOB_SPECIAL_TRADE, 1))
                     return 0x18D1;
             }
         }
@@ -1016,7 +1016,7 @@ WORD CGShop::OnItemBought(CGItem* pItem, CGObjPC* pPC, BYTE byTraderFlag)
     if (pItem->IsSpecialtyType2() == 1)
     {
         if (!pPC->vf374() ||
-            !((CTimedJobManager*)pPC->vf374())->HasEntry(7, 0))
+            !((CTimedJobManager*)pPC->vf374())->HasJobWithID(TIMED_JOB_SPECIAL_TRADE, 0))
         {
             if (!pPC->RegisterTimedJob(7, 0, 0, 0, 0, 0, 0, 0, 0, 0))
                 BSAssertFail();

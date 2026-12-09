@@ -39,7 +39,7 @@
 #include "SR_GameServer/GObjCOS.h"
 #include "SR_GameServer/PCClientConfig.h"
 #include "SR_GameServer/AsyncQuery_ItemQuotation.h"
-#include "SR_GameServer/OpenMarketAgent.h"          // CTimedJobManager::FindByKind
+#include "SR_GameServer/OpenMarketAgent.h"          // CTimedJobManager::FindByCategory
 #include "SR_GameServer/OpenMarketMgr.h"
 #include "BSNet/IBSNet.h"
 #include "SR_GameServer/GObjPC_Party.h"
@@ -123,6 +123,7 @@
 #include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/MessengerMgr.h"
 #include "SR_GameServer/SkillData.h"              // Skill::sSkillActor::End
+#include "SR_GameServer/TJ_CompositeItemKeeper.h"   // COMPOSITE_WORK_*
 
 // GObjPC_Guild.cpp: the guild and union requests of a player (part 42). The requests are
 // checked here and carried out by the guild manager (CGuildManager 0xD6A994); the guild of the
@@ -316,9 +317,7 @@ const BYTE GUILD_MIN_LEVEL          = 20;
 
 const __int64 GUILD_CREATE_GOLD     = 500000;
 
-// The timed job of the guild penalty (kind 2, ID 1), the job state without a job.
-const BYTE TIMED_JOB_PENALTY        = 2;
-
+// The timed job of the guild penalty (TIMED_JOB_PENALTY, ID 1), the job state without a job.
 const int TIMED_JOB_GUILD_PENALTY   = 1;
 
 const BYTE JOB_STATE_NONE           = 4;
@@ -461,11 +460,6 @@ const WORD MSG_PET_OPTION_ACK       = 0xB420;
 const WORD MSG_COS_RELEASE_ACK      = 0xB0C6;
 
 const WORD MSG_COS_SELL_ACK         = 0xB0C7;
-
-// The slot 29 values of the services of kind 5 the two service requests look up.
-const int  SERVICE_KIND_USE         = 0x55494C31;
-
-const int  SERVICE_KIND_USE2        = 0x42464931;
 
 // The longest COS name.
 const size_t COS_NAME_MAX           = 12;
@@ -961,8 +955,6 @@ const BYTE PC_STATE_TALK            = 5;
 
 const BYTE PC_STATE_MENU            = 6;
 
-// The kind of the timed job registered again when a talk opens a stall or a trade.
-const int  TIMED_JOB_KIND_TRADE     = 7;
 
 // Util_StrCompareLocale (0x426F30, pszA in edi, pszB in esi): 0 when the strings are equal.
 inline int Util_StrCompareLocale(const char* pszA, const char* pszB)
@@ -975,10 +967,10 @@ inline int Util_StrCompareLocale(const char* pszA, const char* pszB)
 // The timed job of kind 7 of a player is registered again when it has one.
 void RenewTradeTimedJob(CGObjPC* pPC)
 {
-    if (pPC->HasServiceEntry(TIMED_JOB_KIND_TRADE, 0))
+    if (pPC->HasTimedJob(TIMED_JOB_SPECIAL_TRADE, 0))
     {
         pPC->m_TimedJobMgr.RemoveTradeJob();
-        if (!pPC->RegisterTimedJob(TIMED_JOB_KIND_TRADE, 1, 0, 0, 0, 0, 0, 0, 0, 0))
+        if (!pPC->RegisterTimedJob(TIMED_JOB_SPECIAL_TRADE, 1, 0, 0, 0, 0, 0, 0, 0, 0))
             BSAssertFail();
     }
 }
@@ -1366,9 +1358,7 @@ const WORD FORTRESS_ERROR_TIMED_JOB     = 0x7C08;
 
 const WORD FORTRESS_ERROR_WORLD         = 0x7C09;
 
-// The timed job of the fortress teleport: kind 2, ID 5, 600 seconds.
-const int TIMED_JOB_KIND                = 2;
-
+// The timed job of the fortress teleport: TIMED_JOB_PENALTY, ID 5, 600 seconds.
 const DWORD TIMED_JOB_FORTRESS_TELEPORT = 5;
 
 const DWORD FORTRESS_TELEPORT_TIME      = 600;
@@ -3364,14 +3354,14 @@ void CGObjPC::ReleaseCOS(DWORD* pdwReason, BYTE byFlag, DWORD dwArg, DWORD dwCOS
 }
 
 // The two DWORDs of the request are read; the service of kind 5 with the values
-// (SERVICE_KIND_USE, the second DWORD) handles the message when it has a count left (0x18C6
+// (COMPOSITE_WORK_USED_ITEM_LIMIT, the second DWORD) handles the message when it has a count left (0x18C6
 // without one) and is used once; the answer is {1, both DWORDs}, an error 2 without a service.
 void CGObjPC::OnServiceUseReq(CMsg* pMsg)
 {
     WORD wResult = 2;
     DWORD dwArg1 = pMsg->ReadForwardOnly<DWORD>();
     DWORD dwArg2 = pMsg->ReadForwardOnly<DWORD>();
-    CTimedJob* pEntry = ServiceSet()->FindKind5(SERVICE_KIND_USE, dwArg2);
+    CTimedJob* pEntry = m_TimedJobMgr.FindCompositeItemJob(COMPOSITE_WORK_USED_ITEM_LIMIT, dwArg2);
     if (pEntry)
     {
         void* pObj = *(void**)((BYTE*)pEntry + 0x14);
@@ -3402,14 +3392,14 @@ void CGObjPC::OnServiceUseReq(CMsg* pMsg)
     SendError(MSG_SERVICE_USE_ACK, wResult);
 }
 
-// The same for the service SERVICE_KIND_USE2 through sub_654790; the answer is {result byte,
+// The same for the composite work COMPOSITE_WORK_BUFF_ITEM through sub_654790; the answer is {result byte,
 // both DWORDs}.
 void CGObjPC::OnServiceUse2Req(CMsg* pMsg)
 {
     WORD wResult = 2;
     DWORD dwArg1 = pMsg->ReadForwardOnly<DWORD>();
     DWORD dwArg2 = pMsg->ReadForwardOnly<DWORD>();
-    CTimedJob* pEntry = ServiceSet()->FindKind5(SERVICE_KIND_USE2, dwArg2);
+    CTimedJob* pEntry = m_TimedJobMgr.FindCompositeItemJob(COMPOSITE_WORK_BUFF_ITEM, dwArg2);
     if (!pEntry)
     {
         SendError(MSG_SERVICE_USE2_ACK, wResult);
@@ -3721,7 +3711,7 @@ void CGObjPC::OnTrijobJoinReq(CMsg* pMsg)
         SendError(MSG_TRIJOB_JOIN_ACK, TRIJOB_ERR_GOLD);
         return;
     }
-    if (((CTimedJobManager*)&m_TimedJobMgr)->HasEntry(2, 2) == 1)
+    if (((CTimedJobManager*)&m_TimedJobMgr)->HasJobWithID(TIMED_JOB_PENALTY, 2) == 1)
     {
         SendError(MSG_TRIJOB_JOIN_ACK, TRIJOB_ERR_SERVICE);
         return;
@@ -4639,7 +4629,7 @@ WORD CGObjPC::CheckGuildCreate(DWORD* pdwPenalty)
     if (GetJobState() != JOB_STATE_NONE)
         return GUILD_ERROR_JOB;
     CTimedJob* pEntry =
-        ServiceSet()->FindEntry(TIMED_JOB_PENALTY, TIMED_JOB_GUILD_PENALTY);
+        m_TimedJobMgr.FindJobWithID(TIMED_JOB_PENALTY, TIMED_JOB_GUILD_PENALTY);
     if (!pEntry)
         return m_pGuildMember ? GUILD_ERROR_IN_GUILD : 1;
     // CDateTime::GetCurrent (0x4B51D0), CDateTime(__time32_t) (IDA's CTJ_PenaltyKeeper::
@@ -4658,7 +4648,7 @@ WORD CGObjPC::CheckGuildInvitee(CGObjPC* pInviter)
         return GUILD_ERROR_BUSY;
     if (GetLifeState() != 1)
         return GUILD_ERROR_INVALID;
-    if (ServiceSet()->HasEntry(TIMED_JOB_PENALTY, TIMED_JOB_GUILD_PENALTY) == 1)
+    if (m_TimedJobMgr.HasJobWithID(TIMED_JOB_PENALTY, TIMED_JOB_GUILD_PENALTY) == 1)
         return GUILD_ERROR_JOIN_PENALTY;
     if (m_pGuildMember)
     {
@@ -6411,12 +6401,12 @@ void CGObjPC::OnFortressTeleportReq(CMsg* pMsg)
             goto refused;
         }
     }
-    if (HasServiceEntry(TIMED_JOB_KIND, TIMED_JOB_FORTRESS_TELEPORT))
+    if (HasTimedJob(TIMED_JOB_PENALTY, TIMED_JOB_FORTRESS_TELEPORT))
     {
         wResult = FORTRESS_ERROR_TIMED_JOB;
         goto refused;
     }
-    if (!RegisterTimedJob(TIMED_JOB_KIND, TIMED_JOB_FORTRESS_TELEPORT,
+    if (!RegisterTimedJob(TIMED_JOB_PENALTY, TIMED_JOB_FORTRESS_TELEPORT,
                                  FORTRESS_TELEPORT_TIME, 0, 0, 0, 0, 0, 0, 0))
         BSAssertFail();
     {
@@ -6460,8 +6450,7 @@ void CGObjPC::OnServiceEntryReq(CMsg* pMsg)
     BYTE byValue;
     *pMsg >> byKind;
     *pMsg >> byValue;
-    CTimedJob* pEntry =
-        ((CTimedJobManager*)&m_TimedJobMgr)->FindByKind(byKind);
+    CTimedJob* pEntry = m_TimedJobMgr.FindByCategory(byKind);
     if (pEntry)
         ((CTJ_PremiumKeeper*)pEntry)->OnServiceEntryReq(byValue);   // sub_653560
 }

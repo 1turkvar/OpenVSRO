@@ -272,9 +272,9 @@ BYTE CDataDrivenGameWorld::OnObjectEnter(WORD wLayerID, CGObj* pObj)
         GetSingleton_CGuildWarManager()->AddTempleUser(pPC);
     if (!m_dwCoolTimeGroupID || m_bCoolTime != 1)
         return 1;
-    if (pPC->HasServiceEntry(12, m_dwCoolTimeGroupID) == 1)
+    if (pPC->HasTimedJob(TIMED_JOB_ENTER_WORLD_GROUP, m_dwCoolTimeGroupID) == 1)
     {
-        CTimedJob* pEntry = pPC->FindServiceEntry12(m_dwCoolTimeGroupID);
+        CTimedJob* pEntry = pPC->FindEnterWorldGroupJob(m_dwCoolTimeGroupID);
         if (!pEntry)
             return 31;
         CGameWorldLayer* pLayer = GetLayer(wLayerID);
@@ -433,9 +433,9 @@ DWORD CDataDrivenGameWorld::CheckEnter(CGObjPC* pPC, WORD wLayerID)
         }
     }
     if (m_dwCoolTimeGroupID && m_bCoolTime == 1
-        && pPC->HasServiceEntry(12, m_dwCoolTimeGroupID) == 1)
+        && pPC->HasTimedJob(TIMED_JOB_ENTER_WORLD_GROUP, m_dwCoolTimeGroupID) == 1)
     {
-        CTimedJob* pEntry = pPC->FindServiceEntry12(m_dwCoolTimeGroupID);
+        CTimedJob* pEntry = pPC->FindEnterWorldGroupJob(m_dwCoolTimeGroupID);
         if (!pEntry)
             return 31;
         CGameWorldLayer* pLayer = GetLayer(wLayerID);

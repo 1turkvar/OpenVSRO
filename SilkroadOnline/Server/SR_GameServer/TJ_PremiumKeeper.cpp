@@ -1,6 +1,6 @@
 #include "SR_GameServer/TJ_PenaltyKeeper.h"
 #include "SR_GameServer/TJ_PremiumKeeper.h"
-#include "SR_GameServer/TJ_CharParamKeeper.h"
+#include "SR_GameServer/TimedJobManager.h"
 
 #include <string.h>
 #include <time.h>
@@ -180,7 +180,7 @@ void CTJ_PremiumKeeper::ReturnToPool()
 
 // CTJ_PremiumKeeper::vf12. The seconds behind are the ticket's time (days + 1 minus the seconds
 // of the day) beyond the time since Data1 within Params[0] + 86400 * (Data3 + 1) seconds.
-void CTJ_PremiumKeeper::Start()
+BOOL CTJ_PremiumKeeper::Start()
 {
     ITimedJobCommonData* pRecord = GetRecord();
     const RefObjItem* pRef = FindTicketItem(pRecord->GetJobID());
@@ -207,7 +207,7 @@ void CTJ_PremiumKeeper::Start()
         {
             pRecord->SetTimeToKeep(0);
             pRecord->SetData2(0);
-            return;
+            return TRUE;
         }
         int nTicket = (int)SECONDS_PER_DAY * (byDays + 1) - (int)dwSeconds;
         if (nTicket >= nLeft && nTicket - nLeft > 0)
@@ -258,7 +258,7 @@ void CTJ_PremiumKeeper::Start()
         nRemain = (int)(SECONDS_PER_DAY * byDays - dwSeconds);
     CMsg* pMsg = m_pPeer->AllocMsg(MSG_TICKET_STATE);
     if (!pMsg)
-        return;
+        return TRUE;
     if (!nRemain && !pRecord->GetData2())
     {
         int nData2 = pRecord->GetData2();
@@ -276,6 +276,7 @@ void CTJ_PremiumKeeper::Start()
         pMsg->WriteBytes(&byData4, 1);
     }
     m_pPeer->SendMsg(pMsg);
+    return TRUE;
 }
 
 // CTJ_PremiumKeeper::vf08. The whole seconds of the ticks are taken through 64-bit

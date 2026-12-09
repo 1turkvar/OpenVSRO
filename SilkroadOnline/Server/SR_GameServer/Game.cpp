@@ -72,7 +72,7 @@
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/SiegeFortressMgr.h"       // CSiegeFortressMgr::OnShardMsg
 #include "SR_GameServer/OpenMarketAgent.h"
-#include "SR_GameServer/GItemExpendable.h"      // CTimedJobManager::HasEntry
+#include "SR_GameServer/GItemExpendable.h"      // CTimedJobManager::HasJobWithID
 #include "SR_GameServer/BoxOffice.h"           // Wicket_IsOnThisServer
 #include "SR_GameServer/DataDrivenGameWorld.h" // CDataDrivenGameWorld::AddLayerObject
 #include "ServerCommon/ByteStream.h"
@@ -437,50 +437,49 @@ GOBJ_PLACE CopyPlace(CGObj* pObj)
 
 }  // namespace
 
-// sub_411440 (set in eax; kind, ID pushed): the first entry whose service item has the kind
-// (slot 26) and the ID (slot 27).
-BOOL CTimedJobManager::HasEntry(BYTE byKind, int nID)
+// sub_411440 (manager in eax; category, job ID pushed): a job of the category has the job ID.
+BOOL CTimedJobManager::HasJobWithID(BYTE byCategory, int nJobID)
 {
     for (std::set<CTimedJob*>::iterator it = m_setJobs.begin();
          it != m_setJobs.end(); ++it)
     {
         ITimedJobCommonData* pItem = (*it)->GetRecord();
-        if (pItem->GetCategory() == byKind && pItem->GetJobID() == nID)
+        if (pItem->GetCategory() == byCategory && pItem->GetJobID() == nJobID)
             return TRUE;
     }
     return FALSE;
 }
 
-// sub_411560 (player in esi; kind, ID pushed): 0 without a service set (slot 374), else
-// CTimedJobManager::HasEntry on it (slot 374 called again).
-int CGObjPC::HasServiceEntry(int nKind, DWORD dwRefID)
+// sub_411560 (player in esi; category, job ID pushed): 0 without a manager (slot 374), else
+// CTimedJobManager::HasJobWithID on it (slot 374 called again).
+int CGObjPC::HasTimedJob(int nCategory, DWORD dwJobID)
 {
     if (!vf374())
         return 0;
-    return vf374()->HasEntry((BYTE)nKind, (int)dwRefID);
+    return vf374()->HasJobWithID((BYTE)nCategory, (int)dwJobID);
 }
 
-// sub_4114D0 (set in eax; kind, ID pushed): the loop of sub_411440; the first entry whose
-// service item has the kind (slot 26) and the ID (slot 27), NULL when there is none.
-CTimedJob* CTimedJobManager::FindEntry(BYTE byKind, int nID)
+// sub_4114D0 (manager in eax; category, job ID pushed): the loop of sub_411440; the first job
+// of the category with the job ID, NULL when there is none.
+CTimedJob* CTimedJobManager::FindJobWithID(BYTE byCategory, int nJobID)
 {
     for (std::set<CTimedJob*>::iterator it = m_setJobs.begin();
          it != m_setJobs.end(); ++it)
     {
         ITimedJobCommonData* pItem = (*it)->GetRecord();
-        if (pItem->GetCategory() == byKind && pItem->GetJobID() == nID)
-            return (CTimedJob*)*it;
+        if (pItem->GetCategory() == byCategory && pItem->GetJobID() == nJobID)
+            return *it;
     }
     return NULL;
 }
 
-// sub_4115A0 (player in esi; ID pushed): NULL without a service set (slot 374), else
-// CTimedJobManager::FindEntry of kind 12 on it (slot 374 called again).
-CTimedJob* CGObjPC::FindServiceEntry12(DWORD dwRefID)
+// sub_4115A0 (player in esi; job ID pushed): NULL without a manager (slot 374), else
+// CTimedJobManager::FindJobWithID of TIMED_JOB_ENTER_WORLD_GROUP on it (slot 374 called again).
+CTimedJob* CGObjPC::FindEnterWorldGroupJob(DWORD dwJobID)
 {
     if (!vf374())
         return NULL;
-    return vf374()->FindEntry(12, (int)dwRefID);
+    return vf374()->FindJobWithID(TIMED_JOB_ENTER_WORLD_GROUP, (int)dwJobID);
 }
 
 // sub_411660 (region in ax, map in ecx; declared in WorldMap.h): find on the regions (+0xC);
@@ -1465,9 +1464,9 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
             return;
         }
         DWORD dwRefID = GetSingleton_CGameReferenceData()->GetWorldRefID(wWorldID);
-        if (dwRefID && pPC->HasServiceEntry(12, dwRefID) == 1)
+        if (dwRefID && pPC->HasTimedJob(TIMED_JOB_ENTER_WORLD_GROUP, dwRefID) == 1)
         {
-            CTimedJob* pTicket = pPC->FindServiceEntry12(dwRefID);
+            CTimedJob* pTicket = pPC->FindEnterWorldGroupJob(dwRefID);
             if (pTicket &&
                 (DWORD)pTicket->GetData1() != pInstance->m_dwInstanceID)
             {
@@ -1545,9 +1544,9 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
         const BYTE* pWorldRef = GetSingleton_CGameReferenceData()->FindWorld(LOWORD(dwWorld));
         DWORD dwRefID = pWorldRef ? *(const DWORD*)(pWorldRef + 8) : 0;
         DWORD dwMinutes = 0;
-        if (dwRefID && pPC->HasServiceEntry(12, dwRefID) == 1)
+        if (dwRefID && pPC->HasTimedJob(TIMED_JOB_ENTER_WORLD_GROUP, dwRefID) == 1)
         {
-            CTimedJob* pTicket = pPC->FindServiceEntry12(dwRefID);
+            CTimedJob* pTicket = pPC->FindEnterWorldGroupJob(dwRefID);
             if (!pTicket)
                 return;
             CDateTime dtNow = CDateTime::GetCurrent();

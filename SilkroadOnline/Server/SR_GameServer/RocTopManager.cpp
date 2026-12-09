@@ -12,7 +12,6 @@
 #include "SR_GameServer/UsedItemLimit.h"         // CCompositeItemWork
 #include "BSNet/Msg.h"
 #include "SR_GameServer/GObjPC.h"
-#include "SR_GameServer/TJ_CharParamKeeper.h"
 #include "BSLib/BSDebug.h"
 #include "BSLib/DB/Database.h"             // CDBTable::FreeRecord
 #include "ServerCommon/RefDataObj.h"            // RefObjItem::CoolTimeID

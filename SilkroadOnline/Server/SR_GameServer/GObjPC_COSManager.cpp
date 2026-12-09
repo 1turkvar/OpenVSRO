@@ -581,7 +581,7 @@ WORD CGObjPC_COSManager::OnCOSJob(AQ_COSManipulator* pJob)
         wTypeID = pRef->TypeID;
         if (RefObj_IsGuildMercenary(wTypeID) == 1)
         {
-            if (m_pOwner->HasServiceEntry(2, 4))
+            if (m_pOwner->HasTimedJob(TIMED_JOB_PENALTY, 4))
                 BSAssertFail();
             GetSingleton_CLogBuilder()->LogChar(NULL, m_pOwner, 0x52, pRef->ID, byCount);
             if (!m_pOwner->RegisterTimedJob(2, 4, 1200, 0, 0, 0, 0, 0,

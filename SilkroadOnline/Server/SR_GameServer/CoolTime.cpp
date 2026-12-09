@@ -13,7 +13,7 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "SR_GameServer/AsyncQuery.h"              // AQ_BrutalQuery
 #include "SR_GameServer/GObjPC.h"
-#include "SR_GameServer/TJ_CharParamKeeper.h"
+#include "SR_GameServer/TimedJobManager.h"
 #include "BSLib/BSDebug.h"
 #include "BSLib/DB/Database.h"             // CDBTable::FreeRecord
 #include "ServerCommon/RefDataObj.h"            // RefObjItem::CoolTimeID

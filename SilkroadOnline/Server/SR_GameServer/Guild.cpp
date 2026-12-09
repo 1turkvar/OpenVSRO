@@ -28,7 +28,7 @@
 #include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/TJ_PenaltyKeeper.h"
 #include "SR_GameServer/TJ_PremiumKeeper.h"
-#include "SR_GameServer/TJ_CharParamKeeper.h"
+#include "SR_GameServer/TimedJobManager.h"
 #include "SR_GameServer/TradeMgr.h"            // Trs_PostWaitResponse
 #include "SR_GameServer/AsyncQuery_CharDataLoader.h"          // CGObjPC::GetGuildID
 #include "SR_GameServer/Object/GObjPC_MsgHandler.h"        // CGuildManager::CheckAllianceInvite
@@ -4356,7 +4356,7 @@ WORD CGuildManager::RequestB103(CGObjPC* pPC, DWORD dwCharID)
         return 0x4C1E;
     if (CGuild::IsInSiege(pGuild))
         return 0x4C5D;
-    if (pPC->HasServiceEntry(2, 4) == 1)
+    if (pPC->HasTimedJob(TIMED_JOB_PENALTY, 4) == 1)
         return 0x4C55;
     if (!pGuild->FindMember(dwCharID))
         return 0x4C1D;
