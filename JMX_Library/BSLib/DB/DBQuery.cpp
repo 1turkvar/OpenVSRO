@@ -62,14 +62,7 @@ static BOOL IsCharType(SQLSMALLINT nType)
 int CDBQuery::Execute()
 {
     int nResult = -1;
-#ifdef JMX_FRAMEWORK_2011_01
-    // GlobalManager 0x4869e0: initialised, freed only when allocated (DB-002 fixed).
     SQLHSTMT hStmt = NULL;
-#else
-    // BUG(DB-002): not initialised; the termination handler frees it even when no statement
-    // was allocated.
-    SQLHSTMT hStmt;
-#endif
 
     __try
     {
@@ -227,9 +220,13 @@ int CDBQuery::Execute()
                 }
                 else if (IsCharType(nDataType))
                 {
-                    // BUG(DB-011): trims from the full data length, also past the end of a
-                    // truncated value.
-                    DB_TrimRightSpaces((char*)p, nIndicator);
+                    // At most the bytes written: a truncated value reports its full length
+                    // (or SQL_NO_TOTAL).
+                    int nWritten = nIndicator;
+                    if (nWritten < 0 || nWritten > m_nRowSize - nUsed - 1)
+                        nWritten = m_nRowSize - nUsed - 1;
+                    if (nWritten > 0)
+                        DB_TrimRightSpaces((char*)p, nWritten);
                     nIndicator = nColumnSize;
                 }
                 nUsed += nIndicator;
@@ -260,16 +257,11 @@ int CDBQuery::Execute()
     }
     __finally
     {
-#ifdef JMX_FRAMEWORK_2011_01
         if (hStmt)
         {
             SQLFreeStmt(hStmt, SQL_CLOSE);
             SQLFreeHandle(SQL_HANDLE_STMT, hStmt);
         }
-#else
-        SQLFreeStmt(hStmt, SQL_CLOSE);
-        SQLFreeHandle(SQL_HANDLE_STMT, hStmt);
-#endif
     }
     return nResult;
 }

@@ -39,18 +39,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [CL-0966](CL-0966.md) | sro_client CMsgStreamBuffer | wrong | DumpContents restores the read offset but leaves the current node stale |
 | [CL-0967](CL-0967.md) | sro_client CClientMsg | minor | ReleaseMessageStream returns an uninitialized value for a null stream |
 | [CL-0968](CL-0968.md) | sro_client CClientMsg | minor | Destructor drains the receive list only; streams left in the send list leak |
-| [DB-001](DB-001.md) | Database | wrong | Pool connections are freed without `SQLDisconnect`; connections leak |
-| [DB-002](DB-002.md) | Database | crash | `Execute` frees an uninitialised statement handle when no connection is free |
-| [DB-003](DB-003.md) | Database | crash | SQL diagnostics and query text are used as printf formats |
-| [DB-004](DB-004.md) | Database | minor | SQLSTATE and message compared uninitialised when there is no diagnostic record |
 | [DB-005](DB-005.md) | Database | wrong | Delete by key executes only the WHERE clause |
-| [DB-006](DB-006.md) | Database | wrong | An unknown parameter type returns success without executing |
-| [DB-007](DB-007.md) | Database | crash | The `SQLMoreResults` loop never ends on an error |
-| [DB-008](DB-008.md) | Database | minor | `DescribeColumns` leaks the statement for a table without columns |
-| [DB-009](DB-009.md) | Database | minor | GetData fetch leaks the record on a failed `SQLGetData` |
-| [DB-010](DB-010.md) | Database | crash | Columns without a format text crash the describe step (`strlen(NULL)`) |
-| [DB-011](DB-011.md) | Database | minor | Trailing blanks trimmed past the end of a truncated value |
-| [DB-012](DB-012.md) | Database | crash | Bound fetch loops never end on a fetch error |
 | [DL-001](DL-001.md) | DownloadServer | minor | An empty patch relay names its directory from uninitialised bytes |
 | [DL-002](DL-002.md) | DownloadServer | wrong | `USER_LIMIT` counts every engine session, server connections included |
 | [FM-001](FM-001.md) | FarmManager (2007 framework) | wrong | A refused second cord session is still treated as established; patch data dropped and handshake replies sent to the closed session |

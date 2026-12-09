@@ -236,10 +236,11 @@ void CDBSessionMgr::Close()
         return;
     for (int i = 0; i < m_nCount; ++i)
     {
-        // BUG(DB-001): the connections are freed without SQLDisconnect; SQLFreeHandle fails on
-        // a connected handle (HY010), so every connection and its handle stay open.
         if (m_phDbc[i])
+        {
+            SQLDisconnect(m_phDbc[i]);
             SQLFreeHandle(SQL_HANDLE_DBC, m_phDbc[i]);
+        }
     }
     delete[] m_phDbc;
     m_phDbc = NULL;
@@ -448,11 +449,11 @@ int CDatabase::ExecDirectWithReturnValue(CDBSessionMgr* pSession, int nConn, con
     SQLRETURN nRet = SQLExecDirect(hStmt, (SQLCHAR*)pszSql, SQL_NTS);
     if (SQL_SUCCEEDED(nRet) && (dwFlags & (DBEXEC_RETURN_INT | DBEXEC_RETURN_BIGINT)) && pValue)
     {
-        // BUG(DB-007): SQLMoreResults returning SQL_ERROR or SQL_INVALID_HANDLE repeats
-        // forever.
-        while (SQLMoreResults(hStmt) != SQL_NO_DATA)
+        // A failing SQLMoreResults ends the loop and is reported below.
+        while (SQL_SUCCEEDED(nRet = SQLMoreResults(hStmt)))
             ;
-        nRet = SQL_SUCCESS;
+        if (nRet == SQL_NO_DATA)
+            nRet = SQL_SUCCESS;
     }
     if (!SQL_SUCCEEDED(nRet) && nRet != SQL_NO_DATA)
         HandleSQLError(nRet, hStmt, pszSql);
@@ -512,8 +513,8 @@ int CDatabase::ExecDirectWithParams(CDBSessionMgr* pSession, int nConn, const ch
             continue;
 #endif
         default:
-            // BUG(DB-006): an unknown parameter type ends the function before SQLExecDirect;
-            // the statement is never executed and the result is 0 (SQL_SUCCESS).
+            NetEngineLog(0x2000001, "unknown parameter type %d : %s", (int)param.nType, pszSql);
+            nRet = SQL_ERROR;
             goto done;
         }
         SQLBindParameter(hStmt, nParam + 1, param.nIOType, nCType, nSqlType, 0, 0,
@@ -523,11 +524,11 @@ int CDatabase::ExecDirectWithParams(CDBSessionMgr* pSession, int nConn, const ch
     nRet = SQLExecDirect(hStmt, (SQLCHAR*)pszSql, SQL_NTS);
     if (SQL_SUCCEEDED(nRet) && pParams->size() != 0)
     {
-        // BUG(DB-007): SQLMoreResults returning SQL_ERROR or SQL_INVALID_HANDLE repeats
-        // forever.
-        while (SQLMoreResults(hStmt) != SQL_NO_DATA)
+        // A failing SQLMoreResults ends the loop and is reported below.
+        while (SQL_SUCCEEDED(nRet = SQLMoreResults(hStmt)))
             ;
-        nRet = SQL_SUCCESS;
+        if (nRet == SQL_NO_DATA)
+            nRet = SQL_SUCCESS;
     }
 
 done:
@@ -542,11 +543,9 @@ int CDatabase::HandleSQLError(SQLRETURN nRet, SQLHANDLE hStmt, const char* pszQu
 {
     char szLog[0x2206];
     char szLine[0x2206];
-    // BUG(DB-004): not initialised; without a diagnostic record the final comparisons read
-    // whatever is on the stack.
-    SQLCHAR szState[6];
+    SQLCHAR szState[6] = "";
     SQLINTEGER nNativeError;
-    SQLCHAR szMessage[512];
+    SQLCHAR szMessage[512] = "";
     SQLSMALLINT cbMessage;
 
     const char* pszText = pszQuery;
@@ -610,10 +609,9 @@ int CDatabase::HandleSQLError(SQLRETURN nRet, SQLHANDLE hStmt, const char* pszQu
             }
         }
 
-        // BUG(DB-003): the diagnostic text and the query are passed as format strings.
-        NetEngineLog(0x2000001, szLog);
+        NetEngineLog(0x2000001, "%s", szLog);
         if (pszText)
-            NetEngineLog(0x2000001, pszText);
+            NetEngineLog(0x2000001, "%s", pszText);
         if (bFirst)
             bFirst = FALSE;
     } while (nDiag != SQL_NO_DATA && nDiag != SQL_ERROR && nDiag != SQL_INVALID_HANDLE);
@@ -1468,11 +1466,10 @@ int CDBTable::FetchBoundByOrdinal(int nConn, const char* pszSql, CDBRecordList* 
         goto finish;
     }
 
-    // BUG(DB-012): only SQL_NO_DATA ends the loop; a failing SQLFetchScroll repeats forever.
     for (nRet = SQLFetchScroll(hStmt, SQL_FETCH_NEXT, 0); nRet != SQL_NO_DATA;
          nRet = SQLFetchScroll(hStmt, SQL_FETCH_NEXT, 0))
     {
-        if (nFetched > nRows)
+        if (!SQL_SUCCEEDED(nRet) || nFetched > nRows)
             goto finish;
         BYTE* pRow = abBuffer;
         for (SQLUINTEGER nRow = 0; nRow < nFetched; ++nRow)
@@ -1554,7 +1551,7 @@ int CDBTable::FetchBoundSequential(int nConn, const char* pszSql, CDBRecordList*
     {
         do
         {
-            if (nFetched > nRows)
+            if (!SQL_SUCCEEDED(nRet) || nFetched > nRows)
                 goto finish;
             pValue = abBuffer;
             for (SQLUINTEGER nRow = 0; nRow < nFetched; ++nRow)
@@ -1573,7 +1570,7 @@ int CDBTable::FetchBoundSequential(int nConn, const char* pszSql, CDBRecordList*
                 pList->push_back(pRecord);
             }
             nRet = SQLFetchScroll(hStmt, SQL_FETCH_NEXT, 0);
-        } while (nRet != SQL_NO_DATA);     // BUG(DB-012)
+        } while (nRet != SQL_NO_DATA);
     }
     nResult = 1;
 
@@ -1641,17 +1638,22 @@ int CDBTable::FetchWithGetData(const char* pszSql, CDBTable* pTable, int nConn,
                     if (nIndicator == SQL_NULL_DATA)
                         memset(abValue, 0, nColumnSize);
                 }
-                // BUG(DB-009): the record is neither stored nor freed on a failed SQLGetData.
                 if (!SQL_SUCCEEDED(nRet))
+                {
+                    pTable->FreeRecord(pRecord);
                     goto finish;
+                }
                 pRecord->SetField(&*col, abValue);
                 ++nColumn;
             }
         }
         pList->push_back(pRecord);
-        // Any SQLFetch failure ends the loop as success; nRet keeps the last SQLGetData result.
-        if (!SQL_SUCCEEDED(SQLFetch(hStmt)))
+        // The end of the rows ends the loop as success, a failing SQLFetch as an error.
+        nRet = SQLFetch(hStmt);
+        if (nRet == SQL_NO_DATA)
             break;
+        if (!SQL_SUCCEEDED(nRet))
+            goto finish;
     }
     nResult = 1;
 
@@ -1708,10 +1710,7 @@ int CDBTable::DescribeColumns()
 
         nRet = SQLFetch(hStmt);
         if (!lstrlenA(szColumn))
-        {
-            // BUG(DB-008): a table without columns returns here and leaks the statement.
-            return 0;
-        }
+            goto done;
         while (SQL_SUCCEEDED(nRet))
         {
             ++nDescribed;
@@ -1726,8 +1725,13 @@ int CDBTable::DescribeColumns()
                 col.nBufOffset = nBufOffset;
                 col.strName.assign(szColumn, strlen(szColumn));
                 col.nType = DB_SqlTypeToColumnType(nDataType);
-                // BUG(DB-010): types without a format (SQL_FLOAT, unknown types) crash in strlen.
                 const char* pszFormat = DB_ColumnTypeFormat(col.nType);
+                if (pszFormat == NULL)
+                {
+                    NetEngineLog(0x2000001, "unsupported column type %d [%s::%s]", (int)nDataType,
+                                 m_pInfo->m_strTable.c_str(), szColumn);
+                    goto done;
+                }
                 col.strFormat.assign(pszFormat, strlen(pszFormat));
                 int nAlign = DB_ColumnTypeAlignment(col.nType);
                 col.nOffset = nAlign * ((nAlign + nPrevSize + nPrevOffset - 1) / nAlign);
@@ -1781,8 +1785,13 @@ int CDBTable::DescribeColumns()
                     pCol->nSize = nBufferLength;
                     pCol->nBufOffset = nBufOffset;
                     pCol->nType = DB_SqlTypeToColumnType(nDataType);
-                    // BUG(DB-010)
                     const char* pszFormat = DB_ColumnTypeFormat(pCol->nType);
+                    if (pszFormat == NULL)
+                    {
+                        NetEngineLog(0x2000001, "unsupported column type %d [%s::%s]",
+                                     (int)nDataType, m_pInfo->m_strTable.c_str(), szColumn);
+                        goto done;
+                    }
                     pCol->strFormat.assign(pszFormat, strlen(pszFormat));
                     int nAlign = DB_ColumnTypeAlignment(pCol->nType);
                     if (nAlign * ((nAlign + nPrevSize + nPrevOffset - 1) / nAlign)
@@ -1816,11 +1825,12 @@ int CDBTable::DescribeColumns()
             nBufOffset += nBufferLength;
             nRet = SQLFetch(hStmt);
             if (!lstrlenA(szColumn))
-                return 0;
+                goto done;
         }
         nResult = 1;
     }
 
+done:
     if (hStmt)
     {
         SQLFreeStmt(hStmt, SQL_CLOSE);

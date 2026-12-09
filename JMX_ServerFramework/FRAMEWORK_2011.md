@@ -140,9 +140,9 @@ member (same size and offsets in every build).
 |---|---|---|---|
 | 0x4c8590 | `CDBSessionMgr::Open` / `DB_SESSION_COUNT` (BSLib\DB\Database.h/.cpp) | 4 connections per pool | 30 |
 | 0x4c8720, 0x4c8980, 0x4c8a40, 0x4c8810, 0x4c8920 | `CDatabase::InitEnvironment`, `CreateSession`, `DestroySession`, `DestroyAllSessions` | The pool registry is `g_pSetDBSessionMgr`, created on the heap by `InitEnvironment` (before the environment, also when that fails) and deleted by `DestroyAllSessions`; without it `DestroyAllSessions` returns at once (the environment stays) and `DestroySession` dereferences NULL (FW11-021) | Static `g_setDBSessionMgr` |
-| 0x4c9a10 | `CDatabase::ExecDirectWithParams` | Parameter type 6 (`DBPARAM_VARCHAR`): `pszValue` bound as SQL_C_CHAR / SQL_VARCHAR, `cbValue` as column size, buffer length and indicator | Types 0..5; type 6 ends the call (DB-006) |
+| 0x4c9a10 | `CDatabase::ExecDirectWithParams` | Parameter type 6 (`DBPARAM_VARCHAR`): `pszValue` bound as SQL_C_CHAR / SQL_VARCHAR, `cbValue` as column size, buffer length and indicator | Types 0..5; type 6 ends the call |
 | 0x4cce90 | `CDatabase::HandleSQLError` | First line "Query Error!!! Query Result : %d, Query : %s" | The query alone |
-| 0x4869e0 | `CDBQuery::Execute` (BSLib\DB\DBQuery.cpp) | Statement handle initialised to NULL and freed only when allocated (DB-002 fixed); every `HandleSQLError` call gets `m_szQuery` | Uninitialised handle; `NULL` ("[Unknown query]") |
+| 0x4869e0 | `CDBQuery::Execute` (BSLib\DB\DBQuery.cpp) | Statement handle initialised to NULL and freed only when allocated (as every version now does); every `HandleSQLError` call gets `m_szQuery` | Uninitialised handle; `NULL` ("[Unknown query]") |
 | 0x4caa70 | `CDBTable::DescribeColumns` | Assert file `D:\WORK2005\Source\JMX_Library\BSLib\DB\Database.cpp`, lines 1571 / 1587 | Without `Source\`, lines 1524 / 1540 |
 | 0x4b5310 | `CDateTime::Format` (BSLib\Util\TimeSpan.cpp) | New, no define: the local time as "%d-%02d-%02d %02d:%02d:%02d" (unreferenced in GlobalManager) | - |
 
@@ -193,7 +193,7 @@ classes themselves (the 124 reference tables) are in
 | Original (SR_ShardManager) | Function (rewrite file) | August 2011 behaviour | January 2011 behaviour |
 |---|---|---|---|
 | 0x6b1740, 0x6b1ad0 | `CDBSessionMgr::Open(pszConnect, nCount)`, `CDatabase::CreateSession(nCount, pszConnect)` (BSLib\DB\Database.h/.cpp) | The number of connections is a parameter; 0 or less fails at once without touching the pool | 4 connections |
-| 0x6b28d0 | `CDatabase::ExecDirectWithReturnValue` (Database.cpp) | New, no define: `DBEXEC_RETURN_INT` (2) / `DBEXEC_RETURN_BIGINT` (4) bind `pValue` as output parameter 1 (int / `__int64`), the remaining results are skipped (DB-007); -1 empty text, -3 no statement | - |
+| 0x6b28d0 | `CDatabase::ExecDirectWithReturnValue` (Database.cpp) | New, no define: `DBEXEC_RETURN_INT` (2) / `DBEXEC_RETURN_BIGINT` (4) bind `pValue` as output parameter 1 (int / `__int64`), the remaining results are skipped; -1 empty text, -3 no statement | - |
 | 0x6b2f60 | `CDBRecord::Update(pTable, nGroup)` | Always connection 0, through `ExecDirectWithReturnValue` without an output parameter | `Update(pTable, nConn, nGroup)`, `ExecDirect` |
 | 0x43f920, 0x6b52aa | `CDBRecord::ClearDirty`, `CDBRecord::BuildUpdate` | A group from 64 on asserts, a negative one clears the bit of its low byte; `BuildUpdate` asserts instead of clearing a negative group | Out of range: ignored |
 | 0x404080, 0x402c70 | `CDBRecord::InitData` / `GetData` (slots 5 / 6) | Defaults: clear the dirty bits / the record plus `CDBTableInfo::m_nDataOffset` | Pure |
@@ -206,8 +206,8 @@ classes themselves (the 124 reference tables) are in
 | 0x40aa40, 0x40b3a0, 0x41b550 | `CMsg::ReadForwardOnly<T>` (BSNet\Msg.h) | New, no define: the forward read the application code inlines (also GlobalManager 0x40e2a0): ignores `m_bReadForward`, a short packet asserts and crashes (`BS_CRASH`) instead of throwing `CMsgException` | - |
 | 0x687f10 | `ServerFramework::Msg_Build2209` (ServerProcess.cpp) | New, no define: a new engine message 0x2209 {DWORD session, WORD opcode}, the header of a packet relayed to a client | - |
 
-No new bug of the August code was found; `ExecDirectWithReturnValue` has the endless
-`SQLMoreResults` loop of DB-007.
+No new bug of the August code was found; `ExecDirectWithReturnValue` had the endless
+`SQLMoreResults` loop of `ExecDirectWithParams` (both end on an error now).
 
 ### Libraries no earlier module linked (SR_ShardManager, also used by SR_GameServer)
 

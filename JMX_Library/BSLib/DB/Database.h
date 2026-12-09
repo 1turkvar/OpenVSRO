@@ -404,7 +404,7 @@ public:
 #else
     BOOL Open(const char* pszConnect);
 #endif
-    // DBConnPool_FreeHandles (0x476b00). See DB-001.
+    // DBConnPool_FreeHandles (0x476b00): disconnects and frees the connections.
     void Close();
     // DBConn_HasHandle (0x476b50).
     BOOL IsOpen() const
@@ -496,20 +496,21 @@ public:
     static int ExecDirect(const char* pszSql, CDBSessionMgr* pSession, int nConn);
     // CDatabase_ExecDirectWithParams (0x477d60): binds the list elements as parameters 1..n
     // and executes; with parameters the remaining results are skipped (output parameters).
-    // -1 empty text, -2 no statement, otherwise the last result. See DB-006, DB-007.
+    // -1 empty text, -2 no statement, otherwise the last result (SQL_ERROR for an unknown
+    // parameter type or a failing SQLMoreResults).
     static int ExecDirectWithParams(CDBSessionMgr* pSession, int nConn, const char* pszSql,
                                     DBParamList* pParams);
     // SR_ShardManager 0x6b28d0 (not linked by the earlier modules): executes pszSql; with
     // DBEXEC_RETURN_INT / DBEXEC_RETURN_BIGINT and pValue, pValue is bound as output parameter 1
     // (int or __int64, "{? = call ...}") and the remaining results are skipped. -1 empty text,
-    // -3 no statement, otherwise the (last) result. See DB-007.
+    // -3 no statement, otherwise the (last) result.
     static int ExecDirectWithReturnValue(CDBSessionMgr* pSession, int nConn, const char* pszSql,
                                          DWORD dwFlags, SQLPOINTER pValue);
 
     // 0x47b200: logs the query and the statement diagnostics (lines of up to 80 characters)
     // with NetEngineLog(0x2000001), plus "Database Connection was lost!!! ..." for SQLSTATE
     // 08S01. Returns lstrcmpiA(message, "Connection is busy"); nothing but the query is
-    // logged for SQL_NO_DATA. See DB-003, DB-004.
+    // logged for SQL_NO_DATA.
     static int HandleSQLError(SQLRETURN nRet, SQLHANDLE hStmt, const char* pszQuery);
 };
 
