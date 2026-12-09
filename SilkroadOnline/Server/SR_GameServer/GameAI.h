@@ -155,7 +155,7 @@ public:
     CMsg* AllocCmdMsg();                                    // 0x54C640
     // sub_54C660 (message in edi, CGameAI in esi): the message is reset and goes back to the pool
     // (a NULL message is reset, then asserted). Returns 0 (the original leaves the free queue's
-    // eax; the callers ignore it).
+    // eax); AI::CTactics::ReleaseCmdMsg (ICmdSrc slot 6) returns it further.
     LONG ReleaseCmdMsg(CMsg* pMsg);                         // 0x54C660
     DWORD GetWorld1Hives(CGameAI::HiveMap::iterator* pIt);  // 0x5640D0
 

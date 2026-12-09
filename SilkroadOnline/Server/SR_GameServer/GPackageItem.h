@@ -63,7 +63,7 @@ public:
     // RefObjID, 0 without one (ax; the upper half of eax is the entry pointer's or 0).
     WORD GetFixedDamage(DWORD dwRefObjID);
 
-    // sub_6157E0 (in eax; InitializeGame, which ignores eax): the table is emptied (the entries
+    // sub_6157E0 (in eax; InitializeGame): the table is emptied (the entries
     // are not freed); with WINTER_EVENT_2009 on the snowman entry (weight 50) is added, else
     // "Failed to InsertNewSpawnData(). Winter event 2009" (asserted, 0).
     void Initialize();

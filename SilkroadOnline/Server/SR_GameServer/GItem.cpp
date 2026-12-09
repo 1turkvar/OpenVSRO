@@ -605,9 +605,6 @@ void CGItem::UsePotion(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
     BSAssertFail();
 }
 
-// vf309: the original leaves what the assert returns in eax; no caller reads it
-// (CGItemExpendable::vf309 returns nothing).
-
 void CGItem::UseMiscItem(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWORD dwArg4)
 {
     BSAssertFail();

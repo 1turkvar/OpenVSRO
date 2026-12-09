@@ -289,7 +289,8 @@ BOOL CGObjChar::SendProxyChat(DWORD dwText)
         *pMsg << pText->c_str();
         CGObj::SendToRegion(this, pMsg);                                  // sub_484D90
     }
-    // The original leaves eax (no caller reads it).
+    // The original leaves eax; no caller of slots 169 / 170 (ChattingByProxy / ChattingByProxyArg)
+    // reads it.
     return 0;
 }
 

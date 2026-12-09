@@ -312,7 +312,7 @@ public:
     // one); when set a monster above level 110 is not spawned.
     int Sub5F9930(WORD wWorldID);
     // sub_5F9950 (result in eax, entry result in ecx): the error code of an entry result (the
-    // WORD at pdwResult; eax: pwError, the callers ignore it).
+    // WORD at pdwResult).
     void ToErrorCode(WORD* pwError, const DWORD* pdwResult);
     // sub_5F9A20 (name in ecx; world / layer, JID pushed; no manager): the trigger of the code
     // name in the layer of the world runs its actions (type 3, {world / layer, JID}). 1; 0

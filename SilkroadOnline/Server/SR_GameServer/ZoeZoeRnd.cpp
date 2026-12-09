@@ -5287,7 +5287,7 @@ BOOL CGCharSkillBlock::EndBuff(Skill::sSkillActor* pAction)
     return FALSE;
 }
 
-// sub_59E430: list::remove (sub_5A2AA0); eax is left at the end node, the callers ignore it.
+// sub_59E430: list::remove (sub_5A2AA0).
 void CGCharSkillBlock::RemovePartyLink(Skill::sSkillActor* pAction)
 {
     m_listPartyLink.remove(pAction);
