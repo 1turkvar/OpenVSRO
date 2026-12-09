@@ -114,9 +114,9 @@ void CServiceManagerProcess::OnMsg_7001(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     }
     else
     {
-        // BUG(GM-002): the row is not initialised; when the query finds no row the stale stack
-        // decides the login.
+        // Cleared: without a row the nID stays 0 and the login is refused.
         SM_CERTIFY_ROW row;
+        memset(&row, 0, sizeof(row));
         CDBQuery query;
         query.m_pSession = g_pDefaultDBSession;
         query.m_pBuffer = (BYTE*)&row;
@@ -265,11 +265,11 @@ void CServiceManagerProcess::OnMsg_7201(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     if (!RelayMsgToBody_6008(TaskProcess(m_pTask), pRelay, pUser->wAgentBodyID, 0, 0,
                              (DWORD)pParam))
     {
-        // BUG(GM-001): the context of the failed relay is not released.
         CMsg* pReply = NewMsg(0xB201);
         WriteByte(pReply, 2);
         WriteByte(pReply, 2);
         SendAndRelease(pMsg->m_dwSessionID, pReply);
+        pParam->Release();
     }
 }
 
@@ -747,6 +747,14 @@ void CServiceManagerProcess::OnMsg_7411(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     query.m_nSession = 1;
     query.m_dwParam = (DWORD)pReply;
     query.m_pTrigger = &trigger;
+    // The account name goes into the SQL text with its quotes doubled.
+    std::string strSqlID;
+    for (std::string::size_type i = 0; i < strID.size(); ++i)
+    {
+        if (strID[i] == '\'')
+            strSqlID += '\'';
+        strSqlID += strID[i];
+    }
     char szQuery[0xC00];
     switch (g_pSelfBody->pDivision->byID)
     {
@@ -756,26 +764,26 @@ void CServiceManagerProcess::OnMsg_7411(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         strID.find("#$", 0, 2);
         StringCchPrintfA(szQuery, 0xC00,
                          "select sr_code from sr_member1 with (nolock) where sr_id = '%s'",
-                         strID.c_str());
+                         strSqlID.c_str());
         break;
     case 4:
         StringCchPrintfA(szQuery, 0xC00,
                          "select nID from sr_member1 with (nolock) where sr_id = '%s'",
-                         strID.c_str());
+                         strSqlID.c_str());
         break;
     case 18:
         StringCchPrintfA(szQuery, 0xC00,
                          "select nID from _User with (nolock) where szUserID = '%s'",
-                         strID.c_str());
+                         strSqlID.c_str());
         break;
     default:
         StringCchPrintfA(szQuery, 0xC00,
                          "select JID from TB_User with (nolock) where strUserID = '%s'",
-                         strID.c_str());
+                         strSqlID.c_str());
         break;
     }
-    // BUG(GM-003): the formatted query is used as the format string of the query.
-    if (query.ExecuteFormat(szQuery) < 0)
+    // The formatted text is executed as it is (not as a format a second time).
+    if (query.ExecuteFormat("%s", szQuery) < 0)
     {
         WriteByte(pReply, 2);
         WriteByte(pReply, 0);
@@ -844,10 +852,9 @@ void CServiceManagerProcess::OnMsg_4023(CMsg*, DWORD, DWORD, CMassiveMsg* pMassi
     pParam->wBodyID = wBodyID;
     if (!RelayMassiveMsgToBody_6008(pRelay, TaskProcess(m_pTask), wBodyID, 0, 0, (DWORD)pParam))
     {
-        // BUG(GM-004): the answer is sent but not released.
         CMsg* pReply = NewMsg(0x8023);
         WriteByte(pReply, 0);
-        g_pBSNet->SendMsg(pMassive->m_dw36, pReply);
+        SendAndRelease(pMassive->m_dw36, pReply);
         pParam->Release();
     }
 }
@@ -855,10 +862,11 @@ void CServiceManagerProcess::OnMsg_4023(CMsg*, DWORD, DWORD, CMassiveMsg* pMassi
 void CServiceManagerProcess::OnMsg_8023(CMsg*, DWORD, DWORD dwContext, CMassiveMsg*)
 {
     sSMDefault_RelayMsg_Param* pParam = (sSMDefault_RelayMsg_Param*)dwContext;
+    // Without context the original called through a NULL object; there is no SMC to answer.
+    if (!pParam)
+        return;
     CMsg* pReply = NewMsg(0x8023);
     WriteByte(pReply, 1);
-    // Without context the original calls through a NULL object.
-    // BUG(GM-004): the answer is sent but not released.
-    g_pBSNet->SendMsg(pParam->dwSessionID, pReply);
+    SendAndRelease(pParam->dwSessionID, pReply);
     pParam->Release();
 }

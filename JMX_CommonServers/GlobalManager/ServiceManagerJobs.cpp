@@ -879,9 +879,27 @@ static int ExecuteText(CDBQuery* pQuery, const char* pszText, bool* pbCopied)
     return pQuery->Execute();
 }
 
+// The records of a list (operator new) and the list itself.
+template <class T>
+static void FreeSecurityRecordList(std::list<T*>* pList)
+{
+    for (typename std::list<T*>::iterator it = pList->begin(); it != pList->end(); ++it)
+        operator delete(*it);
+    delete pList;
+}
+
+// A failed query frees the new lists and the records read so far.
+static bool FailSecurityData(CertDataSettingList* pSettings, CertDataGroupList* pGroups,
+                             CertDataGroupIPList* pGroupIPs)
+{
+    FreeSecurityRecordList(pSettings);
+    FreeSecurityRecordList(pGroups);
+    FreeSecurityRecordList(pGroupIPs);
+    return false;
+}
+
 bool COverlapJob_RefreshSecurityData_n_SendToSM::Execute()
 {
-    // BUG(GM-012): the new lists (and the records read) are not freed when a query fails.
     CertDataSettingList* pSettings = new CertDataSettingList;
     CertDataGroupList* pGroups = new CertDataGroupList;
     CertDataGroupIPList* pGroupIPs = new CertDataGroupIPList;
@@ -896,20 +914,20 @@ bool COverlapJob_RefreshSecurityData_n_SendToSM::Execute()
     query.m_nSession = 0;
     bool bCopied;
     if (ExecuteText(&query, "select * from _SecurityDescription with (NOLOCK)", &bCopied) < 0)
-        return false;
+        return FailSecurityData(pSettings, pGroups, pGroupIPs);
     query.m_pUserData = pGroups;
     query.m_dwParam = 1;
     if (ExecuteText(&query, "select * from _SecurityDescriptionGroup with (NOLOCK)", &bCopied)
         < 0)
     {
-        return false;
+        return FailSecurityData(pSettings, pGroups, pGroupIPs);
     }
     query.m_pUserData = pGroupIPs;
     query.m_dwParam = 2;
     if (ExecuteText(&query, "select * from _SecurityDescriptionGroupAssign with (NOLOCK)",
                     &bCopied) < 0)
     {
-        return false;
+        return FailSecurityData(pSettings, pGroups, pGroupIPs);
     }
     CertData_FreeRecordListsAndIPMaps();
     CertData_BuildPrivilegedIPMaps(pGroups, pSettings, pGroupIPs);
@@ -1128,8 +1146,8 @@ bool COverlapJob_QueryPunishment::Execute()
 {
     CClassTrigger<COverlapJob_QueryPunishment> trigger(this);
     trigger.m_pfnTrigger2 = &COverlapJob_QueryPunishment::OnRow;
-    // BUG(GM-007): the JID is not initialised; without a row the stale stack value is used.
-    DWORD dwJID;
+    // -1 when the procedure answers without a row.
+    DWORD dwJID = 0xFFFFFFFF;
     CDBQuery query;
     memset(&query, 0, sizeof(query));
     query.m_pBuffer = (BYTE*)&dwJID;
@@ -1195,8 +1213,8 @@ bool COverlapJob_PunishmentJob::Prepare()
 
 bool COverlapJob_PunishmentJob::Execute()
 {
-    // BUG(GM-007): the result is not initialised; without a row the stale stack value decides.
-    int nResult;
+    // -1 (failure) when the procedure answers without a row.
+    int nResult = -1;
     CDBQuery query;
     memset(&query, 0, sizeof(query));
     query.m_pSession = g_pAccountDBSession;
@@ -1293,10 +1311,23 @@ bool COverlapJob_AutomatedPunishmentJob::Prepare()
     return true;
 }
 
+// The text with its quotes doubled, for a string literal of the SQL text.
+static std::string SqlQuoted(const std::string& str)
+{
+    std::string strOut;
+    for (std::string::size_type i = 0; i < str.size(); ++i)
+    {
+        if (str[i] == '\'')
+            strOut += '\'';
+        strOut += str[i];
+    }
+    return strOut;
+}
+
 bool COverlapJob_AutomatedPunishmentJob::Execute()
 {
-    // BUG(GM-007): the result is not initialised.
-    int nResult;
+    // -1 (failure) when the procedure answers without a row.
+    int nResult = -1;
     CDBQuery query;
     memset(&query, 0, sizeof(query));
     query.m_pSession = g_pAccountDBSession;
@@ -1306,10 +1337,10 @@ bool COverlapJob_AutomatedPunishmentJob::Execute()
     query.m_nSession = 0;
     char szQuery[0x2800];
     sprintf_s(szQuery, 0x2800, "EXEC _RegisterAutomatedPunishment '%s',%d,'%s','%s','%s',%d",
-              m_strUserID.c_str(), 1, m_str2.c_str(), m_str3.c_str(), m_str4.c_str(),
-              m_dwParam);
-    // BUG(GM-013): the formatted text is the format of the query (no escaping either).
-    if (query.ExecuteFormat(szQuery) < 0)
+              SqlQuoted(m_strUserID).c_str(), 1, SqlQuoted(m_str2).c_str(),
+              SqlQuoted(m_str3).c_str(), SqlQuoted(m_str4).c_str(), m_dwParam);
+    // The formatted text is executed as it is (not as a format a second time).
+    if (query.ExecuteFormat("%s", szQuery) < 0)
     {
         LogPrintf(0x1000000, "Query failed!: [%s]", szQuery);
         return false;
@@ -1477,7 +1508,8 @@ bool COverlapJob_PreparePatch::Execute()
     }
     if (!m_bFound)
     {
-        // BUG(GM-011): the reply is kept; OnFail sends a new one and this one is lost.
+        m_pReply->Free();       // OnFail sends a new one
+        m_pReply = NULL;
         LogPrintf(0x2000000, "can't find any version info from table _ModuleVersion "
                              "[ContentID: %d, ModuleID: %d]", m_byContentID, m_byModuleID);
         return false;

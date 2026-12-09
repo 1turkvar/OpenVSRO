@@ -337,23 +337,23 @@ void CServiceManagerProcess::OnMsg_7202(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         pParam->wBodyID = pBody->wID;
         if (!RelayMsgToBody_6008(TaskProcess(m_pTask), pRelay, pBody->wID, 0, 0, (DWORD)pParam))
         {
-            // BUG(GM-001): the context of the failed relay is not released.
             CMsg* pReply = NewMsg(0xB202);
             pReply->WriteBytes(&pBody->wID, 2);
             WriteByte(pReply, 2);
             SendAndRelease(pMsg->m_dwSessionID, pReply);
+            pParam->Release();
         }
     }
 }
 
 void CServiceManagerProcess::OnMsg_A307(CMsg*, DWORD, DWORD dwContext, CMassiveMsg*)
 {
-    // BUG(GM-001): the context is not released either.
     sSMDefault_RelayMsg_Param* pParam = (sSMDefault_RelayMsg_Param*)dwContext;
     CMsg* pReply = NewMsg(0xB202);
     pReply->WriteBytes(&pParam->wBodyID, 2);
     WriteByte(pReply, 1);
     SendAndRelease(pParam->dwSessionID, pReply);
+    pParam->Release();
 }
 
 // ---------------------------------------------------------------------------------------------
