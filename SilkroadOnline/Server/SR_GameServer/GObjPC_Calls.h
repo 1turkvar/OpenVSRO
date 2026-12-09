@@ -49,8 +49,7 @@ struct TrainingCampMember;
 // a name), sub_4F89F0 DwordPtrMap_Find (the teleport map +0xB8), sub_4F88D0 Vector3C_Front (the
 // first link of a teleport), sub_4F8860 SystemTime_Pack, sub_4F8E90 ITEM_OPTION_BLOCK::Reset.
 
-// GS104: sub_6AD800 (list in eax): the items of the list may go onto a stack (CGObjPC::vf139).
-BOOL BindingOptionList_Sub6AD800(void* pList);
+// GS104: sub_6AD800 is RefRentItem::HasNoValueList (ReferenceData.h).
 
 // GS107: sub_6BEA80 (reference data from sub_404CA0, record in ecx): the random magic options of
 // a new item record.

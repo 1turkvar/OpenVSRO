@@ -10507,7 +10507,7 @@ SR_GameServer	0x656750	sub_656750	CTimedJobManagerForPC::~CTimedJobManagerForPC
 SR_GameServer	0x669c80	sub_669C80	CBattleArenaManager::AreEnemies
 SR_GameServer	0x669f00	sub_669F00	CBattleArenaManager::WriteToStream
 SR_GameServer	0x669f70	sub_669F70	BattleArena_HasGameWorld
-SR_GameServer	0x6ad800	sub_6AD800	BindingOptionList_Sub6AD800
+SR_GameServer	0x6ad800	sub_6AD800	RefRentItem::HasNoValueList
 SR_GameServer	0x937800	sub_937800	AgentMsg_AllocForClient
 SR_GameServer	0x599e50	sub_599E50	Skill::sSkillMastery::New
 SR_GameServer	0x5bb0c0	sub_5BB0C0	sPartyMember::UpdateInfo

@@ -2454,6 +2454,12 @@ const char* RefData_GetRegionName(WORD wRegionID)
     return pRegion->AreaName.c_str();
 }
 
+// sub_6AD800 (SR_GameServer; the .obj range of ReferenceData.cpp)
+BOOL RefRentItem::HasNoValueList() const
+{
+    return (BYTE)(~(BYTE)dwFlags & 2) >> 1;
+}
+
 // sub_6AD810 (SR_GameServer; the .obj range of ReferenceData.cpp)
 DWORD RefRentItem::PickValue() const
 {

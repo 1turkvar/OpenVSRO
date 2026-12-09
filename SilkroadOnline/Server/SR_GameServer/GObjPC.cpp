@@ -8951,7 +8951,7 @@ int CGObjPC::AddItem_EXT(int nArg1, const char* pszCodeName, int nCount, DWORD* 
     }
     std::string strCodeName(pszCodeName, strlen(pszCodeName));
     const RefObjItem* pRef = (const RefObjItem*)GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
-    void* pBindingOptions = NULL;
+    RefRentItem* pBindingOptions = NULL;
     if (pszBindingOptions)
     {
         pBindingOptions = GetSingleton_CGameReferenceData()->FindRentItem(pszBindingOptions);
@@ -9026,7 +9026,7 @@ int CGObjPC::AddItem_EXT(int nArg1, const char* pszCodeName, int nCount, DWORD* 
     }
 
     BYTE bySlot;
-    if (!bNewStack && (!pBindingOptions || BindingOptionList_Sub6AD800(pBindingOptions)) &&
+    if (!bNewStack && (!pBindingOptions || pBindingOptions->HasNoValueList()) &&
         (bySlot = FindStackSlotByCodeName(pszCodeName, nCount)) != 0xFF)
     {
         // BUG(GS-712): the stack is looked up in the player's inventory for a pet too.
@@ -9133,7 +9133,7 @@ int CGObjPC::AddItem_EXT(int nArg1, const char* pszCodeName, int nCount, DWORD* 
 
     CGItem* pItem = NULL;
     if (!pBindingOptions ||
-        ((CInstanceItem*)pRecord)->CreateRentInfo(PC_ShardTable(SHARDDB_TABLE_BINDING_OPTIONS), (const RefRentItem*)pBindingOptions))
+        ((CInstanceItem*)pRecord)->CreateRentInfo(PC_ShardTable(SHARDDB_TABLE_BINDING_OPTIONS), pBindingOptions))
     {
         GOBJ_POSITION pos;
         pItem = GetSingleton_CGObjFactory()->CreateItem(pRecord, 
@@ -11634,13 +11634,6 @@ GAMEWORLD_CREATE_REQUEST::GAMEWORLD_CREATE_REQUEST()
 
 GAMEWORLD_CREATE_REQUEST::~GAMEWORLD_CREATE_REQUEST()
 {
-}
-
-// sub_6AD800 (list in eax; GS104, the class of the binding option list is not declared yet):
-// bit 1 of the BYTE +8 is clear.
-BOOL BindingOptionList_Sub6AD800(void* pList)
-{
-    return (BYTE)(~*((BYTE*)pList + 8) & 2) >> 1;
 }
 
 // sub_865D50
