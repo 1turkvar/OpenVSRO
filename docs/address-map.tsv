@@ -36877,3 +36877,37 @@ GFXFileManager	0x1000bcc4	sub_1000BCC4	InitExePath
 GFXFileManager	0x10011cf0	sub_10011CF0	CBlowFish::~CBlowFish (body)
 GFXFileManager	0x1000f3e1	??1?$call@IV?$function@$$A6AXABI@Z@tr1@std@@@Concurrency@@UAE@XZ	CWFileManager::~CWFileManager (body)
 sro_client	0x4b5fe0	sub_4B5FE0	CFileMem::WriteAt
+sro_client	0xb40ae0	sub_B40AE0	CSysInfo::CSysInfo
+sro_client	0xb40cd0	sub_B40CD0	CSysInfo::~CSysInfo
+sro_client	0xb41800	sub_B41800	CSysInfo::Init
+sro_client	0xb3fb50	sub_B3FB50	CSysInfo::InitProcessorCount
+sro_client	0xb40ed0	sub_B40ED0	CSysInfo::InitProcessorStrings
+sro_client	0xb3fb70	sub_B3FB70	CSysInfo::InitIEVersion
+sro_client	0xb3fc40	sub_B3FC40	CSysInfo::InitMDACVersion
+sro_client	0xb400a0	sub_B400A0	CSysInfo::InitMemoryStatus
+sro_client	0xb402b0	sub_B402B0	CSysInfo::InitAdapterInfo
+sro_client	0xb406a0	sub_B406A0	CSysInfo::UpdateCpuFeatures
+sro_client	0xb40740	sub_B40740	CSysInfo::InitCpuInfo
+sro_client	0xb413d0	sub_B413D0	CSysInfo::InitOSVersion
+sro_client	0xb3fd50	sub_B3FD50	CSysInfo::CheckAdminToken
+sro_client	0xb41260	sub_B41260	CSysInfo::ReadUserName
+sro_client	0xb412d0	sub_B412D0	CSysInfo::ReadExecutablePath
+sro_client	0xb40280	sub_B40280	CSysInfo::GetElapsedSeconds
+sro_client	0xb40820	sub_B40820	CSysInfo::GetProcessorVersion
+sro_client	0xb40920	sub_B40920	CSysInfo::GetProcessorIdentifierVersion
+sro_client	0xb41900	sub_B41900	SNetSnmpExtension::Load
+sro_client	0xb41970	sub_B41970	SNetSnmpExtension::Unload
+sro_client	0xb41a10	sub_B41A10	SNetSnmpExtension::Init
+sro_client	0xb41a60	sub_B41A60	SNetSnmpExtension::Cleanup
+sro_client	0xb41990	sub_B41990	SNetSnmpExtension::CallInit
+sro_client	0xb419d0	sub_B419D0	SNetSnmpExtension::CallQuery
+sro_client	0xb41a70	sub_B41A70	SNetSnmpExtension::UpdateTick
+sro_client	0xb41dc0	sub_B41DC0	SNetSnmpExtension::QueryIpAddresses
+sro_client	0xb41aa0	sub_B41AA0	SNetSnmpExtension::FillCpuInfoArray
+sro_client	0xb41ef0	sub_B41EF0	SNetSnmpExtension::EnumerateCpuInfo
+sro_client	0xb41ca0	sub_B41CA0	CopyObjectId (SNetSnmpExtension.cpp)
+sro_client	0xb41d00	sub_B41D00	FreeObjectId (SNetSnmpExtension.cpp)
+sro_client	0xb41d20	sub_B41D20	CompareObjectId (SNetSnmpExtension.cpp)
+sro_client	0xb41d70	sub_B41D70	FreeVarBind (SNetSnmpExtension.cpp)
+sro_client	0xb3f0f0	sub_B3F0F0	TrimLeadingSpace (CSysInfo.cpp)
+sro_client	0x4aca20	sub_4ACA20	TrimTrailingSpace (CSysInfo.cpp)

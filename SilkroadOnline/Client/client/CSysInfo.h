@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include <time.h>               // __time64_t
 #include "BSLib/PoolStl.h"      // LString (pooled std::string, 0x1C)
+#include "SCpuInfoEntry.h"
+#include "SNetSnmpExtension.h"
 
 // CSysInfo (RTTI .?AVCSysInfo@@): the client's system-information helper. No base, no other
 // virtuals (vtable 0xDFA220 has ONE slot, the scalar deleting destructor 0xB40EB0; the words that
@@ -17,135 +19,6 @@
 //
 // The LString members are std::basic_string<char, char_traits<char>, allocator_nonthread<char>>
 // (_Bx at +0x04 of each member, _Mysize at +0x14, _Myres at +0x18).
-
-// One record of m_pCpuInfoArray (entries are 0xA4 bytes apart, 0xB40740 allocates
-// m_nCpuInfoArrayCount * 0xA4). The producer 0xB41EF0 fills it from an SNMP walk; the recovered
-// fields are network-adapter data, not CPUID data: the "vendor" is the interface description
-// (ifDescr), version A the interface address (ipAdEntAddr), version B the interface speed
-// (ifSpeed), the name the interface physical address (ifPhysAddress) and dwField18/dwField1C the
-// interface type / operational status (ifType / ifOperStatus). The port keeps the original member
-// names of the already ported readers 0xB40820 / 0xB40920.
-struct SCpuInfoEntry
-{
-    DWORD dwFeatures;        // +0x00  ifIndex
-    BYTE  byVendorLength;    // +0x04  length of szVendor (ifDescr length)
-    char  szVendor[0x0E];    // +0x05  interface description
-    BYTE  abyVersionA[4];    // +0x13  ipAdEntAddr (0xB40820 prints it)
-    DWORD dwField18;         // +0x18  ifType
-    DWORD dwField1C;         // +0x1C ifOperStatus
-    BYTE  abyVersionB[4];    // +0x20  ifSpeed (0xB40920 prints it)
-    char  szName[0x80];      // +0x24  ifPhysAddress string (max 0x7F copied, no NUL added)
-};
-
-C_ASSERT(sizeof(SCpuInfoEntry) == 0xA4);
-C_ASSERT(offsetof(SCpuInfoEntry, byVendorLength) == 0x04);
-C_ASSERT(offsetof(SCpuInfoEntry, abyVersionA) == 0x13);
-C_ASSERT(offsetof(SCpuInfoEntry, abyVersionB) == 0x20);
-C_ASSERT(offsetof(SCpuInfoEntry, szName) == 0x24);
-
-// ---------------------------------------------------------------------------------------------
-// SNMP records of the adapter enumeration (0xB41CA0..0xB41EF0). They are the client's own SNMP
-// value types, not the snmpapi.lib ones: a varbind is 0x18 bytes (the Microsoft SnmpVarBind is
-// 0x14) and carries an extra ownership flag at +0x14.
-// ---------------------------------------------------------------------------------------------
-
-// The {length, elements} pair of an object identifier (AsnObjectIdentifier).
-struct SSnmpObjectId
-{
-    UINT  length;            // +0x00
-    UINT* ids;               // +0x04
-};
-
-// A byte string: the stream comes FIRST, the length second (recovered from 0xB41AA0 / 0xB41EF0,
-// which read the ifDescr stream at varbind+0x0C and its length at varbind+0x10).
-struct SSnmpOctetString
-{
-    BYTE* stream;            // +0x00
-    ULONG length;            // +0x04
-};
-
-// The value union at varbind+0x0C: an integer, an octet string or an object id (8 bytes).
-union USnmpValue
-{
-    ULONG            number;    // integer-like types (INTEGER, COUNTER, GAUGE, TIMETICKS, ...)
-    SSnmpOctetString string;    // OCTET STRING / IPADDRESS / OPAQUE
-    SSnmpObjectId    object;    // OBJECT IDENTIFIER
-};
-
-struct SSnmpValue
-{
-    BYTE       asnType;      // +0x00 (varbind+0x08)
-    USnmpValue value;        // +0x04 (varbind+0x0C)
-    DWORD      dwFlags;      // +0x0C (varbind+0x14) nonzero: the string stream is GlobalFree'd
-};
-
-struct SSnmpVarBind
-{
-    SSnmpObjectId name;      // +0x00
-    SSnmpValue    value;     // +0x08
-};
-
-// The list handed to SnmpExtensionQuery: the array and its count.
-struct SSnmpVarBindList
-{
-    SSnmpVarBind* pList;     // +0x00
-    UINT          count;     // +0x04
-};
-
-C_ASSERT(sizeof(SSnmpObjectId) == 0x08);
-C_ASSERT(sizeof(SSnmpOctetString) == 0x08);
-C_ASSERT(sizeof(SSnmpValue) == 0x10);
-C_ASSERT(sizeof(SSnmpVarBind) == 0x18);
-C_ASSERT(offsetof(SSnmpValue, value) == 0x04);
-C_ASSERT(offsetof(SSnmpValue, dwFlags) == 0x0C);
-C_ASSERT(offsetof(SSnmpVarBind, value) == 0x08);
-C_ASSERT(sizeof(SSnmpVarBindList) == 0x08);
-
-// The SNMP extension state at CSysInfo+0x380 (0x34 bytes up to the next recovered field at 0x3B4).
-// +0x00..+0x10 is the inetmib1.dll state, +0x18..+0x30 the adapter-enumeration scratch context
-// (written by 0xB41EF0 and consumed/freed by 0xB41AA0; +0x14 is not recovered).
-struct SNetSnmpExtension
-{
-    HMODULE hModule;         // +0x00  inetmib1.dll
-    FARPROC pfnInit;         // +0x04  SnmpExtensionInit
-    FARPROC pfnInitEx;       // +0x08  SnmpExtensionInitEx
-    FARPROC pfnQuery;        // +0x0C  SnmpExtensionQuery
-    FARPROC pfnTrap;         // +0x10  SnmpExtensionTrap
-    DWORD   dwReserved14;    // +0x14  not recovered
-    DWORD   nEntryCount;     // +0x18  interface count (SNMP ifNumber)
-    DWORD*  pArray1;         // +0x1C  per-interface dwords (varbind 5, ipAdEntIfIndex)
-    DWORD*  pArray2;         // +0x20  per-interface dwords (varbind 6, ifType)
-    DWORD*  pArray3;         // +0x24  per-interface flags (dedupe markers of 0xB41AA0)
-    SCpuInfoEntry* pEntries; // +0x28  nEntryCount adapter records (produced by 0xB41EF0)
-    int     nOption1;        // +0x2C  nonzero: keep "DEST" descriptions (1 from 0xB40740)
-    int     nOption2;        // +0x30  nonzero: keep empty descriptions / 0 / 127.x addresses
-
-    void Init();             // 0xB41A10: WSAStartup(0x101) and load inetmib1.dll
-    void Cleanup();          // 0xB41A60: WSACleanup and unload inetmib1.dll
-    DWORD UpdateTick();      // 0xB41A70: GetTickCount -> CallInit, returns its result
-    void Load();             // 0xB41900: load inetmib1.dll and resolve the four entry points
-    void Unload();           // 0xB41970: FreeLibrary(hModule), hModule = 0
-    BOOL CallInit(DWORD dwTimeZero, HANDLE* phPollForTrapEvent, SSnmpObjectId* pSupportedView); // 0xB41990
-    BOOL CallQuery(BYTE byPduType, SSnmpVarBindList* pVarBindList, int* pErrorStatus, int* pErrorIndex); // 0xB419D0
-
-    // 0xB41DC0: GETNEXT walk of ipAdEntAddr; stores byte-swapped addresses in pAddresses.
-    int  QueryIpAddresses(DWORD* pAddresses, int nMax, int nLevel);
-    // 0xB41EF0: GETNEXT walk of the interface / address columns, fills the context arrays and
-    // pEntries; returns the number of accepted entries.
-    int  EnumerateCpuInfo(int nOption1, int nOption2);
-    // 0xB41AA0: dedupes / filters the entries of 0xB41EF0 into pDest.
-    void FillCpuInfoArray(SCpuInfoEntry* pDest);
-};
-
-C_ASSERT(sizeof(SNetSnmpExtension) == 0x34);
-C_ASSERT(offsetof(SNetSnmpExtension, pfnInit) == 0x04);
-C_ASSERT(offsetof(SNetSnmpExtension, pfnTrap) == 0x10);
-C_ASSERT(offsetof(SNetSnmpExtension, nEntryCount) == 0x18);
-C_ASSERT(offsetof(SNetSnmpExtension, pArray1) == 0x1C);
-C_ASSERT(offsetof(SNetSnmpExtension, pArray3) == 0x24);
-C_ASSERT(offsetof(SNetSnmpExtension, pEntries) == 0x28);
-C_ASSERT(offsetof(SNetSnmpExtension, nOption1) == 0x2C);
-C_ASSERT(offsetof(SNetSnmpExtension, nOption2) == 0x30);
 
 class CSysInfo
 {
