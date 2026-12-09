@@ -357,7 +357,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2450](GS-2450.md) | SR_GameServer NavMesh_new | minor | CMapLoader release leaves the dungeon name map with deleted entries |
 | [GS-2451](GS-2451.md) | SR_GameServer NavMesh_new | minor | NavMesh builder segment test misses collinear overlaps |
 | [GS-2453](GS-2453.md) | SR_GameServer quest scripts | minor | Summon scroll use leaks its position buffer |
-| [GS-2454](GS-2454.md) | SR_GameServer records | crash | Rent period getter reads the missing rent info after setting the defaults |
 | [GS-2455](GS-2455.md) | SR_GameServer quest scripts | wrong | Quest reward choice looks up the item by the quest ID (find); the chosen item is not marked |
 | [GS-2458](GS-2458.md) | SR_GameServer quest scripts | minor | Potion quest pay logs format the code name with %d |
 | [GS-2461](GS-2461.md) | SR_GameServer quest scripts | wrong | Quest start check uses a stale index for the "any quest done" list |

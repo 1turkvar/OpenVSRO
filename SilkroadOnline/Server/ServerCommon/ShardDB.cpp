@@ -650,8 +650,7 @@ TIMESTAMP_STRUCT* CInstanceItem::GetRentPeriod(TIMESTAMP_STRUCT* pBegin,
         pEnd->hour = 0;
         pEnd->minute = 0;
         pEnd->second = 0;
-        // BUG(GS-2454): ... and then the copy below runs anyway: without rent info the NULL
-        // record is read (crash).
+        return pEnd;
     }
     *pBegin = m_pRentItemInfo->PeriodBeginTime;
     *pEnd = m_pRentItemInfo->PeriodEndTime;
