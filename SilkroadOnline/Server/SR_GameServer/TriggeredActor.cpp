@@ -1854,7 +1854,11 @@ int CFlagWorldManager::SpawnEventMonsters(const DWORD* pdwWorldLayer)
                 pMonster = SpawnMonsterAt(strCodeName.c_str(), &place,
                                           (const WORD*)pdwWorldLayer, 300.0f);
             }
-            // BUG(GS-3391): a failed spawn (NULL) is not checked.
+            if (!pMonster)
+            {
+                BSAssertFail();                         // a failed spawn is skipped
+                continue;
+            }
             CEventHandlers* pHandlers = pMonster->GetEventHandlers();
             if (!pHandlers)
             {

@@ -329,8 +329,8 @@ void CBattleArenaInfoPoint::Initialize()
     if (!pNPCs)
     {
         LogPrintf(0x2000000, "No NPC Data in Battle Arena %s!!", strWorld.c_str());
-        // BUG(GS-3393): the missing vector is read below (NULL dereference).
         BSAssertFail();
+        return;
     }
     std::vector<SBattleArenaNPCData>::const_iterator itEnd = pNPCs->end();
     for (std::vector<SBattleArenaNPCData>::const_iterator it = pNPCs->begin(); it != itEnd; ++it)

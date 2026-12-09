@@ -43,7 +43,7 @@ public:
     // the manager asserted) the reward rates (BATTLE_ARENA_REWARD_WIN / _LOSE / _DRAW) and the
     // ticket drop rate come from the parameters of the world reference ("Invalid RefGameWorld
     // in Battle Arena %d!!" asserted without one), then every NPC data record of the world's code
-    // name ("No NPC Data in Battle Arena %s!!" asserted without one, BUG(GS-3393)) of the
+    // name ("No NPC Data in Battle Arena %s!!" asserted without one: no spawns) of the
     // arena's team (m_by30) spawns its m_dwCount monsters (SpawnMonsters).
     virtual void Initialize();                                              // 1
     // CBattleArenaInfoPoint::vf02 (0x663B60): a pending score board goes out now.

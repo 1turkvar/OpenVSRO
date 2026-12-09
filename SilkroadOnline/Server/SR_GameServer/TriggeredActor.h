@@ -951,7 +951,7 @@ public:
     // places of the match of the world / layer, ten event monsters of the match's level class
     // within 300 of the place (SpawnMonsterAt), each with an OnDead_Monster handler (kind 2,
     // event 2); one random monster of each place also carries the master key (OnDead_Monster_Key,
-    // kind 0, event 2). BUG(GS-3391): a failed spawn is used through NULL. A monster without
+    // kind 0, event 2). A failed spawn is asserted and skipped. A monster without
     // handlers is asserted: 0. Else 1 (also without a match).
     int SpawnEventMonsters(const DWORD* pdwWorldLayer);                     // 0x646510
     // sub_646860 (manager in edx; world / layer, team and kind pushed; OnUpdate_FlagChecker,
