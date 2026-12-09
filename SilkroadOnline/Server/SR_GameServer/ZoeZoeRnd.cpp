@@ -5256,12 +5256,12 @@ void CGCharSkillBlock::RecoverLinks(DWORD dwAmount)
 }
 
 // sub_5A1840
-BYTE RefSkill::IsOverlappedBy(const RefSkill* pOther) const
+BYTE RefSkill::IsOverlappedBy(const RefSkill* pSkill, const RefSkill* pOther)
 {
-    if (!pOther)
+    if (!pOther || !pSkill)
         return 0;
     DWORD dwOther = (DWORD)pOther->Action_Overlap;
-    DWORD dwOverlap = (DWORD)Action_Overlap;
+    DWORD dwOverlap = (DWORD)pSkill->Action_Overlap;
     for (int nShift = 0; nShift < 24; nShift += 8)
     {
         BYTE byOther = (BYTE)(dwOther >> nShift);
@@ -5496,7 +5496,7 @@ void CGCharSkillBlock::EndBuffsByFlags(BYTE byFlags, const RefSkill* pOther)
             continue;
         }
         const BYTE* pSkc = (const BYTE*)pSkill->ParamValueAt(SKILLPTR_skc);
-        if ((!pSkc || !(byFlags & pSkc[4])) && !pSkill->IsOverlappedBy(pOther))
+        if ((!pSkc || !(byFlags & pSkc[4])) && !RefSkill::IsOverlappedBy(pSkill, pOther))
         {
             ++it;
             continue;

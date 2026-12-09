@@ -158,10 +158,9 @@ struct RefSkill : RefSkillRow
     // IsHurting without its first entries) and without 'att'.
     BOOL HasStateEffect() const;
     // sub_5A1840 (skill in eax, other skill in ecx): TRUE when a byte of the other skill's
-    // overlap is 29 and the same byte of this skill is 29, or it is 35 and the byte is 35 or 29
-    // (FALSE without pOther; the binary also tests this skill for NULL, which its only caller
-    // never passes).
-    BYTE IsOverlappedBy(const RefSkill* pOther) const;
+    // overlap is 29 and the same byte of pSkill is 29, or it is 35 and the byte is 35 or 29;
+    // FALSE when either skill is NULL (the original tests both).
+    static BYTE IsOverlappedBy(const RefSkill* pSkill, const RefSkill* pOther);
 #endif
 };
 
