@@ -128,7 +128,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # group: the release zip the files go into (OpenVSRO-<group>-<tag>.zip); the folders
+          # below build/bin (SMPlugins) are kept inside the zip.
           - target: servers
+            group: Servers
             files: |
               build/bin/GatewayServer.exe
               build/bin/DownloadServer.exe
@@ -138,14 +141,39 @@ jobs:
               build/bin/GlobalManager.exe
               build/bin/SR_ShardManager.exe
           - target: gameserver
+            group: GameServer
             files: build/bin/SR_GameServer.exe
           - target: gfxfilemanager
+            group: Client
             files: build/bin/GFXFileManager.dll
           - target: launcher
+            group: Client
             files: build/bin/Silkroad.exe
           - target: client
+            group: Client
             dxsdk: true
             files: build/bin/sro_client.exe
+          - target: smc_all
+            group: SMC
+            files: |
+              build/bin/smc.exe
+              build/bin/CommonGuiControl.dll
+              build/bin/SMPlugins/CAS.dll
+              build/bin/SMPlugins/ConcurrentUserLog.dll
+              build/bin/SMPlugins/IPBlock.dll
+              build/bin/SMPlugins/ModulePatch.dll
+              build/bin/SMPlugins/Notice.dll
+              build/bin/SMPlugins/SR_Notice.dll
+              build/bin/SMPlugins/SR_Scheduler.dll
+              build/bin/SMPlugins/SR_Statistics.dll
+              build/bin/SMPlugins/SR_UserData.dll
+              build/bin/SMPlugins/SR_UserEdit.dll
+              build/bin/SMPlugins/SR_UserLog.dll
+              build/bin/SMPlugins/SR_UserPunishment.dll
+              build/bin/SMPlugins/Security.dll
+              build/bin/SMPlugins/ServerControl.dll
+              build/bin/SMPlugins/UserControl.dll
+              build/bin/SMPlugins/UserStatistics.dll
     name: build (${{ matrix.target }})
     steps:
       - uses: actions/checkout@v4
@@ -222,9 +250,11 @@ jobs:
             }
           done
           exit $status
+      # <group>__<target>: the release job zips the artifacts by group. The common folder
+      # (build/bin) is stripped, SMPlugins/ stays.
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.target }}-${{ github.sha }}
+          name: ${{ matrix.group }}__${{ matrix.target }}
           path: ${{ matrix.files }}
           if-no-files-found: error
 
@@ -269,7 +299,7 @@ jobs:
         run: cargo build --release --locked
       - uses: actions/upload-artifact@v4
         with:
-          name: certification-${{ github.sha }}
+          name: CertificationServer__certification
           path: tools/CertificationServer/target/release/CertificationServer.exe
           if-no-files-found: error
 
@@ -281,8 +311,24 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          path: dist
-          merge-multiple: true
+          path: artifacts
+      # One zip per group (the part of the artifact name before "__"): OpenVSRO-<group>-<tag>.zip,
+      # with the artifacts' folders (SMPlugins/) kept.
+      - name: Zip the groups
+        env:
+          NEXT: ${{ needs.version.outputs.tag }}
+        run: |
+          mkdir -p stage dist
+          for d in artifacts/*__*/; do
+            g=$(basename "$d"); g=${g%%__*}
+            mkdir -p "stage/$g"
+            cp -r "$d". "stage/$g/"
+          done
+          for g in stage/*/; do
+            g=$(basename "$g")
+            (cd "stage/$g" && zip -qr "../../dist/OpenVSRO-$g-$NEXT.zip" .)
+          done
+          for z in dist/*.zip; do echo "== $z"; unzip -l "$z" | tail -n +4 | head -n -2; done
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -295,6 +341,10 @@ jobs:
           short=${GITHUB_SHA::8}
           {
             echo "Built from $short by the Build workflow (run $GITHUB_RUN_ID)."
+            echo
+            echo "One zip per part: Servers, GameServer, Client (sro_client.exe, Silkroad.exe,"
+            echo "GFXFileManager.dll), SMC (smc.exe, CommonGuiControl.dll, SMPlugins\\; start with"
+            echo "\`smc.exe 1\`, see docs/INSTALL.md) and CertificationServer."
             echo
             echo "No key is compiled in. Before starting the servers, put the keys of your setup into"
             echo "Server.cfg: \`SilkDataHashKey\` in the \`SR_GameServer\` block and \`CertifyUserKey\` in the"
