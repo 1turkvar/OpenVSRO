@@ -40,7 +40,7 @@ public:
     // 0x97B6C0 (scalar deleting dtor 0x97B820)
     virtual ~CNPCChatData();                                                    // 0
 
-    // 0x97B600. eax: dwOwnerID (the argument register reused; no caller reads it), void here.
+    // 0x97B600.
     void SetOwnerID(DWORD dwOwnerID);
     // 0x97B5F0 (folded "this + 4"): the record.
     SNPCChatRecord* GetData() { return &m_Data; }

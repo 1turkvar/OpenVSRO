@@ -33,9 +33,9 @@ public:
     // 0x976730 (inline)
     STeleportBuildingRecord* GetRecord() { return &m_record; }
 
-    // 0x976700: reads the shared columns then the one extension column. Returns the record id
-    // (leftover register; the only caller ignores it).
-    DWORD Parse(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);
+    // 0x976700: reads the shared columns then the one extension column (the caller takes the ID
+    // from the record).
+    void Parse(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);
 
 public:
     // +04: compiler padding after the vptr (the record holds __int64 members, so the class is

@@ -62,9 +62,9 @@ public:
     // 0x971210 (inline)
     SCharacterRecord* GetRecord() { return &m_record; }
 
-    // 0x971450: reads the shared columns then the character extension. Returns the record id
-    // (leftover register; the only caller, 0x93EC90, ignores it).
-    DWORD Parse(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);
+    // 0x971450: reads the shared columns then the character extension (the caller, 0x93EC90,
+    // takes the ID from the record).
+    void Parse(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);
 
 public:
     // +04: compiler padding after the vptr (the record holds __int64 members, so the class is

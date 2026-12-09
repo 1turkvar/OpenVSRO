@@ -105,7 +105,7 @@ void CItemReuseDelayManager::AddDelay(DWORD dwKind, int nTime)
     m_listDelay.push_back(delay);
 }
 
-// 0x9B9440. eax: the node found or the list head (no caller reads it), void here.
+// 0x9B9440.
 void CItemReuseDelayManager::SetRemainTime(DWORD dwKind, int nRemainTime)
 {
     for (LList<SReuseDelay>::Type::iterator it = m_listDelay.begin(); it != m_listDelay.end(); ++it)

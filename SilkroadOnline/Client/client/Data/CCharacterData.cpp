@@ -44,7 +44,7 @@ CCharacterData::~CCharacterData()
 }
 
 // 0x971450
-DWORD CCharacterData::Parse(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators)
+void CCharacterData::Parse(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators)
 {
     m_record.ParseObjectDefinition(pLine, pSeparators);         // 0x972910 shared
 
@@ -82,6 +82,4 @@ DWORD CCharacterData::Parse(CStringProcessW* pLine, STRING_SEPARATORS_W* pSepara
     // to 1 only for _EU_ names when byCountry == 3.
     if (m_record.byCountry == 3 && m_record.strCodeName.find(L"_EU_", 0, 4) != LWString::npos)
         m_record.byCountryCopy = 1;
-
-    return m_record.dwID;       // leftover; the caller ignores it
 }

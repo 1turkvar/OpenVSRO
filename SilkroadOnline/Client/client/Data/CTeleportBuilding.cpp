@@ -15,9 +15,8 @@ CTeleportBuilding::~CTeleportBuilding()
 }
 
 // 0x976700
-DWORD CTeleportBuilding::Parse(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators)
+void CTeleportBuilding::Parse(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators)
 {
     m_record.ParseObjectDefinition(pLine, pSeparators);         // 0x972910 shared
     m_record.dwTeleportParam = (DWORD)pLine->ReadInt(NULL, true);
-    return m_record.dwID;                                        // leftover; the caller ignores it
 }

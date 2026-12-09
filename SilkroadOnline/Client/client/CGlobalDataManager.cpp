@@ -704,8 +704,8 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
             if (ReadIntColumn(pLine))
             {
                 CTeleportBuilding* pBuilding = new CTeleportBuilding;
-                DWORD dwID = pBuilding->Parse(pLine, &separators);
-                m_mapTeleportBuilding.insert(std::make_pair(dwID, pBuilding));
+                pBuilding->Parse(pLine, &separators);
+                m_mapTeleportBuilding.insert(std::make_pair(pBuilding->GetRecord()->dwID, pBuilding));
                 m_pTeleportBuildingByName->insert(std::make_pair(pBuilding->GetRecord()->strCodeName, pBuilding));
             }
             break;
@@ -3086,7 +3086,8 @@ DWORD CGlobalDataManager::LoadItemRecord(CStringProcessW* pLine)
 DWORD CGlobalDataManager::LoadCharacterRecord(CStringProcessW* pLine)
 {
     CCharacterData* pCharacter = new CCharacterData;
-    DWORD dwID = pCharacter->Parse(pLine, &m_separators);
+    pCharacter->Parse(pLine, &m_separators);
+    DWORD dwID = pCharacter->GetRecord()->dwID;
     m_dsCharacterMap.insert(std::make_pair(dwID, pCharacter));
     SCharacterRecord* pRecord = pCharacter->GetRecord();
     if (!pRecord->strOrgObjCodeName.empty())

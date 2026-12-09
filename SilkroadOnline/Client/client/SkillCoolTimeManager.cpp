@@ -58,7 +58,7 @@ void CSkillCoolTimeManager::UpdateCooldowns()
     }
 }
 
-// 0x9BB470. eax: the skill record (no caller reads it), void here.
+// 0x9BB470.
 void CSkillCoolTimeManager::AddSkillCooldown(DWORD dwSkillId)
 {
     SSkillRecord* pSkill = g_GlobalDataManager.GetSkillData(dwSkillId);
