@@ -225,6 +225,11 @@ CWin32PropertyDialog::CWin32PropertyDialog(UINT nTemplateID, DWORD dwParam,
 CWin32PropertyDialog::~CWin32PropertyDialog()
 {
     m_mapFieldText.clear();
+    // Entries of a dialog that was never shown.
+    for (std::list<PROPERTY_DIALOG_TEXT*>::iterator it = m_listPending.begin();
+         it != m_listPending.end(); ++it)
+        delete *it;
+    m_listPending.clear();
 }
 
 LRESULT CWin32PropertyDialog::OnInitDialog(WPARAM wParam, LPARAM lParam)
@@ -240,9 +245,9 @@ LRESULT CWin32PropertyDialog::OnInitDialog(WPARAM wParam, LPARAM lParam)
             SetWindowTextA(hCtrl, pText->strText.c_str());
             EnableWindow(hCtrl, pText->bEnable);
         }
-        // BUG(FWUI-010): the entry is freed but stays in the list.
         delete pText;
     }
+    m_listPending.clear();
     return 0;
 }
 

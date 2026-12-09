@@ -75,7 +75,7 @@ public:
     CWin32PropertyDialog(UINT nTemplateID, DWORD dwParam, CWindowBase* pParent);
     virtual ~CWin32PropertyDialog();
 
-    // 2: applies and frees the queued texts (the list keeps the freed pointers, FWUI-010).
+    // 2: applies, frees and drops the queued texts.
     virtual LRESULT OnInitDialog(WPARAM wParam, LPARAM lParam);
     // 3: collects the text of every edit control; closes the dialog when all were read.
     virtual LRESULT OnOK(WPARAM wParam, LPARAM lParam);

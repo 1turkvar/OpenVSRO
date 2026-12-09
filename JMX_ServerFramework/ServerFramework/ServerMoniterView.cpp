@@ -30,7 +30,7 @@ const COLORREF s_aGraphColor[12] =
 const char* MoniterView_GetTypeNameByHiByte(DWORD dwID)
 {
     DWORD dwType = dwID >> 24;
-    if (dwType > 3)
+    if (dwType > 3 || !s_apszCounterType[dwType])     // kind 0 has no name
         return "Unknown";
     return s_apszCounterType[dwType];
 }
@@ -63,8 +63,7 @@ void CMoniterGraphData::Init(const char* pszName, COLORREF clr, MONITOR_COUNTER*
     if (StringCchCopyA(m_szName, 64, pszName) != S_OK)
         BSAssertFail();
 #else
-    // BUG(FWUI-003): copied with a 256 character limit into the 64-byte name.
-    if (StringCchCopyA(m_szName, 256, pszName) != S_OK)
+    if (StringCchCopyA(m_szName, sizeof(m_szName), pszName) != S_OK)
         BSAssertFail();
 #endif
     m_pCounter = pCounter;
@@ -145,9 +144,9 @@ CServerMoniterView::CServerMoniterView()
     if (StringCchCopyA(m_szTimeLabel, 64, "time") != S_OK)
         BSAssertFail();
 #else
-    if (StringCchCopyA(m_szValueLabel, 256, "value") != S_OK)
+    if (StringCchCopyA(m_szValueLabel, sizeof(m_szValueLabel), "value") != S_OK)
         BSAssertFail();
-    if (StringCchCopyA(m_szTimeLabel, 256, "time") != S_OK)
+    if (StringCchCopyA(m_szTimeLabel, sizeof(m_szTimeLabel), "time") != S_OK)
         BSAssertFail();
 #endif
     m_hCursor = LoadCursorA(NULL, IDC_ARROW);
@@ -200,8 +199,9 @@ bool CServerMoniterView::Destroy()
         delete pGraph;
     }
     m_mapGraph.clear();
-    // BUG(FWUI-002): the window is neither destroyed nor removed from the window table.
-    return false;
+    // Like the architecture view: the window goes before the object is deleted.
+    KillTimer(m_hWnd, MONITER_TIMER_ID);
+    return DestroyWindowBase();
 }
 
 CMoniterGraphData* CServerMoniterView::FindGraphData(DWORD dwID)
@@ -253,9 +253,10 @@ void CServerMoniterView::SampleAndLogGraphs()
         // FarmManager 0x454870 has no PERFMON log.
         if (g_ServerGlobals.bWritePerfLogToText)
         {
-            // BUG(FWUI-008): formats the buffer into itself; the line starts with ", ".
-            StringCchPrintfA(szLog, sizeof(szLog), "%s, %s: %.2f", szLog, pGraph->m_szName,
-                             (double)pGraph->m_fCurrent);
+            char szEntry[128];
+            StringCchPrintfA(szEntry, sizeof(szEntry), "%s%s: %.2f", szLog[0] ? ", " : "",
+                             pGraph->m_szName, (double)pGraph->m_fCurrent);
+            StringCchCatA(szLog, sizeof(szLog), szEntry);
         }
 #endif
     }
@@ -400,7 +401,6 @@ BOOL CServerMoniterView::DrawLegend(HDC hDC, int nLeft, int /*nTop*/, int /*nRig
             BSAssertFail();
         SIZE sizeText;
         GetTextExtentPoint32A(hDC, szText, (int)strlen(szText), &sizeText);
-        // BUG(FWUI-009): counter IDs with high byte 0 have no type name (NULL).
         const char* pszType = MoniterView_GetTypeNameByHiByte(it->first);
         SIZE sizeType;
         GetTextExtentPoint32A(hDC, pszType, (int)strlen(pszType), &sizeType);

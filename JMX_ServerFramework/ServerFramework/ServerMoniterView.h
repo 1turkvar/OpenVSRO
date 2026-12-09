@@ -76,7 +76,7 @@ public:
     CServerMoniterView();
     virtual ~CServerMoniterView();
 
-    // 2: frees the back buffers and every graph. The window is not destroyed (FWUI-002).
+    // 2: frees the back buffers and every graph, kills the timer and destroys the window.
     virtual bool Destroy();
     virtual bool Create(HINSTANCE hInstance, HWND hParent, RECT rc, HMENU hID); // 4
     // 5: asserts and fails when the ID has a graph.

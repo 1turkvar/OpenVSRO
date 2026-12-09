@@ -209,8 +209,6 @@ bool CServerFrameWindow::Destroy()
     for (ServerChildWindowList::iterator it = m_listChild.begin(); it != m_listChild.end(); ++it)
     {
         CServerChildWindowBase* pView = *it;
-        // BUG(FWUI-002): the monitor view keeps its window, which then reaches the deleted
-        // object through the window table when the frame window is destroyed below.
         pView->Destroy();
         delete pView;
     }

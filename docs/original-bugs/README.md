@@ -46,15 +46,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [FM-002](FM-002.md) | FarmManager (2007 framework) | wrong | Without a cord, the 0x6005 query lists every body the server cannot reach |
 | [FWAPP-003](FWAPP-003.md) | Server app | wrong | Private-address test compares bit subsets instead of prefixes |
 | [FWAPP-011](FWAPP-011.md) | Server app | wrong | The patch-file directory is formatted but never appended |
-| [FWUI-002](FWUI-002.md) | Monitor GUI | crash | The monitor view is deleted while its window still exists (use after free at shutdown) |
-| [FWUI-003](FWUI-003.md) | Monitor GUI | crash | Graph names copied with a 256-character limit into a 64-byte field |
-| [FWUI-004](FWUI-004.md) | Monitor GUI | minor | Architecture view icons are freed with `DeleteObject`; overlay handle not cleared |
-| [FWUI-005](FWUI-005.md) | Monitor GUI | crash | Cord status and body state index tables without a range check |
-| [FWUI-006](FWUI-006.md) | Monitor GUI | wrong | Rebuilding the architecture view keeps old entries and duplicates children |
-| [FWUI-007](FWUI-007.md) | Monitor GUI | minor | Colour codes below '0' read before the colour table |
-| [FWUI-008](FWUI-008.md) | Monitor GUI | minor | The PERFMON log line is formatted into itself and starts with ", " |
-| [FWUI-009](FWUI-009.md) | Monitor GUI | crash | Counters of type 0 have no type name; the legend calls strlen(NULL) |
-| [FWUI-010](FWUI-010.md) | Monitor GUI | crash | Queued dialog texts are freed but stay in the list (double free) |
 | [FWUTIL-001](FWUTIL-001.md) | Server config | crash | Server.cfg certification addresses copied with a 256-character limit into 16-byte fields |
 | [FWUTIL-002](FWUTIL-002.md) | Server config | crash | Server.cfg tokenizer copies tokens into a 1 KB stack buffer without a size limit |
 | [FWUTIL-003](FWUTIL-003.md) | Server config | minor | The Server.cfg text buffer is never freed |

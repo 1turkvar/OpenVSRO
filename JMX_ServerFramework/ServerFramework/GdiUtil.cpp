@@ -48,7 +48,6 @@ const TEXT_COLOR s_aTextColor[10] =
 
 void Gdi_TextOutColoredRun(HDC hDC, int x, int y, int nColor, int nLen)
 {
-    // BUG(FWUI-007): a code below '0' gives a negative index and reads before the table.
     const TEXT_COLOR* pColor = s_aTextColor + (nColor % 10);
     SetTextColor(hDC, pColor->clrText);
     SetBkColor(hDC, pColor->clrBack);
@@ -107,7 +106,8 @@ UINT Gdi_TextOutColoredf(HDC hDC, int x, int y, UINT uAlign, const char* pszForm
     {
         do
         {
-            if (*p == '^')
+            // Only "^<digit>" is a colour code; any other '^' is text.
+            if (*p == '^' && (unsigned char)(p[1] - '0') <= 9)
             {
                 if (nRun > 0)
                 {

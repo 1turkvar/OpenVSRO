@@ -171,13 +171,10 @@ bool CServerArchitectureView::Create(HINSTANCE hInstance, HWND hParent, RECT rc,
 
 bool CServerArchitectureView::Destroy()
 {
-    // BUG(FWUI-004): icons are freed with DeleteObject; the overlay handle is not cleared.
+    // Icons of LoadIconA are shared and need no release.
     for (int i = 0; i < ARCH_VIEW_ICON_COUNT; ++i)
-    {
-        DeleteObject(m_ahStateIcon[i]);
         m_ahStateIcon[i] = NULL;
-    }
-    DeleteObject(m_hOverlayIcon);
+    m_hOverlayIcon = NULL;
     if (m_hMemDC)
     {
         DeleteDC(m_hMemDC);
@@ -253,8 +250,9 @@ BOOL CServerArchitectureView::DrawNode(HDC hDC, ARCH_VIEW_ENTRY* pEntry)
 
     RECT rc;
     WorldRectToScreen(&rc, pEntry->rc.left, pEntry->rc.top, pEntry->rc.right, pEntry->rc.bottom);
-    // BUG(FWUI-005): the body state indexes the 9 icons without a range check.
-    DrawIcon(hDC, rc.left, rc.top, m_ahStateIcon[pEntry->pBody->nState]);
+    // A state from another server outside the icons draws no icon.
+    if ((unsigned)pEntry->pBody->nState < _countof(m_ahStateIcon))
+        DrawIcon(hDC, rc.left, rc.top, m_ahStateIcon[pEntry->pBody->nState]);
     if (pEntry->pParent)
         DrawIcon(hDC, rc.right - 2, rc.top - 15, m_hOverlayIcon);
 
@@ -310,7 +308,9 @@ void CServerArchitectureView::DrawLinks(HDC hDC)
                       (pFrom->rc.top + pFrom->rc.bottom) / 2);
         WorldToScreen(&ptTo, (pTo->rc.left + pTo->rc.right) / 2,
                       (pTo->rc.top + pTo->rc.bottom) / 2);
-        // BUG(FWUI-005): the status indexes the 5-entry style table without a range check.
+        // A status from another server outside the style table draws no link.
+        if (pCord->dwStatus >= _countof(g_aArchCordStyle))
+            continue;
         const ARCH_CORD_STYLE* pStyle = &g_aArchCordStyle[pCord->dwStatus];
         if (m_bShowDetail)
         {
@@ -337,6 +337,10 @@ ARCH_VIEW_ENTRY* CServerArchitectureView::FindItem(WORD wBodyID)
 
 bool CServerArchitectureView::RebuildTopology()
 {
+    // Rebuilt from scratch: entries of removed bodies would point to freed records and the
+    // child lists would grow on every rebuild.
+    m_mapNode.clear();
+    m_mapCord.clear();
     ServerBodyList* pBodyList = g_pServerBodyList;
     for (ServerBodyList::iterator it = pBodyList->begin(); it != pBodyList->end(); ++it)
     {
@@ -346,7 +350,6 @@ bool CServerArchitectureView::RebuildTopology()
         entry.dw20 = 0;
         entry.pParent = (ARCH_VIEW_ENTRY*)(INT_PTR)(rand() % 2);
         SetRect(&entry.rc, 0, 0, m_nNodeWidth, m_nNodeHeight);
-        // Existing entries are kept as they are.
         m_mapNode.insert(std::make_pair(pBody->wID, entry));
     }
 
@@ -360,7 +363,6 @@ bool CServerArchitectureView::RebuildTopology()
         ARCH_VIEW_ENTRY* pEntry = &it->second;
         if (pEntry->pBody->wParentID)
             pEntry->pParent = FindItem(pEntry->pBody->wParentID);
-        // BUG(FWUI-006): children are appended again on every rebuild.
         for (ArchViewNodeMap::iterator itChild = m_mapNode.begin(); itChild != m_mapNode.end();
              ++itChild)
         {
