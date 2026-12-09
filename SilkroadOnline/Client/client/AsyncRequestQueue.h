@@ -15,8 +15,8 @@ struct SAsyncRequestQueue
 {
     SAsyncRequestQueue();
 
-    // 0x4FEBC0 (thiscall; returns 1 in the binary, no caller reads it): append pTexture under the critical
-    // section, count it and wake the thread. A NULL texture is the shutdown message.
+    // 0x4FEBC0 (thiscall): append pTexture under the critical section, count it and wake the
+    // thread. A NULL texture is the shutdown message.
     void Enqueue(CFTPRuntimeTexture* pTexture);
     // 0x5007D0 (thiscall): wait for the event, then take the oldest request into *ppTexture (given one
     // reference). 0 when the list is empty (*ppTexture is NULL).

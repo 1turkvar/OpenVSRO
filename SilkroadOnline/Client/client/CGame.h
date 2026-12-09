@@ -157,12 +157,10 @@ public:
     // the rest goes to the current screen's handlers; a message not read to the end is asserted. 1.
     char PumpClientMessages();
     // 0x840760 (GFXMSG_RENDER_3D): clear the draw counters, apply the game camera, publish its view
-    // direction to the render context, set the 3D render / texture-stage / sampler states. (1 in the
-    // original; no caller reads it.)
+    // direction to the render context, set the 3D render / texture-stage / sampler states.
     void PrepareSceneRendering();
     // 0x8423D0 (GFXMSG_POST_RENDER): the debug console, the dragged window at the cursor, the overlay
-    // render states, the debug information lines (m_bShowDebugInfo), then the game camera again. (1
-    // in the original; no caller reads it.)
+    // render states, the debug information lines (m_bShowDebugInfo), then the game camera again.
     void RenderOverlay();
     // 0x83F4A0: of the adapters' 24 / 32-bit display modes of at least 800 x 600 (refresh 0 or 60 and
     // up) take the one of the selected configuration's resolution, else the nearest one (written back
@@ -350,8 +348,7 @@ void SetViewportAndNotifyGlobalWindows(const D3DDISPLAYMODE* pMode);
 void DrawScreenLine(int x1, int y1, int x2, int y2, DWORD dwColor, float fZ);
 // 0x8408C0 (index PrepareOverlayRenderState; GFXMSG_RENDER_2D): advance the renderer's clock, then
 // the 2D render states: no lighting / depth / fog, alpha blending, clamped unfiltered stage 0
-// texture modulated with the diffuse colour, stage 1 off, a white emissive material. (1 in the
-// original; no caller reads it.)
+// texture modulated with the diffuse colour, stage 1 off, a white emissive material.
 void PrepareOverlayRenderState();
 // 0x8449F0 (index InitializeGatewayConnection; CPSVersionCheck): start the client network object on
 // the gateway of the client settings (gateway ID 0): mode 2, the main window, the command-line value
