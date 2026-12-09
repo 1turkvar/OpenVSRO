@@ -110,7 +110,7 @@ int QuestMgr_IsInteractionAble(CGObjPC_QuestManager* pMgr, DWORD dwArg1);
 int SpotMgr_RegisterSpot(DWORD dwArg1, CGObjPC_SpotManager* pMgr, BYTE byKind, DWORD dwArg3,
                          DWORD dwObjID, DWORD dwArg5, GOBJ_PLACE place);
 
-// sub_5798B0 (ID in ecx, manager pushed): the head node or a stack address (see there)
+// sub_5798B0 (ID in ecx, manager pushed): TRUE when the spot was removed
 BOOL SpotMgr_UnregisterSpot(DWORD dwSpotID, CGObjPC_SpotManager* pMgr);
 
 // sub_579950 (manager, quest pushed): the address of the list

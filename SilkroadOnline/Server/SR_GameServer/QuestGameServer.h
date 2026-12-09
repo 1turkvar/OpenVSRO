@@ -74,10 +74,11 @@ public:
     virtual int UpdateTimers();                                             // 0
     // 1 (0x57AC80): the text formatted into 1 KB and logged with the flags.
     virtual int Log(DWORD dwFlags, const char* pszFormat, ...);             // 1
-    // 2 (0x57AD10): a timer of the quest with the interval, starting now. Returns the node
-    // before the new one (the old last node, or the head of an empty list).
+    // 2 (0x57AD10): a timer of the quest with the interval, starting now. 0 (the original's
+    // eax is a list node; the callers, the quest scripts, do not read it).
     virtual int AddTimer(DWORD dwQuestID, DWORD dwInterval);                // 2
-    // 3 (0x57AD80): every timer given back, the list emptied. Returns the list's head node.
+    // 3 (0x57AD80): every timer given back, the list emptied. 0 (eax leftover in the original;
+    // no caller reads it).
     virtual int ClearTimers();                                              // 3
     // 4 (j__rand 0x57AD70): rand().
     virtual int Rand();                                                     // 4
@@ -137,7 +138,7 @@ public:
     // 30 (0x57C190): sub_5F75F0 of the game world manager with the key.
     virtual BYTE GameWorldMgrSub5F75F0(const WORD* pwKey);                  // 30
     // 31 (0x57C110): every player of the vector leaves its world (a NULL entry or another
-    // object is asserted). Returns the end pointer of the vector.
+    // object is asserted). 0 (eax leftover in the original; no caller reads it).
     virtual int LeaveWorld(std::vector<CGObjChar*>* pvecObj, DWORD dwArg2); // 31
     // 32 (0x57BFE0): an NPC of the code name at the place (a record of table 27, its RefObjID
     // from the reference object); NULL without the table, the reference or on failure.

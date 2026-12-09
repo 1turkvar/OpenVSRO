@@ -29,9 +29,8 @@ struct PC_BLOCK_22C0;
 // ---------------------------------------------------------------------------------------------
 // Provided by GS56 / GS58 / GS63 / GS80 / GS90 / GS103 (the member blocks of CGObjPC)
 
-// sub_579AC0 (__stdcall; CGObjPC::vf214; GObjPC_SpotManager.cpp): every spot let go; the
-// list's head node.
-int SpotManager_Clear(CGObjPC_SpotManager* pMgr);
+// sub_579AC0 (__stdcall; CGObjPC::vf214; GObjPC_SpotManager.cpp): every spot let go.
+void SpotManager_Clear(CGObjPC_SpotManager* pMgr);
 // sub_655F10 / sub_655AC0: CTimedJobManager::Init / Clear (TimedJob.h).
 // sub_656500: CTimedJobManagerForPC::OnPKStateChanged (TimedJob.h).
 // sub_59A680: CGCharSkillBlock::LoadPCSkills (GCharSkillBlock.h).

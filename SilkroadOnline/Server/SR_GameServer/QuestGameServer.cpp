@@ -272,9 +272,9 @@ int SpotMgr_RegisterSpot(DWORD dwArg1, CGObjPC_SpotManager* pMgr, BYTE byKind, D
     return (int)(INT_PTR)pSpot;
 }
 
-// sub_5798B0 (ID in ecx, manager pushed): the spot of the ID removed (0x30D7). eax: the list's
-// head node when there is no such spot, else the address of the erase's iterator temporary (a
-// stack address; the address of a local here).
+// sub_5798B0 (ID in ecx, manager pushed): the spot of the ID removed (0x30D7). TRUE when it was
+// removed, FALSE without such a spot. (The original leaves a list node or a stack address in
+// eax; slot 135 is never called through the vftable, so no caller reads it.)
 BOOL SpotMgr_UnregisterSpot(DWORD dwSpotID, CGObjPC_SpotManager* pMgr)
 {
     CGObjPC_SpotManager::SpotList& list = pMgr->m_listSpot;
@@ -285,10 +285,10 @@ BOOL SpotMgr_UnregisterSpot(DWORD dwSpotID, CGObjPC_SpotManager* pMgr)
             continue;
         SpotMgr_SendRemoved(pMgr, pSpot);
         Spot_Delete(&pSpot);
-        CGObjPC_SpotManager::SpotList::iterator itNext = list.erase(it);
-        return (BOOL)(INT_PTR)&itNext;
+        list.erase(it);
+        return TRUE;
     }
-    return (BOOL)(INT_PTR)list.end()._Mynode();
+    return FALSE;
 }
 
 // sub_579950 (__stdcall manager, quest ID): every spot of the quest removed (0x30D7 each).
@@ -326,8 +326,8 @@ CByteStream* SpotManager_WriteToStream(CByteStream* pStream, CGObjPC_SpotManager
 }
 
 // sub_579AC0 (__stdcall; CGObjPC::vf214): every spot given back (no notice), the list emptied,
-// the owner NULL. Returns the list's head node.
-int SpotManager_Clear(CGObjPC_SpotManager* pMgr)
+// the owner NULL. (The only caller, CGObjPC::Release 0x4DEC10, does not read a result.)
+void SpotManager_Clear(CGObjPC_SpotManager* pMgr)
 {
     for (CGObjPC_SpotManager::SpotList::iterator it = pMgr->m_listSpot.begin();
          it != pMgr->m_listSpot.end(); ++it)
@@ -337,7 +337,6 @@ int SpotManager_Clear(CGObjPC_SpotManager* pMgr)
     }
     pMgr->m_listSpot.clear();
     pMgr->m_pOwner = NULL;
-    return (int)(INT_PTR)pMgr->m_listSpot.end()._Mynode();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -412,13 +411,8 @@ int Quest::CGameServer::AddTimer(DWORD dwQuestID, DWORD dwInterval)
     pTimer->m_dwQuestID = dwQuestID;
     pTimer->m_dwInterval = dwInterval;
     pTimer->m_dwLastTick = GetTick();
-    int nEax;
-    if (m_listTimer.empty())
-        nEax = (int)(INT_PTR)m_listTimer.end()._Mynode();
-    else
-        nEax = (int)(INT_PTR)(--m_listTimer.end())._Mynode();
     m_listTimer.push_back(pTimer);
-    return nEax;
+    return 0;
 }
 
 int Quest::CGameServer::ClearTimers()
@@ -426,7 +420,7 @@ int Quest::CGameServer::ClearTimers()
     for (TimerList::iterator it = m_listTimer.begin(); it != m_listTimer.end(); ++it)
         Timer_Delete(&*it);
     m_listTimer.clear();
-    return (int)(INT_PTR)m_listTimer.end()._Mynode();
+    return 0;
 }
 
 int Quest::CGameServer::Rand()
@@ -723,7 +717,7 @@ int Quest::CGameServer::LeaveWorld(std::vector<CGObjChar*>* pvecObj, DWORD dwArg
             BSAssertFail();
         GetSingleton_CGameWorldMgr()->LeaveWorld(pObj);
     }
-    return (int)(INT_PTR)pvecObj->end()._Myptr;
+    return 0;
 }
 
 CGObjChar* Quest::CGameServer::CreateNPCByCodeName(const std::string& strCodeName,
