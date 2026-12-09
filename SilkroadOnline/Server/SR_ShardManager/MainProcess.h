@@ -99,8 +99,9 @@ public:
 
     // CMainProcess::InitGameWorld (0x40c4f0): configuration, game server list, climates,
     // timers, abuse filter, siege fortress and server event managers, schedule jobs and the
-    // rent item check. FALSE at the first failure (the caller ignores it).
-    BOOL InitGameWorld();
+    // rent item check; the first failure ends it. The binary's FALSE / TRUE is not read by its
+    // only caller (CShardManager::vf11).
+    void InitGameWorld();
     // CMainProcess::LoadLocaleConfig (0x40cb40)
     void LoadLocaleConfig();
     // CMainProcess::OnTickScheduler (0x40d9a0)

@@ -759,14 +759,14 @@ void CMainProcess::LoadLocaleConfig()
     }
 }
 
-BOOL CMainProcess::InitGameWorld()
+void CMainProcess::InitGameWorld()
 {
     LoadLocaleConfig();
     if (!g_pCgiCallForMuiltiFarmMgr)
         BSAssertFail();
     g_pCgiCallForMuiltiFarmMgr->m_strBaseURL = m_ShardInfo.strBillingServerUrl.c_str();
     if (!g_pBSNet->StartProactorWorkers(SHARD_TASK_MULTIFARM_BILLING, 1, -1, 0, 0, NULL))
-        return FALSE;
+        return;
     CollectGameServerIDs();
     // GetTickCount_wrap (0x657150): the tick of the climate updates starts now.
     g_dwClimateTick = GetTickCount();
@@ -832,7 +832,7 @@ BOOL CMainProcess::InitGameWorld()
     if (!m_StringCheck.LoadFromFile(strFile.c_str()))
     {
         BSMessageBoxPrintf("Can't find AbuseFilter.txt !!!");
-        return FALSE;
+        return;
     }
 
     if (!g_pSiegeFortressMgr)
@@ -840,7 +840,7 @@ BOOL CMainProcess::InitGameWorld()
     if (!g_pSiegeFortressMgr->Initialize())
     {
         LogPrintf(0x2000000, "Failed To Initialize Siege Fortress Manager!");
-        return FALSE;
+        return;
     }
 
     if (m_ShardInfo.bServerEventSystem == 1)
@@ -850,7 +850,7 @@ BOOL CMainProcess::InitGameWorld()
         if (!g_pServerEventMgr->LoadFromDB())
         {
             LogPrintf(0x2000001, "Failed to initialize server event manager!");
-            return FALSE;
+            return;
         }
     }
 
@@ -861,7 +861,7 @@ BOOL CMainProcess::InitGameWorld()
     if (StringCchPrintfA_wrap(szSql, 0xC00, "{?=CALL _ExistsServiceOffRentItem}"))
     {
         BSAssertFail();
-        return FALSE;
+        return;
     }
     __int64 nResult = 0;
     int nRet = CDatabase::ExecDirectWithReturnValue(GetSingleton_CShardDB()->GetSession(),
@@ -870,14 +870,13 @@ BOOL CMainProcess::InitGameWorld()
     {
         BSAssertFail();
         LogPrintf(0x2000000, "CALL _ExistsServiceOffRentItem Failed!!");
-        return FALSE;
+        return;
     }
     if ((int)nResult < 0)
     {
         BSMessageBoxPrintf("Exists 'RentItem' on service turn off!! Item Service is wrong!!");
-        return FALSE;
+        return;
     }
-    return TRUE;
 }
 
 // ---------------------------------------------------------------------------------------------
