@@ -8112,8 +8112,9 @@ BOOL CGCharSkillBlock::LoadPCSkills(CDBRecordList* pSkillList, CGObjChar* pOwner
                       "PC learned skill reference is not exists!!! RefSkill ID[%d] CharID[%d]",
                       pRecord->SkillID, GObj_Cast(pOwner)->GetID64());
             Skill::sSkill::Delete(&pSkill);
-            // BUG(GS-2051): the record leaves the list without being freed or kept.
             pSkillList->pop_front();
+            if (pRecord->GetOwner())                // back to the table that made it
+                pRecord->GetOwner()->FreeRecord(pRecord);
         }
     }
 

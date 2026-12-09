@@ -268,7 +268,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2010](GS-2010.md) | SR_GameServer quest scripts | minor | The script data constructor zero-fills its block after constructing its string, vectors and map (map head node leaked and NULL) |
 | [GS-2030](GS-2030.md) | SR_GameServer events | minor | Every event constructor allocates a new event script data object and leaks the previous one |
 | [GS-2050](GS-2050.md) | SR_GameServer cool times | wrong | The world entry cool time packet counts every entry but writes only the entries with a record |
-| [GS-2051](GS-2051.md) | SR_GameServer skills | minor | A learned skill record with an unknown reference skill leaves the list without being freed |
 | [GS-2053](GS-2053.md) | SR_GameServer collection book | minor | Registering an item uses (and saves into) a theme object released after a failed Init |
 | [GS-2071](GS-2071.md) | SR_GameServer triggers | crash | Events of a trigger that failed to load stay in the layer's event map |
 | [GS-2074](GS-2074.md) | SR_GameServer siege | wrong | The fortress introduction is cached before its statement is posted |
@@ -279,7 +278,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2170](GS-2170.md) | SR_GameServer trigger | wrong | A layer's variable lookup swaps the "Layer" and "Trigger" scopes |
 | [GS-2172](GS-2172.md) | SR_GameServer trigger | wrong | A game world's own variables are looked up by the scope string, not the name |
 | [GS-2230](GS-2230.md) | SR_GameServer item | wrong | A set that falls below two items takes the bonus group of the set before it |
-| [GS-2250](GS-2250.md) | SR_GameServer guild | minor | The guild recall request leaks its message when the recall item is missing |
 | [GS-2270](GS-2270.md) | SR_GameServer reference data | minor | The random event item lookup inserts empty lists and asserts once per key for an unknown kind |
 | [GS-2315](GS-2315.md) | SR_GameServer siege | minor | A siege fortress that refuses its record is leaked |
 | [GS-2332](GS-2332.md) | SR_GameServer siege | wrong | The siege quest reward goes to the killer when the top attacker is offline |

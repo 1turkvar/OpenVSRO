@@ -1702,8 +1702,8 @@ BOOL CGObjPC::RequestGuildRecall()
     const BYTE* pItem = GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string("ITEM_ETC_GUILD_RECALL"));
     if (!pItem)
     {
-        // BUG(GS-2250): pMsg is neither sent nor released.
         BSAssertFail();
+        g_pBSNet->ReleaseMsg(pMsg);
         return FALSE;
     }
     DWORD dwSeconds = (DWORD)(static_cast<const RefObjItem*>((const RefObjCommonRow*)pItem)

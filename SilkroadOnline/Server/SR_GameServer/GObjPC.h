@@ -916,7 +916,7 @@ public:
     // asserted by the caller; Party.cpp): the transaction message 0x7030 (Transaction_NewMsg7C00
     // with the JID) {slot 5, the region and position of the place, the seconds of
     // ITEM_ETC_GUILD_RECALL's second parameter} to the shard manager. 1; 0 (asserted) without
-    // the message or the item. BUG(GS-2250): the message leaks without the item.
+    // the message or the item (the message is released).
     BOOL RequestGuildRecall();                              // 0x5B9E00
     // sub_5B9F70 (__thiscall, JID pushed; the call of a party member, the call user manager
     // asserted by the caller; Party.cpp, was CallUserMgr_Sub5B9F70): the transaction message
