@@ -897,7 +897,7 @@ public:
     // sub_647460 (flag object in eax, manager and player pushed; chunk 110's selection of a
     // flag NPC while the match has no holder): the flag of the team whose object (m_apTeamObj,
     // same game ID) the player selected. Team object 1 needs a player of team 1, team object 2
-    // one of team 0; no team object asserts and goes on with m_aState[3] (BUG(GS-2711)). With a
+    // one of team 0; no team object asserts and returns. With a
     // state whose m_dw00 is 0: a running take (m_dw0C) sends 0x34B1 {0xFF, 0x12} to the player;
     // a player within 15 of the flag takes it (every object of his layer gets 0x34B1 {0x0A, the
     // player's game ID}; m_dw0C tick + 5000, m_dw04 1, m_dw08 the JID; slots 342 (1) and 426);
@@ -907,7 +907,6 @@ public:
     // a flag NPC): as TakeFlag for the holder of the match (m_dwHolderJID), but team object 0
     // returns, team object 1 needs team 0 and 2 team 1, the state needs m_dw00 1, the busy
     // message is {0xFF, 0x13} and the state is reset (m_dw04 0, m_dw08 0) instead of taken.
-    // BUG(GS-2710): every 0x34B1 {0x0A} to the layer is released once more after the send.
     void ReturnFlag(CGObj* pFlag, CGObj* pObj);
 
 public:

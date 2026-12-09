@@ -2155,9 +2155,8 @@ void FlagWorld_MoveToFlag(CGObj* pPC, CGObj* pFlag)
     }
 }
 
-// Every player object of the layer of pPC gets 0x34B1 {0x0A, the game ID of pPC};
-// bReleaseAgain: the message is released once more after the send (sub_647880).
-void FlagWorld_NotifyLayer(CGObj* pPC, BOOL bReleaseAgain)
+// Every player object of the layer of pPC gets 0x34B1 {0x0A, the game ID of pPC}.
+void FlagWorld_NotifyLayer(CGObj* pPC)
 {
     GObjUserMap* pUsers = pPC->m_WorldContext.m_pLayer->GetUsers();
     for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
@@ -2171,8 +2170,6 @@ void FlagWorld_NotifyLayer(CGObj* pPC, BOOL bReleaseAgain)
         pMsg->WriteBytes(&byKind, 1);
         pMsg->WriteBytes(&dwGameID, 4);
         pUser->SendMsgToPeer(pMsg);
-        if (bReleaseAgain)
-            g_pBSNet->ReleaseMsg(pMsg);     // BUG(GS-2710): SendMsgToPeer released it already.
     }
 }
 
@@ -2583,10 +2580,8 @@ void CFlagWorldManager::TakeFlag(CGObj* pFlag, CGObj* pObj)
             return;
         break;
     default:
-        // BUG(GS-2711): no team object is the flag; m_aState[3] (m_dwC4 and past the match)
-        // is used below.
         BSAssertFail();
-        break;
+        return;
     }
     FlagWorldTeamState* pState = &pMatch->m_aState[nTeam];
     if (pState->m_dw00 != 0)
@@ -2606,7 +2601,7 @@ void CFlagWorldManager::TakeFlag(CGObj* pFlag, CGObj* pObj)
         FlagWorld_MoveToFlag(pObj, pFlag);
         return;
     }
-    FlagWorld_NotifyLayer(pObj, FALSE);
+    FlagWorld_NotifyLayer(pObj);
     pState->m_dw0C = GetTickCount() + 5000;
     pState->m_dw04 = 1;
     pState->m_dw08 = pObj->GetJID();
@@ -2654,9 +2649,8 @@ void CFlagWorldManager::ReturnFlag(CGObj* pFlag, CGObj* pObj)
             return;
         break;
     default:
-        // BUG(GS-2711): as in TakeFlag, m_aState[3] is used below.
         BSAssertFail();
-        break;
+        return;
     }
     FlagWorldTeamState* pState = &pMatch->m_aState[nTeam];
     if (pState->m_dw00 != 1)
@@ -2676,7 +2670,7 @@ void CFlagWorldManager::ReturnFlag(CGObj* pFlag, CGObj* pObj)
         FlagWorld_MoveToFlag(pObj, pFlag);
         return;
     }
-    FlagWorld_NotifyLayer(pObj, TRUE);
+    FlagWorld_NotifyLayer(pObj);
     pState->m_dw0C = GetTickCount() + 5000;
     pState->m_dw04 = 0;
     pState->m_dw08 = 0;
