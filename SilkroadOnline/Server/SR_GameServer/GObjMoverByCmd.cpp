@@ -160,10 +160,15 @@ BYTE CGObjMobile::ReadMoveState(CMsg* pMsg)
     BYTE byValue = pMsg->ReadForwardOnly<BYTE>();
     if (byValue == 3)
     {
-        m_Move.Read(pMsg, TRUE);
-        // BUG(GS-392): only 0xFF is asserted; a type from 2 to 254 indexes past the movers.
-        if (m_Move.byType == GOBJ_MOVE_NONE)
+        // A move whose type names no mover (0 / 1) is read but not taken over.
+        GOBJ_MOVE_INFO move = m_Move;
+        move.Read(pMsg, TRUE);
+        if (move.byType >= 2)
+        {
             BSAssertFail();
+            return byValue;
+        }
+        m_Move = move;
         if (!m_apMover[m_Move.byType])
             BSAssertFail();
         m_apMover[m_Move.byType]->Refresh();
@@ -199,9 +204,12 @@ void CGObjMobile::StopMove(float fAngle, int nArg2)
 
 BOOL CGObjMobile::StartMove(const GOBJ_MOVE_INFO* pInfo)
 {
-    // BUG(GS-393): the type of the current move is asserted, the mover of pInfo's type is used.
-    if (m_Move.byType >= 2)
+    // The type of the new move picks the mover (the binary asserts the current one instead).
+    if (pInfo->byType >= 2 || !m_apMover[pInfo->byType])
+    {
         BSAssertFail();
+        return 0;
+    }
     if (GetLifeState() != 1)
         return 0;
     return m_apMover[pInfo->byType]->Start(pInfo);

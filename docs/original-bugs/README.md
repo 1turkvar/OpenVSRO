@@ -161,8 +161,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-383](GS-383.md) | SR_GameServer game objects | minor | The display text of a game object is formatted twice |
 | [GS-390](GS-390.md) | SR_GameServer object factory | crash | The log of an unknown reference object reads the missing reference |
 | [GS-391](GS-391.md) | SR_GameServer movers | minor | The destination mover passes the step pointer as the elapsed time of Turn |
-| [GS-392](GS-392.md) | SR_GameServer movers | crash | The move type read from a message is not range checked |
-| [GS-393](GS-393.md) | SR_GameServer movers | crash | StartMove checks the current move type and uses the new one unchecked |
 | [GS-394](GS-394.md) | SR_GameServer movers | wrong | The destination mover compares angles without wrapping them |
 | [GS-410](GS-410.md) | SR_GameServer skill objects | wrong | An area buff target in a far region keeps the buff |
 | [GS-411](GS-411.md) | SR_GameServer items | crash | The log of a missing magic option level passes its arguments swapped |
