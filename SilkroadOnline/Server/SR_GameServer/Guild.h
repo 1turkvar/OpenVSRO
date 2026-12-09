@@ -214,9 +214,7 @@ public:
     // sub_5C3540 is CGuild::OnMemberLevel (Guild.h).
     // sub_5C62E0 (player in edi, points pushed; Guild.cpp): the gathered skill points go to the
     // shard manager (0x78F7 {8, guild ID, CharID, points}) for a living player in a guild up to
-    // level 5. The binary returns 2 / 0x4C07 / 0x4C0D / 1 for no points or player or above level
-    // 5 / a player not alive / no guild / sent; neither caller (CGObjPC sub_4DEF90, vf92) reads
-    // it.
+    // level 5 (sub_4DEF90, CGObjPC::vf92).
     static void GatherSkillPoints(CGObjPC* pPC, int nPoints); // 0x5C62E0
     // sub_5C7A20 (__stdcall; CSiegeFortress::OnQueryDone sub_6232C0; linked inside
     // GuildCommon.obj): 0x78F7 {45, dwValue1, dwValue2, BYTE 1} to the shard manager. 1.
@@ -331,9 +329,7 @@ public:
     // sub_5C9BD0 (manager in ecx, packet in eax; Game.cpp 0x38F5, formerly GameMsg_5C9BD0): the
     // kind byte picks the handler below (9 and 10 both OnInfoChanged, 38 / 39 the guild crest,
     // 40 / 41 the alliance crest); 32 reloads (slot 3, "Guild Information Reloaded!!" when it
-    // returns 1); an unknown kind asserts. Then the packet is marked read. The binary leaves
-    // its write position in ax; CGame::OnUnhandledMsg returns it to the framework's Dispatch,
-    // whose callers do not read it.
+    // returns 1); an unknown kind asserts. Then the packet is marked read.
     void OnShardMsg(CMsg* pMsg);
     // sub_5CC330 (__fastcall manager, packet; kinds 38 / 39): guild ID, crest revision; the
     // guild's SetCurCrestRev, then 0x3257 {1, guild ID, name, revision} to the regions of its

@@ -66,8 +66,7 @@ int CShardConditionManager::OnServiceTypeRow(DWORD dwQuery, DWORD)
 // Shard map
 
 // BUG(GW-002): a shard without an AgentServer ends the build; the shards after it are not
-// offered and the ready flags are not computed. The binary's false / true is not read by its
-// only caller (CGatewayServer::InitDBAndModuleVersions).
+// offered and the ready flags are not computed.
 void ShardService_BuildMap()
 {
     CertShardList* pShards = g_pCertShardList;
