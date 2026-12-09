@@ -105,8 +105,8 @@ CTriggeredActor::CTriggeredActor()
 }
 
 // CTriggeredActor::dtor. The step vector is walked with checked iterators (sub_641440 /
-// sub_641470), then emptied (sub_6412D0).
-// BUG(GS-2811): the trigger data still queued in m_queueData are not deleted.
+// sub_641470), then emptied (sub_6412D0). The trigger data still queued in m_queueData are
+// deleted as well (the binary only tidies the deque).
 CTriggeredActor::~CTriggeredActor()
 {
     for (std::vector<TriggeredActorStep*>::iterator it = m_vec4C.begin(); it != m_vec4C.end();
@@ -116,6 +116,10 @@ CTriggeredActor::~CTriggeredActor()
             delete *it;                                     // sub_640990
     }
     m_vec4C.erase(m_vec4C.begin(), m_vec4C.end());
+    for (std::deque<CTriggerDataPrototype*>::iterator itData = m_queueData.begin();
+         itData != m_queueData.end(); ++itData)
+        delete *itData;
+    m_queueData.clear();
     for (TriggeredActorCommand* pCommand = PopQueued(); pCommand; pCommand = PopQueued())
         delete pCommand;                                    // sub_63E5F0
 }
@@ -322,7 +326,7 @@ BOOL CTriggeredMsgSender::CTriggerData::Send()
         return FALSE;
     CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (!pPC)
-        return FALSE;                                       // BUG(GS-2812)
+        return FALSE;                   // kept for the next try (the destructor releases it)
     pPC->SendMsgToPeer(pMsg);
     m_dwJID = 0;
     m_pMsg = NULL;
@@ -432,7 +436,8 @@ CTriggeredMsgSender::CTriggerData::CTriggerData(CTriggeredActor* pActor,
 CTriggeredMsgSender::CTriggerData::~CTriggerData()
 {
     m_dwJID = 0;
-    // BUG(GS-2932): a message still held is not released (leaked from the engine's pool).
+    if (m_pMsg)                                 // a message still held goes back to the pool
+        g_pBSNet->ReleaseMsg(m_pMsg);
     m_pMsg = NULL;
 }
 

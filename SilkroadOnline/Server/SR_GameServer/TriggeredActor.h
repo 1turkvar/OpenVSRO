@@ -102,8 +102,8 @@ public:
     // +0x90 the WORDs 1 / 1, then Reset. +04 and +9C are not initialised.
     CTriggeredActor();
     // CTriggeredActor::dtor (0x640B90; deleting slot 0 0x640B20): every step of the vector +4C
-    // deleted and the vector emptied, every queued command (+70) deleted, then the members.
-    // BUG(GS-2811): the trigger data still queued in +5C are not deleted.
+    // deleted and the vector emptied, the trigger data still queued in +5C (the binary leaves
+    // them) and every queued command (+70) deleted, then the members.
     virtual ~CTriggeredActor();                                 // 0
     // Slot 1 (all three actor types): ReturnConst_1_3 (0x5ECFD0, no arguments); no caller seen.
     virtual int Slot01() { return 1; }                          // 1
@@ -480,14 +480,14 @@ public:
         // CTriggeredMsgSender::CTriggerData::ctor (0x642400): +18, the message and the JID
         // zero.
         CTriggerData(CTriggeredActor* pActor, TriggeredActorStep* pStep);
-        // CTriggeredMsgSender::CTriggerData::dtor (0x642490): the JID and the message pointer
-        // cleared (a message still held is not freed), then the strings.
+        // CTriggeredMsgSender::CTriggerData::dtor (0x642490): the JID cleared, a message still
+        // held released (the binary only clears the pointer), then the strings.
         virtual ~CTriggerData();
 
         // sub_6429D0 (data in ebx; slot 2 0x642990): the message to the shard manager (target
         // "ShardManager") or to the player of m_dwJID (target "Client"); the message and the
         // JID are cleared then. 0 for a NULL data, no message, another target or a player that
-        // is not online (BUG(GS-2812): the message then stays and is lost with the data).
+        // is not online (the message then stays for the next try).
         BOOL Send();                                            // 0x6429D0
         // CTriggeredMsgSender::CTriggerData::vf01 (0x642560): the base's Load (0), then "Delay"
         // (0 without it), "Target" ("ShardManager" or "Client"), "UserJID" (only with and
