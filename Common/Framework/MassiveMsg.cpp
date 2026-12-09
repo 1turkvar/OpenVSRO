@@ -96,41 +96,34 @@ static int RemainingSpace(CMsg* pMsg)
     return pMsg->m_nCapacity - pMsg->m_wWritePos;
 }
 
-// BUG(SRVFW-002): a write that does not fit is split over exactly one new packet; more than
-// one packet's worth at once makes CMsg::WriteBytes throw.
+// A write that does not fit fills the current packet and goes on in new ones, as many as it
+// takes (the original split over exactly one new packet; more made CMsg::WriteBytes throw).
 void CMassiveMsg::Write(const void* pSrc, int nLen)
 {
     if (m_nMode != MASSIVE_MODE_WRITE)
         BSAssertFail();
 
-    CMsg* pCur = m_pCurMsg;
-    if (!pCur)
-    {
+    if (!m_pCurMsg)
         BeginNewPacket();
-    }
-    else
+    const BYTE* p = (const BYTE*)pSrc;
+    for (;;)
     {
+        CMsg* pCur = m_pCurMsg;
         if (pCur->m_wWritePos > pCur->m_nCapacity)
             BSAssertFail();
         if ((WORD)pCur->m_nCapacity == pCur->m_wWritePos)
         {
             BeginNewPacket();
+            pCur = m_pCurMsg;
         }
-        else
-        {
-            if (pCur->m_wWritePos > pCur->m_nCapacity)
-                BSAssertFail();
-            if (nLen > (WORD)(pCur->m_nCapacity - pCur->m_wWritePos))
-            {
-                WORD wFirst = (WORD)RemainingSpace(pCur);
-                BeginNewPacket();
-                pCur->WriteBytes(pSrc, wFirst);
-                m_pCurMsg->WriteBytes((const BYTE*)pSrc + wFirst, (WORD)(nLen - wFirst));
-                return;
-            }
-        }
+        int nRoom = (WORD)(pCur->m_nCapacity - pCur->m_wWritePos);
+        int nPart = nLen < nRoom ? nLen : nRoom;
+        pCur->WriteBytes(p, (WORD)nPart);
+        p += nPart;
+        nLen -= nPart;
+        if (nLen <= 0)
+            return;
     }
-    m_pCurMsg->WriteBytes(pSrc, (WORD)nLen);
 }
 
 void CMassiveMsg::WriteString(const char* psz)
@@ -141,42 +134,40 @@ void CMassiveMsg::WriteString(const char* psz)
         Write(psz, wLen);
 }
 
-// BUG(SRVFW-002): like Write, crosses at most one part boundary; CMsg::ReadBytes throws for more.
+// Like Write, a read goes on over as many parts as it takes (the original crossed at most one
+// part boundary). Past the last part it throws (int)0 like CMsg::ReadBytes (the original
+// indexed past the list).
 void CMassiveMsg::Read(void* pDst, int nLen)
 {
     if (m_nMode != MASSIVE_MODE_READ)
         BSAssertFail();
 
-    CMsg* pCur = m_pCurMsg;
-    if (nLen <= pCur->GetUnreadSize())
+    BYTE* p = (BYTE*)pDst;
+    for (;;)
     {
-        pCur->ReadBytes(pDst, (WORD)nLen);
-        return;
-    }
-
-    if (pCur->m_wWritePos == pCur->m_wReadPos)
-    {
+        CMsg* pCur = m_pCurMsg;
+        WORD wUnread = pCur->GetUnreadSize();
+        if (nLen <= wUnread)
+        {
+            pCur->ReadBytes(p, (WORD)nLen);
+            return;
+        }
+        if (wUnread)
+        {
+            pCur->ReadBytes(p, wUnread);
+            p += wUnread;
+            nLen -= wUnread;
+        }
         ++m_nCurrentReadMsg;
-        // The original file name and line (0x9561BE).
+        // The original file name and lines (0x9561BE: 89, 0x956247: 99).
         if (!((size_t)m_nCurrentReadMsg < m_MsgList.size())
-            && !BSAssertDialog(89, MASSIVE_ASSERT_FILE,
+            && !BSAssertDialog(wUnread ? 99 : 89, MASSIVE_ASSERT_FILE,
                                "(size_t)m_nCurrentReadMsg < m_MsgList.size()"))
             MASSIVE_ASSERT_BREAK();
+        if ((size_t)m_nCurrentReadMsg >= m_MsgList.size())
+            throw 0;
         m_pCurMsg = m_MsgList[m_nCurrentReadMsg];
-        m_pCurMsg->ReadBytes(pDst, (WORD)nLen);
-        return;
     }
-
-    WORD wFirst = pCur->GetUnreadSize();
-    pCur->ReadBytes(pDst, wFirst);
-    ++m_nCurrentReadMsg;
-    // 0x956247: line 99.
-    if (!((size_t)m_nCurrentReadMsg < m_MsgList.size())
-        && !BSAssertDialog(99, MASSIVE_ASSERT_FILE,
-                           "(size_t)m_nCurrentReadMsg < m_MsgList.size()"))
-        MASSIVE_ASSERT_BREAK();
-    m_pCurMsg = m_MsgList[m_nCurrentReadMsg];
-    m_pCurMsg->ReadBytes((BYTE*)pDst + wFirst, (WORD)(nLen - wFirst));
 }
 
 void CMassiveMsg::SendTo(DWORD dwSessionID, BOOL bKeep)
@@ -297,7 +288,8 @@ char* CMassiveMsg::FormatDesc(char* pszOut)
     return pszOut;
 }
 
-// BUG(SRVFW-003): two early returns leave the read cursor advanced by the type byte.
+// The read cursor is restored on every path after the type byte (the original left it
+// advanced on two early returns).
 WORD GetMassiveOpcode(CMsg* pMsg, CMassiveMsg* pMassive)
 {
     if (!pMsg)
@@ -314,7 +306,10 @@ WORD GetMassiveOpcode(CMsg* pMsg, CMassiveMsg* pMassive)
     if (bType == 1)
     {
         if (pMassive)
+        {
+            pMsg->m_wReadPos = wSavedPos;
             return 0;
+        }
         if (wUnread >= 5)
         {
             WORD wCount;
@@ -325,7 +320,10 @@ WORD GetMassiveOpcode(CMsg* pMsg, CMassiveMsg* pMassive)
     else
     {
         if (!pMassive)
+        {
+            pMsg->m_wReadPos = wSavedPos;
             return 0;
+        }
         wOpcode = pMassive->m_wOpcode;
     }
 
