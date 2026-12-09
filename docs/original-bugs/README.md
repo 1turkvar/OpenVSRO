@@ -62,19 +62,11 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GFX-013](GFX-013.md) | GFXFileManager | minor | A `MakeDirectoryPath` error text is cut short |
 | [GW-002](GW-002.md) | Gateway | wrong | One shard without an AgentServer ends the shard map build |
 | [GW-006](GW-006.md) | Gateway | minor | Notice count of 0xA104 wraps at 256 |
-| [GWCERT-001](GWCERT-001.md) | Gateway cert | crash | Handler table entries for divisions 0 and 27 are invalid; logins there crash the certifier thread |
-| [GWCERT-002](GWCERT-002.md) | Gateway cert | wrong | Certification records leak on failed logins and failed relays |
-| [GWCERT-003](GWCERT-003.md) | Gateway cert | security | Captcha codes come from a never-seeded `rand()`; the sequence repeats after every start |
 | [GWCERT-004](GWCERT-004.md) | Gateway cert | minor | The reserve captcha images of the start-up are never made |
-| [GWCERT-005](GWCERT-005.md) | Gateway cert | security | Yahoo certification logs passwords in clear text |
-| [GWCERT-006](GWCERT-006.md) | Gateway cert | crash | Yahoo login check reads up to 1024 bytes into a 256-byte buffer |
-| [GWCERT-007](GWCERT-007.md) | Gateway cert | hang | A privileged address range ending at 255.255.255.255 loops forever |
 | [GWCERT-008](GWCERT-008.md) | Gateway cert | wrong | Yahoo age check takes its last field from the wrong string |
 | [GWCERT-009](GWCERT-009.md) | Gateway cert | wrong | Joymax login-fail notice repeats the login request when parsing fails |
-| [GWCERT-010](GWCERT-010.md) | Gateway cert | minor | Captcha image record lost when drawing fails |
 | [GWCERT-011](GWCERT-011.md) | Gateway cert | wrong | Captcha failure counts per address never reset |
 | [GWCERT-012](GWCERT-012.md) | Gateway cert | minor | Handlers read the result row when the query returned none |
-| [GWCERT-013](GWCERT-013.md) | Gateway cert | security | `_CertifyUser_SU` puts the unfiltered password into the SQL text (SQL injection) |
 | [MM-001](MM-001.md) | MachineManager | wrong | `PdhCloseQuery` gets the address of the query handle; the query is never closed |
 | [MM-002](MM-002.md) | MachineManager | minor | 0x6301 never closes the process and thread handles of a started module |
 | [MM-003](MM-003.md) | MachineManager | wrong | WM_CLOSE to a windowless module goes to MachineManager's own queue; the module is always killed after the timeout |

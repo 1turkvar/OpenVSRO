@@ -125,9 +125,6 @@ CIBUVProcess::~CIBUVProcess()
     }
 }
 
-// BUG(GWCERT-003): rand() is seeded on the calling thread, but the images are made on the IBUV
-// thread, whose rand() state the CRT starts at seed 1: codes and distortions repeat after every
-// start.
 // BUG(GWCERT-004): the 20000 images made here are never made (the process is enabled only
 // afterwards), and the configured reserve count does not take part.
 bool CIBUVProcess::Initialize(const char* pszCharSet, CTask* pOwnerTask,
@@ -221,6 +218,9 @@ DWORD CIBUVProcess::Run(volatile LONG* pbStop, int nIndex)
 {
     if (*pbStop)
         return 0;
+    // The CRT keeps rand() per thread: the images are made here, so the seed goes here too (the
+    // original seeded only the thread of Initialize; the codes repeated after every start).
+    srand((unsigned)time(NULL) ^ GetCurrentThreadId());
     m_dwLastTick = GetTickCount();
     while (!*pbStop)
     {
@@ -257,7 +257,6 @@ closed:
     return 0;
 }
 
-// BUG(GWCERT-010): when the image cannot be drawn the pooled record is not given back.
 BOOL CIBUVProcess::GenerateAndQueueImage()
 {
     if (!m_bEnabled)
@@ -270,7 +269,10 @@ BOOL CIBUVProcess::GenerateAndQueueImage()
     }
     pData->ResetAndGenerateCode();
     if (!CreateImage(pData))
+    {
+        pData->Release();       // the record goes back to the pool
         return FALSE;
+    }
     m_deqImage.push_back(pData);
     return TRUE;
 }

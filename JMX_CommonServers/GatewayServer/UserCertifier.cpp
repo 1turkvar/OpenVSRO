@@ -151,7 +151,6 @@ bool CUserCertifier_OverlapJob::Execute()
 // GlobalManager, 0x6200 {DWORD address, DWORD JID, BYTE content of the shard}, or the client gets
 // 0xA102 {2, code}: 4 no AgentServer, 6 no age check record, 10 / 11 too young for the shard
 // (11: test shard, name with "#$T"), 5 shard full, 13 GM account without privileged address.
-// BUG(GWCERT-002): when the relay fails the record is neither handed on nor released.
 bool CUserCertifier_OverlapJob::OnComplete()
 {
     m_dwCertifyElapsed = GetTickCount() - m_dwCertifyStart;
@@ -176,6 +175,7 @@ bool CUserCertifier_OverlapJob::OnComplete()
             {
                 LogPrintf(0x2000000, "[MultiprocessUserCertifier] RelayMsg Failed");
                 SendLoginAck(m_pCertParam->dwSessionID, 2, 6);
+                m_pCertParam->Release();
             }
             m_pCertParam = NULL;
             return true;
@@ -242,7 +242,7 @@ BYTE CUserCertifier_OverlapJob::CheckAgentLogin(const BYTE** ppbyContent)
 
 // The handler failed: a wrong password goes to the GlobalManager (0x6111 {ID, 0}), which counts
 // the failures and answers with 0xA111; everything else is answered here.
-// BUG(GWCERT-002): the record is dropped without sCertifyParam::Release.
+// The record is released unless the relay took it.
 bool CUserCertifier_OverlapJob::OnFail()
 {
     m_dwCertifyElapsed = GetTickCount() - m_dwCertifyStart;
@@ -263,6 +263,7 @@ bool CUserCertifier_OverlapJob::OnFail()
         {
             LogPrintf(0x2000000, "[MultiprocessUserCertifier] RelayMsg Failed");
             SendLoginAck(m_pCertParam->dwSessionID, 2, 6);
+            m_pCertParam->Release();
             m_pCertParam = NULL;
             return true;
         }
@@ -270,6 +271,7 @@ bool CUserCertifier_OverlapJob::OnFail()
     else
     {
         SendLoginFailure();
+        m_pCertParam->Release();
     }
     m_pCertParam = NULL;
     return true;

@@ -236,8 +236,7 @@ void CGatewayMainProcess::OnMsg_A321(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 // The client's captcha answer {string}: right, 0xA323 {1} and 0x6112 {ID} to the GlobalManager;
 // wrong, one more failure for the address and 0x6111 {ID, 1}. The GlobalManager answers with
 // 0xA112 / 0xA111. A failed relay gives 0xA102 {2, 6}.
-// BUG(GWCERT-002): after a failed relay of a wrong answer the record is never released and the
-// session stays open.
+// A failed relay of a wrong answer releases the record (the session stays open, as before).
 void CGatewayMainProcess::OnMsg_6323(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
     std::string strAnswer;
@@ -304,6 +303,7 @@ void CGatewayMainProcess::OnMsg_6323(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         {
             LogPrintf(0x2000000, "[OnFRAMEWORKMSG_IMAGE_BASED_USER_VALIDATE_REQ] RelayMsg Failed");
             SendLoginAck(pParam->dwSessionID, FALSE, 2, 6);
+            pParam->Release();
         }
     }
 }
