@@ -69,13 +69,10 @@ static const char s_szExceptionLog[] = "ExceptionHandlerInfo.log";
         LogFile_AppendTimestampedLine(s_szExceptionLog,                                       \
                                       "Cannot make string - szDumpPath, (" #nStep ")")
 
-// BUG(SRVFW-001): the error text is written only when the .txt could NOT be opened, through the
-// FILE* of the failed open (the variable that held the request before).
-// BUG(FWAPP-002): the .txt name lacks the '\' after the module directory.
 DWORD WINAPI CrashDump_WriteDump(LPVOID pParam)
 {
     CRASHDUMP_REQUEST* pRequest = (CRASHDUMP_REQUEST*)pParam;
-    FILE* pFile = (FILE*)pParam;
+    FILE* pFile = NULL;
     LogFile_AppendTimestampedLine(s_szExceptionLog, "TopLevelFilter has been called!");
     char szDbgHelp[MAX_PATH];
     HMODULE hDbgHelp = NULL;
@@ -135,7 +132,6 @@ DWORD WINAPI CrashDump_WriteDump(LPVOID pParam)
             }
             else
             {
-                // BUG(FW11-020): a request the filter could not allocate (NULL) is read here.
                 CRASHDUMP_EXCEPTION_INFORMATION info;
                 info.ThreadId = pRequest->dwThreadID;
                 info.ExceptionPointers = pRequest->pExceptionInfo;
@@ -175,10 +171,11 @@ DWORD WINAPI CrashDump_WriteDump(LPVOID pParam)
     }
 
     CopyLogged(szFile, g_ServerGlobals.szModuleDir, 7);
+    CatLogged(szFile, "\\", 7);
     CatLogged(szFile, g_ServerGlobals.szServiceName, 8);
     CatLogged(szFile, szTime, 9);
     CatLogged(szFile, ".txt", 10);
-    if (fopen_s(&pFile, szFile, "w"))
+    if (fopen_s(&pFile, szFile, "w") == 0)
     {
         fprintf(pFile, "%s\n", pszError);
         fclose(pFile);
@@ -187,17 +184,15 @@ DWORD WINAPI CrashDump_WriteDump(LPVOID pParam)
     return 1;
 }
 
-// BUG(FW11-020): the request block is never freed.
+// The request lives on the filter's stack: the filter waits for the worker thread.
 LONG WINAPI CrashDump_TopLevelExceptionFilter(EXCEPTION_POINTERS* pExceptionInfo)
 {
     if (!pExceptionInfo)
         return EXCEPTION_EXECUTE_HANDLER;
-    CRASHDUMP_REQUEST* pRequest = (CRASHDUMP_REQUEST*)operator new(sizeof(CRASHDUMP_REQUEST));
-    if (pRequest)
-    {
-        pRequest->dwThreadID = GetCurrentThreadId();
-        pRequest->pExceptionInfo = pExceptionInfo;
-    }
+    CRASHDUMP_REQUEST request;
+    CRASHDUMP_REQUEST* pRequest = &request;
+    pRequest->dwThreadID = GetCurrentThreadId();
+    pRequest->pExceptionInfo = pExceptionInfo;
     if (pExceptionInfo->ExceptionRecord->ExceptionCode == EXCEPTION_STACK_OVERFLOW)
     {
         // the faulting thread has no stack left
@@ -209,12 +204,9 @@ LONG WINAPI CrashDump_TopLevelExceptionFilter(EXCEPTION_POINTERS* pExceptionInfo
     return CrashDump_WriteDump(pRequest);
 }
 #else
-// BUG(SRVFW-001): the error text is written only when the .txt could NOT be opened, through the
-// FILE* of the failed open (the variable that held pExceptionInfo before).
-// BUG(FWAPP-002): the .txt name lacks the '\' after the module directory.
 LONG WINAPI CrashDump_TopLevelExceptionFilter(EXCEPTION_POINTERS* pExceptionInfo)
 {
-    FILE* pFile = (FILE*)pExceptionInfo;
+    FILE* pFile = NULL;
     char szDbgHelp[MAX_PATH];
     HMODULE hDbgHelp = NULL;
     bool bTryDefault = true;
@@ -307,10 +299,11 @@ LONG WINAPI CrashDump_TopLevelExceptionFilter(EXCEPTION_POINTERS* pExceptionInfo
     }
 
     CopyChecked(szFile, g_ServerGlobals.szModuleDir);
+    CatChecked(szFile, "\\");
     CatChecked(szFile, g_ServerGlobals.szServiceName);
     CatChecked(szFile, szTime);
     CatChecked(szFile, ".txt");
-    if (fopen_s(&pFile, szFile, "w"))
+    if (fopen_s(&pFile, szFile, "w") == 0)
     {
         fprintf(pFile, "%s\n", pszError);
         fclose(pFile);

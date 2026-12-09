@@ -45,7 +45,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [FM-001](FM-001.md) | FarmManager (2007 framework) | wrong | A refused second cord session is still treated as established; patch data dropped and handshake replies sent to the closed session |
 | [FM-002](FM-002.md) | FarmManager (2007 framework) | wrong | Without a cord, the 0x6005 query lists every body the server cannot reach |
 | [FWAPP-001](FWAPP-001.md) | Server app | wrong | Message handler table is one entry short; the last handler overwrites the timer handle |
-| [FWAPP-002](FWAPP-002.md) | Server app | minor | Crash-dump error file name misses the `\` after the module directory |
 | [FWAPP-003](FWAPP-003.md) | Server app | wrong | Private-address test compares bit subsets instead of prefixes |
 | [FWAPP-004](FWAPP-004.md) | Server app | crash | Overlap job pools and the ID pool are used from several threads without a lock |
 | [FWAPP-005](FWAPP-005.md) | Server app | crash | A lost session walks the overlap job map without its lock |
@@ -151,7 +150,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SOCK-008](SOCK-008.md) | Sockets | minor | UDP ping receive errors are only reported when formatting fails |
 | [SOCK-009](SOCK-009.md) | Sockets | wrong | Removing a UDP ping target is inverted |
 | [SOCK-010](SOCK-010.md) | Sockets | wrong | The handshake state byte is never initialised |
-| [SRVFW-001](SRVFW-001.md) | ServerFramework | crash | Crash-dump fallback writes its .txt only when `fopen_s` fails, through an invalid `FILE*` |
 | [SRVFW-002](SRVFW-002.md) | CMassiveMsg | wrong | Reads and writes cross at most one part boundary and throw for anything larger |
 | [SRVFW-003](SRVFW-003.md) | CMassiveMsg | minor | Peeking the inner opcode leaves the read cursor one byte further on two paths |
 | [AS-001](AS-001.md) | AgentServer | crash | A refused complete massive message is freed twice (Dispatch and OnMsg_600D) |
