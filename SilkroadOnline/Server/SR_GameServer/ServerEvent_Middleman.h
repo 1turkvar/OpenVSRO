@@ -108,7 +108,7 @@ public:
     // ProcessingNotifyMsg_SyncData (0x670940; middleman in eax, type pushed, packet in esi):
     // {BYTE notify type, BYTE broadcast, DWORD count, count x {DWORD event ID, DWORD value 0C,
     // notify type 3: DWORD value 10}}: SetEventData for each (a failure logged and asserted);
-    // the answer goes out only for broadcast 1 (BUG(GS-3052): else it is never released). 1.
+    // the answer goes out only for broadcast 1 (else it is released). 1.
     int OnSyncData(CMsg* pMsg, BYTE byType);                               // 0x670940
     // ProcessingNotifyMsg_SyncData_2 (0x670B60; packet in eax, middleman and type pushed):
     // {DWORD event ID, BYTE kind, kind 2: DWORD value 10}: SetEventData(ID, -1, value) (-1

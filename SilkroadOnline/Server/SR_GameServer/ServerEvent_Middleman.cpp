@@ -216,7 +216,8 @@ BOOL CServerEvent_Middleman::LoadSyncData()
             return FALSE;
         }
     }
-    // BUG(GS-3093): the records used are never returned to the table.
+    // The values are copied: the records go back to the table.
+    CDBObjectList_DetachAndClear(&listRecord, pTable);
     return TRUE;
 }
 
@@ -260,7 +261,8 @@ BOOL CServerEvent_Middleman::LoadRemainRewardTimes()
         CDBObjectList_DetachAndClear(&listRecord, pTable);
         return FALSE;
     }
-    return TRUE;                                                // BUG(GS-3093)
+    CDBObjectList_DetachAndClear(&listRecord, pTable);          // the values are copied
+    return TRUE;
 }
 
 // sub_671500
@@ -749,11 +751,11 @@ int CServerEvent_Middleman::OnCompletionAndReward(CMsg* pMsg, BYTE byType)
             break;
         }
         default:
-            // BUG(GS-3051): the answer is not released on this path.
             LogPrintf(0x2000001, "ProcessingNotifyMsg_CompletionAndReward()!! Not support "
                       "RewardClass[%d] ServerEventID[%d] RewardID[%d]", pReward->Type,
                       dwServerEventID, dwRewardID);
             BSAssertFail();
+            g_pBSNet->ReleaseMsg(pOut);
             return 0;
         }
         if (strLog.size())
@@ -803,9 +805,10 @@ int CServerEvent_Middleman::OnSyncData(CMsg* pMsg, BYTE byType)
             BSAssertFail();
         }
     }
-    // BUG(GS-3052): without broadcast 1 the answer is never released.
     if (byBroadcast == 1)
         ServerEvent_Broadcast(pOut);
+    else
+        g_pBSNet->ReleaseMsg(pOut);             // the answer that is not broadcast
     return 1;
 }
 

@@ -1169,19 +1169,18 @@ int CFlagWorldManager::OnFinished()
         if (!g_pGameWorldMgr)
             BSAssertFail();
         CGameWorld* pWorld = g_pGameWorldMgr->FindWorld(pMatch->m_wWorldID);
-        if (!pWorld)
-            continue;
-        CGameWorldLayer* pLayer = pWorld->GetLayer(pMatch->m_wLayerID);
+        CGameWorldLayer* pLayer = pWorld ? pWorld->GetLayer(pMatch->m_wLayerID) : NULL;
         if (!pLayer)
+        {
+            delete pMatch;                      // the world or layer is gone: no one to send out
             continue;
+        }
         GObjUserMap* pUsers = pLayer->GetUsers();
         for (GObjUserMap::iterator itObj = pUsers->begin(); itObj != pUsers->end(); ++itObj)
         {
             if (itObj->second)
                 itObj->second->LeaveWorldReq();
         }
-        // BUG(GS-3050): only a match whose world and layer exist is deleted; the clear below
-        // drops the others without deleting them.
         delete pMatch;
     }
     m_mapMatch.clear();

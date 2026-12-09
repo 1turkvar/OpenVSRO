@@ -308,9 +308,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2911](GS-2911.md) | SR_GameServer guild vote | minor | The end of a vote of an unknown guild removes the vote twice |
 | [GS-2930](GS-2930.md) | SR_GameServer item drop | wrong | The magic options of an assigned monster drop all go into the same parameter slot |
 | [GS-2931](GS-2931.md) | SR_GameServer schedule | minor | The running copy of an ended game schedule job deletes its own NULL instance and leaks |
-| [GS-3050](GS-3050.md) | SR_GameServer flag world | minor | A finished flag world event leaks the matches whose world or layer is gone |
-| [GS-3051](GS-3051.md) | SR_GameServer server event | minor | The server event completion leaks its answer for an unknown reward class |
-| [GS-3052](GS-3052.md) | SR_GameServer server event | minor | The server event sync leaks its answer when it is not broadcast |
 | [GS-3070](GS-3070.md) | SR_GameServer instance world | wrong | The wicket deletes the instance world row with the world key DWORD as WorldID, so layered rows stay |
 | [GS-3071](GS-3071.md) | SR_GameServer siege fortress | wrong | Any guild member without an alliance passes the owner check of the fortress dungeon answer |
 | [GS-3072](GS-3072.md) | SR_GameServer Roc world | minor | The Tahomet Roc of the Roc front spawns with an uninitialised place WORD |
@@ -322,7 +319,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3673](GS-3673.md) | SR_GameServer quest | wrong | kind-9 missions are built but never pushed into m_vecMission |
 | [GS-3674](GS-3674.md) | SR_GameServer quest | minor | the block mission NPC list (LuaInsertMissionNPC) is not emptied after the copy |
 | [GS-3676](GS-3676.md) | SR_GameServer quest | minor | each CBasicQuest constructor re-registers the script functions and leaks the previous quest script data |
-| [GS-3093](GS-3093.md) | SR_GameServer server event | minor | server event sync loading never returns the records it used |
 | [GS-3094](GS-3094.md) | SR_GameServer schedule | minor | temple gate opening leaks its notice on every failure path |
 | [GS-3110](GS-3110.md) | SR_GameServer trigger | minor | a trigger bound twice to a game world leaks |
 | [GS-3111](GS-3111.md) | SR_GameServer reference data | minor | a duplicate gacha free parameter entry leaks |

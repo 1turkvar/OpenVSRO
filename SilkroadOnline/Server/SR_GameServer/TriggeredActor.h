@@ -798,8 +798,8 @@ public:
     void OnStarted();                                                       // 0x645EA0
     // sub_645F10 (__stdcall manager; kind 5): m_bEntryOpen 0, m_dwState 0, {5}; for every match
     // whose world and layer exist, every object of the layer gets slot 183 (LeaveWorldReq) and
-    // the match is deleted (a match without its world or layer is not deleted: BUG(GS-3050)),
-    // then the match map is emptied. 1.
+    // every match is deleted (also one without its world or layer), then the match map is
+    // emptied. 1.
     int OnFinished();                                                       // 0x645F10
     // Chunk 95: the flag world schedule jobs.
     // sub_6484E0 (__fastcall entry state, manager; CGameSJ_FlagWorldParticipation::vf05): the
