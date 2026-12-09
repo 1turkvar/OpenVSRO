@@ -973,6 +973,5 @@ BYTE QuestScripts_Initialize();
 
 // sub_915530 (item in ebx, object in esi; the quest scripts of 0x8A3000 ..): while the object
 // has items of the kind (slot 137 InquireSameItem with 1), the slot of one (slot 137 with 0)
-// is deleted (slot 140 DelItem_EXT with the count); a result other than 1 stops. eax: the last
-// slot result (no caller reads it).
-int QuestScript_RemoveItems(DWORD dwItem, IGObj* pObj);
+// is deleted (slot 140 DelItem_EXT with the count); a result other than 1 stops.
+void QuestScript_RemoveItems(DWORD dwItem, IGObj* pObj);

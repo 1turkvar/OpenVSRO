@@ -210,7 +210,7 @@ bool QuestEntry_LessByLevel(CQuestBase* pA, CQuestBase* pB)
 }
 
 // sub_915530: the result WORD of slot 140 starts at 0.
-int QuestScript_RemoveItems(DWORD dwItem, IGObj* pObj)
+void QuestScript_RemoveItems(DWORD dwItem, IGObj* pObj)
 {
     DWORD dwResult = 0;
     int nResult = pObj->InquireSameItem(0, dwItem, 1, (DWORD)-1, 1);
@@ -223,7 +223,6 @@ int QuestScript_RemoveItems(DWORD dwItem, IGObj* pObj)
             break;
         nResult = pObj->InquireSameItem(0, dwItem, 1, (DWORD)-1, 1);
     }
-    return nResult;
 }
 
 // ---------------------------------------------------------------------------------------------
