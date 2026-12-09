@@ -291,7 +291,6 @@ public:
     // object mesh with kind bit 3 (m_avecEdge[0]) is matched against the bit-3 edges of the
     // blocks of m_vec104 (their meshes loaded on the way), both in world space; the first match
     // goes into the map: edge index -> MAKELONG(block index, edge index of the other block).
-    // eax is a leftover the callers ignore.
     void LinkBlockEdges(size_t nBlock);
     // sub_998780 (pOther in eax, pEdge in ecx, pOtherWorld in edx, pWorld pushed): the two
     // corners of each edge through its block's world matrix (rows 0 .. 2 and the translation),

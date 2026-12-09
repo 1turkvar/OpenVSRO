@@ -86,7 +86,6 @@ public:
                           CRTNavEdge** ppEdge, Point2D* pCross);            // 9
     // CRTNavCellQuad::vf10 (0x9C1210, retn 4): the rectangle (two points), its centre, then a
     // BYTE count and as many WORD indexes of the terrain's object instances (checked indexes).
-    // eax: the last instance (the callers ignore it).
     virtual void Load(CJArchiveFm* pArchive);                               // 10
 
     // sub_9C1350 (__stdcall cell): the edges that are not internal (CRTNavEdge slot 6) leave

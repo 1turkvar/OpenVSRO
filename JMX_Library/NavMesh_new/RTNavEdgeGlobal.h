@@ -139,8 +139,7 @@ public:
     virtual int IsInternal();                                               // 6
     // Slot 7 (CRTNavEdgeInternal 0x9C0A40, CRTNavEdgeGlobal 0x9C0B10 chunk 69): the cells of the
     // edge from their indexes in the owner mesh's cell vector; CRTNavMeshTerrain::LinkEdges
-    // calls it for every edge. The binary leaves the last push_back's (or index computation's)
-    // eax; the caller ignores it, so the rewrite returns nothing.
+    // calls it for every edge.
     virtual void LinkCells() = 0;                                           // 7
     virtual int ReadNavEdge(CJArchiveFm* pArchive);                         // 8
 

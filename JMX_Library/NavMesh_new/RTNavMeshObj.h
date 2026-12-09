@@ -95,7 +95,7 @@ struct SNavObjGrid
 {
     // sub_9B3480 (archive in eax, grid in ecx; CRTNavMeshObj::Save): the origin, the size and
     // the cell count, then per cell the entry count and the WORD +04 of every entry (the edge
-    // pointers are not written). eax: the cell vector (the caller ignores it).
+    // pointers are not written).
     void Save(CJArchiveFm* pArchive) const;
     // sub_9B3270 (archive in eax; grid, edges pushed; CRTNavMeshObj::Load): the origin, the
     // size, the cell count, then per cell the entry count and the WORD index of every entry
