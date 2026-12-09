@@ -369,7 +369,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2510](GS-2510.md) | SR_GameServer trijob | wrong | Contribution offset: decreases ignored, overflow past the cap adds twice |
 | [GS-2511](GS-2511.md) | SR_GameServer party | crash | Last member leaving divides by zero in CountMembers |
 | [GS-2512](GS-2512.md) | SR_GameServer siege | minor | Failed structure save leaks the pooled AQ_Siege job |
-| [GS-2530](GS-2530.md) | SR_GameServer timed jobs | minor | Buff item sends its message also when none was allocated |
 | [GS-2531](GS-2531.md) | SR_GameServer shop | crash | Cart limit of a package trade good divides by a price of 0 |
 | [GS-2590](GS-2590.md) | SR_GameServer guild | wrong | Hostile war list writes a bare DWORD 0 for an unknown other guild |
 | [GS-2591](GS-2591.md) | SR_GameServer triggers | wrong | Hive kill condition keeps the spawn slot of the first layer for good |
@@ -464,7 +463,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3830](GS-3830.md) | SR_GameServer quest | minor | CQNO_EU_EASTEU_19's spawn raise leaks the 14-byte position block when MOB_QT_01_LADON is missing |
 | [GS-3390](GS-3390.md) | SR_GameServer trigger | crash | A wave step without a CodeName parameter is read through NULL |
 | [GS-3391](GS-3391.md) | SR_GameServer flag world | crash | A failed event monster spawn of the flag world is used through NULL |
-| [GS-3392](GS-3392.md) | SR_GameServer timed job | minor | The limited use work sends its messages also when none was allocated |
 | [GS-3393](GS-3393.md) | SR_GameServer battle arena | crash | The point arena reads the NPC data vector of its world although it is missing |
 | [GS-3394](GS-3394.md) | SR_GameServer battle arena | minor | A guild arena registration with a short packet loses its shard manager message |
 | [GS-3395](GS-3395.md) | SR_GameServer battle arena | minor | The arena registration indexes the open state table with the client's kind unchecked |

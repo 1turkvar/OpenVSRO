@@ -41,13 +41,15 @@ CBuffItem::~CBuffItem()
 {
 }
 
-// CBuffItem::vf01. The message is sent also when none was allocated (BUG(GS-2530)).
+// CBuffItem::vf01. The message is sent only when one was allocated.
 void CBuffItem::OnStart()
 {
     CMsg* pMsg = AllocMsg(MSG_BUFF_ITEM_START);
     if (pMsg)
+    {
         WriteBuffItemState(pMsg, m_pJob->GetRecord());
-    SendMsg(pMsg);
+        SendMsg(pMsg);
+    }
 }
 
 // CBuffItem::vf02: the base adds the time; a full period of m_f04 is taken off and reported.
@@ -59,8 +61,10 @@ void CBuffItem::AddValue(float fValue)
         m_fValue = m_fValue - m_f04;
         CMsg* pMsg = AllocMsg(MSG_BUFF_ITEM_UPDATE);
         if (pMsg)
+        {
             WriteBuffItemState(pMsg, m_pJob->GetRecord());
-        SendMsg(pMsg);                                      // BUG(GS-2530)
+            SendMsg(pMsg);
+        }
     }
 }
 
@@ -71,7 +75,7 @@ void CBuffItem::Reset()
     m_fValue = 0.0f;
 }
 
-// CBuffItem::vf04: {job ID, Data2}; sent also when none was allocated (BUG(GS-2530)).
+// CBuffItem::vf04: {job ID, Data2}; sent only when allocated.
 void CBuffItem::OnEnd()
 {
     CMsg* pMsg = AllocMsg(MSG_BUFF_ITEM_END);
@@ -82,6 +86,6 @@ void CBuffItem::OnEnd()
         int nJobID = pRecord->GetJobID();
         pMsg->WriteBytes(&nJobID, 4);
         pMsg->WriteBytes(&nData2, 4);
+        SendMsg(pMsg);
     }
-    SendMsg(pMsg);
 }

@@ -24,18 +24,18 @@ public:
     // CUsedObjectLimit::vf01 (0x653B40; CUsedItemLimit / CUsedQuestLimit inherit it): a used up
     // period (GetRemainSeconds 0 or less) is renewed (RenewPeriod); with m_dw0C set the message
     // of m_awOpcode[0] {job ID, seconds to TimeToKeep, Data2, BYTE remaining count} is sent
-    // (BUG(GS-3392): also when none was allocated).
+    // when allocated.
     virtual void OnStart();                                                 // 1
     // CUsedObjectLimit::vf02 (0x653C30): the base's AddValue; a used up period (Data4) is
     // renewed, the job's save statement posted (AQ_BrutalQuery) and, with m_dw0C, the message of
-    // m_awOpcode[3] {job ID, Data2} sent (BUG(GS-3392)). Once m_fValue reaches m_f04 it loses
+    // m_awOpcode[3] {job ID, Data2} sent when allocated. Once m_fValue reaches m_f04 it loses
     // m_f04 and, with m_dw0C, an allocated message of m_awOpcode[2] {job ID, seconds to
     // TimeToKeep, Data2, BYTE remaining count} is sent.
     virtual void AddValue(float fValue);                                    // 2
     // CUsedObjectLimit::vf03 (0x653F00, chunk 70): the base's, then the opcodes 0.
     virtual void Reset();                                                   // 3
     // CUsedObjectLimit::vf04 (0x653E80): with m_dw0C set, the message of m_awOpcode[1] {job ID,
-    // Data2} (sent also when none was allocated, see BUG(GS-2530)).
+    // Data2} (sent only when allocated).
     virtual void OnEnd();                                                   // 4
     // Slot 7 (retn 4): the use of the item with the use message; the result code (1 used).
     virtual WORD Use(CMsg* pMsg) = 0;                                       // 7

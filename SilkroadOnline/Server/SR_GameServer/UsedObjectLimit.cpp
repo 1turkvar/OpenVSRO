@@ -64,8 +64,8 @@ void CUsedObjectLimit::OnStart()
         pMsg->WriteBytes(&nLeft, 4);
         pMsg->WriteBytes(&nData2, 4);
         pMsg->WriteBytes(&byRemain, 1);
+        SendMsg(pMsg);
     }
-    SendMsg(pMsg);                                          // BUG(GS-3392)
 }
 
 // CUsedObjectLimit::vf02. x87: m_f04 <= m_fValue (fcompp, a NaN fails), then m_fValue - m_f04.
@@ -90,8 +90,8 @@ void CUsedObjectLimit::AddValue(float fValue)
                 int nJobID = m_pJob->GetRecord()->GetJobID();
                 pMsg->WriteBytes(&nJobID, 4);
                 pMsg->WriteBytes(&nData2, 4);
+                SendMsg(pMsg);
             }
-            SendMsg(pMsg);                                  // BUG(GS-3392)
         }
     }
     if (m_f04 <= m_fValue)
@@ -173,8 +173,8 @@ void CUsedObjectLimit::OnEnd()
         int nJobID = pRecord->GetJobID();
         pMsg->WriteBytes(&nJobID, 4);
         pMsg->WriteBytes(&nData2, 4);
+        SendMsg(pMsg);
     }
-    SendMsg(pMsg);                                          // BUG(GS-2530)
 }
 
 // sub_6538D0. The data DWORD is passed where the log takes the item pointer (the timed job
