@@ -103,7 +103,8 @@ int sEventHandler::CanRaise(int nEvent, CGObj* pObj, DWORD dwID, DWORD dwArg)
 
 // sub_56AFB0 (list in eax; object, event, filter ID, argument pushed): every handler of the list
 // whose ID passes the filter (events 4, 6 and 0x35 only for the filter ID, filter 0 for all).
-// eax is the address of the list member at the end.
+// TRUE (the original leaves the address of the list member, non-zero; it reaches the callers
+// of CGObj::vf81 through sub_56B540).
 int CEventHandlerList::RaiseAll(CGObj* pObj, int nEvent, DWORD dwFilterID, DWORD dwArg)
 {
     std::list<sEventHandler*>::iterator it = m_listHandler.begin();
@@ -120,7 +121,7 @@ int CEventHandlerList::RaiseAll(CGObj* pObj, int nEvent, DWORD dwFilterID, DWORD
                 RaiseToQuestManager(pHandler->m_dwID, dwArg, dwFilterID, pObj, nEvent);
         }
     }
-    return (int)(INT_PTR)&m_listHandler;
+    return TRUE;
 }
 
 // sub_56B0D0 (object in eax; list, handler, argument 2, argument 3 pushed): the one handler, the
