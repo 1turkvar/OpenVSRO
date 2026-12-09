@@ -317,49 +317,55 @@ std::string CDateTime::Format() const
     return str;
 }
 
-// The getters below use the result of GetLocalTm without checking it.
-// BUG(FWUTIL-006): a time localtime cannot convert (before 1970) dereferences NULL.
+// The fields the getters below read: all 0 for a time _localtime32_s rejects (before 1970),
+// where the original read through the NULL result.
+static const struct tm& LocalTmOrZero(CDateTime* pTime)
+{
+    static const struct tm s_tmZero = {0};
+    struct tm* ptm = pTime->GetLocalTm();
+    return ptm ? *ptm : s_tmZero;
+}
 
 // 0x4673e0
 int CDateTime::GetYear()
 {
-    return GetLocalTm()->tm_year + 1900;
+    return LocalTmOrZero(this).tm_year + 1900;
 }
 
 // 0x4673f0
 int CDateTime::GetMonth()
 {
-    return GetLocalTm()->tm_mon + 1;
+    return LocalTmOrZero(this).tm_mon + 1;
 }
 
 // 0x467400
 int CDateTime::GetDay()
 {
-    return GetLocalTm()->tm_mday;
+    return LocalTmOrZero(this).tm_mday;
 }
 
 // 0x467410
 int CDateTime::GetHour()
 {
-    return GetLocalTm()->tm_hour;
+    return LocalTmOrZero(this).tm_hour;
 }
 
 // 0x467420
 int CDateTime::GetMinute()
 {
-    return GetLocalTm()->tm_min;
+    return LocalTmOrZero(this).tm_min;
 }
 
 // 0x467430
 int CDateTime::GetSecond()
 {
-    return GetLocalTm()->tm_sec;
+    return LocalTmOrZero(this).tm_sec;
 }
 
 // 0x467440: 1 = Sunday.
 int CDateTime::GetDayOfWeek()
 {
-    return GetLocalTm()->tm_wday + 1;
+    return LocalTmOrZero(this).tm_wday + 1;
 }
 
 // 0x467450
