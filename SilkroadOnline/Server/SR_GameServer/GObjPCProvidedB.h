@@ -79,7 +79,7 @@ class CTrainingCampManager;
 // sub_6351C0 (fortress in eax; manager, player, stream pushed; sub_4E0750): FALSE when nothing
 // was written.
 // CSiegeFortressMgr::WriteFortressBattleRecord (SiegeFortress.h).
-// CGameWorld slot 28 (+0x70, no argument): CGameWorld::Slot28 (GameWorld.h).
+// CGameWorld slot 28 (+0x70, no argument): CGameWorld::GetEntryUntouchableTime (GameWorld.h).
 // sub_5F88C0 (manager in ecx; world / layer, player pushed; CGObjPC::vf391): the player entered a
 // siege world.
 // CGameWorldMgr::Sub5F88C0: GameWorldMgr.h.

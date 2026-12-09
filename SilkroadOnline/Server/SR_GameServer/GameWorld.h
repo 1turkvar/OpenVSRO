@@ -140,7 +140,8 @@ public:
     virtual BYTE CloseLayer(WORD wLayerID);                                         // 17
     // Slot 18 (+0x48; CGameWorld 1): whether the item may be put into equipment slot 8 here.
     virtual BOOL CheckEquipItem(CGItem* pItem);                                     // 18
-    virtual int Slot19();                                                           // 19
+    // Slot 19 (+0x4C; CGameWorld 0; CDataDrivenGameWorld: INS_SIEGE_DUNGEON).
+    virtual int IsSiegeDungeon();                                                   // 19
     // CGameWorld::vf20 (0x5EC5B0; GameMsg3833_CheckEnterWorld, MainProcess): 1 when the world
     // has no user limit, for layer 0 and for a GM (slot 335 is 1); else 1 below the limit, 14
     // at it; 2 without the player / reference (asserted) or the layer. ax: the upper half of
@@ -164,8 +165,10 @@ public:
     // creates it (1, 15 when the world is being created, else the entry result).
     virtual WORD CreateEntry(CGObjPC* pPC, DWORD* pdwInstance);                     // 26
     virtual BYTE GetEntryKind(CGObjPC* pPC, DWORD* pdwInstance);                    // 27
-    // Slot 28 (+0x70): the value slot 198 of an entering player gets.
-    virtual float Slot28();                                                         // 28
+    // Slot 28 (+0x70; CGameWorld 6.0, CGameWorld_Siege 11.0, CDataDrivenGameWorld
+    // GAMEWORLD_ENTRY_UNTOUCHABLE_TIME): the untouchable time of an entering player (the value
+    // of his body mode 2, slot 198).
+    virtual float GetEntryUntouchableTime();                                        // 28
     // CGameWorld::vf29 (0x5EB2E0): the squad size of the monsters of the world.
     virtual DWORD GetSquadMax();                                                    // 29
     // Slot 30 (+0x78): a world the item may not be used in.
@@ -200,8 +203,11 @@ public:
     // Slot 47 (CDataDrivenGameWorld 0x609760): the world / layer pair { world, layer } names an
     // existing layer (asserted otherwise).
     virtual BYTE CheckWorldLayer(const WORD* pwWorldLayer);                         // 47
-    virtual int Slot48();                                                           // 48
-    virtual int Slot49();                                                           // 49
+    // Slots 48 (+0xC0; CGameWorld 1; CDataDrivenGameWorld: ENTER_LIMIT_CONDITION_RIDE_COS_NOT_
+    // RIDING is not 1; CGameWorld_RocTop: 0 for INS_ROC_TOP) / 49 (+0xC4; CGameWorld 0;
+    // CDataDrivenGameWorld: USER_COUNTING_ON_TEMPLE_ASSOCIATION).
+    virtual int IsCosRidingAllowed();                                               // 48
+    virtual int IsUserCountingOnTemple();                                           // 49
     // Slot 50 (+0xC8; CGameWorld 0): the entry point of the player.
     virtual int GetEntryPoint(CGObjPC* pPC, WORD* pwWorldID, GOBJ_ENTRY_POINT* pPoint); // 50
     // CGameWorld::vf51 (0x5ECFE0): the trigger variable of the scope: "Gameworld" the world's
@@ -210,10 +216,12 @@ public:
     virtual CGameTriggerVariable* FindTriggerVariable(WORD wLayerID, const std::string* pName,
                                                       const std::string* pScope,
                                                       DWORD dwTriggerID);           // 51
-    // Slots 52 (+0xD0; NoOp_8) / 53 (+0xD4; NoOp_9: a monster above level 110 is not spawned
-    // when set); 0 here.
-    virtual int Slot52();                                                           // 52
-    virtual int Slot53();                                                           // 53
+    // Slots 52 (+0xD0; NoOp_8; CDataDrivenGameWorld: CONTROL_NOTIFY_SPAWN_UNIQUE_MONSTER_MSG,
+    // when set no unique spawn notice goes out) / 53 (+0xD4; NoOp_9; CDataDrivenGameWorld:
+    // DO_NOT_SPAWN_MONSTER_OVER_MAX_SERVICE_LEVEL, when set a monster above level 110 is not
+    // spawned); 0 here.
+    virtual int IsUniqueSpawnMsgControlled();                                       // 52
+    virtual int IsNoSpawnOverMaxLevel();                                            // 53
     // Slot 54 (+0xD8; sub_513590): the entry the shard manager completes; 1 with the instance
     // in *pdwInstance, 15 when the world is being created, else the entry result.
     virtual WORD CreateRelayEntry(CGObjPC* pPC, DWORD* pdwInstance);                // 54

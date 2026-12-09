@@ -10724,7 +10724,7 @@ SR_GameServer	0x6bf4d0	sub_6BF4D0	CReferenceData::FindGradeItem
 SR_GameServer	0x72e140	sub_72E140	RefDropClassEntry::PickItem
 SR_GameServer	0x7242e0	sub_7242E0	RefDropClassEntry::PickFromList
 SR_GameServer	0x5eb2c0	CGameWorld::vf09	CGameWorld::SetWorldMap
-SR_GameServer	0x5eb2d0	CGameWorld::vf28	CGameWorld::Slot28
+SR_GameServer	0x5eb2d0	CGameWorld::vf28	CGameWorld::GetEntryUntouchableTime
 SR_GameServer	0x5eb2e0	CGameWorld::vf29	CGameWorld::GetSquadMax
 SR_GameServer	0x5eb2f0	CGameWorld::vf36	CGameWorld::GetReturnPoint
 SR_GameServer	0x5eb4d0	CGameWorld::vf01	CGameWorld::Init
@@ -10771,11 +10771,11 @@ SR_GameServer	0x9c0050	sub_9C0050	SNavBuildRecord3C::SNavBuildRecord3C
 SR_GameServer	0x5bb770	sub_5BB770	CParty::BroadcastToLocalMember
 SR_GameServer	0x5bc5b0	GetMemberByJID	CParty::GetMemberByJID
 SR_GameServer	0x5f30d0	sub_5F30D0	CGameWorldLayer::IsLastEnteredInstance
-SR_GameServer	0x608320	CDataDrivenGameWorld::vf19	CDataDrivenGameWorld::Slot19
-SR_GameServer	0x608330	CDataDrivenGameWorld::vf28	CDataDrivenGameWorld::Slot28
+SR_GameServer	0x608320	CDataDrivenGameWorld::vf19	CDataDrivenGameWorld::IsSiegeDungeon
+SR_GameServer	0x608330	CDataDrivenGameWorld::vf28	CDataDrivenGameWorld::GetEntryUntouchableTime
 SR_GameServer	0x608340	CDataDrivenGameWorld::vf29	CDataDrivenGameWorld::GetSquadMax
-SR_GameServer	0x608350	CDataDrivenGameWorld::vf52	CDataDrivenGameWorld::Slot52
-SR_GameServer	0x608360	CDataDrivenGameWorld::vf53	CDataDrivenGameWorld::Slot53
+SR_GameServer	0x608350	CDataDrivenGameWorld::vf52	CDataDrivenGameWorld::IsUniqueSpawnMsgControlled
+SR_GameServer	0x608360	CDataDrivenGameWorld::vf53	CDataDrivenGameWorld::IsNoSpawnOverMaxLevel
 SR_GameServer	0x6085a0	CDataDrivenGameWorld::dtor	CDataDrivenGameWorld::~CDataDrivenGameWorld
 SR_GameServer	0x609760	CDataDrivenGameWorld::vf47	CDataDrivenGameWorld::CheckWorldLayer
 SR_GameServer	0x609810	CDataDrivenGameWorld::vf10	CDataDrivenGameWorld::Slot10
@@ -10784,7 +10784,7 @@ SR_GameServer	0x609970	CDataDrivenGameWorld::vf57	CDataDrivenGameWorld::SpawnWor
 SR_GameServer	0x609c30	CDataDrivenGameWorld::vf20	CDataDrivenGameWorld::CheckEnter
 SR_GameServer	0x60a020	CDataDrivenGameWorld::vf56	CDataDrivenGameWorld::CanWearItem
 SR_GameServer	0x60a230	CDataDrivenGameWorld::vf21	CDataDrivenGameWorld::CanEnter
-SR_GameServer	0x60a360	CDataDrivenGameWorld::vf48	CDataDrivenGameWorld::Slot48
+SR_GameServer	0x60a360	CDataDrivenGameWorld::vf48	CDataDrivenGameWorld::IsCosRidingAllowed
 SR_GameServer	0x60a470	sub_60A470	CDataDrivenGameWorld::ReleaseLayerObjects
 SR_GameServer	0x6098e0	CDataDrivenGameWorld::vf04	CDataDrivenGameWorld::Release
 SR_GameServer	0x60a5b0	CDataDrivenGameWorld::vf27	CDataDrivenGameWorld::GetEntryKind
@@ -10802,7 +10802,7 @@ SR_GameServer	0x60a190	CDataDrivenGameWorld::vf15	CDataDrivenGameWorld::OnPCLeav
 SR_GameServer	0x5f8a60	sub_5F8A60	CGameWorldMgr::SendFortressGuildInfo
 SR_GameServer	0x600c30	CGameWorld_Siege::vf59	CGameWorld_Siege::SetFortress
 SR_GameServer	0x600c40	CGameWorld_Siege::vf60	CGameWorld_Siege::GetFortress
-SR_GameServer	0x600c50	CGameWorld_Siege::vf28	CGameWorld_Siege::Slot28
+SR_GameServer	0x600c50	CGameWorld_Siege::vf28	CGameWorld_Siege::GetEntryUntouchableTime
 SR_GameServer	0x600d20	sub_600D20	CGameWorld_Siege::~CGameWorld_Siege
 SR_GameServer	0x600db0	CGameWorld_Siege::vf10	CGameWorld_Siege::Slot10
 SR_GameServer	0x600ea0	CGameWorld_Siege::vf55	CGameWorld_Siege::Slot55
@@ -11522,7 +11522,7 @@ SR_GameServer	0x5ff660	CGameWorld_RocTop::vf13	CGameWorld_RocTop::CreateLayer
 SR_GameServer	0x5ffa50	CGameWorld_RocTop::vf14	CGameWorld_RocTop::OnObjectEnter
 SR_GameServer	0x600300	CGameWorld_RocTop::vf15	CGameWorld_RocTop::OnPCLeave
 SR_GameServer	0x600460	CGameWorld_RocTop::vf47	CGameWorld_RocTop::CheckWorldLayer
-SR_GameServer	0x6004b0	CGameWorld_RocTop::vf48	CGameWorld_RocTop::Slot48
+SR_GameServer	0x6004b0	CGameWorld_RocTop::vf48	CGameWorld_RocTop::IsCosRidingAllowed
 SR_GameServer	0x6004e0	CGameWorld_RocTop::vf20	CGameWorld_RocTop::CheckEnter
 SR_GameServer	0x64a980	CGameWorld_RocTop::SetField_0x1	CManager_D6A9F8::SetWorldKey
 SR_GameServer	0x64b5f0	sub_64B5F0	PC_BLOCK_1F40::RestoreItemCoolTime
@@ -11855,7 +11855,7 @@ SR_GameServer	0x5f5ac0	sub_5F5AC0	CGameWorldMgr::~CGameWorldMgr
 SR_GameServer	0x5f9450	sub_5F9450	CGameWorldMgr::SendNoticeToUsers
 SR_GameServer	0x5f9750	sub_5F9750	CGameWorldMgr::ToTargetMode
 SR_GameServer	0x5f9860	sub_5F9860	CGameWorldMgr::FindTriggerVariable
-SR_GameServer	0x5f9910	NoOp_8	CGameWorldMgr::Sub5F9910
+SR_GameServer	0x5f9910	NoOp_8	CGameWorldMgr::IsUniqueSpawnMsgControlled
 SR_GameServer	0x684a00	CGameTriggerAction_VARIABLE_VALUE::ctor	CGameTriggerAction_VARIABLE_VALUE::CGameTriggerAction_VARIABLE_VALUE
 SR_GameServer	0x684a90	CGameTriggerAction_VARIABLE_VALUE::dtor	CGameTriggerAction_VARIABLE_VALUE::~CGameTriggerAction_VARIABLE_VALUE
 SR_GameServer	0x684ca0	CGameTriggerAction_VARIABLE_VALUE::vf03	CGameTriggerAction_VARIABLE_VALUE::Execute
@@ -12386,7 +12386,7 @@ SR_GameServer	0x602d50	CWicket::vf08	CWicket::DeleteInstanceWorld
 SR_GameServer	0x676420	CGmaeSJ_EUBusinessEventUpdate::vf02	CGmaeSJ_EUBusinessEventUpdate::CreateInstance
 SR_GameServer	0x678600	CGmaeSJ_EUBusinessEventUpdate::vf05	CGmaeSJ_EUBusinessEventUpdate::OnBegin
 SR_GameServer	0x6787c0	CGmaeSJ_EUBusinessEventUpdate::vf07	CGmaeSJ_EUBusinessEventUpdate::OnEnd
-SR_GameServer	0x5f9930	NoOp_9	CGameWorldMgr::Sub5F9930
+SR_GameServer	0x5f9930	NoOp_9	CGameWorldMgr::IsNoSpawnOverMaxLevel
 SR_GameServer	0x615aa0	sub_615AA0	CManager_D6A9B4::GetTotalWeight
 SR_GameServer	0x64abb0	sub_64ABB0	CManager_D6A9F8::DecrementCounter18
 SR_GameServer	0x604ac0	CDataDrivenWorldContextController::vf02	CDataDrivenWorldContextController::Init

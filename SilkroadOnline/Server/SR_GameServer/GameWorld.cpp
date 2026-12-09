@@ -696,7 +696,7 @@ BYTE CGameWorld::GetEntryKind(CGObjPC* pPC, DWORD* pdwInstance)
 }
 
 // CGameWorld::vf28 (fld 6.0)
-float CGameWorld::Slot28()
+float CGameWorld::GetEntryUntouchableTime()
 {
     return 6.0f;
 }
@@ -847,7 +847,7 @@ BOOL CGameWorld::CheckEquipItem(CGItem* /*pItem*/)
 }
 
 // Slot 19: ReturnConst_0_6.
-int CGameWorld::Slot19()
+int CGameWorld::IsSiegeDungeon()
 {
     return 0;
 }
@@ -935,12 +935,12 @@ BYTE CGameWorld::CheckWorldLayer(const WORD* /*pwWorldLayer*/)
 }
 
 // Slot 48: ReturnConst_1_3; slot 49: ReturnConst_0_6.
-int CGameWorld::Slot48()
+int CGameWorld::IsCosRidingAllowed()
 {
     return 1;
 }
 
-int CGameWorld::Slot49()
+int CGameWorld::IsUserCountingOnTemple()
 {
     return 0;
 }
@@ -952,12 +952,12 @@ int CGameWorld::GetEntryPoint(CGObjPC* /*pPC*/, WORD* /*pwWorldID*/, GOBJ_ENTRY_
 }
 
 // Slots 52 / 53: ReturnConst_0_6.
-int CGameWorld::Slot52()
+int CGameWorld::IsUniqueSpawnMsgControlled()
 {
     return 0;
 }
 
-int CGameWorld::Slot53()
+int CGameWorld::IsNoSpawnOverMaxLevel()
 {
     return 0;
 }

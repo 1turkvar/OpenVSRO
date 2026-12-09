@@ -32,8 +32,8 @@
 // CGameWorldLayer::GetHiveSlots (GameWorld.h).
 // NoOp_9 (0x5F9930; manager in ecx, world ID in ax) and NoOp_8 (0x5F9910, GObjMob.h): slots of
 // the game world (0 without one); with NoOp_9 set a monster above level 110 is not spawned.
-// CGameWorldMgr::Sub5F9930: GameWorldMgr.h.
-// CGameWorldMgr::Sub5F9910: GameWorldMgr.h.
+// CGameWorldMgr::IsNoSpawnOverMaxLevel: GameWorldMgr.h.
+// CGameWorldMgr::IsUniqueSpawnMsgControlled: GameWorldMgr.h.
 // NavCell_Slot02: CRTNavCell::Slot02 (slot 2, +8) of the place's cell (LINKGAP pass 3).
 
 // The spawn table of the special monsters: CManager_D6A9B4 (Manager_D6A9B4.h).
@@ -229,7 +229,7 @@ DWORD AI::CNest::Spawn(WORD wWorldID, WORD wInstanceID, AI_NEST_SLOT* pSlot)
         BSAssertFail();
         return 0;
     }
-    if (GetSingleton_CGameWorldMgr()->Sub5F9930(wWorldID)
+    if (GetSingleton_CGameWorldMgr()->IsNoSpawnOverMaxLevel(wWorldID)
         && *(m_pRefObj + 0x198) > 110)
         return 0;
     if (!m_Place.wRegionID)
@@ -343,7 +343,7 @@ DWORD AI::CNest::Spawn(WORD wWorldID, WORD wInstanceID, AI_NEST_SLOT* pSlot)
         BSAssertFail();
     DWORD dwWorldInstance = MAKELONG(wWorldID, wInstanceID);
     CGameWorldMgr* pMgr2 = GetSingleton_CGameWorldMgr();
-    int nNoFlag = pMgr->Sub5F9910(wWorldID);
+    int nNoFlag = pMgr->IsUniqueSpawnMsgControlled(wWorldID);
     BYTE* pMonster = (BYTE*)pMgr2->SpawnMonster(
         &place, dwWorldInstance, 0, pRefObj, (int)(INT_PTR)m_pRef, (int)(INT_PTR)pTactics, fAngle,
         (float)(int)m_pRef->GenerateRadius, byKind, 0, (int)(INT_PTR)&nResult, 0.0f, nNoFlag == 0);

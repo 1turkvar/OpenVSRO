@@ -2775,7 +2775,7 @@ int CGObjPC::OnTownGuardCreated()
         CGameWorld* pWorld = pMgr->FindWorld(*(const WORD*)GetWorldID(&pos));
         if (pWorld)
         {
-            SetBodyMode(2, 0, pWorld->Slot28(), 0);
+            SetBodyMode(2, 0, pWorld->GetEntryUntouchableTime(), 0);
         }
         else
         {

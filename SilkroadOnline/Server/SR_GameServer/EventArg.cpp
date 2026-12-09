@@ -1188,21 +1188,21 @@ CGameTriggerVariable* CGameWorldMgr::FindTriggerVariable(DWORD dwWorldLayer,
 }
 
 // NoOp_8 (0x5F9910)
-int CGameWorldMgr::Sub5F9910(WORD wWorldID)
+int CGameWorldMgr::IsUniqueSpawnMsgControlled(WORD wWorldID)
 {
     CGameWorld* pWorld = FindWorld(wWorldID);
     if (!pWorld)
         return 0;
-    return pWorld->Slot52();
+    return pWorld->IsUniqueSpawnMsgControlled();
 }
 
 // NoOp_9 (0x5F9930, chunk 94)
-int CGameWorldMgr::Sub5F9930(WORD wWorldID)
+int CGameWorldMgr::IsNoSpawnOverMaxLevel(WORD wWorldID)
 {
     CGameWorld* pWorld = FindWorld(wWorldID);
     if (!pWorld)
         return 0;
-    return pWorld->Slot53();
+    return pWorld->IsNoSpawnOverMaxLevel();
 }
 
 namespace

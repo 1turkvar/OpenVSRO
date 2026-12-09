@@ -547,7 +547,7 @@ int CGObjMob::DropItems(CGObjChar* pChar)
     {
         CGameWorldMgr* pWorldMgr = GetSingleton_CGameWorldMgr();
         GOBJ_POSITION pos;
-        if (!pWorldMgr->Sub5F9910(GetWorldID(&pos)->wGameWorldID) &&
+        if (!pWorldMgr->IsUniqueSpawnMsgControlled(GetWorldID(&pos)->wGameWorldID) &&
             pChar->IsGM() != 1)
         {
             CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);

@@ -114,7 +114,7 @@ int CGameWorld_Siege::Slot10(const WORD* pwWorldID, WORD wKind, DWORD dwArg1, DW
 }
 
 // CGameWorld_Siege::vf28
-float CGameWorld_Siege::Slot28()
+float CGameWorld_Siege::GetEntryUntouchableTime()
 {
     return 11.0f;
 }
@@ -1119,7 +1119,7 @@ BYTE CGameWorld_RocTop::CheckWorldLayer(const WORD* pwWorldLayer)
 }
 
 // CGameWorld_RocTop::vf48
-int CGameWorld_RocTop::Slot48()
+int CGameWorld_RocTop::IsCosRidingAllowed()
 {
     if (!m_pRef)
         return 1;

@@ -283,7 +283,7 @@ public:
                                  BYTE byCount, const WORD* pwWorldKey, float fRadius);
     // NoOp_8 (0x5F9910; world ID in ax, manager in ecx; IDA's name is wrong, it is a jump into
     // the world's slot): slot 52 (+0xD0) of the game world (0 without one).
-    int Sub5F9910(WORD wWorldID);
+    int IsUniqueSpawnMsgControlled(WORD wWorldID);
     // sub_5F98D0 (__stdcall world / layer DWORD, trigger ID; the caller asserts the manager, the
     // function uses g_pGameWorldMgr itself; CGameTriggerAction_SWITCH_TRIGGER slot 3): the
     // trigger of the ID in the layer (WORD +2) of the world (low WORD), NULL without world,
@@ -307,7 +307,7 @@ public:
     static int ToTargetMode(const std::string* pTarget);
     // NoOp_9 (0x5F9930; world ID in ax, manager in ecx): slot 53 (+0xD4) of the game world (0 without
     // one); when set a monster above level 110 is not spawned.
-    int Sub5F9930(WORD wWorldID);
+    int IsNoSpawnOverMaxLevel(WORD wWorldID);
     // sub_5F9950 (result in eax, entry result in ecx): the error code of an entry result (the
     // WORD at pdwResult).
     void ToErrorCode(WORD* pwError, const DWORD* pdwResult);

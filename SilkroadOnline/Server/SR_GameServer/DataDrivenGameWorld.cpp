@@ -352,7 +352,7 @@ BYTE CDataDrivenGameWorld::CloseLayer(WORD wLayerID)
 }
 
 // CDataDrivenGameWorld::vf19
-int CDataDrivenGameWorld::Slot19()
+int CDataDrivenGameWorld::IsSiegeDungeon()
 {
     return (int)m_bSiegeDungeon;
 }
@@ -409,7 +409,7 @@ DWORD CDataDrivenGameWorld::CheckEnter(CGObjPC* pPC, WORD wLayerID)
         CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorldID);
         if (!pWorld)
             return 2;
-        if (pWorld->Slot49() != 1 || pWorld->GetID() == GetID())
+        if (pWorld->IsUserCountingOnTemple() != 1 || pWorld->GetID() == GetID())
         {
             int nMerchantHunter;
             int nThief;
@@ -490,7 +490,7 @@ BYTE CDataDrivenGameWorld::GetEntryKind(CGObjPC* pPC, DWORD* pdwInstance)
 }
 
 // CDataDrivenGameWorld::vf28
-float CDataDrivenGameWorld::Slot28()
+float CDataDrivenGameWorld::GetEntryUntouchableTime()
 {
     return m_fEntryUntouchableTime;
 }
@@ -528,13 +528,13 @@ BYTE CDataDrivenGameWorld::CheckWorldLayer(const WORD* pwWorldLayer)
 }
 
 // CDataDrivenGameWorld::vf48
-int CDataDrivenGameWorld::Slot48()
+int CDataDrivenGameWorld::IsCosRidingAllowed()
 {
     return m_bLimitNotRiding != 1;
 }
 
 // 0x60AAF0
-int CDataDrivenGameWorld::Slot49()
+int CDataDrivenGameWorld::IsUserCountingOnTemple()
 {
     return (int)m_bUserCountingTemple;
 }
@@ -565,13 +565,13 @@ int CDataDrivenGameWorld::GetEntryPoint(CGObjPC* pPC, WORD* pwWorldID, GOBJ_ENTR
 }
 
 // CDataDrivenGameWorld::vf52
-int CDataDrivenGameWorld::Slot52()
+int CDataDrivenGameWorld::IsUniqueSpawnMsgControlled()
 {
     return (int)m_bNotifyUniqueSpawn;
 }
 
 // CDataDrivenGameWorld::vf53
-int CDataDrivenGameWorld::Slot53()
+int CDataDrivenGameWorld::IsNoSpawnOverMaxLevel()
 {
     return m_bNoSpawnOverMaxLevel;
 }

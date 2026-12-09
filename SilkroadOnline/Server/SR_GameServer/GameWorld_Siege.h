@@ -42,7 +42,7 @@ public:
     // set or not) slot 37.
     virtual void Update();                                                          // 16
     // CGameWorld_Siege::vf28 (0x600C50): 11.0.
-    virtual float Slot28();                                                         // 28
+    virtual float GetEntryUntouchableTime();                                        // 28
     // CGameWorld_Siege::vf32 (0x6019F0): the FortressID of the fortress (record asserted), 0
     // without a fortress.
     virtual int Slot32();                                                           // 32
@@ -263,7 +263,7 @@ public:
     // world key (1); else asserted, 0.
     virtual BYTE CheckWorldLayer(const WORD* pwWorldLayer);                         // 47
     // CGameWorld_RocTop::vf48 (0x6004B0): 0 for INS_ROC_TOP, else 1.
-    virtual int Slot48();                                                           // 48
+    virtual int IsCosRidingAllowed();                                               // 48
 
 public:
     DWORD   m_dwCloseTick;      // +4C set by slot 13

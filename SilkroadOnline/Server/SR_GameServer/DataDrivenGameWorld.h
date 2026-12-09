@@ -56,7 +56,7 @@ public:
     // CGameWorld::CloseLayer.
     virtual BYTE CloseLayer(WORD wLayerID);                                         // 17
     // CDataDrivenGameWorld::vf19 (0x608320): INS_SIEGE_DUNGEON (the world's code name).
-    virtual int Slot19();                                                           // 19
+    virtual int IsSiegeDungeon();                                                   // 19
     // CDataDrivenGameWorld::vf20 (0x609C30): CGameWorld::CheckEnter, then the entry limits of
     // the parameters (16 LIMIT, 19 party, 23 / 22 job suit, 20 level, 27 / 26 riding, 25 / 24
     // cart, 29 / 28 free battle team, 21 temple association rates, 31 group cool time, 32 / 33
@@ -76,26 +76,26 @@ public:
     // ASSIGNED, 3 without. 2 (asserted) when the record's world is unknown.
     virtual BYTE GetEntryKind(CGObjPC* pPC, DWORD* pdwInstance);                    // 27
     // CDataDrivenGameWorld::vf28 (0x608330): GAMEWORLD_ENTRY_UNTOUCHABLE_TIME.
-    virtual float Slot28();                                                         // 28
+    virtual float GetEntryUntouchableTime();                                        // 28
     // CDataDrivenGameWorld::vf29 (0x608340): MAX_SQUAD_MEMBER_COUNT.
     virtual DWORD GetSquadMax();                                                    // 29
     // CDataDrivenGameWorld::vf47 (0x609760): see BUG(GS-2191).
     virtual BYTE CheckWorldLayer(const WORD* pwWorldLayer);                         // 47
     // CDataDrivenGameWorld::vf48 (0x60A360): ENTER_LIMIT_CONDITION_RIDE_COS_NOT_RIDING is not
     // 1.
-    virtual int Slot48();                                                           // 48
+    virtual int IsCosRidingAllowed();                                               // 48
     // Slot 49 (0x60AAF0, IDA "UMSSchedulerProxy::GetTransferListEvent"): the DWORD +0xE0
     // (USER_COUNTING_ON_TEMPLE_ASSOCIATION).
-    virtual int Slot49();                                                           // 49
+    virtual int IsUserCountingOnTemple();                                           // 49
     // CDataDrivenGameWorld::vf50 (0x60AB00): with FAILED_ENTER_WORLD_TO_SPECIAL_TARGET_SWITCH
     // the special target of the player's job (none / thief: the thief target; trader /
     // hunter: the merchant hunter target); 1, else 0.
     virtual int GetEntryPoint(CGObjPC* pPC, WORD* pwWorldID, GOBJ_ENTRY_POINT* pPoint); // 50
     // CDataDrivenGameWorld::vf52 (0x608350): CONTROL_NOTIFY_SPAWN_UNIQUE_MONSTER_MSG.
-    virtual int Slot52();                                                           // 52
+    virtual int IsUniqueSpawnMsgControlled();                                       // 52
     // CDataDrivenGameWorld::vf53 (0x608360): DO_NOT_SPAWN_MONSTER_OVER_MAX_SERVICE_LEVEL (the
     // BYTE, zero-extended).
-    virtual int Slot53();                                                           // 53
+    virtual int IsNoSpawnOverMaxLevel();                                            // 53
     // CDataDrivenGameWorld::vf54 (0x60A740): *pdwInstance (low WORD) 1; with ENTER_LIMIT_
     // CONDITION_PARTY the master enters (0), another member follows the master into its layer
     // (18 when the master is in another world); 2 without the party or a member. See

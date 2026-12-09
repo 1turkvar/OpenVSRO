@@ -267,7 +267,7 @@ GAME_SINGLETON_GETTER(CEventDaemonMgr, GetSingleton_CEventDaemonMgr, g_pEventDae
 // (0 without one).
 class CGameWorldMgr;
 
-// CGameWorldMgr::Sub5F9910: GameWorldMgr.h.
+// CGameWorldMgr::IsUniqueSpawnMsgControlled: GameWorldMgr.h.
 // sub_7245C0 (the item records the monster drops): CRefDropData::GenerateMonsterDrops
 // (ServerCommon\RefDataDrop.h).
 class CReferenceData;
