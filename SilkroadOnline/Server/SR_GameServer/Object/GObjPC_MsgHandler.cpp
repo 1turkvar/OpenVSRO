@@ -3513,8 +3513,12 @@ void CGObjPC::OnCOSStoreReq(CMsg* pMsg)
         SendError(MSG_COS_STORE_ACK, 3);
         return;
     }
-    // BUG(GS-814): the COS of the entry is used without a NULL test.
     CGObjCOS* pCOS = pData->m_pCOS;
+    if (!pCOS)                                  // as a missing entry
+    {
+        SendError(MSG_COS_STORE_ACK, 3);
+        return;
+    }
     GOBJ_PLACE& cosPlace = pCOS->GetPlace();
     GOBJ_PLACE& pcPlace = GetPlace();
     Vector3 vOffset;
@@ -3843,7 +3847,12 @@ void CGObjPC::OnTrijobNickNameReq(CMsg* pMsg)
         return;
     }
     char szName[0x40];
-    // BUG(GS-830): kind 0 does not limit the name length; strcpy_s fails on 64 characters.
+    // Kind 0 does not limit the name length: a name that does not fit the buffer is refused.
+    if (strName.size() >= sizeof(szName))
+    {
+        SendNickNameError(this, TRIJOB_ERR_NAME, byKind, strName);
+        return;
+    }
     strcpy_s(szName, sizeof(szName), strName.c_str());
     TRIJOB_JOB_DATA data;
     memcpy(&data, szName, sizeof(data));
@@ -6214,7 +6223,11 @@ void CGObjPC::OnCampReqB477(CMsg* pMsg)
         pMsg->SkipRemaining();
         return;
     }
-    // BUG(GS-852): the camp is not tested; a player without one crashes the server here.
+    if (!m_pTrainingCamp)
+    {
+        SendRefused(this, pMsg, MSG_CAMP_B477_ACK, CAMP_ERROR_NO_CAMP);
+        return;
+    }
     if (!m_pTrainingCamp->IsMemberLeader(CharID()))
     {
         SendRefused(this, pMsg, MSG_CAMP_B477_ACK, CAMP_ERROR_NOT_LEADER);

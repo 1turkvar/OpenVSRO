@@ -732,8 +732,8 @@ void CEnchant_UpperReinforce::PostBindOption(DWORD* pdwFlags)
     {
         pJob->ReturnToPool();
         *pdwFlags = 0x40;
+        return;
     }
-    // BUG(GS-794): the job is posted even after it went back to the pool.
     if (!GameDBJob_Post(pJob, 1))
         *pdwFlags = 0x40;
 }

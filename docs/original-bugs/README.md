@@ -215,20 +215,15 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-790](GS-790.md) | SR_GameServer make-stuff | minor | The make-stuff factory frees the enchant objects without their destructors |
 | [GS-792](GS-792.md) | SR_GameServer enchant | wrong | A weapon socket stone fits every item with TypeID4 3 .. 15 |
 | [GS-793](GS-793.md) | SR_GameServer enchant | minor | The socket stone inserter reseeds the global random generator |
-| [GS-794](GS-794.md) | SR_GameServer enchant | crash | The upper reinforce posts its job after returning it to the pool |
 | [GS-810](GS-810.md) | SR_GameServer make-stuff | minor | The alchemy make-stuff objects leak the entry of a refused item |
-| [GS-811](GS-811.md) | SR_GameServer make-stuff | crash | The compound result picks from an empty byte list (rand() % 0) |
 | [GS-812](GS-812.md) | SR_GameServer make-stuff | minor | The material resolution object is freed without destroying its names |
 | [GS-813](GS-813.md) | SR_GameServer make-stuff | wrong | The equipment resolution request lets avatar items through |
-| [GS-814](GS-814.md) | SR_GameServer COS requests | crash | The pet store request uses the COS of a COSData entry without the NULL test the release request makes |
-| [GS-830](GS-830.md) | SR_GameServer job requests | crash | The job nick name request (kind 0) does not limit the name length; strcpy_s into 64 bytes terminates the server |
 | [GS-831](GS-831.md) | SR_GameServer teleport | minor | The relayed teleport also answers 0xB05A {2, 1} after posting 0x7CE6 |
 | [GS-832](GS-832.md) | SR_GameServer stall | minor | A blocked stall visit is answered with 0xB0B1 instead of 0xB0B3 |
 | [GS-833](GS-833.md) | SR_GameServer party | minor | A party invite refused by the party manager is answered with 0xB060 instead of 0xB062 |
 | [GS-834](GS-834.md) | SR_GameServer guild | minor | Guild disband answers its first 3 refusals with the kick answer 0xB0F4 |
 | [GS-850](GS-850.md) | SR_GameServer training camp | minor | Camp request 0xB471 answers the refusals of its check with 0xB470 |
 | [GS-851](GS-851.md) | SR_GameServer training camp | minor | The camp leave refusal 0x6821 is answered with 0xB473 |
-| [GS-852](GS-852.md) | SR_GameServer training camp | crash | Camp request 0xB477 from a player without a camp dereferences a NULL camp |
 | [GS-853](GS-853.md) | SR_GameServer GM command | minor | GM KillMob on an unknown or non-monster target leaks the answer packet and returns without a log |
 | [GS-854](GS-854.md) | SR_GameServer GM command | minor | The GM Invisible / Invincible log names the mode twice |
 | [GS-870](GS-870.md) | SR_GameServer event daemon | minor | ED_Job frees its actions through a base without a virtual destructor; EDA_ShowMsg texts leak |

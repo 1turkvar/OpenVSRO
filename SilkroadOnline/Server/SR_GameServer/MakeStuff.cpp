@@ -752,7 +752,8 @@ BYTE CMakeStuff::PickParamByte(const RefObjItem* pRef)
         if (by)
             vecBytes.push_back(by);
     }
-    // BUG(GS-811): a Params[1] of 0 divides by zero.
+    if (vecBytes.empty())                       // a Params[1] of 0
+        return 0;
     size_t nPick = rand() % vecBytes.size();
     return vecBytes.at(nPick);
 }
