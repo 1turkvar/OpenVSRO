@@ -47,8 +47,7 @@ public:
     // CGameTriggerCondition::dtor (0x67D580): Clear (directly), the map, the string, the base.
     virtual ~CGameTriggerCondition();                                       // 0
     // CGameTriggerCondition::vf01 (0x67D620): the base's Clear, the sequence, the results, the
-    // group name, the map nodes (BUG(GS-2314): the parameters are not deleted) and the
-    // trigger.
+    // group name, the parameters (deleted) with the map nodes and the trigger.
     virtual void Clear();                                                   // 1
     // Slot 3: the test of the condition for the event of the type (its three bytes TID1 ..
     // TID3) and its argument: m_dwOnTrue or m_dwOnFalse.

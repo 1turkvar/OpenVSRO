@@ -139,7 +139,7 @@ int CGameTriggerCondition::Init(const RefTriggerCondition* pRef, CGameTrigger* p
 
 // sub_6922E0: the range of the group in the multimap +0xC24 of the reference data (the end
 // first: upper_bound, then lower_bound). A duplicate ValueCodeName128 keeps the first entry
-// (the copy of the second leaks).
+// (the copy of the second is deleted).
 BOOL CGameTriggerCondition::LoadParams(const std::string& strGroup)
 {
     CReferenceData::RefTriggerConditionParamMap& mmapParam = GetSingleton_CGameReferenceData()->m_mmapTriggerConditionParam;
@@ -151,11 +151,15 @@ BOOL CGameTriggerCondition::LoadParams(const std::string& strGroup)
         CGameTriggerParam* pParam = pRow ? new CGameTriggerParam(*pRow) : NULL;
         if (!pParam)
         {
+            for (GameTriggerParamMap::iterator itParam = m_mapParam.begin();
+                 itParam != m_mapParam.end(); ++itParam)
+                delete itParam->second;
             m_mapParam.clear();
             BSAssertFail();
             return FALSE;
         }
-        m_mapParam.insert(GameTriggerParamMap::value_type(pParam->m_strName, pParam));
+        if (!m_mapParam.insert(GameTriggerParamMap::value_type(pParam->m_strName, pParam)).second)
+            delete pParam;
     }
     return TRUE;
 }
@@ -262,8 +266,13 @@ CGameTriggerCondition* CGameTriggerCondition::Create(const RefTriggerCondition* 
         BSAssertFail();
         return NULL;
     }
-    if (!pCondition || pCondition->Init(pRef, pTrigger) != 1)
+    if (!pCondition)
         return NULL;
+    if (pCondition->Init(pRef, pTrigger) != 1)
+    {
+        pCondition->Release();                  // a failed set-up goes back to its pool
+        return NULL;
+    }
     return pCondition;
 }
 

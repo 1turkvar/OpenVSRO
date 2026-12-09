@@ -197,8 +197,13 @@ CGameTriggerEvent* CGameTriggerEvent::Create(const RefTriggerEvent* pRef, CGameT
         BSAssertFail();
         return NULL;
     }
-    if (!pEvent || pEvent->Init(pRef, pTrigger) != 1)
+    if (!pEvent)
         return NULL;
+    if (pEvent->Init(pRef, pTrigger) != 1)
+    {
+        pEvent->Release();                      // a failed set-up goes back to its pool
+        return NULL;
+    }
     return pEvent;
 }
 

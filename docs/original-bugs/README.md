@@ -270,9 +270,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2050](GS-2050.md) | SR_GameServer cool times | wrong | The world entry cool time packet counts every entry but writes only the entries with a record |
 | [GS-2051](GS-2051.md) | SR_GameServer skills | minor | A learned skill record with an unknown reference skill leaves the list without being freed |
 | [GS-2053](GS-2053.md) | SR_GameServer collection book | minor | Registering an item uses (and saves into) a theme object released after a failed Init |
-| [GS-2070](GS-2070.md) | SR_GameServer triggers | minor | A trigger variable with a duplicate code name never goes back to its pool |
 | [GS-2071](GS-2071.md) | SR_GameServer triggers | crash | Events of a trigger that failed to load stay in the layer's event map |
-| [GS-2072](GS-2072.md) | SR_GameServer triggers | minor | A trigger action, condition or event whose set-up fails is not released |
 | [GS-2074](GS-2074.md) | SR_GameServer siege | wrong | The fortress introduction is cached before its statement is posted |
 | [GS-2075](GS-2075.md) | SR_GameServer siege | wrong | The saved fortress tax moves on when the tax statement could not be posted |
 | [GS-2090](GS-2090.md) | SR_GameServer siege | minor | The unknown siege reward log prints the RewardValue as the FortressID |
@@ -283,9 +281,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2230](GS-2230.md) | SR_GameServer item | wrong | A set that falls below two items takes the bonus group of the set before it |
 | [GS-2250](GS-2250.md) | SR_GameServer guild | minor | The guild recall request leaks its message when the recall item is missing |
 | [GS-2270](GS-2270.md) | SR_GameServer reference data | minor | The random event item lookup inserts empty lists and asserts once per key for an unknown kind |
-| [GS-2314](GS-2314.md) | SR_GameServer game trigger | minor | The trigger conditions never delete their parameters |
 | [GS-2315](GS-2315.md) | SR_GameServer siege | minor | A siege fortress that refuses its record is leaked |
-| [GS-2331](GS-2331.md) | SR_GameServer game trigger | minor | The trigger actions never delete their parameters |
 | [GS-2332](GS-2332.md) | SR_GameServer siege | wrong | The siege quest reward goes to the killer when the top attacker is offline |
 | [GS-2333](GS-2333.md) | SR_GameServer event daemon | minor | The height step of the event daemon monster spawn has no effect |
 | [GS-2350](GS-2350.md) | SR_GameServer siege | minor | A stone state whose add fails stays taken in its pool |

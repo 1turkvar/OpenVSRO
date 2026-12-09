@@ -23,7 +23,9 @@ void CGameTriggerCondition::Clear()
     m_dwOnTrue = 0;
     m_dwOnFalse = 0;
     m_strParamGroup.clear();
-    // BUG(GS-2314): the parameters of the map (operator new in LoadParams) are never deleted.
+    // The parameters of the map (operator new in LoadParams) are deleted first.
+    for (GameTriggerParamMap::iterator it = m_mapParam.begin(); it != m_mapParam.end(); ++it)
+        delete it->second;
     m_mapParam.clear();
     m_pTrigger = NULL;
 }

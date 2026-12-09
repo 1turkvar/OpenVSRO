@@ -50,14 +50,15 @@ CGameTriggerAction::~CGameTriggerAction()
     CGameTriggerAction::Clear();
 }
 
-// CGameTriggerAction::vf01: the map nodes are freed (_Erase), the values stay allocated.
+// CGameTriggerAction::vf01: the parameters are deleted, then the map nodes freed (_Erase).
 void CGameTriggerAction::Clear()
 {
     CGameTriggerCommon::Clear();
     m_dwDelay = 0;
     m_strParamGroup.clear();
     m_pTrigger = NULL;
-    // BUG(GS-2331): the parameters of the map (operator new in LoadParams) are never deleted.
+    for (GameTriggerParamMap::iterator it = m_mapParam.begin(); it != m_mapParam.end(); ++it)
+        delete it->second;
     m_mapParam.clear();
 }
 
@@ -279,9 +280,9 @@ void CGameTriggerVariable::LoadOfTrigger(int nTriggerID, GameTriggerVariableMap*
         CGameTriggerVariable* pVariable = PoolObject_Alloc<CGameTriggerVariable>();
         if (pVariable->Init(pRow) != 1)
             continue;
-        // BUG(GS-2070): a second variable of the same CodeName128 is not inserted and never
-        // goes back to its pool.
-        pMap->insert(GameTriggerVariableMap::value_type(pRow->CodeName128, pVariable));
+        // A second variable of the same CodeName128 is not inserted and goes back to its pool.
+        if (!pMap->insert(GameTriggerVariableMap::value_type(pRow->CodeName128, pVariable)).second)
+            pVariable->Release();
     }
 }
 
@@ -898,7 +899,7 @@ int CGameTriggerAction::Init(const RefTriggerAction* pRef, CGameTrigger* pTrigge
 
 // sub_685AE0: the range of the group in the multimap +0xC30 of the reference data (the end
 // first: upper_bound, then lower_bound). A duplicate ValueCodeName128 keeps the first entry
-// (the copy of the second leaks).
+// (the copy of the second is deleted).
 BOOL CGameTriggerAction::LoadParams(const std::string& strGroup)
 {
     CReferenceData::RefTriggerActionParamMap& mmapParam = GetSingleton_CGameReferenceData()->m_mmapTriggerActionParam;
@@ -910,11 +911,15 @@ BOOL CGameTriggerAction::LoadParams(const std::string& strGroup)
         CGameTriggerParam* pParam = pRow ? new CGameTriggerParam(*pRow) : NULL;
         if (!pParam)
         {
+            for (GameTriggerParamMap::iterator itParam = m_mapParam.begin();
+                 itParam != m_mapParam.end(); ++itParam)
+                delete itParam->second;
             m_mapParam.clear();
             BSAssertFail();
             return FALSE;
         }
-        m_mapParam.insert(GameTriggerParamMap::value_type(pParam->m_strName, pParam));
+        if (!m_mapParam.insert(GameTriggerParamMap::value_type(pParam->m_strName, pParam)).second)
+            delete pParam;
     }
     return TRUE;
 }
@@ -986,10 +991,10 @@ CGameTriggerAction* CGameTriggerAction::Create(const RefTriggerAction* pRef,
         }
         if (bKnown)
         {
-            // BUG(GS-2072): an action whose slot 5 fails is not released (also conditions and
-            // events).
             if (pAction && pAction->Init(pRef, pTrigger) == 1)
                 return pAction;
+            if (pAction)                        // a failed set-up goes back to its pool
+                pAction->Release();
             return NULL;
         }
     }

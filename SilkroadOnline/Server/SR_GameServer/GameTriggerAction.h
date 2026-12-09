@@ -30,7 +30,7 @@ public:
     // CGameTriggerAction::dtor (0x67D880): Clear (directly), the map, the string, the base.
     virtual ~CGameTriggerAction();
     // CGameTriggerAction::vf01 (0x67D920): the base's Clear, the delay, the group name, the
-    // trigger and the map nodes (BUG(GS-2331): the parameters are not deleted).
+    // trigger and the parameters (deleted) with the map nodes.
     virtual void Clear();                                                   // 1
     // Slot 3: the action runs for the event of the type (every leaf takes the two arguments;
     // CREATEOBJECT_TELEPORT 0x6838A0 reads the world / layer from the argument).
