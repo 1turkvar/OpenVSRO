@@ -1312,7 +1312,7 @@ int Kind3_Start(CGObjChar* pChar, Skill::sSkillActor* pAction, const RefSkill* p
     const DWORD* pOvl2 = pSkill->ParamValueAt(SKILLPTR_ovl2);
     if (pOvl2 && *pOvl2)
         pSkillBlock->SetOverlapBits(*pOvl2, 0);
-    if (!pSkill->ParamValueAt(SKILLPTR_dtt) && SkillData_589D20(pSkill))
+    if (!pSkill->ParamValueAt(SKILLPTR_dtt) && pSkill->IsHurting())
     {
         pAction->pTargetBlock2 = Skill::sSkillPreEngageData::New();
         pAction->pData2 = Skill::sSkillActorData::New();
@@ -1477,7 +1477,7 @@ void Kind3_SpreadParasite(CGObjChar* pChar, Skill::sSkillActor* pAction, const R
         Skill::sSkillActor* pBuff = Kind3_NewAction(pSkill, 1);
         pBuff->pData->byHolder = Skill::SKILL_HOLDER_TARGET;
         pBuff->pData->pParasite = pParasite;
-        if (SkillData_589D20(pSkill))
+        if (pSkill->IsHurting())
         {
             pBuff->wCastState = 0x3000;
             pBuff->pTargetBlock2 = Skill::sSkillPreEngageData::New();
@@ -1635,7 +1635,7 @@ int Kind3_Update(CGObjChar* pChar, Skill::sSkillActor* pAction, const RefSkill* 
                 break;
             }
             CGObj* pPartnerObj = GObj_Cast(pPartner);
-            if (pPartnerObj->IsChar() && SkillData_589D20(pSkill)
+            if (pPartnerObj->IsChar() && pSkill->IsHurting()
                 && !pSkill->ParamValueAt(SKILLPTR_hntp))
             {
                 // The caster's side of an attack link: the partner is hit every 'puls'.
@@ -1710,7 +1710,7 @@ int Kind3_Update(CGObjChar* pChar, Skill::sSkillActor* pAction, const RefSkill* 
             else
                 bTick = FALSE;
         }
-        if (!SkillData_589D20(pSkill))
+        if (!pSkill->IsHurting())
         {
             Kind3_SpreadParasite(pChar, pAction, pSkill, pParasite, bTick);
             break;
@@ -1861,7 +1861,7 @@ int __cdecl SkillActionHandler_Kind3(int nEvent, CGObjChar* pChar, Skill::sSkill
     case 0:
     {
         WORD wError = pAction->CheckPreEngageCondition(pChar,
-                                                       SkillData_589D20(pSkill) ? 0x5F : 0x1F);
+                                                       pSkill->IsHurting() ? 0x5F : 0x1F);
         if (wError)
         {
             pSkillBlock->SendError(wError);
@@ -2579,7 +2579,7 @@ int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, Skill::sS
             const DWORD* pAtt = pSkill->ParamValueAt(SKILLPTR_att);
             if (pAtt && pAtt[4])
                 pAreaEfr = pSecond->ParamValueAt(SKILLPTR_efr1);
-            if (pAreaEfr && SkillData_589D20(pSkill))
+            if (pAreaEfr && pSkill->IsHurting())
             {
                 WORD wAttackError = ((const SKILL_AREA*)pAreaEfr)->CollectTargets(
                     pChar, pAction->pTargetBlock, pSkill, 1);
@@ -2601,7 +2601,7 @@ int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, Skill::sS
             {
                 // BUG(GS-1194): a target that left the game is not checked.
                 CGObj* pTarget = (CGObj*)CGame::FindObjectByID(it->dwGameID);
-                if (pTarget->IsPC() && pObj->IsPC() && !SkillData_589D20(pSkill))
+                if (pTarget->IsPC() && pObj->IsPC() && !pSkill->IsHurting())
                     ((CGObjPC*)pChar)->OnAttackPC((CGObjChar*)pTarget, 0);
             }
         }
@@ -2793,12 +2793,12 @@ SKILL_ACTION_HANDLER g_apfnSkillActionHandler[7] =
 };
 
 // sub_587630
-INT_PTR SkillData_ParseParams(RefSkill* pSkill)
+void RefSkill::ParseParams()
 {
     // The parameter pointers and the four links (0x37C bytes from +0x230).
-    memset(SkillRow(pSkill)->m_apParamValue, 0, SKILLDATA_PTR_SIZE);
+    memset(SkillRow(this)->m_apParamValue, 0, SKILLDATA_PTR_SIZE);
     DWORD nCount = 1;
-    const DWORD* pPos = (const DWORD*)&SkillRow(pSkill)->Param[1];
+    const DWORD* pPos = (const DWORD*)&SkillRow(this)->Param[1];
     g_nSkillParamCount = 1;
     g_pSkillParamPos = pPos;
     do
@@ -2817,14 +2817,14 @@ INT_PTR SkillData_ParseParams(RefSkill* pSkill)
                 // BUG(GS-1191): the code 'getv' is logged, not its unknown second value.
                 // BUG(GS-1190): as below, the same code is parsed again for ever.
                 LogPrintf(0x2000000, "unknown get param!!! [RefSkill ID: %d, ParamValue: %d]",
-                          SkillRow(pSkill)->ID, dwCode);
+                          SkillRow(this)->ID, dwCode);
                 // nullsub_1 (ID, Basic_Name, *g_pSkillParamPos): the debug trace of the original.
                 BSAssertFail();
                 nCount = g_nSkillParamCount;
                 pPos = g_pSkillParamPos;
                 continue;
             }
-            SkillPtr(pSkill, pDef->wOffset) = pPos + 1;
+            SkillPtr(this, pDef->wOffset) = pPos + 1;
             nCount += 2;
             pPos += 2;
         }
@@ -2836,13 +2836,13 @@ INT_PTR SkillData_ParseParams(RefSkill* pSkill)
             switch (*pPos)
             {
             case 1:
-                SkillPtr(pSkill, 0x28C) = pPos;
+                SkillPtr(this, 0x28C) = pPos;
                 break;
             case 2:
-                SkillPtr(pSkill, 0x290) = pPos;
+                SkillPtr(this, 0x290) = pPos;
                 break;
             case 3:
-                SkillPtr(pSkill, 0x294) = pPos;
+                SkillPtr(this, 0x294) = pPos;
                 break;
             }
             nCount += 6;
@@ -2855,11 +2855,12 @@ INT_PTR SkillData_ParseParams(RefSkill* pSkill)
             ++nCount;
             g_nSkillParamCount = nCount;
             g_pSkillParamPos = pPos;
-            const DWORD** ppSlot = FindFreeSlot(pSkill, dwCode == 'reqi' ? 0x3A0 : 0x388);
+            const DWORD** ppSlot = FindFreeSlot(this, dwCode == 'reqi' ? 0x3A0 : 0x388);
             if (!ppSlot)
             {
                 // nullsub_1 (ID, the first value): the debug trace of the original.
-                return BSAssertFail();
+                BSAssertFail();
+                return;
             }
             *ppSlot = pPos;
             if (dwCode == 'reqi')
@@ -2879,8 +2880,8 @@ INT_PTR SkillData_ParseParams(RefSkill* pSkill)
             ++pPos;
             g_nSkillParamCount = nCount + 1;
             g_pSkillParamPos = pPos;
-            SkillPtr(pSkill, 0x354) = pPos;
-            return (INT_PTR)pPos;
+            SkillPtr(this, 0x354) = pPos;
+            return;
         }
         else
         {
@@ -2890,7 +2891,7 @@ INT_PTR SkillData_ParseParams(RefSkill* pSkill)
                 // BUG(GS-1190): the count and the position come back from the globals that still
                 // hold the unknown code: the loop parses it again for ever.
                 LogPrintf(0x2000000, "unknown skill param!!! [RefSkill ID: %d, ParamValue: %d]",
-                          SkillRow(pSkill)->ID, dwCode);
+                          SkillRow(this)->ID, dwCode);
                 // nullsub_1 (ID, Basic_Name, g_nSkillParamCount + 1, *g_pSkillParamPos): the
                 // debug trace of the original.
                 BSAssertFail();
@@ -2899,19 +2900,19 @@ INT_PTR SkillData_ParseParams(RefSkill* pSkill)
                 continue;
             }
             DWORD* pValue = (DWORD*)(pPos + 1);
-            SkillPtr(pSkill, pDef->wOffset) = pValue;
+            SkillPtr(this, pDef->wOffset) = pValue;
             if (pDef->byKind == SKILLPARAM_FLAGS)
             {
                 DWORD dwValue = *pValue;
                 if (dwValue == 4 || dwValue == 8 || dwValue == 12)
                 {
                     *pValue |= 1;
-                    *(DWORD*)SkillPtr(pSkill, pDef->wOffset) |= 2;
+                    *(DWORD*)SkillPtr(this, pDef->wOffset) |= 2;
                 }
                 else if (dwValue == 1 || dwValue == 2 || dwValue == 3)
                 {
                     *pValue |= 4;
-                    *(DWORD*)SkillPtr(pSkill, pDef->wOffset) |= 8;
+                    *(DWORD*)SkillPtr(this, pDef->wOffset) |= 8;
                 }
             }
             nCount += pDef->byCount;
@@ -2920,7 +2921,6 @@ INT_PTR SkillData_ParseParams(RefSkill* pSkill)
         g_pSkillParamPos = pPos;
         g_nSkillParamCount = nCount;
     } while (nCount < 50);
-    return (INT_PTR)pPos;
 }
 
 // sub_5874D0
@@ -2982,10 +2982,10 @@ DWORD SkillActionIDPool_Grow(DWORD nCount)
 }
 
 // sub_589390
-void SkillData_RegisterHarmony(RefSkill* pSkill)
+void RefSkill::RegisterHarmony()
 {
-    if (!SkillRow(pSkill)->Basic_Code.compare("SKILL_OP_HARMONY_A_01"))
-        g_listHarmonySkill.push_back(pSkill);
+    if (!SkillRow(this)->Basic_Code.compare("SKILL_OP_HARMONY_A_01"))
+        g_listHarmonySkill.push_back(this);
 }
 
 // sub_5893E0
@@ -3005,8 +3005,8 @@ void SkillSystem_Initialize()
             BSAssertFail();
         }
         pRow->Action_CastingTime += pRow->Action_PreparingTime;
-        SkillData_ParseParams(pSkill);
-        SkillData_RegisterHarmony(pSkill);
+        pSkill->ParseParams();
+        pSkill->RegisterHarmony();
         // 'bu' (+0x318): its second value is 1 .. 140.
         const DWORD* pBu = pSkill->ParamValueAt(0x318);
         if (pBu)

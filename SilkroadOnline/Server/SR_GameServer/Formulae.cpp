@@ -187,18 +187,14 @@ int LevelCost(int nGrade, double dBase)
     return (int)floor(((double)nGrade / 10.0 + 1.0) * dBase + 0.5);
 }
 
-// The grade of a skill level: the BYTE +0xA8 + i of the first non-zero DWORD +0xA0 + 4i.
-void GetSkillGrade(const BYTE* pSkill, int* pnGrade)
+// The grade of a skill level: the mastery level of its first required mastery (unchanged
+// without one).
+void GetSkillGrade(const RefSkill* pSkill, int* pnGrade)
 {
-    const DWORD* pdwNeed = (const DWORD*)(pSkill + 0xA0);
-    for (int i = 0; i < 2; ++i)
-    {
-        if (pdwNeed[i])
-        {
-            *pnGrade = pSkill[0xA8 + i];
-            return;
-        }
-    }
+    if (pSkill->ReqCommon_Mastery1)
+        *pnGrade = pSkill->ReqCommon_MasteryLevel1;
+    else if (pSkill->ReqCommon_Mastery2)
+        *pnGrade = pSkill->ReqCommon_MasteryLevel2;
 }
 
 } // namespace
@@ -1259,7 +1255,7 @@ float CFormulae::GetAttackTypeRate(DWORD dwFlags, CGObjChar* pChar) const
 
 // sub_410C80: the cost of the levels of the skill above byLevel (every level when byLevel is
 // 0); 0 when the chain ends before byLevel.
-int CFormulae::SumSkillLevelCost(const BYTE* pSkill, BYTE byLevel, CGObjChar* pChar) const
+int CFormulae::SumSkillLevelCost(const RefSkill* pSkill, BYTE byLevel, CGObjChar* pChar) const
 {
     int nSum = 0;
     CReferenceData* pRef = GetSingleton_CGameReferenceData();
@@ -1269,9 +1265,9 @@ int CFormulae::SumSkillLevelCost(const BYTE* pSkill, BYTE byLevel, CGObjChar* pC
     int nGrade;
     if (byLevel > 0)
     {
-        for (const BYTE* p = pSkill; p; p = SkillData_GetLower(p))
+        for (const RefSkill* p = pSkill; p; p = p->m_pPrevLevel)
         {
-            if (SkillData_GetLevel(p) <= byLevel)
+            if (p->Basic_Level <= byLevel)
                 return nSum;
             GetSkillGrade(p, &nGrade);
             nSum += LevelCost(nGrade, (double)nValue / 0.8 * 80.0);
@@ -1281,7 +1277,7 @@ int CFormulae::SumSkillLevelCost(const BYTE* pSkill, BYTE byLevel, CGObjChar* pC
     if (pSkill)
     {
         float fBase = (float)((double)nValue / 0.8 * 80.0);
-        for (const BYTE* p = pSkill; p; p = SkillData_GetLower(p))
+        for (const RefSkill* p = pSkill; p; p = p->m_pPrevLevel)
         {
             GetSkillGrade(p, &nGrade);
             nSum += LevelCost(nGrade, fBase);
@@ -1313,28 +1309,28 @@ int CFormulae::SumLevelCost(CGObjChar* pChar, BYTE byFrom, BYTE byTo) const
 
 // sub_410EA0: the DWORD +0xC0 of the levels of the skill above byLevel (every level when
 // byLevel is 0; 0 when the chain ends before byLevel); 80% without bFull.
-int CFormulae::SumSkillLevelValue(const BYTE* pSkill, BYTE byLevel, BOOL bFull) const
+int CFormulae::SumSkillLevelValue(const RefSkill* pSkill, BYTE byLevel, BOOL bFull) const
 {
     int nSum = 0;
     if (byLevel > 0)
     {
         if (!pSkill)
             return 0;
-        const BYTE* p = pSkill;
+        const RefSkill* p = pSkill;
         for (;;)
         {
-            if (SkillData_GetLevel(p) <= byLevel)
+            if (p->Basic_Level <= byLevel)
                 break;
-            nSum += *(const DWORD*)(p + 0xC0);
-            p = SkillData_GetLower(p);
+            nSum += p->ReqLearn_SP;
+            p = p->m_pPrevLevel;
             if (!p)
                 return 0;
         }
     }
     else
     {
-        for (const BYTE* p = pSkill; p; p = SkillData_GetLower(p))
-            nSum += *(const DWORD*)(p + 0xC0);
+        for (const RefSkill* p = pSkill; p; p = p->m_pPrevLevel)
+            nSum += p->ReqLearn_SP;
     }
     if (!bFull)
         nSum += -20 * nSum / 100;

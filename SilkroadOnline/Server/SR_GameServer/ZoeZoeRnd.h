@@ -637,12 +637,6 @@ C_ASSERT(FIELD_OFFSET(CGCharSkillBlock, m_dwLastSkillID) == 0x2EC);
 
 C_ASSERT(sizeof(CGCharSkillBlock) == 0x300);
 
-// ---------------------------------------------------------------------------------------------
-// Free functions of the block's parts
-// sub_5A1840 (skill in eax, other skill in ecx): TRUE when a byte of the other skill's overlap is
-// 29 and the same byte of the skill is 29, or it is 35 and the byte is 35 or 29.
-BYTE SkillData_IsOverlap29Or35(const RefSkill* pSkill, const RefSkill* pOther);
-
 // sub_5A2940 (parameter in eax, the map +0x240 in ecx) is stdext::hash_map::erase(key) of
 // m_mapParam: the count of the erased parameters.
 // sub_599CC0 (the roll of CGCharSkillBlock::Roll): CZoeZoeRnd::Roll (ZoeZoeRnd.h).

@@ -266,26 +266,9 @@ enum
                                 // value 1 / 2 / 3 bits 4 | 8
 };
 
-// sub_587630 (skill in esi): parses Param2 .. Param50 of the skill into the pointers +0x230 ..
-// +0x5AB (0x16C on, at most 50 DWORDs; 0xC63F60 / 0xC826BC hold the count and the position).
-// eax: the last position, the position of 'ssou' (the parse ends there) or BSAssertFail's result
-// when the five 'reqi' / 'setv' slots are taken.
-INT_PTR SkillData_ParseParams(RefSkill* pSkill);
-
 extern DWORD g_nSkillParamCount;            // 0xC63F60 (1 statically)
 
 extern const DWORD* g_pSkillParamPos;       // 0xC826BC
-
-// sub_589D20 (skill in eax): TRUE for a skill that hurts its target (any of the damage or
-// state-effect parameters) and has no 'abnb'.
-BOOL SkillData_589D20(const RefSkill* pSkill);
-
-// sub_589EE0 (skill in eax): TRUE with one of the pointers +0x248, +0x400, +0x234, +0x238.
-BOOL SkillData_589EE0(const RefSkill* pSkill);
-
-// sub_589F10 (skill in eax): TRUE for a skill with a state-effect parameter (the list of
-// sub_589D20 without its first entries) and without +0x230.
-BOOL SkillData_589F10(const RefSkill* pSkill);
 
 // ---------------------------------------------------------------------------------------------
 // The actions of a skill (Param1, +0x168): the handler of the kind gets the event of the action
@@ -346,9 +329,6 @@ DWORD SkillActionIDPool_Grow(DWORD nCount);
 // when it is empty or holds less than a fifth of dwGrowCount; still empty asserts (BSAssertFail)
 // and front() throws the deque's out_of_range. An ID 0 asserts too (and is returned).
 DWORD SkillActionIDPool_Pop();
-
-// sub_589390 (__cdecl): a SKILL_OP_HARMONY_A_01 skill goes into g_listHarmonySkill.
-void SkillData_RegisterHarmony(RefSkill* pSkill);
 
 // sub_5893E0 (InitializeGame): the parameters of every skill (Action_CastingTime +=
 // Action_PreparingTime, ReqCast_Weapon1/2 asserted), the level and chain links, the basic

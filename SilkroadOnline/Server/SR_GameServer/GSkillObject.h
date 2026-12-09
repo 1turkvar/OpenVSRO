@@ -181,8 +181,6 @@ enum
     SKILL_AREA_20           = 0x20,
 };
 
-// sub_589D20 (skill in eax): SkillGlobal.cpp.
-BOOL SkillData_589D20(const RefSkill* pSkill);
 // sub_58CB70: SKILL_AREA::CollectTargets (SkillArea.h). sub_58E5F0 (the attack):
 // sSkillActorData::HitTargets (SkillAttack.h); sub_593800: sSkillActorData::ApplyHitResult (there too). The
 // results to the region: CGCharSkillBlock::SendSkillResult / SendObjectResult (sub_59B220 /

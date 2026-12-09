@@ -86,16 +86,6 @@ enum
 // The attack of a skill is its SKILLPTR_att parameter block; the parameter IDs that change the
 // formulas are the blocks +0x400 .. +0x560 (RefSkill::ParamValueAt, NULL without one).
 
-// The chain of the skill's lower levels (+0x59C) and the fields the cost sums read.
-inline const BYTE* SkillData_GetLower(const BYTE* pSkill)
-{
-    return (const BYTE*)reinterpret_cast<const RefSkill*>(pSkill)->m_pPrevLevel;
-}
-
-inline BYTE SkillData_GetLevel(const BYTE* pSkill)
-{
-    return reinterpret_cast<const RefSkill*>(pSkill)->Basic_Level;
-}
 
 // g_bFormulaDebugMessage (0xC82530): GameConfig.h.
 

@@ -105,7 +105,7 @@ C_ASSERT(sizeof(RefSkillRow) == 560);
 // (CRefInstanceGenerator::LoadSkill SM 0x4a42a0 / GS 0x6B52B0; the ctor, SM 0x4a43d0 / GS
 // 0x6B5390, constructs only the row, the dtor GS 0x71FFA0 destroys only the row) and copy the
 // row into the first 560 bytes. The rest is the game server's parsed skill data
-// (SkillData_ParseParams GS 0x587630 clears all 0x37C bytes; skill\SkillGlobal.cpp sets the
+// (RefSkill::ParseParams GS 0x587630 clears all 0x37C bytes; skill\SkillGlobal.cpp sets the
 // level / chain links); the shard manager never writes it.
 struct RefSkill : RefSkillRow
 {
@@ -139,6 +139,30 @@ struct RefSkill : RefSkillRow
     // "rewrite helper" where the original has no function of its own.
     DWORD GetDurationSec() const;                           // rewrite helper
     DWORD GetID() const;                                    // rewrite helper
+
+#ifdef SR_GAMESERVER
+    // The game server's skill engine (skill\SkillGlobal.cpp, ZoeZoeRnd.cpp).
+    // sub_587630 (skill in esi): parses Param2 .. Param50 into m_apParamValue (0x16C on, at
+    // most 50 DWORDs; 0xC63F60 / 0xC826BC hold the count and the position); the parse ends at
+    // 'ssou' and asserts when the five 'reqi' / 'setv' slots are taken.
+    void ParseParams();
+    // sub_589390 (__cdecl): a SKILL_OP_HARMONY_A_01 skill goes into g_listHarmonySkill.
+    void RegisterHarmony();
+    // sub_589D20 (skill in eax): TRUE for a skill that hurts its target (any of the damage or
+    // state-effect parameters) and has no 'abnb'.
+    BOOL IsHurting() const;
+    // sub_589EE0 (skill in eax): TRUE with 'ck', 'lfst', 'pdmg' or 'pdm2': the hit does not
+    // give the target's shield a hit result of its own.
+    BOOL PiercesShield() const;
+    // sub_589F10 (skill in eax): TRUE for a skill with a state-effect parameter (the list of
+    // IsHurting without its first entries) and without 'att'.
+    BOOL HasStateEffect() const;
+    // sub_5A1840 (skill in eax, other skill in ecx): TRUE when a byte of the other skill's
+    // overlap is 29 and the same byte of this skill is 29, or it is 35 and the byte is 35 or 29
+    // (FALSE without pOther; the binary also tests this skill for NULL, which its only caller
+    // never passes).
+    BYTE IsOverlappedBy(const RefSkill* pOther) const;
+#endif
 };
 
 C_ASSERT(FIELD_OFFSET(RefSkill, m_apParamValue) == 0x230);

@@ -146,9 +146,9 @@ public:
     float GetAttackTypeRate(DWORD dwFlags, CGObjChar* pChar) const;
     // sub_410C80 / sub_410DF0 / sub_410EA0 / sub_410F10: the sums over the lower levels of a
     // skill and over levels.
-    int SumSkillLevelCost(const BYTE* pSkill, BYTE byLevel, CGObjChar* pChar) const;
+    int SumSkillLevelCost(const RefSkill* pSkill, BYTE byLevel, CGObjChar* pChar) const;
     int SumLevelCost(CGObjChar* pChar, BYTE byFrom, BYTE byTo) const;
-    int SumSkillLevelValue(const BYTE* pSkill, BYTE byLevel, BOOL bFull) const;
+    int SumSkillLevelValue(const RefSkill* pSkill, BYTE byLevel, BOOL bFull) const;
     static int __stdcall SumLevelDataValue(BYTE byFrom, BYTE byTo, BOOL bFull);
     // sub_410FD0: 1.0 when a >= b, otherwise 0.5.
     static float GetReachedRate(int nA, int nB);

@@ -542,7 +542,7 @@ BOOL CollectTargets(CGObjChar* pCaster, CGObjChar* pExcluded, const RefSkill* pS
                 BOOL bRelB;
                 if (bParty)
                 {
-                    if (SkillData_589D20(pSkill))
+                    if (pSkill->IsHurting())
                     {
                         bRelA = pCaster->m_SkillBlock.IsAttackableTarget(pTarget);
                         if (bRelA)
@@ -573,7 +573,7 @@ BOOL CollectTargets(CGObjChar* pCaster, CGObjChar* pExcluded, const RefSkill* pS
                 }
                 else
                 {
-                    if ((pArea->dwFlags & SKILL_AREA_08) && SkillData_589D20(pSkill))
+                    if ((pArea->dwFlags & SKILL_AREA_08) && pSkill->IsHurting())
                     {
                         bRelA = pCaster->m_SkillBlock.IsAttackableTarget(pTarget);
                         if (pCasterObj->IsPC() && pObj->IsPC()
@@ -617,7 +617,7 @@ BOOL CollectTargets(CGObjChar* pCaster, CGObjChar* pExcluded, const RefSkill* pS
                 continue;
             }
             BOOL bRel;
-            if (SkillData_589D20(pSkill))
+            if (pSkill->IsHurting())
             {
                 bRel = pCaster->m_SkillBlock.IsAttackableTarget((CGObjChar*)pObj);
             }
@@ -671,7 +671,7 @@ BOOL IsChainCandidate(CGObjChar* pCaster, CGObjChar* pObj, const RefSkill* pSkil
     BOOL bRelB = FALSE;
     if (*pbParty)
     {
-        if (SkillData_589D20(pSkill))
+        if (pSkill->IsHurting())
         {
             bRelA = pCaster->m_SkillBlock.IsAttackableTarget(pObj);
             if (bRelA)
@@ -698,7 +698,7 @@ BOOL IsChainCandidate(CGObjChar* pCaster, CGObjChar* pObj, const RefSkill* pSkil
             return TRUE;
         return bRelA != FALSE;
     }
-    if ((dwFlags & SKILL_AREA_08) && SkillData_589D20(pSkill))
+    if ((dwFlags & SKILL_AREA_08) && pSkill->IsHurting())
     {
         bRelA = pCaster->m_SkillBlock.IsAttackableTarget(pObj);
         if (bRelA == 1)
@@ -825,7 +825,7 @@ WORD CheckPKRelation(CGObjChar* pChar, CGObjChar* pTarget, const RefSkill* pSkil
     }
     if (((CGObjPC*)pChar)->CanAttackInRelation(nRelation, (CGObjPC*)pOther, 1))
     {
-        if (!SkillData_589D20(pSkill))
+        if (!pSkill->IsHurting())
             return 0x3006;
     }
     else if (nRelation == 16)
@@ -834,22 +834,22 @@ WORD CheckPKRelation(CGObjChar* pChar, CGObjChar* pTarget, const RefSkill* pSkil
         {
             if (dwLastSelf == 8)
             {
-                if (!SkillData_589D20(pSkill))
+                if (!pSkill->IsHurting())
                     return 0x3006;
                 return 0;
             }
-            if (!SkillData_589D20(pSkill))
+            if (!pSkill->IsHurting())
                 return 0x3006;
             return 0;
         }
     }
-    else if (SkillData_589D20(pSkill))
+    else if (pSkill->IsHurting())
     {
         return 0x3006;
     }
     if (dwLastOther == dwLastSelf)
         return 0;
-    if (!SkillData_589D20(pSkill))
+    if (!pSkill->IsHurting())
         return 0x3006;
     return 0;
 }
@@ -2216,33 +2216,33 @@ inline BOOL IsSameString(const char* psz1, const char* psz2, DWORD dwFlags)
 }  // namespace
 
 // sub_589D20
-BOOL SkillData_589D20(const RefSkill* pSkill)
+BOOL RefSkill::IsHurting() const
 {
-    if (SkillDword(pSkill, 263))
+    if (SkillDword(this, 263))
         return FALSE;
     for (size_t i = 0; i < sizeof(s_anAttackParam) / sizeof(s_anAttackParam[0]); ++i)
     {
-        if (SkillDword(pSkill, s_anAttackParam[i]))
+        if (SkillDword(this, s_anAttackParam[i]))
             return TRUE;
     }
     return FALSE;
 }
 
 // sub_589EE0
-BOOL SkillData_589EE0(const RefSkill* pSkill)
+BOOL RefSkill::PiercesShield() const
 {
-    return SkillDword(pSkill, 146) || SkillDword(pSkill, 256) || SkillDword(pSkill, 141)
-        || SkillDword(pSkill, 142);
+    return SkillDword(this, 146) || SkillDword(this, 256) || SkillDword(this, 141)
+        || SkillDword(this, 142);
 }
 
 // sub_589F10
-BOOL SkillData_589F10(const RefSkill* pSkill)
+BOOL RefSkill::HasStateEffect() const
 {
-    if (SkillDword(pSkill, 140))
+    if (SkillDword(this, 140))
         return FALSE;
     for (size_t i = 0; i < sizeof(s_anStateParam) / sizeof(s_anStateParam[0]); ++i)
     {
-        if (SkillDword(pSkill, s_anStateParam[i]))
+        if (SkillDword(this, s_anStateParam[i]))
             return TRUE;
     }
     return FALSE;
@@ -2635,7 +2635,7 @@ DWORD SkillArea_CollectChain(CGObjChar* pCaster, CGObjChar* pTarget, const RefSk
                     continue;
                 }
                 BOOL bRel;
-                if (SkillData_589D20(pSkill))
+                if (pSkill->IsHurting())
                 {
                     bRel = pCaster->m_SkillBlock.IsAttackableTarget((CGObjChar*)pObj);
                 }
@@ -2851,7 +2851,7 @@ WORD Skill_CheckTargets(CGObjChar* pChar, Skill::sSkillPreEngageData* pBlock,
                     pChar->m_SkillBlock.m_dwLastSkillID = dwSkillID;
                 }
             }
-            if (SkillData_589D20(pSkill))
+            if (pSkill->IsHurting())
             {
                 DWORD dwError = 0;
                 if (!pChar->CheckAttackable((int)(DWORD_PTR)pTargetChar, 0,
@@ -3313,7 +3313,7 @@ WORD CheckSkillPreEngageCondition_2(CGObjChar* pChar, Skill::sSkillPreEngageData
         {
             // A hurting skill without a target: only in a region that allows it (+0x128 ->
             // +0x10 -> BYTE +2), else 0x3009 ('qest') or 0x3018.
-            if (SkillData_589D20(pSkill))
+            if (pSkill->IsHurting())
             {
                 const DWORD* pQest = Ptr(pSkill, SKILLPTR_qest);
                 if ((pQest || Row(pSkill)->Basic_Activity != 1)
@@ -3617,7 +3617,7 @@ void Skill::sSkillActorData::HitTargets(CGObjChar* pCaster,
         Skill::sSkillActor* pShield = pTarget->m_SkillBlock.m_pShieldBuff;
         BOOL bDone = FALSE;
         Skill::sTargetHitResult* pShieldHit = NULL;
-        if (pShield && !SkillData_589EE0(pSkill))
+        if (pShield && !pSkill->PiercesShield())
         {
             pShieldHit = pResult->NewTarget();
             InitTargetHit(pShieldHit, it->dwGameID);
@@ -3756,7 +3756,7 @@ void Skill::sSkillActorData::HitTargets(CGObjChar* pCaster,
                     {
                         pSingle->dwDamage = 1;
                     }
-                    else if (SkillData_589F10(pSkill))
+                    else if (pSkill->HasStateEffect())
                     {
                         if (!pHit->dw1C && !pSkill->ParamValueAt(SKILLPTR_fe)
                             && !pSkill->ParamValueAt(SKILLPTR_ca)
@@ -4025,7 +4025,7 @@ void Skill::sSkillActorData::ApplyHitResult(CGObjChar* pCaster,
             pHit->pPartySplit = NULL;
         }
 
-        if (SkillData_589D20(pSkill))
+        if (pSkill->IsHurting())
         {
             const DWORD* pDmgt = pSkill->ParamValueAt(SKILLPTR_dmgt);
             if (pDmgt)
@@ -5256,12 +5256,12 @@ void CGCharSkillBlock::RecoverLinks(DWORD dwAmount)
 }
 
 // sub_5A1840
-BYTE SkillData_IsOverlap29Or35(const RefSkill* pSkill, const RefSkill* pOther)
+BYTE RefSkill::IsOverlappedBy(const RefSkill* pOther) const
 {
-    if (!pOther || !pSkill)
+    if (!pOther)
         return 0;
     DWORD dwOther = (DWORD)pOther->Action_Overlap;
-    DWORD dwOverlap = (DWORD)pSkill->Action_Overlap;
+    DWORD dwOverlap = (DWORD)Action_Overlap;
     for (int nShift = 0; nShift < 24; nShift += 8)
     {
         BYTE byOther = (BYTE)(dwOther >> nShift);
@@ -5496,7 +5496,7 @@ void CGCharSkillBlock::EndBuffsByFlags(BYTE byFlags, const RefSkill* pOther)
             continue;
         }
         const BYTE* pSkc = (const BYTE*)pSkill->ParamValueAt(SKILLPTR_skc);
-        if ((!pSkc || !(byFlags & pSkc[4])) && !SkillData_IsOverlap29Or35(pSkill, pOther))
+        if ((!pSkc || !(byFlags & pSkc[4])) && !pSkill->IsOverlappedBy(pOther))
         {
             ++it;
             continue;
@@ -6199,11 +6199,11 @@ BOOL CGCharSkillBlock::CanApplyBuff(const RefSkill* pSkill, CGObjChar* pCaster)
                 pBuff->dwActive = 0;
                 return TRUE;
             }
-            if (pSkill->ParamValueAt(SKILLPTR_efr2) && !SkillData_589D20(pSkill))
+            if (pSkill->ParamValueAt(SKILLPTR_efr2) && !pSkill->IsHurting())
             {
                 if (Row(pOther)->Basic_Group.compare(Row(pSkill)->Basic_Group) == 0
                     && Row(pSkill)->Basic_Level >= Row(pOther)->Basic_Level
-                    && pOther->ParamValueAt(SKILLPTR_efr2) && !SkillData_589D20(pOther)
+                    && pOther->ParamValueAt(SKILLPTR_efr2) && !pOther->IsHurting()
                     && pActor->pParasite)
                 {
                     CGObjChar* pChar =
@@ -6812,7 +6812,7 @@ WORD CGCharSkillBlock::CheckSkillWithdraw(BYTE byLevel, const char* pszCodeName,
     if (dwFlags & 1)
     {
         __int64 nCost =
-            GetSingleton_CFormulae()->SumSkillLevelCost((const BYTE*)pSkill, byLevel, pOwner);
+            GetSingleton_CFormulae()->SumSkillLevelCost(pSkill, byLevel, pOwner);
         if (!nCost)
             return 0x7803;
         if (((CGObjPC*)pOwner)->GetRecord()->RemainGold < nCost)
@@ -6907,7 +6907,7 @@ WORD CGCharSkillBlock::WithdrawSkill(const char* pszCodeName, DWORD dwSkillID, B
     DWORD dwGold = dwFlags & 1;
     if (dwGold)
     {
-        nCost = GetSingleton_CFormulae()->SumSkillLevelCost((const BYTE*)pSkill, byLevel, pOwner);
+        nCost = GetSingleton_CFormulae()->SumSkillLevelCost(pSkill, byLevel, pOwner);
         if (!nCost)
             return 0x7803;
     }
@@ -6919,7 +6919,7 @@ WORD CGCharSkillBlock::WithdrawSkill(const char* pszCodeName, DWORD dwSkillID, B
             return 0x7803;
     }
     int nSkillPoints =
-        GetSingleton_CFormulae()->SumSkillLevelValue((const BYTE*)pSkill, byLevel,
+        GetSingleton_CFormulae()->SumSkillLevelValue(pSkill, byLevel,
                                                      (dwFlags >> 2) & 1);
     if (!nSkillPoints)
         return 0x7803;

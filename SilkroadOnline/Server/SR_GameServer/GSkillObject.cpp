@@ -115,7 +115,7 @@ BOOL CGSkillObject::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj*
     {
         m_byMode = SKILLOBJ_MODE_TRAP;
     }
-    else if (SkillData_589D20(m_pSkill))
+    else if (m_pSkill->IsHurting())
     {
         m_byMode = SKILLOBJ_MODE_ATTACK;
         m_pAction = Skill::sSkillActor::New();
@@ -284,7 +284,7 @@ void CGSkillObject::Update(float fElapsed)
             }
             else if (bParty)
             {
-                if (SkillData_589D20(m_pSkill))
+                if (m_pSkill->IsHurting())
                 {
                     bRelA = pCaster->m_SkillBlock.IsAttackableTarget(pObj);
                     if (bRelA)
@@ -309,7 +309,7 @@ void CGSkillObject::Update(float fElapsed)
             }
             else
             {
-                if ((pArea->dwFlags & SKILL_AREA_08) && SkillData_589D20(m_pSkill))
+                if ((pArea->dwFlags & SKILL_AREA_08) && m_pSkill->IsHurting())
                 {
                     bRelA = pCaster->m_SkillBlock.IsAttackableTarget(pObj);
                     if (bRelA)
@@ -345,7 +345,7 @@ void CGSkillObject::Update(float fElapsed)
             CGObjChar* pTarget = (CGObjChar*)itObj->second;
             BOOL bApply;
             bool bOut;
-            if (SkillData_589D20(m_pSkill) && pCaster->IsEnemy((int)pTarget, 1))
+            if (m_pSkill->IsHurting() && pCaster->IsEnemy((int)pTarget, 1))
             {
                 // The original calls slot 10 of a caster that is no player and drops the result.
                 if (!GObj_Cast(pCaster)->IsPC())
