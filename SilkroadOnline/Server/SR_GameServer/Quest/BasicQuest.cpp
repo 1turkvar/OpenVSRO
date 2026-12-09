@@ -3961,9 +3961,8 @@ void CBasicQuest::BuildMissions(const char* pszCodeName)
 
     m_pCondition->m_nTimeLimit = pBlock->m_nTimeLimit;
     m_pCondition->m_by1D = pBlock->m_byDifferentString;
-    // BUG(GS-3675): up to 17 counts go into the eight BYTEs of m_abPreQuestCount (the rest
-    // overwrites m_vecFinishedQuest).
-    for (int i = 0; pBlock->m_nDependencyCount > i; ++i)
+    // At most eight counts fit m_abPreQuestCount.
+    for (int i = 0; pBlock->m_nDependencyCount > i && i < 8; ++i)
         ((BYTE*)m_abPreQuestCount)[i] = (BYTE)pBlock->m_anDependency[i];
     m_pCondition->m_nTimeKind = pBlock->m_nTimeKind;
     m_pCondition->m_nRepeatMax = pBlock->m_nRepeatMax;
@@ -4015,7 +4014,8 @@ void CBasicQuest::BuildMissions(const char* pszCodeName)
             pMission->m_setWord.insert(pBlock->m_wKillPlayerSet);
             pMission->m_by19 = (BYTE)pBlock->m_anKillPlayer820[m];
             pMission->m_byCount = (BYTE)pBlock->m_anKillPlayerCount[m];
-            // BUG(GS-3675): up to ten BYTEs go into the six of m_ab1E.
+            if (pMission->m_byCount > 6)                // the six BYTEs of m_ab1E
+                pMission->m_byCount = 6;
             for (int i = 0; i < pMission->m_byCount; ++i)
                 ((BYTE*)pMission->m_ab1E)[i] = pBlock->m_aabyKillPlayer[m][i];
             m_vecMission.push_back(pMission);

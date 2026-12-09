@@ -54,14 +54,17 @@ int CMissionBase::OnEvent(MISSION_EVENT_ARGS)
 }
 
 // The event quests registered at the reference object of the monster's code name (the part
-// slots 20 and 21 share). NULL (asserted) without registered events.
+// slots 20 and 21 share). NULL (asserted) without reference object or registered events.
 static const std::vector<DWORD>* FindMobEventIDs(IGObj* pMonster)
 {
     const char* pszCodeName = pMonster->GetCodeName();
     std::string strCodeName(pszCodeName, strlen(pszCodeName));
     const RefObjCommon* pRef = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
-    // BUG(GS-3693): the object is not checked: a code name without a reference object reads
-    // address 8 (the ID +8 of a NULL row).
+    if (!pRef)
+    {
+        BSAssertFail();
+        return NULL;
+    }
     const DWORD* pdwRefObjID = (const DWORD*)((const BYTE*)pRef + 8);
     if (!*pdwRefObjID)
     {

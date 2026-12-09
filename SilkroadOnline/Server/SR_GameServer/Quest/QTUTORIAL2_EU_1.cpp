@@ -37,13 +37,12 @@ inline int ShowEU1Menu(IGObj* pPlayer, DWORD dwQuestID, const char* pszText,
 }
 
 // The country of the player's reference object (the hash lookup the binary inlines in vf22, the
-// call RefData_HashFindAt108 in vf70). BUG(GS-3710): as CQTUTORIAL2_CH_1, the row is not
-// checked for NULL (vf22 reads NULL + 0x88).
+// call RefData_HashFindAt108 in vf70). A missing row counts as another country (0xFF).
 inline BYTE EU1PlayerCountry(IGObj* pPlayer)
 {
     CReferenceData* pRefData = GetSingleton_CGameReferenceData();
     const RefObjCommon* pRef = pRefData->FindRefObj((int)pPlayer->GetRefObjID());
-    return pRef->Country;
+    return pRef ? pRef->Country : 0xFF;
 }
 
 // The quest mark of one of the first NPCs (status 4): 1, or 4 below the party level.

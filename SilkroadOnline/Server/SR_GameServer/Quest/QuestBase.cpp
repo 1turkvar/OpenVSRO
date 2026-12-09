@@ -436,21 +436,36 @@ int LuaSetDeliverMissionData_EX(lua_State* L)
     ++nArg;
     block.m_abyDeliver2Count[m] = byCount;
     if (byCount > 10)
-        BSAssertFail();         // BUG(GS-3675): the list is filled anyway
-    for (int i = 0; block.m_abyDeliver2Count[m] > i; ++i)
     {
-        block.m_aanDeliver2Count[m][i] = ArgInt(nArg);
+        BSAssertFail();         // the entries past ten are read but not stored
+        block.m_abyDeliver2Count[m] = 10;
+    }
+    for (int i = 0; byCount > i; ++i)
+    {
+        int nItemCount = ArgInt(nArg);
         ++nArg;
-        block.m_aapszDeliver2Item[m][i] = ArgStr(nArg);
+        const char* pszItem = ArgStr(nArg);
         ++nArg;
+        if (i < 10)
+        {
+            block.m_aanDeliver2Count[m][i] = nItemCount;
+            block.m_aapszDeliver2Item[m][i] = pszItem;
+        }
     }
     byCount = (BYTE)(int)ArgNum(nArg);
     ++nArg;
     block.m_abyDeliverTalkCount[m] = byCount;
     if (byCount > 8)
-        BSAssertFail();         // BUG(GS-3675)
-    for (int i = 0; block.m_abyDeliverTalkCount[m] > i; ++i)
-        block.m_aapszDeliverTalk[m][i] = ArgStr(nArg++);
+    {
+        BSAssertFail();         // the talks past eight are read but not stored
+        block.m_abyDeliverTalkCount[m] = 8;
+    }
+    for (int i = 0; byCount > i; ++i)
+    {
+        const char* pszTalk = ArgStr(nArg++);
+        if (i < 8)
+            block.m_aapszDeliverTalk[m][i] = pszTalk;
+    }
     block.m_apszMission1CB4[m] = ArgStr(nArg);
     ++nArg;
     block.m_anMission1CD4[m] = ArgInt(nArg++);
@@ -537,14 +552,18 @@ int LuaSetCollectionItemMissionData_EX(lua_State* L)
     return 0;
 }
 
-// sub_86B590 "LuaSetDependencyQuestCount" (count, counts...): at most 17 (asserted).
+// sub_86B590 "LuaSetDependencyQuestCount" (count, counts...): at most 17 (asserted, cut to
+// 17).
 int LuaSetDependencyQuestCount(lua_State* L)
 {
     sQuestScriptBlock& block = Block();
     int nCount = ArgInt(1);
     block.m_nDependencyCount = nCount;
     if (nCount > 17)
-        BSAssertFail();         // BUG(GS-3675): the counts are stored anyway
+    {
+        BSAssertFail();
+        block.m_nDependencyCount = 17;
+    }
     for (int i = 0; i < block.m_nDependencyCount; ++i)
         block.m_anDependency[i] = ArgInt(i + 2);
     return 0;
@@ -816,7 +835,7 @@ int LuaQuestInsertNpc(lua_State* L)
 
 // sub_86C4B0 "InsertQuestMenuStringList" (-, count, (key, text)...): the texts of the next
 // quest NPC by their BASIC_MENUSTRING_* keys; a matched key reads its text argument again.
-// BUG(GS-3675): the NPC index is not bounded (5 NPCs).
+// Past the fifth NPC the texts are not stored.
 int InsertQuestMenuStringList(lua_State* L)
 {
     struct MenuKey
@@ -853,7 +872,7 @@ int InsertQuestMenuStringList(lua_State* L)
         ++nArg;
         for (int k = 0; k < (int)(sizeof(s_aKey) / sizeof(s_aKey[0])); ++k)
         {
-            if (IsKey(s_aKey[k].pszName, pszKey))
+            if (nNPC < 5 && IsKey(s_aKey[k].pszName, pszKey))
                 g_pQuestScriptData->m_Block.m_aapszMenu[nNPC][s_aKey[k].nSlot] = ArgStr(i + nArg);
         }
     }
@@ -934,8 +953,7 @@ int LuaQuestShowMenu(lua_State* L)
 }
 
 // sub_86CE00 "LuaQuestShowMenuCommon" (page, quest ID, text, first answer, answer count, NPC
-// handler): a menu with the quest's common answers (m_apszAnswer, sub_928680).
-// BUG(GS-3675): more than five answers overflow the local array.
+// handler): a menu with the quest's common answers (m_apszAnswer, sub_928680), at most five.
 int LuaQuestShowMenuCommon(lua_State* L)
 {
     IGObj* pPlayer = Block().m_pPlayer;
@@ -948,6 +966,8 @@ int LuaQuestShowMenuCommon(lua_State* L)
     CBasicQuest* pQuest = FindQuestByID(dwQuestID, (CBasicQuest*)(DWORD_PTR)pszText); // GS-3670
     QuestScript::GetMenuContext(pPlayer)->m_dwPage = (DWORD)nPage;
     const char* apszAnswer[5];
+    if (nCount > 5)
+        nCount = 5;
     for (int i = 0; i < nCount; ++i)
         apszAnswer[i] = pQuest->m_apszAnswer[i + nFirst];
     pPlayer->ShowMenu(dwQuestID, 4, (DWORD)(DWORD_PTR)pszText, (DWORD)(DWORD_PTR)apszAnswer,
