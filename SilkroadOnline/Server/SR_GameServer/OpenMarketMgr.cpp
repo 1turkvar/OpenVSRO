@@ -1304,7 +1304,7 @@ void COpenMarketMgr::ParseFeeRates(const char* pszValue, int* pnRate)
         return;
     }
     // BUG(GS-350): the copy of the value is never freed.
-    const char* pszCursor = Cfg_ReadNextToken(pszText, szToken);
+    const char* pszCursor = Cfg_ReadNextToken(pszText, szToken, sizeof(szToken));
     while (pszCursor)
     {
         int nTokenLen = lstrlenA(szToken);
@@ -1314,7 +1314,7 @@ void COpenMarketMgr::ParseFeeRates(const char* pszValue, int* pnRate)
             *pnRate = atol(szToken);
             ++pnRate;
         }
-        pszCursor = Cfg_ReadNextToken(pszCursor, szToken);
+        pszCursor = Cfg_ReadNextToken(pszCursor, szToken, sizeof(szToken));
     }
 }
 

@@ -46,9 +46,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [FM-002](FM-002.md) | FarmManager (2007 framework) | wrong | Without a cord, the 0x6005 query lists every body the server cannot reach |
 | [FWAPP-003](FWAPP-003.md) | Server app | wrong | Private-address test compares bit subsets instead of prefixes |
 | [FWAPP-011](FWAPP-011.md) | Server app | wrong | The patch-file directory is formatted but never appended |
-| [FWUTIL-001](FWUTIL-001.md) | Server config | crash | Server.cfg certification addresses copied with a 256-character limit into 16-byte fields |
-| [FWUTIL-002](FWUTIL-002.md) | Server config | crash | Server.cfg tokenizer copies tokens into a 1 KB stack buffer without a size limit |
-| [FWUTIL-003](FWUTIL-003.md) | Server config | minor | The Server.cfg text buffer is never freed |
 | [FWUTIL-004](FWUTIL-004.md) | Monitor | wrong | Net engine counters are registered with a sample limit of 0, so their graphs stay empty |
 | [FWUTIL-005](FWUTIL-005.md) | Monitor | minor | The monitor thread handle is never closed; a stale stop event is kept |
 | [FWUTIL-006](FWUTIL-006.md) | Date/time | crash | `CDateTime` getters dereference NULL when `localtime` rejects the time |

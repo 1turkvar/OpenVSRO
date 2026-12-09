@@ -87,7 +87,7 @@ Unchanged: `CServerProcessMain` (49 slots, 0x400C8), `CServerProcessBase`, `CSoc
 | 0x42d630 | `CServerProcessMain::OnMsg_2311` | Shard name copied with 32 | 256 |
 | 0x4122e0, 0x4126c0 | `ServerCord_OnEstablished` / `OnClosed` (ServerBody.cpp) | "server cord established" / "closed" with 0x2000001 | 0 |
 | 0x4100d0 | `ServerCordMap_FindBySession` (ServerBody.cpp) | New: cord of a session | Inlined |
-| 0x434570 | `ServerConfig_Load` (ServerConfig.cpp) | `certification` IP and bind IP copied with 16; a longer token fails the load (FWUTIL-001 fixed) | 256 |
+| 0x434570 | `ServerConfig_Load` (ServerConfig.cpp) | `certification` IP and bind IP copied with 16; a longer token fails the load | 256 |
 | 0x40d840 | `ServerConfig_FindExtraValue` (ServerConfig.cpp) | Defined by the framework (the 2011 monitor uses it) | Defined by each module |
 | 0x4360e0, 0x436130, 0x4367e0 | `MonitorGraph_ReadMsgDumpConfig`, `StartUpdateThread`, `ReadNetEngineCounter` (MonitorGraph.cpp) | Server.cfg "MsgCountOfDumpTrigger" / "MsgDumpTriggerElapseTick" (10000): when the messages in use reach the trigger, "Msg Usage" header and `DumpMsgPool(1, trigger)` under `__try` ("It has been failed to write Msg Dump!") | No dump |
 | 0x44f8c0, 0x44f2a0 | `CrashDump_TopLevelExceptionFilter`, `CrashDump_WriteDump` (CrashDump.cpp) | Filter passes {thread, pointers} to a worker, on a new thread with a 0x19000 stack after a stack overflow (the original leaks the request block; here it is on the filter's stack); failures logged to ExceptionHandlerInfo.log instead of asserting | Dump written in the filter |
@@ -95,7 +95,7 @@ Unchanged: `CServerProcessMain` (49 slots, 0x400C8), `CServerProcessBase`, `CSoc
 | 0x4579f0 | `CServerFrameWindow::OnDump` | Header lines with 0x2000001 | 0 |
 | 0x457aa0 | `CServerFrameWindow::OnNotify` | Log list menu adds "Register Suspected User", "Unregister Suspected User", "Show Registered Suspected Users" (0x104..0x106, app slot 17 with 0, 1, 2) | 4 items |
 | 0x450b60, 0x450a50 | `Win32_GetLocaleFontName`, `Win32Dialog_SetLocaleFont` (WindowBase.cpp) | 0x419 "Tahoma", 0x41E "Microsoft Sans Serif"; a font that cannot be created is reported in a message box | "Gulim"; nothing |
-| 0x45dfb0 | `CMoniterGraphData::Init` (ServerMoniterView.cpp) | Names of 64 characters or more assert; copy limit 64 (FWUI-003 fixed) | 256 |
+| 0x45dfb0 | `CMoniterGraphData::Init` (ServerMoniterView.cpp) | Names of 64 characters or more assert; copy limit 64 | 256 |
 | 0x45eb00 | `CServerMoniterView::RenderGridBackground` | No `GetDeviceCaps`; CLAMP path with `Source\`, line 439 | 434 |
 
 Code added without a define: `CRegistry` (BSLib\Util\Registry.h, 0x489760..0x4899d0), the UTF-8

@@ -96,8 +96,7 @@ CFG_RESULT ReadOption(char*& p, char* pszToken)
         // AgentServer 0x434570: the field size; a longer token fails the load.
         if (StringCchCopyA(g.szCertificationIP, 16, pszToken) != S_OK)
 #else
-        // BUG(FWUTIL-001): 256 characters allowed into a 16-byte field.
-        if (StringCchCopyA(g.szCertificationIP, 256, pszToken) != S_OK)
+        if (StringCchCopyA(g.szCertificationIP, sizeof(g.szCertificationIP), pszToken) != S_OK)
 #endif
         {
             BSAssertFail();
@@ -122,8 +121,8 @@ CFG_RESULT ReadOption(char*& p, char* pszToken)
         // AgentServer 0x434570: the field size; a longer token fails the load.
         if (StringCchCopyA(g.szCertificationBindIP, 16, pszToken) != S_OK)
 #else
-        // BUG(FWUTIL-001): 256 characters allowed into a 16-byte field.
-        if (StringCchCopyA(g.szCertificationBindIP, 256, pszToken) != S_OK)
+        if (StringCchCopyA(g.szCertificationBindIP, sizeof(g.szCertificationBindIP), pszToken)
+            != S_OK)
 #endif
         {
             BSAssertFail();
@@ -187,6 +186,8 @@ const char* ServerConfig_FindExtraValue(const char* pszKey)
 }
 #endif
 
+static bool ServerConfig_Parse(char* pText, char* szToken);
+
 bool ServerConfig_Load()
 {
     char szFileName[MAX_PATH];
@@ -202,14 +203,20 @@ bool ServerConfig_Load()
     if (hFile == INVALID_HANDLE_VALUE)
         return false;
     DWORD dwSize = GetFileSize(hFile, NULL);
-    // BUG(FWUTIL-003): the text buffer is never freed.
     char* pText = new char[dwSize + 1];
     pText[dwSize] = 0;
     ReadFile(hFile, pText, dwSize, &dwSize, NULL);
     CloseHandle(hFile);
 
-    // BUG(FWUTIL-002): Cfg_ReadNextToken does not know the size of this buffer.
     char szToken[SERVER_CONFIG_TOKEN_SIZE];
+    bool bResult = ServerConfig_Parse(pText, szToken);
+    delete[] pText;
+    return bResult;
+}
+
+// The blocks of the text: "common" and the own module are read, the others skipped.
+static bool ServerConfig_Parse(char* pText, char* szToken)
+{
     char* p = Cfg_ReadNextToken(pText, szToken);
     while (p)
     {
@@ -255,7 +262,7 @@ inline bool CfgIsSingleCharToken(char c)
 
 } // namespace
 
-char* Cfg_ReadNextToken(const char* p, char* pszToken)
+char* Cfg_ReadNextToken(const char* p, char* pszToken, int nTokenSize)
 {
     int n = 0;
     *pszToken = 0;
@@ -319,9 +326,9 @@ char* Cfg_ReadNextToken(const char* p, char* pszToken)
                 pszToken[n] = 0;
                 return (char*)p;
             }
-            pszToken[n] = c;
+            if (n < nTokenSize - 1)
+                pszToken[n++] = c;
             c = *p;
-            ++n;
             ++p;
         }
         // unterminated string
@@ -339,9 +346,9 @@ char* Cfg_ReadNextToken(const char* p, char* pszToken)
     do
     {
         ++p;
-        pszToken[n] = c;
+        if (n < nTokenSize - 1)
+            pszToken[n++] = c;
         c = *p;
-        ++n;
     } while (!CfgIsSingleCharToken(c) && c != '/' && c > ' ');
     pszToken[n] = 0;
     return (char*)p;

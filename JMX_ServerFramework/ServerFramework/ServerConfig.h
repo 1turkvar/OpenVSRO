@@ -87,8 +87,10 @@ const char* ServerConfig_FindExtraValue(const char* pszKey);
 // Cfg_ReadNextToken (0x453d40): copies the next token of pszText into pszToken and returns the
 // position after it, NULL at the end of the text. Skips white space (and bytes >= 0x80) and
 // // and /* */ comments. A token is a "quoted string" (without the quotes), one of the
-// characters { } ( ) ' : , - or a run of other characters.
-char* Cfg_ReadNextToken(const char* pszText, char* pszToken);
+// characters { } ( ) ' : , - or a run of other characters. A longer token than nTokenSize - 1
+// characters is cut (the original copied it whole, past the buffer).
+char* Cfg_ReadNextToken(const char* pszText, char* pszToken,
+                        int nTokenSize = SERVER_CONFIG_TOKEN_SIZE);
 
 // Cfg_InitDefaultsFromFlags_40BCF0: sets the engine parameters that depend on the engine flags
 // (BSNET_FLAG_*; 0x20 sizes the file cache from the physical memory). Not called in

@@ -676,7 +676,7 @@ void CDisplayWindow::ExecuteCommand(char* pszText)
     char szToken[260];
     szToken[0] = 0;
     memset(szToken + 1, 0, sizeof(szToken) - 1);
-    char* pszRest = Cfg_ReadNextToken(pszText, szToken);
+    char* pszRest = Cfg_ReadNextToken(pszText, szToken, sizeof(szToken));
     if (!pszRest)
         return;
 
