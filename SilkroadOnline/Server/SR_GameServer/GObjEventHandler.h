@@ -112,18 +112,36 @@ public:
         ClearHandlers();
     }
 
-    // sub_56B2F0 (__stdcall): every list and every handler back to its pool, both emptied.
+    // sub_56ABC0: a new list from its pool (+4 = 1).
+    static CGObjEventHandler* New();                        // 0x56ABC0
+    // sub_56ABD0: the handlers released, the list back to its pool, *ppList = NULL.
+    static void Delete(CGObjEventHandler** ppList);         // 0x56ABD0
+
+    // 0x9C0260 (a folded setter): the owner (+8).
+    void SetOwner(CGObj* pOwner)
+    {
+        m_pOwner = pOwner;
+    }
+
+    // sub_56B2F0: every list and every handler back to its pool, both emptied.
     void ClearHandlers();
-    // sub_56B620 (this in eax, event pushed): the list of the event; a new one from the pool
-    // (asserted empty) when the event has none.
+    // sub_56B620: the list of the event; a new one from the pool (asserted empty) when the event
+    // has none.
     CEventHandlerList* GetList(DWORD dwEvent);
+
+    // The handlers of CGObj slots 78 .. 83 (CGObj +0x144 is the list).
+    void* Register(DWORD dwType, DWORD dwID, DWORD dwEvent);                // 0x56B440
+    int Unregister(DWORD dwHandler);                                        // 0x56B4B0
+    int RaiseEvent(DWORD dwID, DWORD dwEvent, DWORD dwArg3, DWORD dwArg4);  // 0x56B570
+    int RaiseEvent2(int nEvent, int nArg2, void* pParam);                   // 0x56B540
+    void* RaiseEventSingle(DWORD dwHandler, DWORD dwArg2, DWORD dwArg3);    // 0x56B5A0
 
     typedef std::set<sEventHandler*>                HandlerSet;
     typedef std::map<DWORD, CEventHandlerList*>     ListMap;
 
     BYTE        m_bInUse;           // +04
     BYTE        m_ab05[3];          // +05
-    CGObj*      m_pOwner;           // +08 (GObjEventHandlerList_SetOwner)
+    CGObj*      m_pOwner;           // +08 (SetOwner)
     HandlerSet  m_setHandler;       // +0C every registered handler
     ListMap     m_mapList;          // +18 event -> its list
 

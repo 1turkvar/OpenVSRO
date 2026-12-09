@@ -270,7 +270,7 @@ void CGObj::Release()
     }
     if (m_pEventHandlerList)
     {
-        GObjEventHandlerList_Delete(&m_pEventHandlerList);
+        CGObjEventHandler::Delete(&m_pEventHandlerList);
         m_pEventHandlerList = NULL;
     }
     m_WorldContext.Clear();
@@ -767,18 +767,17 @@ BOOL CGObj::HasAnyInteraction_8_28_9_30()
 }
 
 // ---------------------------------------------------------------------------------------------
-// CGObj: the event handler list (+0x144). Without a list slots 79 .. 83 return what the
-// original leaves in eax; 0 here.
+// CGObj: the event handler list (+0x144). Without a list slots 79 .. 83 return 0.
 
 // CGObj::vf78 (0x485F00)
 void* CGObj::RegisterEventHandler(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3)
 {
     if (!m_pEventHandlerList)
     {
-        m_pEventHandlerList = GObjEventHandlerList_New();
-        GObjEventHandlerList_SetOwner(m_pEventHandlerList, this);
+        m_pEventHandlerList = CGObjEventHandler::New();
+        m_pEventHandlerList->SetOwner(this);
     }
-    return GObjEventHandlerList_Register(m_pEventHandlerList, dwArg1, dwArg2, dwArg3);
+    return m_pEventHandlerList->Register(dwArg1, dwArg2, dwArg3);
 }
 
 // CGObj::vf79 (0x485F40)
@@ -786,7 +785,7 @@ int CGObj::UnregisterEventHandler(DWORD dwArg1)
 {
     if (!m_pEventHandlerList)
         return 0;
-    return GObjEventHandlerList_Unregister(m_pEventHandlerList, dwArg1);
+    return m_pEventHandlerList->Unregister(dwArg1);
 }
 
 // CGObj::vf80 (0x485F90)
@@ -795,7 +794,7 @@ int CGObj::RaiseEvent(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwArg4)
     m_dwEventResult = 1;
     if (!m_pEventHandlerList)
         return 0;
-    return GObjEventHandlerList_RaiseEvent(m_pEventHandlerList, dwArg1, dwArg2, dwArg3, dwArg4);
+    return m_pEventHandlerList->RaiseEvent(dwArg1, dwArg2, dwArg3, dwArg4);
 }
 
 // CGObj::vf81 (0x485F60)
@@ -804,7 +803,7 @@ int CGObj::RaiseEvent2(int nEvent, int nArg2, void* pParam)
     m_dwEventResult = 1;
     if (!m_pEventHandlerList)
         return 0;
-    return GObjEventHandlerList_RaiseEvent2(m_pEventHandlerList, nEvent, nArg2, pParam);
+    return m_pEventHandlerList->RaiseEvent2(nEvent, nArg2, pParam);
 }
 
 // CGObj::vf83 (0x486080)
@@ -812,7 +811,7 @@ void* CGObj::RaiseEventSingle(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3)
 {
     if (!m_pEventHandlerList)
         return NULL;
-    return GObjEventHandlerList_RaiseEventSingle(m_pEventHandlerList, dwArg1, dwArg2, dwArg3);
+    return m_pEventHandlerList->RaiseEventSingle(dwArg1, dwArg2, dwArg3);
 }
 
 // CGObj::vf148 (0x485FD0): the text at the place of the object on the display window (only

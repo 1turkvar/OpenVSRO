@@ -234,22 +234,23 @@ CEventHandlerList* CGObjEventHandler::GetList(DWORD dwEvent)
     return pList;
 }
 
-CGObjEventHandler* GObjEventHandlerList_New()
+// sub_56ABC0
+CGObjEventHandler* CGObjEventHandler::New()
 {
     return PoolObject_Alloc<CGObjEventHandler>();
 }
 
-void GObjEventHandlerList_Delete(CGObjEventHandler** ppList)
+// sub_56ABD0
+void CGObjEventHandler::Delete(CGObjEventHandler** ppList)
 {
     PoolObject_FreePtr(*ppList);
 }
 
-// sub_56B440 (event in edi; list, type, ID pushed): the handler from the pool goes into the list
+// sub_56B440 (CGObj slot 78): the handler from the pool goes into the list
 // of its event and the set; NULL (handler back to the pool) when the list has one of its ID.
-void* GObjEventHandlerList_Register(CGObjEventHandler* pList, DWORD dwType, DWORD dwID,
-                                    DWORD dwEvent)
+void* CGObjEventHandler::Register(DWORD dwType, DWORD dwID, DWORD dwEvent)
 {
-    CEventHandlerList* pEventList = pList->GetList(dwEvent);
+    CEventHandlerList* pEventList = GetList(dwEvent);
     sEventHandler* pHandler = sEventHandler::New();
     pHandler->m_dwEvent = dwEvent;
     pHandler->m_dwType = dwType;
@@ -259,74 +260,67 @@ void* GObjEventHandlerList_Register(CGObjEventHandler* pList, DWORD dwType, DWOR
         sEventHandler::Delete(&pHandler);
         return NULL;
     }
-    pList->m_setHandler.insert(pHandler);
+    m_setHandler.insert(pHandler);
     return pHandler;
 }
 
-// sub_56B4B0 (handler in eax, list pushed): the registered handler out of its list and the set,
-// back to the pool. 1 when it was released, 0 for a NULL handler, an unregistered one or a
-// missing list. (The original leaves eax leftovers - a set node, the handler, the pool's Free
-// result; its only caller CGObj::vf79 hands them to the quests, which never read them.)
-int GObjEventHandlerList_Unregister(CGObjEventHandler* pList, DWORD dwHandler)
+// sub_56B4B0 (CGObj slot 79): the registered handler out of its list and the set, back to the
+// pool. 1 when it was released, 0 for a NULL handler, an unregistered one or a missing list.
+int CGObjEventHandler::Unregister(DWORD dwHandler)
 {
     sEventHandler* pHandler = (sEventHandler*)dwHandler;
     if (!pHandler)
         return 0;
-    CGObjEventHandler::HandlerSet::iterator it = pList->m_setHandler.find(pHandler);
-    if (it == pList->m_setHandler.end())
+    CGObjEventHandler::HandlerSet::iterator it = m_setHandler.find(pHandler);
+    if (it == m_setHandler.end())
         return 0;
     pHandler = *it;
-    CEventHandlerList* pEventList = pList->GetList(pHandler->m_dwEvent);
+    CEventHandlerList* pEventList = GetList(pHandler->m_dwEvent);
     if (!pEventList)
         return 0;
     pEventList->Remove(pHandler);
-    pList->m_setHandler.erase(it);
+    m_setHandler.erase(it);
     sEventHandler::Delete(&pHandler);
     return 1;
 }
 
-// sub_56B570 (event in eax, list in edi; ID, argument 3, argument 4 pushed) -> sub_56B080: the
-// list of the event is looked up (made) but not walked: only the ID of the call is raised.
-// eax: 0 without a list, the check's 0, else the raise's result (sub_5804B0's eax).
-int GObjEventHandlerList_RaiseEvent(CGObjEventHandler* pList, DWORD dwID, DWORD dwEvent,
-                                    DWORD dwArg3, DWORD dwArg4)
+// sub_56B570 (CGObj slot 80) -> sub_56B080: the list of the event is looked up (made) but not
+// walked: only the ID of the call is raised. 0 without a list, the check's 0, else the raise's
+// result.
+int CGObjEventHandler::RaiseEvent(DWORD dwID, DWORD dwEvent, DWORD dwArg3, DWORD dwArg4)
 {
-    if (!pList->GetList(dwEvent))
+    if (!GetList(dwEvent))
         return 0;
-    CGObj* pObj = pList->m_pOwner;
+    CGObj* pObj = m_pOwner;
     int nResult = sEventHandler::CanRaise((int)dwEvent, pObj, dwID, dwArg4);
     if (nResult)
         return RaiseToQuestManager(dwID, dwArg4, dwArg3, pObj, (int)dwEvent);
     return nResult;
 }
 
-// sub_56B540 (list in edi, event in esi; filter ID, argument pushed): every handler of the event.
-int GObjEventHandlerList_RaiseEvent2(CGObjEventHandler* pList, int nEvent, int nArg2,
-                                     void* pParam)
+// sub_56B540 (CGObj slot 81): every handler of the event (filter ID, argument).
+int CGObjEventHandler::RaiseEvent2(int nEvent, int nArg2, void* pParam)
 {
-    CEventHandlerList* pEventList = pList->GetList((DWORD)nEvent);
+    CEventHandlerList* pEventList = GetList((DWORD)nEvent);
     if (!pEventList)
         return 0;
-    return pEventList->RaiseAll(pList->m_pOwner, nEvent, (DWORD)nArg2,
+    return pEventList->RaiseAll(m_pOwner, nEvent, (DWORD)nArg2,
                                      (DWORD)pParam);
 }
 
-// sub_56B5A0 (list in edi; handler, argument 2, argument 3 pushed): the one registered handler.
-// NULL for a NULL, unregistered handler or a missing list, else the result of the walk
-// (CEventHandlerList::RaiseOne). (The original leaves the set's head node for an unregistered
-// handler; the callers of CGObj::vf83, the NPC talk handlers, do not read the result.)
-void* GObjEventHandlerList_RaiseEventSingle(CGObjEventHandler* pList, DWORD dwHandler,
-                                            DWORD dwArg2, DWORD dwArg3)
+// sub_56B5A0 (CGObj slot 83): the one registered handler. NULL for a NULL, unregistered handler
+// or a missing list, else the result of the walk (CEventHandlerList::RaiseOne).
+void* CGObjEventHandler::RaiseEventSingle(DWORD dwHandler, DWORD dwArg2, DWORD dwArg3)
 {
     sEventHandler* pHandler = (sEventHandler*)dwHandler;
     if (!pHandler)
         return NULL;
-    CGObjEventHandler::HandlerSet::iterator it = pList->m_setHandler.find(pHandler);
-    if (it == pList->m_setHandler.end())
+    CGObjEventHandler::HandlerSet::iterator it = m_setHandler.find(pHandler);
+    if (it == m_setHandler.end())
         return NULL;
-    CEventHandlerList* pEventList = pList->GetList((*it)->m_dwEvent);
+    CEventHandlerList* pEventList = GetList((*it)->m_dwEvent);
     if (!pEventList)
         return NULL;
-    return (void*)(INT_PTR)pEventList->RaiseOne(pList->m_pOwner, pHandler,
+    return (void*)(INT_PTR)pEventList->RaiseOne(m_pOwner, pHandler,
                                                      dwArg2, dwArg3);
 }

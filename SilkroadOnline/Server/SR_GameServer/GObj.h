@@ -940,39 +940,6 @@ class CGObjFactory;
 // slot 6 (+0x18): the packet for the region of the object.
 // GObjRegionLink_Slot6: CMsgBlock::SendToLayer (slot 6, 0x534150; LINKGAP pass 3).
 
-// ---------------------------------------------------------------------------------------------
-// The event handler list of slots 78 .. 83 (CGObj +0x144): GObjEventHandler.cpp
-
-// sub_56ABC0: a new list from its pool (+4 = 1).
-CGObjEventHandler* GObjEventHandlerList_New();
-
-// sub_56ABD0 (the pointer in esi): the handlers released, the list back to its pool,
-// *ppList = NULL.
-void GObjEventHandlerList_Delete(CGObjEventHandler** ppList);
-
-// 0x9C0260 (a folded setter, list in eax, object in ecx): the owner (+8).
-inline void GObjEventHandlerList_SetOwner(CGObjEventHandler* pList, CGObj* pOwner)
-{
-    pList->m_pOwner = pOwner;
-}
-
-// sub_56B440 (event in edi; type, ID pushed), sub_56B4B0 (handler in eax), sub_56B570 (event in
-// eax, list in edi; ID, argument 3, argument 4 pushed), sub_56B540 (list in edi, event in esi;
-// filter ID, argument pushed), sub_56B5A0 (list in edi; handler, argument 2, argument 3 pushed).
-void* GObjEventHandlerList_Register(CGObjEventHandler* pList, DWORD dwType, DWORD dwID,
-                                    DWORD dwEvent);
-
-int GObjEventHandlerList_Unregister(CGObjEventHandler* pList, DWORD dwHandler);
-
-int GObjEventHandlerList_RaiseEvent(CGObjEventHandler* pList, DWORD dwID, DWORD dwEvent,
-                                    DWORD dwArg3, DWORD dwArg4);
-
-int GObjEventHandlerList_RaiseEvent2(CGObjEventHandler* pList, int nEvent, int nArg2,
-                                     void* pParam);
-
-void* GObjEventHandlerList_RaiseEventSingle(CGObjEventHandler* pList, DWORD dwHandler,
-                                            DWORD dwArg2, DWORD dwArg3);
-
 // sub_568090 (window in edx, place in ecx; __cdecl; DisplayWindow.cpp): the text at the place
 // on the display window (slot 148).
 class CDisplayWindow;

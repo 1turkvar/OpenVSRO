@@ -9333,8 +9333,8 @@ SR_GameServer	0x569d20	sub_569D20	sDisplayEffect::sDisplayEffect
 SR_GameServer	0x56ab60	sub_56AB60	sEventHandler::New
 SR_GameServer	0x56ab70	sub_56AB70	sEventHandler::Delete
 SR_GameServer	0x56ab90	sEventHandler::vf00	sEventHandler::Release
-SR_GameServer	0x56abc0	sub_56ABC0	GObjEventHandlerList_New
-SR_GameServer	0x56abd0	sub_56ABD0	GObjEventHandlerList_Delete
+SR_GameServer	0x56abc0	sub_56ABC0	CGObjEventHandler::New
+SR_GameServer	0x56abd0	sub_56ABD0	CGObjEventHandler::Delete
 SR_GameServer	0x56ac00	CGObjEventHandler::vf00	CGObjEventHandler::Release
 SR_GameServer	0x56ac40	sub_56AC40	CEventHandlerList::New
 SR_GameServer	0x56ac70	sub_56AC70	CEventHandlerList::Delete
@@ -9351,11 +9351,11 @@ SR_GameServer	0x56b0d0	sub_56B0D0	EventHandlerList_RaiseOne
 SR_GameServer	0x56b170	sub_56B170	CGObjEventHandler::CGObjEventHandler
 SR_GameServer	0x56b280	sub_56B280	CGObjEventHandler::~CGObjEventHandler
 SR_GameServer	0x56b2f0	sub_56B2F0	CGObjEventHandler::ClearHandlers
-SR_GameServer	0x56b440	sub_56B440	GObjEventHandlerList_Register
-SR_GameServer	0x56b4b0	sub_56B4B0	GObjEventHandlerList_Unregister
-SR_GameServer	0x56b540	sub_56B540	GObjEventHandlerList_RaiseEvent2
-SR_GameServer	0x56b570	sub_56B570	GObjEventHandlerList_RaiseEvent
-SR_GameServer	0x56b5a0	sub_56B5A0	GObjEventHandlerList_RaiseEventSingle
+SR_GameServer	0x56b440	sub_56B440	CGObjEventHandler::Register
+SR_GameServer	0x56b4b0	sub_56B4B0	CGObjEventHandler::Unregister
+SR_GameServer	0x56b540	sub_56B540	CGObjEventHandler::RaiseEvent2
+SR_GameServer	0x56b570	sub_56B570	CGObjEventHandler::RaiseEvent
+SR_GameServer	0x56b5a0	sub_56B5A0	CGObjEventHandler::RaiseEventSingle
 SR_GameServer	0x56b620	sub_56B620	CGObjEventHandler::GetList
 SR_GameServer	0x56ef50	sub_56EF50	sQuestContents::sQuestContents
 SR_GameServer	0x56efb0	sub_56EFB0	sQuestManagerData::sQuestManagerData
