@@ -198,6 +198,11 @@ BOOL SingleInstance_Exists(const char* pszName)
 
 DWORD FindOtherProcessByExeName(const char* pszExeName)
 {
+    // The whole exe name "<name>.exe", in any case (the original took any exe name that starts
+    // with pszExeName).
+    char szWanted[MAX_PATH];
+    if (FAILED(StringCchPrintfA(szWanted, MAX_PATH, "%s.exe", pszExeName)))
+        return 0;
     HANDLE hSnapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
     PROCESSENTRY32 pe;
     pe.dwSize = sizeof(pe);
@@ -207,7 +212,7 @@ DWORD FindOtherProcessByExeName(const char* pszExeName)
     for (;;)
     {
         if (GetCurrentProcessId() != pe.th32ProcessID && pe.th32ProcessID
-            && strstr(pe.szExeFile, pszExeName) == pe.szExeFile)
+            && !lstrcmpiA(pe.szExeFile, szWanted))
         {
             dwProcessID = pe.th32ProcessID;
             break;

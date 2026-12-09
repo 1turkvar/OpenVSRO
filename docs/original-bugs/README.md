@@ -82,7 +82,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [MM-001](MM-001.md) | MachineManager | wrong | `PdhCloseQuery` gets the address of the query handle; the query is never closed |
 | [MM-002](MM-002.md) | MachineManager | minor | 0x6301 never closes the process and thread handles of a started module |
 | [MM-003](MM-003.md) | MachineManager | wrong | WM_CLOSE to a windowless module goes to MachineManager's own queue; the module is always killed after the timeout |
-| [MM-004](MM-004.md) | MachineManager | wrong | Windowless modules are found by exe-name prefix; a stop can terminate an unrelated program |
 | [NET-003](NET-003.md) | NetEngine | wrong | `Connect` and `AddKeepAliveTarget` resolve the bind address but never use it |
 | [NET-007](NET-007.md) | NetEngine | wrong | A session whose socket cannot be attached stays registered after its connect event |
 | [NET-008](NET-008.md) | NetEngine | wrong | A file transfer offset only moves the byte counter, not the file position |

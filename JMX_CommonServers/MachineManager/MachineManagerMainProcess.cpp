@@ -31,7 +31,7 @@ bool CMachineManagerMainProcess::BuildModuleExePath(char* pszPath, const char* p
 
 // BUG(MM-003): without a window WM_CLOSE goes to the calling thread's own queue; such a module
 // is always terminated after the timeout.
-// BUG(MM-004): without a window any other process whose exe name starts with pszName is taken.
+// Without a window the process is found by its exe name "<pszName>.exe".
 bool CMachineManagerMainProcess::CloseOrTerminateProcess(const char* pszName)
 {
     DWORD dwProcessID;

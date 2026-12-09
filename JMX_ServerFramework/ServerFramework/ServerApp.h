@@ -187,7 +187,7 @@ void SingleInstance_Close(HANDLE* phSemaphore);
 // SingleInstance_CreateSemaphore). A missing semaphore is created and closed again.
 BOOL SingleInstance_Exists(const char* pszName);
 // FindOtherProcessByExeName (0x4278e0, not referenced): ID of another process whose exe name
-// starts with pszExeName, 0 if none.
+// is "<pszExeName>.exe" (any case), 0 if none.
 DWORD FindOtherProcessByExeName(const char* pszExeName);
 
 // PatchFile_BuildFullPath (0x427530, not referenced): local path of a patch file record.
