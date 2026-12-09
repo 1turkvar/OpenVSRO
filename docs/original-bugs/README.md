@@ -101,7 +101,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SM-137](SM-137.md) | SR_ShardManager server events | minor | The delayed job heap is ordered by the delay, not by the due time |
 | [SM-139](SM-139.md) | SR_ShardManager server events | major | A recycled CServerEvent cannot be attached again |
 | [SM-145](SM-145.md) | SR_ShardManager schedules | minor | The running copy of a schedule job is never freed |
-| [SM-160](SM-160.md) | SR_ShardManager siege fortress | minor | Siege fortress relay broadcasts the received message and leaks the relay |
 | [SM-161](SM-161.md) | SR_ShardManager flag world | minor | Flag world level request keeps the JID of a participant who went offline |
 | [SM-163](SM-163.md) | SR_ShardManager battle arena | minor | Party arena layer opened before the party members are looked up |
 | [SM-164](SM-164.md) | SR_ShardManager battle arena | minor | Random arena team keeps the level of the removed member |
@@ -119,25 +118,14 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SM-276](SM-276.md) | SR_ShardManager training camps | minor | A failed camp disband removes the members from the character map |
 | [SM-277](SM-277.md) | SR_ShardManager votes | major | A reused vote keeps the tally of the previous vote |
 | [SM-302](SM-302.md) | SR_ShardManager shard maintainer | minor | A failed revive statement is reported as a restored character |
-| [SM-304](SM-304.md) | SR_ShardManager one-by-one processor | major | The job timeout check steps from an erased map node |
 | [SM-305](SM-305.md) | SR_ShardManager one-by-one processor | minor | Silk history queries leak their message in the group 3 divisions |
-| [SM-306](SM-306.md) | SR_ShardManager one-by-one processor | minor | A repeated silk history key leaks its request data |
 | [SM-316](SM-316.md) | SR_ShardManager admin queries | minor | The siege data answer counts requests it does not write |
 | [SM-341](SM-341.md) | SR_ShardManager admin queries | major | Item edits put unchecked names from the item row into the statement |
 | [SM-350](SM-350.md) | SR_ShardManager admin queries | minor | Some magic options replace the item description built so far |
-| [SM-400](SM-400.md) | SR_ShardManager main process | minor | The main loop's exception filter writes a dump only for repeated faults |
-| [SM-401](SM-401.md) | SR_ShardManager main process | minor | A broken enter sequence is disconnected but still processed |
-| [SM-402](SM-402.md) | SR_ShardManager main process | minor | A character name that is not available leaks the create data |
 | [SM-403](SM-403.md) | SR_ShardManager main process | minor | A failed character create is acknowledged twice |
-| [SM-432](SM-432.md) | SR_ShardManager main process | minor | The 0x4004 failure answer dereferences the missing self body |
 | [SM-434](SM-434.md) | SR_ShardManager main process | minor | The temple request gets no answer when a temple has no schedule |
 | [SM-435](SM-435.md) | SR_ShardManager main process | minor | The character rename answers the JID as error code |
 | [SM-436](SM-436.md) | SR_ShardManager main process | minor | An unknown rename type leaks the answer |
-| [SM-437](SM-437.md) | SR_ShardManager main process | major | A finished character rename looks the character up through a missing user |
-| [SM-438](SM-438.md) | SR_ShardManager transactions | major | The party summon answer is sent through an unchecked requester |
-| [SM-460](SM-460.md) | SR_ShardManager overlapped jobs | minor | A finished transaction gives its ID back while the pooled job keeps it |
-| [SM-461](SM-461.md) | SR_ShardManager overlapped jobs | minor | An answered transaction is released twice |
-| [SM-462](SM-462.md) | SR_ShardManager overlapped jobs | major | A rejected answer releases the transaction but leaves it registered |
 | [GS-001](GS-001.md) | SR_GameServer main process | minor | The endless loop checker spins without sleeping until the main loop has run |
 | [GS-002](GS-002.md) | SR_GameServer main process | minor | The process check leaks a snapshot handle on every call |
 | [GS-003](GS-003.md) | SR_GameServer main process | crash | 0x7803 writes the relay ID into a lobby entry that EnterGame deleted |

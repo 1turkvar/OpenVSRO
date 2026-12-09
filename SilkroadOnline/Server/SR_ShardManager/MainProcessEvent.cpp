@@ -244,8 +244,8 @@ void AQ_CharDataEditor2::OnIntegrateResult(BOOL bSucceeded)
             Msg_WriteString(pRenamed, m_strOldName.c_str());
             RelayMsgToBody_6008(GetSingleton_CMainProcess(), pRenamed,
                                 g_pSelfBody->pDivision->wGlobalManagerID, 0, 0, 0);
-            // BUG(SM-437): the user may be gone; the character is still looked up through it.
-            CCharacter* pChar = pUser->FindCharacterByName(m_strOldName.c_str());
+            // The user may be gone (the original looks the character up through NULL).
+            CCharacter* pChar = pUser ? pUser->FindCharacterByName(m_strOldName.c_str()) : NULL;
             if (pChar)
                 pChar->ApplyRename(m_strNewName);
         }

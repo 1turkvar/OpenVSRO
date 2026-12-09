@@ -276,11 +276,12 @@ void CMainProcess::OnMsg_B003(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     DWORD dwState = pUser->m_dwState;
     if (dwState != USER_STEP_ENTER)
     {
-        // BUG(SM-401): the user is disconnected but the answer is still processed.
+        // The answer of a disconnected user is not processed (the original goes on).
         LogPrintf(0, "OnSR_PREPARE_USER_ACK() - login sequence of [%s] is broken. will be "
                      "banned [desired: %d, cur_state: %d]",
                   pUser->m_LoginInfo.strCharName.c_str(), 2, HIWORD(dwState));
         DisconnectUser(dwJID, 0xFF);
+        return;
     }
     if (pMsg->ReadForwardOnly<BYTE>() != 1)
     {
@@ -541,7 +542,12 @@ WORD CMainProcess::OnCharLobbyCreate(DWORD dwJID, CMsg* pMsg)
                     Msg_WriteString(pReq, pData->GetName().c_str());
                     RelayMsgToBody_6008(this, pReq, GlobalManagerID(), 0, 0, dwJID);
                 }
-                // BUG(SM-402): a name that is not available leaks the create data.
+                else
+                {
+                    // A name that is not available frees the create data (the original leaks
+                    // it).
+                    delete pData;
+                }
                 // BUG(SM-403): the error is acknowledged here and again by OnMsg_7007.
                 SendCreateResult(wResult, pUser);
                 return wResult;

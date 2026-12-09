@@ -132,12 +132,11 @@ void COneByOneProcessor::CheckJobTimeouts()
     {
         _JOB_DATA* pJob = it->second;
         unsigned __int64 qwAge = OneByOne_GetPerfMs() - pJob->m_qwStartMs;
-        if (qwAge > ONE_BY_ONE_JOB_TIMEOUT)
-        {
-            // BUG(SM-304): the job's node is erased here and the loop then steps from it.
-            CompleteJob(pJob->m_qwKey);
-        }
+        // CompleteJob erases the job's node: the loop steps on first (the original steps from
+        // the erased node).
         ++it;
+        if (qwAge > ONE_BY_ONE_JOB_TIMEOUT)
+            CompleteJob(pJob->m_qwKey);
     }
 }
 
@@ -145,7 +144,8 @@ void COneByOneProcessor::RegisterJob(const unsigned __int64& qwKey, _HISTORY_FOR
 {
     if (m_mapJob.find(qwKey) != m_mapJob.end())
     {
-        // BUG(SM-306): the parameter of a repeated key is neither stored nor freed.
+        // The parameter of a repeated key goes back to its pool (the original keeps it).
+        PoolObject_FreePtr(pParam);
         return;
     }
     _JOB_DATA* pJob = PoolObject_Alloc<_JOB_DATA>();

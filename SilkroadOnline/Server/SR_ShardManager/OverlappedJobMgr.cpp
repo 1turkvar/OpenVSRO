@@ -99,8 +99,8 @@ int COverlappedJobMgr::OnAuthorizeAck_BC00(DWORD dwJobID, CMsg* pMsg)
                   "DATA1[%d] DATA2[%d]",
                   pJob->m_wOpcode, pJob->m_dwRequesterJID, pJob->m_dwTargetJID,
                   pJob->m_dwData1, pJob->m_dwData2);
-        // BUG(SM-462): the job goes back to its pool but stays registered.
-        pJob->Release();
+        // The job stays registered and runs into its timeout (the original releases it to its
+        // pool and leaves the pointer in the map).
         pMsg->SkipRemaining();
         return 0;
     }
@@ -109,8 +109,6 @@ int COverlappedJobMgr::OnAuthorizeAck_BC00(DWORD dwJobID, CMsg* pMsg)
     pJob->OnAnswer(pMsg, dwJID);
     if (!pJob->GetParticipantCount())
     {
-        // BUG(SM-461): UnregisterJob releases the job a second time.
-        pJob->Release();
         UnregisterJob(dwJobID);
     }
     return 1;
@@ -152,9 +150,8 @@ int COverlappedJobMgr::UnregisterJob(DWORD dwJobID)
     if (it == m_mapJob.end())
         return 0;
     transaction* pJob = it->second;
-    // BUG(SM-460): the pooled job keeps its ID; the ID pool hands it out again.
-    if (pJob->m_dwJobID)
-        m_IDPool.Free(pJob->m_dwJobID);
+    // The job keeps its ID (taken once in its constructor) in its pool; the original also gives
+    // the ID back to the ID pool, which hands it out again.
     pJob->Release();
     m_mapJob.erase(it);
     return 1;

@@ -246,8 +246,9 @@ void CMainProcess::OnMsg_4004(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)
     {
         CMsg* pReply = AllocMsg(0x8004);
         WriteByte(pReply, 2);
-        // BUG(SM-432): the failure answer writes the shard ID of the missing self body.
-        pReply->WriteBytes(ShardIDPtr(), 2);
+        // Shard ID 0: the original reads it through the missing self body.
+        WORD wShardID = 0;
+        pReply->WriteBytes(&wShardID, 2);
         SendRelayReply(pMsg->m_dwSessionID, dwRelayID, pReply);
         return;
     }

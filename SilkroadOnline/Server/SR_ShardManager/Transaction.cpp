@@ -427,6 +427,9 @@ void trs_party_job::OnAnswer(CMsg* pMsg, DWORD)
     if (!m_Summon.m_bySent || m_Summon.m_bySent != m_Summon.m_byAnswered)
         return;
     CUser* pRequester = GetSingleton_CClientManager()->FindUserByJID(m_dwRequesterJID);
+    // A requester who left gets no answer (the original sends through NULL).
+    if (!pRequester)
+        return;
     CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
     pOut->SetOpcode(0x7C00);
     WORD wInner = 0xB519;
@@ -450,7 +453,6 @@ void trs_party_job::OnAnswer(CMsg* pMsg, DWORD)
         pOut->WriteBytes(&p->m_b05, 1);
         pOut->WriteBytes(&p->m_w06, 2);
     }
-    // BUG(SM-438): the requester is not checked; a requester who left crashes the process.
     SendAndRelease(pRequester->m_LoginInfo.dwGameServerSession, pOut);
 }
 

@@ -71,14 +71,14 @@ bool Util_StrContainsAtSign(const std::string& str)
 
 LONG CMainProcess::ExceptionFilter(EXCEPTION_POINTERS* pInfo)
 {
-    // BUG(SM-400): the dump is written only for a fault within 10 s of the last one that was
-    // let through; the first fault (and every isolated one) leaves no dump.
+    // A dump is written at most once in 10 s (the original throttles the other way round: only a
+    // fault within 10 s of the last one let through is dumped).
     if (GetTickCount() - s_dwLastExceptionTick > 10000)
     {
         s_dwLastExceptionTick = GetTickCount();
-        return EXCEPTION_EXECUTE_HANDLER;
+        return BSDebugWriteMiniDump(pInfo);
     }
-    return BSDebugWriteMiniDump(pInfo);
+    return EXCEPTION_EXECUTE_HANDLER;
 }
 
 // Every original caller reads with CMsg::ReadStdString (0x403c40 = CMsg::operator>>: a pop-back

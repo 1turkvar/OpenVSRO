@@ -17,8 +17,8 @@ shard exists.
 
 An answer with a shard ID the console does not know is an access violation in the console. The
 shard manager's failure answer is such a case: it is sent only when the shard manager has no
-body of its own, and then it reads the shard ID through that missing body (SM-432), so in
-practice it crashes the shard manager first.
+body of its own. The original shard manager then reads the shard ID through that missing body
+and crashes first; the rewrite sends shard ID 0, which the console does not know.
 
 ## Fix
 
