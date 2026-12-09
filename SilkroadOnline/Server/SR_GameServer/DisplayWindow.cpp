@@ -1095,10 +1095,14 @@ void CDisplayWindow::DrawEffects(DWORD dwElapsed)
     }
 }
 
-void CDisplayWindow::AddEffect(GOBJ_PLACE* pPlace, const char* pszFormat, va_list args)
+// sub_568090
+void CDisplayWindow::AddEffect(const GOBJ_PLACE& place, const char* pszFormat, ...)
 {
     char szText[0x104];
+    va_list args;
+    va_start(args, pszFormat);
     int nLength = _vsnprintf_s(szText, 0x104, 0x103, pszFormat, args);
+    va_end(args);
     if ((unsigned int)nLength >= 0x104)
     {
         szText[0x103] = 0;
@@ -1110,7 +1114,7 @@ void CDisplayWindow::AddEffect(GOBJ_PLACE* pPlace, const char* pszFormat, va_lis
     }
     sDisplayEffect* pEffect = sDisplayEffect::New();
     pEffect->m_strText.assign(szText, strlen(szText));
-    pEffect->m_Place = *pPlace;
+    pEffect->m_Place = place;
     pEffect->m_fRise = 0.0f;
     m_listEffect.push_back(pEffect);
 }
@@ -1121,13 +1125,4 @@ void CDisplayWindow::AddEffect(GOBJ_PLACE* pPlace, const char* pszFormat, va_lis
 ServerFramework::CServerChildWindowBase* DisplayWindow_New()
 {
     return new CDisplayWindow;
-}
-
-void DisplayWindowGame_AddEffect(CDisplayWindow* pWnd, GOBJ_PLACE* pPlace,
-                                 const char* pszFormat, ...)
-{
-    va_list args;
-    va_start(args, pszFormat);
-    pWnd->AddEffect(pPlace, pszFormat, args);
-    va_end(args);
 }

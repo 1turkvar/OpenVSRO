@@ -86,9 +86,8 @@ public:
     // list, the map cleared, every drawer that is on, the rising texts, the window redrawn.
     void DrawFrame();
 
-    // sub_568090 (window in edx, place in ecx; __cdecl; DisplayWindowGame_AddEffect): a rising
-    // text at the place (259 characters at most, asserted beyond).
-    void AddEffect(GOBJ_PLACE* pPlace, const char* pszFormat, va_list args);
+    // A rising text at the place (259 characters at most, asserted beyond).
+    void AddEffect(const GOBJ_PLACE& place, const char* pszFormat, ...);    // 0x568090
 
 protected:
     // The message handlers.

@@ -1085,6 +1085,7 @@ GS = files(r"""
     SilkroadOnline\Server\SR_GameServer\Vote.cpp
     SilkroadOnline\Server\SR_GameServer\GameWorld.cpp
     SilkroadOnline\Server\SR_GameServer\EventArg.cpp
+    SilkroadOnline\Server\SR_GameServer\GameWorldLayer.cpp
     SilkroadOnline\Server\SR_GameServer\GameWorld_Siege.cpp
     SilkroadOnline\Server\SR_GameServer\BoxOffice.cpp
     SilkroadOnline\Server\SR_GameServer\DataDrivenWorldContextController.cpp

@@ -40,6 +40,7 @@
 #include "BSLib/DB/Database.h"
 #include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/Region.h"
+#include "SR_GameServer/DisplayWindow.h"
 #include "SR_GameServer/Guild.h"
 #include "SR_GameServer/WorldLayerObjContainer.h"
 #include "SR_GameServer/EventArg.h"             // CGameWorldMgr, CGameWorldLayer
@@ -838,7 +839,7 @@ void CGObj::AddDisplayEffect(const char* pszFormat, ...)
     if (!g_pDisplayWindowGame)
         BSAssertFail();
     // BUG(GS-383): the formatted text is passed as the format of the display call.
-    DisplayWindowGame_AddEffect(g_pDisplayWindowGame, &GetPlace(), szText);
+    g_pDisplayWindowGame->AddEffect(GetPlace(), szText);
 }
 
 RefTeleLink* CGObj::FindTeleportLink(DWORD dwTargetID)

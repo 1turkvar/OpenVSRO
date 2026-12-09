@@ -940,12 +940,7 @@ class CGObjFactory;
 // slot 6 (+0x18): the packet for the region of the object.
 // GObjRegionLink_Slot6: CMsgBlock::SendToLayer (slot 6, 0x534150; LINKGAP pass 3).
 
-// sub_568090 (window in edx, place in ecx; __cdecl; DisplayWindow.cpp): the text at the place
-// on the display window (slot 148).
 class CDisplayWindow;
-
-void DisplayWindowGame_AddEffect(CDisplayWindow* pWnd, GOBJ_PLACE* pPlace,
-                                 const char* pszFormat, ...);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS76 / GS77 (CGameWorldMgr, CGameWorld, CGameWorldLayer) and GS46 (CMap)
