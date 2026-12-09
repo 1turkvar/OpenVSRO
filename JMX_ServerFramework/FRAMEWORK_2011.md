@@ -68,8 +68,8 @@ Unchanged: `CServerProcessMain` (49 slots, 0x400C8), `CServerProcessBase`, `CSoc
 | 0x46b080 | `CSessionTable` (BSNet\SessionTable.cpp) | Named pool, vector +0xB8 | - |
 | 0x46cff0 | `NetEngineLog` (BSNet\NetEngineLog.cpp) | Returns without an engine (NET-005 fixed) | Dereferences `g_pNetEngine` |
 | 0x464ef0 | `CSockStream::SendQueuedWithLimit` (BSNet\SockStream.cpp) | NERR_PEER_DOESNT_RESPONSE with 0x2000001 | 0x1000000 |
-| 0x462240 | `BSDebugWriteMiniDump` (BSLib\BSDebug.cpp) | Dumps numbered with a counter, handle checked (BSLIB-004 fixed), a failed write logged to very_fatal_log.txt | `rand() % 10`, unchecked |
-| 0x4624e0 | `WalkStack` | Concatenation limit 4096 | 520 (BSLIB-003) |
+| 0x462240 | `BSDebugWriteMiniDump` (BSLib\BSDebug.cpp) | Dumps numbered with a counter, handle checked, a failed write logged to very_fatal_log.txt | `rand() % 10`, unchecked |
+| 0x4624e0 | `WalkStack` | Concatenation limit 4096 | 520 |
 | 0x462960, 0x462d10 | `BSAssertDialogW`, `BSAssertDialog_ShowMessage` | Wide assert dialog sharing the message part with `BSAssertDialog` | - |
 | 0x4619f0 | `File_AppendString` (BSDebug.cpp) | New: appends a string to a file | - |
 | 0x48a100 | `CThreadManager::CreateThreads` (BSLib\thread\ThreadManager.cpp) | CLAMP log path `D:\WORK2005\Source\JMX_Library\...`, lines 94/95 | Without `Source\`, 92/93 |

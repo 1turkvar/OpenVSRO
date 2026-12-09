@@ -28,6 +28,7 @@ static PFN_BSASSERT_CALLBACK g_pfnAssertCallback;
 static PFN_BSDEBUG_OUTPUT g_pfnDebugOutput;
 static char* g_pszCallStack;                // output of the stack walk filter
 static bool  g_bDbgHelpLoaded;
+static bool  g_bDbgHelpFailed;
 static HMODULE g_hDbgHelp;
 
 typedef BOOL  (WINAPI* PFN_STACKWALK)(DWORD, HANDLE, HANDLE, LPSTACKFRAME, PVOID,
@@ -68,8 +69,6 @@ void BSDebugSetAssertCallback(PFN_BSASSERT_CALLBACK pfn)
     g_pfnAssertCallback = pfn;
 }
 
-// BUG(BSLIB-001): the environment paths are only appended when _dupenv_s fails, so in practice
-// the path is "\.;<windir>;<windir>\System". It is built but never passed to SymInitialize.
 static void BuildSymbolSearchPath(char* pszPath)
 {
     char* pszEnv;
@@ -78,23 +77,26 @@ static void BuildSymbolSearchPath(char* pszPath)
 
     StringCchCatA(pszPath, 260, "\\.");
 
-    if (_dupenv_s(&pszEnv, &cch, "_NT_SYMBOL_PATH"))
+    if (!_dupenv_s(&pszEnv, &cch, "_NT_SYMBOL_PATH") && pszEnv)
     {
         StringCchCatA(pszPath, 260, ";");
         StringCchCatA(pszPath, 260, pszEnv);
+        free(pszEnv);
     }
-    if (_dupenv_s(&pszEnv, &cch, "_NT_ALT_SYMBOL_PATH"))
+    if (!_dupenv_s(&pszEnv, &cch, "_NT_ALT_SYMBOL_PATH") && pszEnv)
     {
         StringCchCatA(pszPath, 260, ";");
         StringCchCatA(pszPath, 260, pszEnv);
+        free(pszEnv);
     }
-    if (_dupenv_s(&pszEnv, &cch, "SYSTEMROOT"))
+    if (!_dupenv_s(&pszEnv, &cch, "SYSTEMROOT") && pszEnv)
     {
         StringCchCatA(pszPath, 260, ";");
         StringCchCatA(pszPath, 260, pszEnv);
         StringCchCatA(pszPath, 260, ";");
         StringCchCatA(pszPath, 260, pszEnv);
         StringCchCatA(pszPath, 260, "\\System32");
+        free(pszEnv);
     }
     else
     {
@@ -115,12 +117,14 @@ bool BSDebugLoadDbgHelp()
 
     if (g_bDbgHelpLoaded)
         return true;
+    if (g_bDbgHelpFailed)
+        return false;
 
-    // BUG(BSLIB-005): only success is cached; a failed load is retried on every call.
     g_hDbgHelp = LoadLibraryA("dbghelp.dll");
     if (!g_hDbgHelp)
     {
         StringCchCopyA(g_szBSDebugError, 4096, "cannot load dbghelp.dll");
+        g_bDbgHelpFailed = true;
         return false;
     }
 
@@ -138,7 +142,7 @@ bool BSDebugLoadDbgHelp()
     {
         g_pfnSymSetOptions((g_pfnSymGetOptions() & 0xFFFFFBE9) | 0x414);
         BuildSymbolSearchPath(szSearchPath);
-        if (g_pfnSymInitialize(GetCurrentProcess(), NULL, TRUE))
+        if (g_pfnSymInitialize(GetCurrentProcess(), szSearchPath, TRUE))
         {
             g_bDbgHelpLoaded = true;
             return true;
@@ -147,6 +151,8 @@ bool BSDebugLoadDbgHelp()
 
     StringCchCopyA(g_szBSDebugError, 4096, "cannot load dbghelp.dll : wrong version or SymInitialize fail");
     FreeLibrary(g_hDbgHelp);
+    g_hDbgHelp = NULL;
+    g_bDbgHelpFailed = true;
     return false;
 }
 
@@ -167,17 +173,11 @@ LONG BSDebugWriteMiniDump(EXCEPTION_POINTERS* pExceptionInfo)
     GetModuleFileNameA(NULL, szModule, 260);
     _splitpath_s(szModule, szDrive, 260, szDir, 260, szName, 260, NULL, 0);
     GetLocalTime(&st);
-#ifdef JMX_FRAMEWORK_2011
-    // AgentServer 0x462240: a running number (1, 2, ...) instead of rand() % 10.
+    // A running number (1, 2, ...), as AgentServer 0x462240 does.
     static int s_nDumpCount = 0;
     if (StringCchPrintfA(szSuffix, 260, "_[%04d-%02d-%02d %02d-%02d-%02d]_%d", st.wYear, st.wMonth,
                          st.wDay, st.wHour, st.wMinute, st.wSecond, ++s_nDumpCount))
         return EXCEPTION_CONTINUE_SEARCH;
-#else
-    if (StringCchPrintfA(szSuffix, 260, "_[%04d-%02d-%02d %02d-%02d-%02d]_%d", st.wYear, st.wMonth,
-                         st.wDay, st.wHour, st.wMinute, st.wSecond, rand() % 10))
-        return EXCEPTION_CONTINUE_SEARCH;
-#endif
     if (StringCchCatA(szName, 260, szSuffix))
         return EXCEPTION_CONTINUE_SEARCH;
     _makepath_s(szDumpFile, 260, szDrive, szDir, szName, ".dmp");
@@ -216,9 +216,14 @@ LONG BSDebugWriteMiniDump(EXCEPTION_POINTERS* pExceptionInfo)
     CloseHandle(hFile);
     return EXCEPTION_EXECUTE_HANDLER;
 #else
-    // BUG(BSLIB-004): the handle is not checked.
     HANDLE hFile = CreateFileA(szDumpFile, GENERIC_WRITE, FILE_SHARE_WRITE, NULL, CREATE_ALWAYS,
                                FILE_ATTRIBUTE_NORMAL, NULL);
+    if (hFile == INVALID_HANDLE_VALUE)
+    {
+        StringCchPrintfA(g_szBSDebugError, 4096, "cannot create %s (LastError : %d)", szDumpFile,
+                         GetLastError());
+        return EXCEPTION_EXECUTE_HANDLER;
+    }
     MINIDUMP_EXCEPTION_INFORMATION mei;
     mei.ThreadId = GetCurrentThreadId();
     mei.ExceptionPointers = pExceptionInfo;
@@ -230,9 +235,7 @@ LONG BSDebugWriteMiniDump(EXCEPTION_POINTERS* pExceptionInfo)
 #endif
 }
 
-// "\tmodule: file.cpp (line)\n\t\tsymbol\n\n".
-// BUG(BSLIB-002): the undecorated name is computed but the decorated one is printed, and the
-// return value is always 0.
+// "\tmodule: file.cpp (line)\n\t\tsymbol\n\n". Returns the length written.
 static int FormatStackFrame(char* pszOut, HANDLE hProcess, DWORD dwAddr)
 {
     BYTE symBuf[sizeof(IMAGEHLP_SYMBOL) + 520];
@@ -274,8 +277,9 @@ static int FormatStackFrame(char* pszOut, HANDLE hProcess, DWORD dwAddr)
             StringCchPrintfA(pszOut + nLen, 520 - nLen, "%s%s (%d)", szFile, szExt, line.LineNumber);
             nLen = lstrlenA(pszOut);
         }
-        g_pfnUnDecorateSymbolName(pSym->Name, szUndecorated, 260, 0x42E2);
-        StringCchPrintfA(pszOut + nLen, 520 - nLen, "\n\t\t%s", pSym->Name);
+        if (!g_pfnUnDecorateSymbolName(pSym->Name, szUndecorated, 260, 0x42E2))
+            StringCchCopyA(szUndecorated, 260, pSym->Name);
+        StringCchPrintfA(pszOut + nLen, 520 - nLen, "\n\t\t%s", szUndecorated);
     }
     else
     {
@@ -284,7 +288,7 @@ static int FormatStackFrame(char* pszOut, HANDLE hProcess, DWORD dwAddr)
 
     nLen = lstrlenA(pszOut);
     StringCchPrintfA(pszOut + nLen, 520 - nLen, "\n\n");
-    return 0;
+    return lstrlenA(pszOut);
 }
 
 static void WalkStack(CONTEXT* pContext)
@@ -317,20 +321,14 @@ static void WalkStack(CONTEXT* pContext)
             frames.push_back(sf.AddrPC.Offset);
     }
 
-    // BUG(BSLIB-003): appended with a 520-character limit into a 4096-byte buffer; nLeft never
-    // shrinks because FormatStackFrame returns 0.
-    unsigned nLeft = 4096;
+    // The frames that fit whole into the 4096-byte buffer.
+    unsigned nLeft = 4096 - 1;
     for (FrameVector::iterator it = frames.begin(); it != frames.end(); ++it)
     {
         unsigned n = FormatStackFrame(szFrame, hProcess, *it);
         if (nLeft < n)
             break;
-#ifdef JMX_FRAMEWORK_2011
-        // AgentServer 0x4624e0: the limit is the buffer size (nLeft still never shrinks).
         StringCchCatA(pszOut, 4096, szFrame);
-#else
-        StringCchCatA(pszOut, 520, szFrame);
-#endif
         nLeft -= n;
     }
 }
@@ -387,7 +385,7 @@ void BSInstallSETranslator()
 bool BSAssertDialog(int nLine, const char* pszFile, const char* pszFormat, ...)
 {
     char szCallStack[4096];
-    char szText[4096];
+    char szText[0x2400];
     char szExpr[1028];
 
     g_bBSDebugAsserted = TRUE;
@@ -421,13 +419,9 @@ bool BSAssertDialog(int nLine, const char* pszFile, const char* pszFormat, ...)
 
     va_list args;
     va_start(args, pszFormat);
-    unsigned n = (unsigned)_vsnprintf_s(szExpr, 0x400, 0x3FF, pszFormat, args);
+    // A longer text is cut (and terminated) at 0x3FF characters.
+    _vsnprintf_s(szExpr, 0x400, _TRUNCATE, pszFormat, args);
     va_end(args);
-    // BUG(BSLIB-006): truncation returns -1 and the caller breaks into the debugger.
-    if (n >= 0x400)
-        return false;
-    if (n == 0x3FF)
-        szExpr[0x3FF] = 0;
 
     // Not in the original: with a CrashReportURL the assert is reported (CrashReport.h; one
     // report per file and line per 10 minutes). Waits for the upload (at most 10 s): the dialog
@@ -441,30 +435,30 @@ bool BSAssertDialog(int nLine, const char* pszFile, const char* pszFormat, ...)
     if (!dwContinue && !(dwFlags & BSDBG_DIALOG_EXIT))
         ExitProcess(0);
 
-    if (StringCchPrintfA(szText, 4096,
+    if (StringCchPrintfA(szText, sizeof(szText),
                          "Debug Assertion Failed.\n\nExpression : %s\nLine : %d\nFile : %s\n\n",
                          szExpr, nLine, pszFile))
         return false;
 
     if (dwFlags & BSDBG_CALLSTACK)
     {
-        if (StringCchCatA(szText, 4096, "CallStack:\n"))
+        if (StringCchCatA(szText, sizeof(szText), "CallStack:\n"))
             return false;
-        if (StringCchCatA(szText, 4096, szCallStack))
+        if (StringCchCatA(szText, sizeof(szText), szCallStack))
             return false;
-        if (StringCchCatA(szText, 4096, "\n\n"))
+        if (StringCchCatA(szText, sizeof(szText), "\n\n"))
             return false;
     }
 
     if (!dwContinue)
     {
-        if (StringCchCatA(szText, 4096, "(press \"ok\" to exit program)"))
+        if (StringCchCatA(szText, sizeof(szText), "(press \"ok\" to exit program)"))
             return false;
         MessageBoxA(NULL, szText, "BSLib Debug Module", MB_ICONHAND);
         ExitProcess(0);
     }
 
-    if (StringCchCatA(szText, 4096, "(press \"ok\" to advance, press \"cancel\" to exit)"))
+    if (StringCchCatA(szText, sizeof(szText), "(press \"ok\" to advance, press \"cancel\" to exit)"))
         return false;
     if (MessageBoxA(NULL, szText, "BSLib Debug Module", MB_OKCANCEL | MB_ICONHAND) != IDOK)
         ExitProcess(0);
@@ -477,7 +471,7 @@ bool BSAssertDialog(int nLine, const char* pszFile, const char* pszFormat, ...)
 static bool BSAssertDialog_ShowMessage(const char* pszFile, const char* pszExpr, int nLine,
                                        DWORD dwFlags)
 {
-    char szText[4096];
+    char szText[0x2400];
 
     // Not in the original: as in BSAssertDialog.
     CrashReport_ReportAssert(pszFile, nLine, pszExpr, NULL, true);
@@ -489,30 +483,30 @@ static bool BSAssertDialog_ShowMessage(const char* pszFile, const char* pszExpr,
     if (!dwContinue && !(dwFlags & BSDBG_DIALOG_EXIT))
         ExitProcess(0);
 
-    if (StringCchPrintfA(szText, 4096,
+    if (StringCchPrintfA(szText, sizeof(szText),
                          "Debug Assertion Failed.\n\nExpression : %s\nLine : %d\nFile : %s\n\n",
                          pszExpr, nLine, pszFile))
         return false;
 
     if (dwFlags & BSDBG_CALLSTACK)
     {
-        if (StringCchCatA(szText, 4096, "CallStack:\n"))
+        if (StringCchCatA(szText, sizeof(szText), "CallStack:\n"))
             return false;
-        if (StringCchCatA(szText, 4096, g_pszCallStack))
+        if (StringCchCatA(szText, sizeof(szText), g_pszCallStack))
             return false;
-        if (StringCchCatA(szText, 4096, "\n\n"))
+        if (StringCchCatA(szText, sizeof(szText), "\n\n"))
             return false;
     }
 
     if (!dwContinue)
     {
-        if (StringCchCatA(szText, 4096, "(press \"ok\" to exit program)"))
+        if (StringCchCatA(szText, sizeof(szText), "(press \"ok\" to exit program)"))
             return false;
         MessageBoxA(NULL, szText, "BSLib Debug Module", MB_ICONHAND);
         ExitProcess(0);
     }
 
-    if (StringCchCatA(szText, 4096, "(press \"ok\" to advance, press \"cancel\" to exit)"))
+    if (StringCchCatA(szText, sizeof(szText), "(press \"ok\" to advance, press \"cancel\" to exit)"))
         return false;
     if (MessageBoxA(NULL, szText, "BSLib Debug Module", MB_OKCANCEL | MB_ICONHAND) != IDOK)
         ExitProcess(0);
