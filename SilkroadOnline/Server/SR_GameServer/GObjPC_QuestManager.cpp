@@ -32,13 +32,13 @@
 // (+0x21F0) when it is not there (and to the party).
 int QuestMgr_AddAcceptedQuestID(CGObjPC_QuestManager* pMgr, DWORD dwQuestID);
 // sub_5717F0 (ID in ebx, manager in edi): the ID out of the accepted quest IDs (and the party).
-int QuestMgr_RemoveAcceptedQuestID(DWORD dwQuestID, CGObjPC_QuestManager* pMgr);
+void QuestMgr_RemoveAcceptedQuestID(DWORD dwQuestID, CGObjPC_QuestManager* pMgr);
 // sub_571880 (manager in eax, ID pushed): the ID into the completed quest IDs (+0x2200).
 int QuestMgr_AddCompletedQuestID(CGObjPC_QuestManager* pMgr, DWORD dwQuestID);
 // sub_5718F0 (manager in eax, ID in edi): the ID out of the completed quest IDs.
 int QuestMgr_RemoveCompletedQuestID(CGObjPC_QuestManager* pMgr, DWORD dwQuestID);
 // sub_5716E0 (__stdcall): the accepted / completed quest IDs of the owner from the quests.
-int QuestMgr_FillQuestIDVectors(CGObjPC_QuestManager* pMgr);
+void QuestMgr_FillQuestIDVectors(CGObjPC_QuestManager* pMgr);
 
 // ---------------------------------------------------------------------------------------------
 // Defined in part 58 (at the end of this file): the quest data writers.
@@ -713,12 +713,6 @@ BYTE QuestMgr_GetQuestStatus(DWORD dwQuestID, CGObjPC_QuestManager* pMgr)
 namespace
 {
 
-// What a vector find leaves in eax when the value is not there: the end pointer.
-inline int VectorEndEax(std::vector<DWORD>& vec)
-{
-    return (int)(INT_PTR)vec.end()._Myptr;
-}
-
 // sub_570CB0 / sub_570F10 / sub_571170: 1 when the player has the quest. Else a new _CHARQUEST
 // record of table 10 (InitData; the character ID (slot 224) and the quest ID, start and end time
 // now, the achievement count, the quest data 0; the dirty bits reset, then the status), its quest
@@ -902,23 +896,20 @@ BOOL QuestMgr_SaveQuestNow(DWORD dwQuestID, CGObjPC_QuestManager* pMgr)
 }
 
 // sub_5716E0 (__stdcall): per quest of the list the ID into the accepted (status 1 / 7, +0x21F0)
-// or completed (8, +0x2200) IDs of the owner, without a duplicate check. eax: the list's head
-// node, the last data, or the last push's.
-int QuestMgr_FillQuestIDVectors(CGObjPC_QuestManager* pMgr)
+// or completed (8, +0x2200) IDs of the owner, without a duplicate check. (Reached by a tail
+// jump from sub_570010, whose caller CGObjPC::vf294 does not read eax.)
+void QuestMgr_FillQuestIDVectors(CGObjPC_QuestManager* pMgr)
 {
-    int nEax = (int)(INT_PTR)pMgr->m_listQuest.end()._Mynode();
     for (CGObjPC_QuestManager::QuestList::iterator it = pMgr->m_listQuest.begin();
          it != pMgr->m_listQuest.end(); ++it)
     {
         sQuestManagerData* pData = *it;
-        nEax = (int)(INT_PTR)pData;
         BYTE byStatus = pData->m_pRecord->Status;
         if (byStatus == 1 || byStatus == 7)
-            nEax = VectorPushBackEax(pMgr->m_pOwner->m_vec21F0, QuestData_GetQuestID(pData));
+            pMgr->m_pOwner->m_vec21F0.push_back(QuestData_GetQuestID(pData));
         else if (byStatus == 8)
-            nEax = VectorPushBackEax(pMgr->m_pOwner->m_vec2200, QuestData_GetQuestID(pData));
+            pMgr->m_pOwner->m_vec2200.push_back(QuestData_GetQuestID(pData));
     }
-    return nEax;
 }
 
 // sub_571770 (manager in esi, ID pushed): the ID into the accepted IDs unless it is there (eax:
@@ -935,19 +926,18 @@ int QuestMgr_AddAcceptedQuestID(CGObjPC_QuestManager* pMgr, DWORD dwQuestID)
     return pOwner->m_pParty->OnMemberQuestAccepted(pOwner, dwQuestID);
 }
 
-// sub_5717F0 (ID in ebx, manager in edi): the ID out of the accepted IDs (eax: the end pointer
-// when it is not there), then the party hears it (its result, the owner without a party).
-int QuestMgr_RemoveAcceptedQuestID(DWORD dwQuestID, CGObjPC_QuestManager* pMgr)
+// sub_5717F0 (ID in ebx, manager in edi): the ID out of the accepted IDs, then the party hears
+// it. (Its three callers in sub_5709C0 overwrite eax right after the call.)
+void QuestMgr_RemoveAcceptedQuestID(DWORD dwQuestID, CGObjPC_QuestManager* pMgr)
 {
     std::vector<DWORD>& vec = pMgr->m_pOwner->m_vec21F0;
     std::vector<DWORD>::iterator it = std::find(vec.begin(), vec.end(), dwQuestID);
     if (it == vec.end())
-        return VectorEndEax(vec);
+        return;
     vec.erase(it);
     CGObjPC* pOwner = pMgr->m_pOwner;
-    if (!pOwner->m_pParty)
-        return (int)(INT_PTR)pOwner;
-    return pOwner->m_pParty->OnMemberQuestRemoved(pOwner, dwQuestID);
+    if (pOwner->m_pParty)
+        pOwner->m_pParty->OnMemberQuestRemoved(pOwner, dwQuestID);
 }
 
 // sub_571880 (manager in eax, ID pushed): the ID into the completed IDs unless it is there.
@@ -960,15 +950,14 @@ int QuestMgr_AddCompletedQuestID(CGObjPC_QuestManager* pMgr, DWORD dwQuestID)
     return VectorPushBackEax(vec, dwQuestID);
 }
 
-// sub_5718F0 (manager in eax, ID in edi): the ID out of the completed IDs. eax: the end pointer
-// when it is not there, else 0 (memmove_s or the empty tail).
+// sub_5718F0 (manager in eax, ID in edi): the ID out of the completed IDs. 0 (eax leftover not
+// used by any caller: sub_5709C0 -> CGObjPC::vf103, whose virtual call sites overwrite it).
 int QuestMgr_RemoveCompletedQuestID(CGObjPC_QuestManager* pMgr, DWORD dwQuestID)
 {
     std::vector<DWORD>& vec = pMgr->m_pOwner->m_vec2200;
     std::vector<DWORD>::iterator it = std::find(vec.begin(), vec.end(), dwQuestID);
-    if (it == vec.end())
-        return VectorEndEax(vec);
-    vec.erase(it);
+    if (it != vec.end())
+        vec.erase(it);
     return 0;
 }
 
