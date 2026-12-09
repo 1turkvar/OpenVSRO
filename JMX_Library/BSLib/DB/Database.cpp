@@ -314,9 +314,10 @@ CDBSessionMgr* CDatabase::CreateSession(const char* pszConnect)
 void CDatabase::DestroySession(CDBSessionMgr* pSession)
 {
 #ifdef JMX_FRAMEWORK_2011_01
-    // GlobalManager 0x4c8a40
-    // BUG(FW11-021): without a registry (before InitEnvironment, after DestroyAllSessions) the
-    // NULL pointer is dereferenced.
+    // GlobalManager 0x4c8a40; nothing without a registry (before InitEnvironment, after
+    // DestroyAllSessions).
+    if (g_pSetDBSessionMgr == NULL)
+        return;
     std::set<CDBSessionMgr*>& setSessions = *g_pSetDBSessionMgr;
     std::set<CDBSessionMgr*>::iterator it = setSessions.find(pSession);
     if (it == setSessions.end())

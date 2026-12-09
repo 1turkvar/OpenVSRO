@@ -59,8 +59,6 @@ bool CRegistry::QueryDword(const char* pszName, DWORD* pdwValue)
     return RegQueryValueExA(m_hKey, pszName, NULL, &dwType, (BYTE*)pdwValue, &cbData) == 0;
 }
 
-// BUG(FW11-002): no terminator is added; a value of 255 bytes without NUL is read past the
-// buffer.
 bool CRegistry::QueryString(const char* pszName, std::string* pstrValue)
 {
     BYTE abBuf[256];
@@ -70,6 +68,7 @@ bool CRegistry::QueryString(const char* pszName, std::string* pstrValue)
     DWORD cbData = 255;
     if (RegQueryValueExA(m_hKey, pszName, NULL, &dwType, abBuf, &cbData))
         return false;
+    abBuf[cbData] = 0;      // a value stored without a terminator
     pstrValue->assign((const char*)abBuf, strlen((const char*)abBuf));
     return true;
 }

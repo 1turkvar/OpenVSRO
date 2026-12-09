@@ -13,14 +13,15 @@ int UTF8_GetCharLength(BYTE c)
     return 0;
 }
 
-// BUG(FW11-001): a lead byte of length 0 does not advance the loops below.
+// The loops below step over an invalid lead byte (length 0) as one byte.
 int UTF8_GetCharCount(const std::string& str)
 {
     int nCount = 0;
     std::string::const_iterator itEnd = str.end();
     for (std::string::const_iterator it = str.begin(); it < itEnd;)
     {
-        it += UTF8_GetCharLength((BYTE)*it);
+        int n = UTF8_GetCharLength((BYTE)*it);
+        it += n ? n : 1;
         ++nCount;
     }
     return nCount;
@@ -35,7 +36,8 @@ int UTF8_GetCharStartBefore(const std::string& str, int nMaxBytes)
     while (it < itEnd && it - itBegin < nMaxBytes)
     {
         itLast = it;
-        it += UTF8_GetCharLength((BYTE)*it);
+        int n = UTF8_GetCharLength((BYTE)*it);
+        it += n ? n : 1;
     }
     return (int)(itLast - itBegin);
 }
@@ -77,7 +79,7 @@ std::string UTF8_TruncateToWidth(const std::string& str, int nMaxWidth)
     while (it < itEnd && nWidth < nMaxWidth)
     {
         int n = UTF8_GetCharLength((BYTE)*it);
-        it += n;
+        it += n ? n : 1;
         if (n == 1)
             nWidth += 1;
         else if (n > 1 && n <= 4)
