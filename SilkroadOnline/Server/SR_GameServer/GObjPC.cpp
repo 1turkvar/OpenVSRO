@@ -5849,7 +5849,8 @@ void CGObjPC::TrijobDeathPenalty(CGObjChar* pKiller)
     if (!g_pGameReferenceData)
         BSAssertFail();
     const BYTE* pRow = g_pGameReferenceData->GetLevelData(byLevel);
-    // BUG(GS-690): the row is read also when there is none (NULL + 0x1C).
+    if (!pRow)                                  // a level without row: no experience penalty
+        return;
     int nBase = 6 * LevelRow_GetPenaltyBase(pRow);
     int nReduce = (int)(m_Param.GetValue(PARAM_DEATH_PENALTY_REDUCE) / 100.0 * nBase);
     if (nReduce > 0)
@@ -8702,15 +8703,16 @@ BYTE CGObjPC::GetEventResultInfo(DWORD dwArg1, DWORD dwArg2)
 // 131 (0x4ED4E0)
 int CGObjPC::GetVolatileQuestData(DWORD dwArg1)
 {
-    // BUG(GS-710): no test of the quest data; an unknown quest gives the pointer 0x21.
-    return (int)(m_QuestManager.FindQuestData(dwArg1) + 0x21);
+    // NULL for an unknown quest (as slot 97).
+    BYTE* pData = (BYTE*)m_QuestManager.FindQuestData(dwArg1);
+    return pData ? (int)(pData + 0x21) : 0;
 }
 
 // 132 (0x4ED500)
 int CGObjPC::GetVolatileEventData(DWORD dwArg1)
 {
-    // BUG(GS-710): as slot 131 (the pointer 5).
-    return (int)(m_QuestManager.FindVolatileEventData(dwArg1) + 5);
+    BYTE* pData = (BYTE*)m_QuestManager.FindVolatileEventData(dwArg1);
+    return pData ? (int)(pData + 5) : 0;
 }
 
 // 133 (0x4ED520): a spot on the object of the ID (kind 0x82 with the flag, else 2) at its place
@@ -10205,9 +10207,7 @@ BYTE CGObjPC::IsTargeting()
     if (vecRelation.empty())
     {
         BSAssertFail();
-        // BUG(GS-716): the publisher of no relation is read (a NULL pointer + 8).
-        const CGObjRelation* pNone = NULL;
-        return pNone->m_pPublisher != NULL;
+        return 0;
     }
     return vecRelation[0].m_pPublisher != NULL;
 }
@@ -10706,11 +10706,10 @@ int CGObjPC::CountEmptyInventory(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD
             BSAssertFail();
         break;
     case PC_ITEM_KIND_COS:
-        // BUG(GS-713): asserted, then the empty slots of no storage are counted.
         BSAssertFail();
         *pwResult = 0x1843;
         BSAssertFail();
-        break;
+        return 0;
     case PC_ITEM_KIND_CHEST:
         BSAssertFail();
         // fall through
@@ -11118,9 +11117,10 @@ float CGObjPC::CalcAlchemyMerit(CGItem* pItem)
             continue;
         if (!g_pGameReferenceData)
             BSAssertFail();
-        // BUG(GS-730): the option of the parameter code is used without a NULL check.
-        DWORD dwParam10 =
-            g_pGameReferenceData->m_MagicOpt.FindMagicOptById(pDesc->m_dwCode)->dwParam10;
+        // A code without option in the reference data counts as Param10 0.
+        const RefMagicOptGroupByName* pOpt =
+            g_pGameReferenceData->m_MagicOpt.FindMagicOptById(pDesc->m_dwCode);
+        DWORD dwParam10 = pOpt ? pOpt->dwParam10 : 0;
         DWORD dwMax = pDesc->GetMax();
         if (dwValue && dwMax && dwParam10)
         {

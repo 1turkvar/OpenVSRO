@@ -190,7 +190,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-672](GS-672.md) | SR_GameServer player | minor | A failed inventory expansion leaks its database job |
 | [GS-674](GS-674.md) | SR_GameServer player | wrong | Taking off a weapon swaps the base values of the parameters 35 and 36 |
 | [GS-675](GS-675.md) | SR_GameServer player | wrong | An overflowing skill point gain sets the skill points to 0 |
-| [GS-690](GS-690.md) | SR_GameServer player | crash | The trijob death penalty reads the level row without a check |
 | [GS-691](GS-691.md) | SR_GameServer player | minor | The level-up loop compares the row offset with 0x1B6, never reached |
 | [GS-692](GS-692.md) | SR_GameServer player | minor | The type filter of the interaction NPC is half uninitialised |
 | [GS-693](GS-693.md) | SR_GameServer player | wrong | The new guild ID of a player is stored without a dirty bit |
@@ -199,14 +198,10 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-696](GS-696.md) | SR_GameServer player | wrong | The WORD of a package result is compared with two 32-bit codes |
 | [GS-697](GS-697.md) | SR_GameServer player | wrong | The out-of-stock error of a package purchase is cut to a byte |
 | [GS-698](GS-698.md) | SR_GameServer player | minor | The expand storage logs pass a 64-bit ID for a %d |
-| [GS-710](GS-710.md) | SR_GameServer player | crash | The volatile quest / event data of an unknown ID is a small bogus pointer |
 | [GS-711](GS-711.md) | SR_GameServer player | minor | AddItem_EXT logs the character name as a format string |
 | [GS-712](GS-712.md) | SR_GameServer player | wrong | AddItem_EXT for a pet stacks the items in the player's inventory |
-| [GS-713](GS-713.md) | SR_GameServer player | crash | CountEmptyInventory of a pet counts on no storage |
 | [GS-714](GS-714.md) | SR_GameServer player | minor | Returning rented capsules takes messages it never gives back |
 | [GS-715](GS-715.md) | SR_GameServer player | minor | A mutated item job that cannot be posted is lost |
-| [GS-716](GS-716.md) | SR_GameServer player | crash | IsTargeting of a player without relations reads a NULL relation |
-| [GS-730](GS-730.md) | SR_GameServer alchemy merit | crash | The alchemy merit of an item reads the option of an unknown magic parameter through NULL |
 | [GS-731](GS-731.md) | SR_GameServer tokens | crash | Paying with tokens without token stacks of the kind dereferences NULL |
 | [GS-732](GS-732.md) | SR_GameServer tokens | wrong | A token search that finds nothing keeps the stacks of the last search |
 | [GS-733](GS-733.md) | SR_GameServer teleport | wrong | The cart distance of a teleport can come from an unset vector |
