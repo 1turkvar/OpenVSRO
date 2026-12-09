@@ -14,7 +14,7 @@
 #include "SR_GameServer/GameWorldExtern.h"      // CReferenceData::PickFortressStruct
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GObjPC_COSManager.h"   // m_pRide, GetCart
-#include "SR_GameServer/TJ_PenaltyKeeper.h"      // g_pRocTopManager
+#include "SR_GameServer/RocTopManager.h"
 #include "SR_GameServer/GObjRelationMgr.h"      // GameMsg_Alloc
 #include "SR_GameServer/Guild.h"
 #include "SR_GameServer/SiegeFortressCommon.h"

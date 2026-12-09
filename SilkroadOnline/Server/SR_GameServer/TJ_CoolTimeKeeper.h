@@ -4,7 +4,8 @@
 #include <windows.h>
 
 #include "BSLib/ChunkAllocator.h"
-#include "SR_GameServer/TJ_PenaltyKeeper.h"
+#include "SR_GameServer/CoolTime.h"
+#include "SR_GameServer/TimedJob.h"
 
 // ---------------------------------------------------------------------------------------------
 // CTJ_CoolTimeKeeper (vftable 0xB05004, 16 slots, 0x14 bytes; ctor 0x650310, dtor sub_650370;

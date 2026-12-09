@@ -1,9 +1,14 @@
 #include "SR_GameServer/TimedJobManager.h"
 
+#include "SR_GameServer/TJ_SkillKeeper.h"
+#include "SR_GameServer/TJ_SpecialTradeKeeper.h"
+#include "SR_GameServer/TJ_NoneSkillExpDateJob.h"
+#include "SR_GameServer/TJ_OpenMarketTicketKeeper.h"
 #include "SR_GameServer/TJ_PenaltyKeeper.h"
+#include "SR_GameServer/TJ_EnterWorldGroupKeeper.h"
+#include "SR_GameServer/TJ_CharParamKeeper.h"
 #include "SR_GameServer/TJ_PremiumKeeper.h"
 #include "SR_GameServer/TJ_CoolTimeKeeper.h"
-#include "SR_GameServer/TJ_CharParamKeeper.h"
 #include "SR_GameServer/TJ_CompositeItemKeeper.h"
 
 #include <algorithm>
@@ -367,4 +372,10 @@ CTimedJob* CTimedJobManager::CreateJob(BYTE byCategory, int nJobID)
         LogPrintf(0x2000001, s_szUnknownTimedJob, byCategory);
         return NULL;
     }
+}
+
+// sub_6508F0 (chunk 95)
+BOOL CTimedJobManager::HasJob(CTimedJob* pJob)
+{
+    return m_setJobs.find(pJob) != m_setJobs.end();
 }

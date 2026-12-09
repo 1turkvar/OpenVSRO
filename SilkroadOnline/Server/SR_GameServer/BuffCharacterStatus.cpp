@@ -5,7 +5,7 @@
 #include "BSNet/Msg.h"
 #include "ServerCommon/InstanceRecords.h"        // ITimedJobCommonData
 #include "SR_GameServer/GObj.h"
-#include "SR_GameServer/TJ_PenaltyKeeper.h"     // CTimedJob
+#include "SR_GameServer/TimedJob.h"
 
 // BuffCharacterStatus.cpp: CBuffCharacterStatus (chunk 67). The messages 0x325C (start),
 // 0x325D (every period of m_f04) and 0x325E (end) carry the owner's game ID, the job ID, the

@@ -4,7 +4,7 @@
 #include <windows.h>
 
 #include "BSLib/ChunkAllocator.h"
-#include "SR_GameServer/TJ_PenaltyKeeper.h"
+#include "SR_GameServer/TimedJob.h"
 
 class CCompositeItemWork;
 

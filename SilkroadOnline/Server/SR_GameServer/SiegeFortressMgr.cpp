@@ -41,7 +41,6 @@
 #include "SR_GameServer/EventArg.h"             // CGameWorldMgr::FindWorld
 #include "SR_GameServer/GameWorld.h"            // CGameWorld::CheckEnter / GetEntryKind
 #include "SR_GameServer/ZoeZoeRnd.h"            // CGCharSkillBlock::m_listBuff / CanApplyBuff
-#include "SR_GameServer/TJ_PenaltyKeeper.h"     // PC_BLOCK_1F40::IsSkillReady
 #include "SR_GameServer/skill/SkillGlobal.h"
 #include "SR_GameServer/SkillData.h"              // Skill::sSkillActor
 #include "ServerCommon/PoolObject.h"             // PoolObject_LogDoubleRelease

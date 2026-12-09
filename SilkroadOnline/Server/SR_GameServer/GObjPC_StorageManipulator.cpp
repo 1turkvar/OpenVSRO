@@ -1528,9 +1528,10 @@ WORD CGObjPC::StorageOp_BuySilkmallItem(STORAGE_UPDATE* pUpdate)
                   pUpdate->m_w12, pUpdate->m_by14);
         return 2;
     }
-    WORD wResult = static_cast<CGShop*>(pShopApp)->CheckAccess(this);
+    CGShop* pShop = static_cast<CGShop*>(pShopApp);
+    WORD wResult = pShop->CheckAccess(this);
     if (wResult == 1)
-        return static_cast<CGShop*>(pShopApp)->BuyItem(this, &m_Inventory, 13, pUpdate);
+        return pShop->BuyItem(this, &m_Inventory, 13, pUpdate);
     return wResult;
 }
 
@@ -1577,9 +1578,10 @@ WORD CGObjPC::StorageOp_BuyItem(STORAGE_UPDATE* pUpdate)
     CShopApp* pShopApp = pShopNPC->m_pShop->GetShopApp(pUpdate->m_by14);
     if (!pShopApp)
         return 5;
-    wResult = static_cast<CGShop*>(pShopApp)->CheckAccess(this);
+    CGShop* pShop = static_cast<CGShop*>(pShopApp);
+    wResult = pShop->CheckAccess(this);
     if (wResult == 1)
-        return static_cast<CGShop*>(pShopApp)->BuyItem(this, pStorage, nFirst, pUpdate);
+        return pShop->BuyItem(this, pStorage, nFirst, pUpdate);
     return wResult;
 }
 

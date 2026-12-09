@@ -38,10 +38,9 @@
 #include "SR_GameServer/GameExtern.h"          // GetSingleton_CGuildManager
 #include "SR_GameServer/GameWorldExtern.h"     // CGame::FindPCByName
 #include "SR_GameServer/GItemExpendable.h"     // CGObjPC::RegisterTimedJob
-#include "SR_GameServer/TJ_PenaltyKeeper.h"
 #include "SR_GameServer/TJ_PremiumKeeper.h"
 #include "SR_GameServer/TimedJobManager.h"
-#include "SR_GameServer/TradeMgr.h"            // Trs_PostWaitResponse
+#include "SR_GameServer/TradeMgr.h"            // trs_wait_response::Post
 #include "SR_GameServer/AgentMsg.h"            // CAgentMsg
 #include "SR_GameServer/Object/GObjPC_MsgHandler.h"        // CGuildManager::CheckAllianceInvite
 #include "SR_GameServer/Vote.h"

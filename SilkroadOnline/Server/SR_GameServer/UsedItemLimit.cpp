@@ -3,9 +3,8 @@
 #include <time.h>
 #include "BSNet/Msg.h"
 #include "ServerCommon/InstanceRecords.h"        // ITimedJobCommonData
-#include "SR_GameServer/TJ_PenaltyKeeper.h"
+#include "SR_GameServer/TJ_CharParamKeeper.h"
 #include "SR_GameServer/TJ_PremiumKeeper.h"
-#include "SR_GameServer/TJ_CharParamKeeper.h"      // CHAR_PARAM_CODE_THP
 #include "SR_GameServer/TJ_CompositeItemKeeper.h"   // COMPOSITE_WORK_*
 #include "BSLib/BSDebug.h"
 #include "ServerCommon/RefDataObj.h"            // RefObjItem, RefTypeID_Is

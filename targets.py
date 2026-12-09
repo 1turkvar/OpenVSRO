@@ -1111,13 +1111,19 @@ GS = files(r"""
     SilkroadOnline\Server\SR_GameServer\TriggeredActor.cpp
     SilkroadOnline\Server\SR_GameServer\RocTopManager.cpp
     SilkroadOnline\Server\SR_GameServer\CoolTime.cpp
+    SilkroadOnline\Server\SR_GameServer\TJ_SkillKeeper.cpp
     SilkroadOnline\Server\SR_GameServer\TJ_PenaltyKeeper.cpp
+    SilkroadOnline\Server\SR_GameServer\TimedJob.cpp
+    SilkroadOnline\Server\SR_GameServer\TJ_SpecialTradeKeeper.cpp
+    SilkroadOnline\Server\SR_GameServer\TJ_NoneSkillExpDateJob.cpp
     SilkroadOnline\Server\SR_GameServer\TJ_PremiumKeeper.cpp
     SilkroadOnline\Server\SR_GameServer\TJ_CoolTimeKeeper.cpp
     SilkroadOnline\Server\SR_GameServer\UsedItemLimit.cpp
     SilkroadOnline\Server\SR_GameServer\BuffCharacterStatus.cpp
     SilkroadOnline\Server\SR_GameServer\TJ_CompositeItemKeeper.cpp
     SilkroadOnline\Server\SR_GameServer\TJ_CharParamKeeper.cpp
+    SilkroadOnline\Server\SR_GameServer\TJ_EnterWorldGroupKeeper.cpp
+    SilkroadOnline\Server\SR_GameServer\TJ_OpenMarketTicketKeeper.cpp
     SilkroadOnline\Server\SR_GameServer\TimedJobManager.cpp
     SilkroadOnline\Server\SR_GameServer\TimedJobManagerForPC.cpp
     SilkroadOnline\Server\SR_GameServer\TJ_SkillKeeperForPet.cpp

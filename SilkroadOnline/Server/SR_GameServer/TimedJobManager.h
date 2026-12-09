@@ -5,7 +5,7 @@
 #include <vector>
 #include "BSLib/DB/Database.h"             // CDBRecordList
 #include "SR_GameServer/AsyncQuery_TimedJob.h"
-#include "SR_GameServer/TJ_PenaltyKeeper.h"  // CTimedJob, TIMED_JOB_KIND_COUNT, TimedJobQueryList
+#include "SR_GameServer/TimedJob.h"
 
 class CGItem;
 

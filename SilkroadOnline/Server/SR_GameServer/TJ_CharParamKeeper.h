@@ -10,7 +10,8 @@
 #include "SR_GameServer/AsyncQuery_TimedJob.h"
 #include "SR_GameServer/BattleArenaInfoFlag.h"
 #include "SR_GameServer/UsedItemLimit.h"
-#include "SR_GameServer/TJ_PenaltyKeeper.h"
+#include "SR_GameServer/CharParamKeeperEntry.h"
+#include "SR_GameServer/TimedJob.h"
 
 class CTimedJobManager;
 
@@ -20,31 +21,11 @@ const DWORD CHAR_PARAM_CODE_UREP    = 0x70657275;   // 'urep'
 const DWORD CHAR_PARAM_CODE_URSP    = 0x70737275;   // 'ursp'
 const DWORD CHAR_PARAM_CODE_URES    = 0x73657275;   // 'ures'
 
-// TJ_PenaltyKeeper.cpp / TJ_CharParamKeeper.cpp (the classes and their pools; category 5 is
-// g_TJCompositeItemKeeperPool, TJ_CompositeItemKeeper.h): CChunkAllocatorST<T>::Alloc
-// of the pools CreateJob reaches through the ICF thunks (0x651540 /
-// 0x651870 / 0x654BF0 / 0x6554C0; the pool's free list address read with rizin).
-CTimedJob* TJ_NoneSkillExpDateJob_PoolAlloc();      // 0xD15AB8, category 4 (chunk 76)
-CTimedJob* TJ_SpecialTradeKeeper_PoolAlloc();       // 0xD15B18, category 7 (chunk 67)
-CTimedJob* TJ_OpenMarketTicketKeeper_PoolAlloc();   // 0xD15D58, category 11 (chunk 67)
-
 // ---------------------------------------------------------------------------------------------
 // CTJ_CharParamKeeper (vftable 0xB051EC, 16 slots, 0x30 bytes; ctor 0x650660; pool 0xD15CF8): a
 // timed parameter of a character. The record's Data1 is the parameter code (one of the four of
 // the map), Data2 the value; while the job runs the parameter is set in the owner's
 // CParamKeeper (+0x1EC) under the job ID, at TimeToKeep (an absolute time) it is removed.
-
-// The value of the keeper's map (12 bytes): the slot of m_adwActive, the parameter of the
-// character's CParamKeeper and its kind.
-struct CHAR_PARAM_KEEPER_ENTRY
-{
-    DWORD   dwIndex;        // +0
-    WORD    wParamID;       // +4
-    WORD    w06;            // +6 not set
-    int     nKind;          // +8
-};
-
-C_ASSERT(sizeof(CHAR_PARAM_KEEPER_ENTRY) == 0x0C);
 
 class CTJ_CharParamKeeper : public CTimedJob
 {
@@ -106,36 +87,3 @@ C_ASSERT(sizeof(CTJ_CharParamKeeper) == 0x30);
 
 // The pool of the char param keepers (0xD15CF8). Provided by the chunk of its initializer.
 extern CChunkAllocatorST<CTJ_CharParamKeeper> g_TJCharParamKeeperPool;
-
-// ---------------------------------------------------------------------------------------------
-// CTJ_EnterWorldGroupKeeper (vftable 0xB05274, 15 slots, 0x14 bytes; ctor 0x650840, dtor
-// 0x6508A0; pool 0xD15DB8): the cool time of a game world group; the job ends at TimeToKeep (an
-// absolute time).
-
-class CTJ_EnterWorldGroupKeeper : public CTimedJob
-{
-public:
-    // CTJ_EnterWorldGroupKeeper::ctor (0x650840)
-    CTJ_EnterWorldGroupKeeper();
-    // sub_6508A0 (the eh vector destructor of the pool): CTimedJob's destructor only.
-    virtual ~CTJ_EnterWorldGroupKeeper();                                   // 0
-
-    // CTJ_EnterWorldGroupKeeper::vf03 (0x6557A0): CTimedJob's slot 3 (with 0); with bNew 1 the
-    // record's TimeToKeep (seconds) becomes now plus that span. 1, or the base's 0.
-    virtual int Initialize(CTimedJobManager* pMgr, CGObjChar* pOwner, ITimedJobCommonData* pRecord,
-                           int bNew);                                       // 3
-    // CTJ_EnterWorldGroupKeeper::vf08 (0x6558E0): every 10 seconds of the tick the end time is
-    // checked; 0 once it is reached.
-    virtual int Update(float fElapsed);                                     // 8
-    // CTJ_EnterWorldGroupKeeper::vf10 (0x655760): slot 9, then back to
-    // g_TJEnterWorldGroupKeeperPool.
-    virtual void __stdcall ReturnToPool();                                  // 10
-    // CTJ_EnterWorldGroupKeeper::vf12 (0x655820): 0x320C {12, job ID, the seconds to the end}
-    // through the manager (nothing sent without a message). TRUE.
-    virtual BOOL Start();                                                   // 12
-};
-
-C_ASSERT(sizeof(CTJ_EnterWorldGroupKeeper) == 0x14);
-
-// The pool of the world group keepers (0xD15DB8). Provided by the chunk of its initializer.
-extern CChunkAllocatorST<CTJ_EnterWorldGroupKeeper> g_TJEnterWorldGroupKeeperPool;

@@ -2,6 +2,7 @@
 #include <list>
 
 #include "BSLib/thread/ScriptState.h"           // g_QuestScriptState
+#include "ServerFramework/Trigger.h"            // ServerFramework::CTrigger::OnTrigger
 #include <map>
 
 #include "BSLib/BSDebug.h"

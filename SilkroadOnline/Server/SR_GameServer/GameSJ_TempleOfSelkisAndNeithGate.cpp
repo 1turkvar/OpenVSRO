@@ -23,7 +23,7 @@
 #include "SR_GameServer/MainProcess.h"         // GetSingleton_CMainProcess (m_ShardInfo)
 #include "SR_GameServer/SiegeFortressMgr.h"    // CSiegeFortressMgr::Broadcast
 #include "BSLib/BSDebug.h"
-#include "SR_GameServer/TJ_PenaltyKeeper.h"     // g_pRocTopManager
+#include "SR_GameServer/RocTopManager.h"
 #include "SR_GameServer/BattleArenaInfoFlag.h" // CBattleArenaManager
 #include "SR_GameServer/GameTime.h"            // g_fExpRatio
 #include "SR_GameServer/GObjStruct.h"          // CGObjStruct::AttachTeleportByCodeName

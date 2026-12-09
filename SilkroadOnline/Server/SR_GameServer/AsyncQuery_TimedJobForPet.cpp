@@ -9,7 +9,7 @@
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
 #include "SR_GameServer/Game.h"
-#include "SR_GameServer/TJ_PenaltyKeeper.h"
+#include "SR_GameServer/TimedJob.h"
 #include "SR_GameServer/GObjPC.h"
 
 // ---------------------------------------------------------------------------------------------

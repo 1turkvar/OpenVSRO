@@ -1,4 +1,4 @@
-#include "SR_GameServer/TJ_PenaltyKeeper.h"
+#include "SR_GameServer/CoolTime.h"
 
 #include <string>
 #include <string.h>

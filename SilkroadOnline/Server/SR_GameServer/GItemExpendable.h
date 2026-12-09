@@ -369,8 +369,7 @@ namespace Quest { class CQuestManager; }
 
 // sub_864AA0 is sDataStream::GetStatusKind (ServerCommon\RefDataMisc.h, chunk 119).
 
-// sub_650D40 (skill ID in eax, target in ebx): the target may take the skill.
-BOOL GObjChar_CanTakeSkill(DWORD dwSkillID, CGObj* pTarget);
+// sub_650D40 (skill ID in eax, target in ebx): CTJ_SkillKeeper::CanEngage (TJ_SkillKeeper.h).
 // sub_580900 is Quest::CQuestManager::FindQuestByName (GItemExpendableUse.h; it returns the quest data,
 // NULL without one).
 

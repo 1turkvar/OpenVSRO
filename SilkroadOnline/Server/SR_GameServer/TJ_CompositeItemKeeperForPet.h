@@ -4,7 +4,7 @@
 #include <windows.h>
 
 #include "SR_GameServer/GObjCOS.h"
-#include "SR_GameServer/TJ_PenaltyKeeper.h"
+#include "SR_GameServer/TJ_SkillKeeper.h"
 #include "SR_GameServer/BuffCharacterStatus.h"
 #include "SR_GameServer/TJ_CompositeItemKeeper.h"
 #include "SR_GameServer/TimedJobManager.h"

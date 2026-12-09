@@ -1,4 +1,4 @@
-#include "SR_GameServer/TJ_PenaltyKeeper.h"
+#include "SR_GameServer/TimedJob.h"
 
 #include <string.h>
 #include <strsafe.h>

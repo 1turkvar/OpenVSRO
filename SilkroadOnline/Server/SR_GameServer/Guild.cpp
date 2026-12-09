@@ -26,17 +26,16 @@
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GItemExpendable.h"     // CGObjPC::RegisterTimedJob
 #include "SR_GameServer/Transaction.h"
-#include "SR_GameServer/TJ_PenaltyKeeper.h"
 #include "SR_GameServer/TJ_PremiumKeeper.h"
 #include "SR_GameServer/TimedJobManager.h"
-#include "SR_GameServer/TradeMgr.h"            // Trs_PostWaitResponse
+#include "SR_GameServer/TradeMgr.h"            // trs_wait_response::Post
 #include "SR_GameServer/AsyncQuery_CharDataLoader.h"          // CGObjPC::GetGuildID
 #include "SR_GameServer/Object/GObjPC_MsgHandler.h"        // CGuildManager::CheckAllianceInvite
 #include "SR_GameServer/TriggeredActor.h"          // CFlagWorldManager::HasWorld
 #include "SR_GameServer/EventArg.h"                // CGameWorldMgr::Sub5F6C90
 #include "SR_GameServer/AsyncQuery.h"              // AQ_GuildQuery
 #include "SR_GameServer/InstanceItem.h"            // GameDBJob_Post
-#include "SR_GameServer/TradeMgr.h"                // Trs_PostWaitResponse
+#include "SR_GameServer/TradeMgr.h"                // trs_wait_response::Post
 #include "NavMesh_new/RegionID.h"                  // RegionID::GetOffset
 #include "SR_GameServer/Vote.h"
 

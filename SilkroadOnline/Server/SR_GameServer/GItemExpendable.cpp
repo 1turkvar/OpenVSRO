@@ -1,4 +1,5 @@
 #include "SR_GameServer/GItemExpendable.h"
+#include "SR_GameServer/TJ_SkillKeeper.h"          // CTJ_SkillKeeper::CanEngage
 
 #include <math.h>
 #include <time.h>
@@ -2739,7 +2740,7 @@ WORD CGItemExpendable::CheckDataStreams(CGObj* pTarget)
             }
             if (pPC->HasTimedJob(TIMED_JOB_SKILL, pSkill->GetID()))
                 return 0x1894;
-            if (!GObjChar_CanTakeSkill(pSkill->GetID(), pTarget))
+            if (!CTJ_SkillKeeper::CanEngage(pSkill->GetID(), static_cast<CGObjChar*>(pTarget)))
                 return 2;
             if (GObj_Cast((CGObjChar*)pTarget)->IsSilkPet())
             {
@@ -2799,7 +2800,7 @@ WORD CGItemExpendable::CheckDataStreams(CGObj* pTarget)
             }
             if (pPC->HasTimedJob(TIMED_JOB_SKILL, pSkill->GetID()))
                 return 0x1894;
-            if (!GObjChar_CanTakeSkill(pSkill->GetID(), pTarget))
+            if (!CTJ_SkillKeeper::CanEngage(pSkill->GetID(), static_cast<CGObjChar*>(pTarget)))
                 return 2;
             break;
         }

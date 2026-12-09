@@ -1,9 +1,8 @@
 #include "SR_GameServer/TimedJobManagerForPC.h"
 
-#include "SR_GameServer/TJ_PenaltyKeeper.h"
+#include "SR_GameServer/TimedJob.h"
 #include "SR_GameServer/TJ_PremiumKeeper.h"
 #include "SR_GameServer/TJ_CoolTimeKeeper.h"
-#include "SR_GameServer/TJ_CharParamKeeper.h"
 #include "SR_GameServer/TJ_CompositeItemKeeper.h"
 
 #include <algorithm>
