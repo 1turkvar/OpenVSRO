@@ -269,8 +269,7 @@ NewSchedule::IScheduleJob* CGameSJ_ChinsTomb::CreateInstance()
 
 // CGameSJ_ChinsTomb::vf08. CMsg::Read returns the message in the rewrite; the binary's al of
 // CGameSJ_ChinsTomb::vf05 (chunk 95). The order of the asserts and lookups is the binary's.
-// BUG(GS-3090): without the floor references the notice packet is not released (as in the
-// 0x3C92 handler, GS-061).
+// Without the floor references the notice packet is released (as in the 0x3C92 handler).
 BOOL CGameSJ_ChinsTomb::OnBegin()
 {
     CMsg* pNotice = g_pBSNet->AllocMsg(FALSE);
@@ -281,6 +280,7 @@ BOOL CGameSJ_ChinsTomb::OnBegin()
     {
         LogPrintf(0x2000000, "Can't open chin's tomb instance!! reference data is not exists!!");
         BSAssertFail();
+        g_pBSNet->ReleaseMsg(pNotice);
         return FALSE;
     }
     if (*(const WORD*)pFloor5 == 0xFFFF)
@@ -340,8 +340,8 @@ BOOL CGameSJ_ChinsTomb::OnBegin()
 
 // CGameSJ_ChinsTomb::vf07 (chunk 95): the gate teleport detached and floor 5 unbound when its
 // instance exists, floor 6 unbound when its instance exists; 0x300C {0x0C11} to every player.
-// BUG(GS-3091): without the floor references the notice packet is not released. The binary
-// returns 1 (0 on that path).
+// Without the floor references the notice packet is released. The binary returns 1 (0 on that
+// path).
 void CGameSJ_ChinsTomb::OnEnd(CDateTime& /*now*/)
 {
     CMsg* pNotice = g_pBSNet->AllocMsg(FALSE);
@@ -352,6 +352,7 @@ void CGameSJ_ChinsTomb::OnEnd(CDateTime& /*now*/)
     {
         LogPrintf(0x2000000, "Can't open chin's tomb instance!! reference data is not exists!!");
         BSAssertFail();
+        g_pBSNet->ReleaseMsg(pNotice);
         return;
     }
     WORD wWorld5 = *(const WORD*)pFloor5;

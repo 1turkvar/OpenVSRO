@@ -155,7 +155,7 @@ public:
     // same code): the route cord session of the body wBodyID in state 5, 0 without one.
     static DWORD GetBodySession(WORD wBodyID);              // 0x402BF0
     // sub_430990 (GameNet.cpp): sends the message to the shard manager session and releases it;
-    // without a session it is logged and only marked read (GS-120). eax: see GameNet.cpp.
+    // without a session it is logged, marked read and released. eax: see GameNet.cpp.
     static int SendToShardManager(CMsg* pMsg);              // 0x430990
 };
 

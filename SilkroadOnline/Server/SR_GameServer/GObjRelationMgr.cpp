@@ -97,11 +97,11 @@ int CMainProcess::SendToShardManager(CMsg* pMsg)
             return nResult;
     }
     nResult = LogPrintf(0x2000000, "Trying to send msg invalid shardmanager session");
-    // BUG(GS-120): the packet is marked read but never given back to the pool.
     if (pMsg)
     {
         pMsg->SkipRemaining();
         nResult = (nResult & ~0xFFFF) | pMsg->GetWritePos();
+        g_pBSNet->ReleaseMsg(pMsg);             // the callers do not release it
     }
     return nResult;
 }

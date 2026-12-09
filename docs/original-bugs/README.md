@@ -120,16 +120,13 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SM-435](SM-435.md) | SR_ShardManager main process | minor | The character rename answers the JID as error code |
 | [SM-436](SM-436.md) | SR_ShardManager main process | minor | An unknown rename type leaks the answer |
 | [GS-001](GS-001.md) | SR_GameServer main process | minor | The endless loop checker spins without sleeping until the main loop has run |
-| [GS-002](GS-002.md) | SR_GameServer main process | minor | The process check leaks a snapshot handle on every call |
 | [GS-004](GS-004.md) | SR_GameServer agent messages | wrong | CAgentMsg sends wrong client lists to agents with more than 1019 clients |
 | [GS-005](GS-005.md) | SR_GameServer agent jobs | minor | The town return of AJStateChanger keeps the job alive |
 | [GS-020](GS-020.md) | SR_GameServer client configuration | minor | Resetting the client configuration does not reset the option records |
 | [GS-040](GS-040.md) | SR_GameServer reference data | minor | A random value of an empty parameter range is 0 instead of the minimum |
 | [GS-041](GS-041.md) | SR_GameServer reference data | minor | The skill level cost uses a stale or uninitialised grade |
 | [GS-060](GS-060.md) | SR_GameServer game | minor | The save progress line of the shutdown reads a missing argument |
-| [GS-061](GS-061.md) | SR_GameServer game | minor | The Chin's tomb gate notice is not released when its reference data is missing |
 | [GS-100](GS-100.md) | SR_GameServer buy-back | minor | A refused sale still drops the oldest buy-back item |
-| [GS-120](GS-120.md) | SR_GameServer shard manager link | minor | A packet for a missing shard manager session is never released |
 | [GS-141](GS-141.md) | SR_GameServer lobby | minor | The character data job of a login is lost when it cannot be posted |
 | [GS-160](GS-160.md) | SR_GameServer lobby | minor | The data saver job of a player who leaves the world is lost when it cannot be posted |
 | [GS-161](GS-161.md) | SR_GameServer lobby | minor | A duplicated JID at the world exit deletes the other lobby entry and leaks the new one |
@@ -241,8 +238,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1010](GS-1010.md) | SR_GameServer AI | minor | CRefClassFactory::Alloc's CLAMP re-reads the upper bound; with fewer than 4 IDs it grows by 1 and fails |
 | [GS-1030](GS-1030.md) | SR_GameServer AI navigation | minor | CRefDungeon::GetBlock's out-of-range assert is inverted; a bad ID silently returns NULL |
 | [GS-1031](GS-1031.md) | SR_GameServer AI navigation | wrong | CRefBlock::GetPortalPoints returns the current cell ID for an out-of-range cell instead of -1 |
-| [GS-1032](GS-1032.md) | SR_GameServer AI navigation | minor | LoadNavData returns without FindClose when a file fails to load |
-| [GS-1033](GS-1033.md) | SR_GameServer AI navigation | minor | LoadSimpleDungeonData leaks the entry it loads when the end marker is invalid |
 | [GS-1050](GS-1050.md) | SR_GameServer AI | wrong | AI_GetDirectionSlot divides the angle by 180, so the slot is always 0 and places are handed out in a fixed order |
 | [GS-1070](GS-1070.md) | SR_GameServer AI hive | minor | GetSlotValue: a random pick of 0 gives no spawn nest |
 | [GS-1071](GS-1071.md) | SR_GameServer AI hive | minor | OnNestLeave clamps a pick % (n+1), so the last nest is chosen twice as often |
@@ -350,8 +345,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3072](GS-3072.md) | SR_GameServer Roc world | minor | The Tahomet Roc of the Roc front spawns with an uninitialised place WORD |
 | [GS-3073](GS-3073.md) | SR_GameServer Roc world | minor | The Roc top escape notice indexes its minute table without a bound |
 | [GS-3074](GS-3074.md) | SR_GameServer Roc world | minor | A non-spirit death in the Roc top writes the layer value RocTop_ |
-| [GS-3090](GS-3090.md) | SR_GameServer schedule job | minor | Chin's tomb schedule start leaks its notice when a floor reference is missing |
-| [GS-3091](GS-3091.md) | SR_GameServer schedule job | minor | Chin's tomb schedule end leaks its notice when a floor reference is missing |
 | [GS-3670](GS-3670.md) | SR_GameServer quest script | crash | unknown quest IDs make the quest script functions use an argument as the quest pointer |
 | [GS-3671](GS-3671.md) | SR_GameServer quest script | wrong | LuaGetQuestAchievementCount pushes the quest ID instead of the count |
 | [GS-3672](GS-3672.md) | SR_GameServer quest script | minor | LuaSetStartCodition memsets the script block over its std::string, vectors, map and player pointer |

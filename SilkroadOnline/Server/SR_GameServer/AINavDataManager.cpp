@@ -102,8 +102,8 @@ BYTE CAINavDataManager::LoadNavData()
         _makepath_s(szPath, 0x104, NULL, szDir, findData.cFileName, NULL);
         if (!LoadNavDataFile(szPath))
         {
-            // BUG(GS-1032): the find handle is not closed on this path.
             LogPrintf(2, "Failed To Load AI_NAVIGATION Data File! [%s]", findData.cFileName);
+            FindClose(hFind);
             return 0;
         }
         LogPrintf(0, "AI_NAVIGATION Data [%s] Loaded", findData.cFileName);
@@ -239,7 +239,7 @@ BYTE CAINavDataManager::LoadSimpleDungeonData(std::vector<WORD>& vecRegionID)
             BSAssertFail();
             file.Close();
             LogPrintf(0x2000000, "Invalid SimpleDungeonData File [%s]", szFileName);
-            // BUG(GS-1033): the new entry is not in the map yet and leaks with its rows.
+            delete pEntry;                      // not in the map yet
             MapData_Clear();
             return 0;
         }

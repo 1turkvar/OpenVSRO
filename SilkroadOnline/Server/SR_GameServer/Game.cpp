@@ -2303,9 +2303,9 @@ void GameMsg_3C92_ChinsTombGate(CMsg* pMsg)
     const BYTE* pFloor6 = (const BYTE*)GetSingleton_CGameReferenceData()->FindGameWorldByCodeName((std::string("INS_QINSHI_FLOOR_6")));
     if (!pFloor5 || !pFloor6)
     {
-        // BUG(GS-061): the notice is not released on this path.
         LogPrintf(0x2000000, "Can't open chin's tomb instance!! reference data is not exists!!");
         BSAssertFail();
+        g_pBSNet->ReleaseMsg(pOut);
         return;
     }
     if (*(const WORD*)pFloor5 == 0xFFFF)
