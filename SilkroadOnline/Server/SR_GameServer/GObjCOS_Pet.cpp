@@ -814,7 +814,7 @@ void CGObjCOS_GoldPet::ApplyHungerPenalty()
 {
     static const int s_anParam[] = { 13, 14, 15, 16, 5, 6, 11, 9 };
     for (int i = 0; i < (int)(sizeof(s_anParam) / sizeof(s_anParam[0])); ++i)
-        ParamKeeper_SetEntry(s_anParam[i], &m_Param, 3, NULL, 50.0f);
+        m_Param.Set(s_anParam[i], 3, 0, 50.0f);
     m_Param.Update();
 }
 

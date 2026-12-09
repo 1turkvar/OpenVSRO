@@ -3261,8 +3261,7 @@ int CGObjPC::InvestStatPoints(int nStr, int nInt)
         PCRecord(this)->SetColumn(&InstancePCData::RemainStatPoint, sPoints);
         PCRecord(this)->SetColumn(&InstancePCData::Strength,
                                  (short)(nStr + PCRecord(this)->Strength));
-        ParamKeeper_SetEntry(PARAM_STRENGTH, &m_Param, 0, NULL,
-                             (float)(WORD)PCRecord(this)->Strength);
+        m_Param.Set(PARAM_STRENGTH, 0, 0, (float)(WORD)PCRecord(this)->Strength);
     }
     if (nInt)
     {
@@ -3272,8 +3271,7 @@ int CGObjPC::InvestStatPoints(int nStr, int nInt)
         PCRecord(this)->SetColumn(&InstancePCData::RemainStatPoint, sPoints);
         PCRecord(this)->SetColumn(&InstancePCData::Intellect,
                                  (short)(nInt + PCRecord(this)->Intellect));
-        ParamKeeper_SetEntry(PARAM_INTELLECT, &m_Param, 0, NULL,
-                             (float)(WORD)PCRecord(this)->Intellect);
+        m_Param.Set(PARAM_INTELLECT, 0, 0, (float)(WORD)PCRecord(this)->Intellect);
     }
     SendCharStats();
     return 1;

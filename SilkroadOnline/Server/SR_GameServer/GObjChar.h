@@ -501,7 +501,6 @@ public:
     float GetMonsterClassFactor();                          // 0x5874D0
     DWORD GetCurSkillID();                                  // rewrite helper
     BYTE GetLifeStateByte(int nIndex);                      // rewrite helper
-    void* GetParamBlock();                                  // rewrite helper
     // sub_4B3740 (ID in eax, the block +0x1EC of the character in edi; GParamKeeper.cpp): a value of
     // the parameter keeper.
     float GetRefParam(DWORD dwID);                          // rewrite helper

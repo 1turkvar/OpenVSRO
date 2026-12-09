@@ -312,24 +312,6 @@ BOOL CRegion::CreateRefNPCs(WORD wWorldLayer)
     return TRUE;
 }
 
-// ---------------------------------------------------------------------------------------------
-// The region slots of the earlier parts (the regions of CMap::FindRegion are void*)
-
-int GameRegion_Enter(void* pRegion, CGObj* pObj, void* pOldRegion)
-{
-    return ((CRegion*)pRegion)->CanEnter(pObj, (CRegion*)pOldRegion);
-}
-
-void* GameRegion_GetLink(void* pRegion, GOBJ_PLACE place)
-{
-    return ((CRegion*)pRegion)->FindBlock(place);
-}
-
-int GameRegion_Slot11(void* pRegion)
-{
-    return ((CRegion*)pRegion)->IsActive();
-}
-
 void CRegion::WriteTime(int nOne, CMsg* pMsg)
 {
     SendToLayer((WORD)nOne, pMsg);

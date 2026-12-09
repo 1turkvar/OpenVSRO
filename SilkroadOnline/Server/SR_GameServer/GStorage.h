@@ -12,12 +12,12 @@ class CGItem;
 class CGObjChar;
 class CGStorageOP;
 class CInstanceRentItemInfo;
-class CPCInventory;
 struct CharData;
 struct RefObjCommon;
 struct PCDATA_ITEM_ENTRY;
 struct STORAGE_UPDATE;
 class CGObj;
+struct PCData;
 
 // GStorage.cpp: the item slots of a character or a storage item (the inventory of a player at
 // +0x1C10, a second storage at +0x1C34, the storage of CGItemStorage at +0x190). The slot
@@ -193,6 +193,16 @@ public:
     CGObj* GetOwner();                                      // rewrite helper
     int GetType();                                          // rewrite helper
     DWORD GetTypeDword();                                   // rewrite helper
+    GItemVector& GetSlots()                                 // +04 the slots
+    {
+        return m_vecItem;
+    }
+
+    // The loops of operation slots 31 / 43 / 39 CGPCInventoryOP and CGAvatarInventoryOP (CGChestOP
+    // for slot 39) inline (GStorage.cpp).
+    void RefreshEquipParamEntry(DWORD dwMode, int nSlots, bool bAvatar);
+    void UpdateRentItems(int nSlots);
+    BOOL AttachLinkedStorages(PCData* pData, int nFirst);
 };
 
 C_ASSERT(sizeof(GItemVector) == 0x10);
@@ -203,7 +213,5 @@ C_ASSERT(FIELD_OFFSET(CGStorage, m_nCapacity) == 0x1C);
 C_ASSERT(FIELD_OFFSET(CGStorage, m_nSize) == 0x20);
 C_ASSERT(sizeof(CGStorage) == 0x24);
 
-
-void Inventory_PutItem(CPCInventory* pInventory, BYTE bySlot, CGItem* pItem);
 
 // sub_4A6A50 (the operator of the type) and the CGStorageOP slots: GStorageOP.h.

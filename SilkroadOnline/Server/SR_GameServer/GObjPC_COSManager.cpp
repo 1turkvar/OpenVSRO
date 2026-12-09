@@ -117,11 +117,6 @@ inline CMsgStream& PCDataStream_Attach(CMsg* pMsg)
 
 }  // namespace
 
-CPCInventory* CGObjPC::Inventory()
-{
-    return (CPCInventory*)&m_Inventory;
-}
-
 // The byte +0x0E of the state block of a player (CGObj +0x30): 1 while it rides.
 BYTE& CGObjPC::RidingFlag()
 {
@@ -370,7 +365,7 @@ BOOL CGObjPC_COSManager::ReleaseCOS(COSData* pData, BOOL bKeepCOS, BYTE byKind, 
             else
                 byState = 4;
             // BUILD: the call was lost in restructure R4a (375c825); restored from its parent.
-            m_pOwner->SendItemChange((CPCInventory*)&m_pOwner->m_Inventory,
+            m_pOwner->SendItemChange(&m_pOwner->m_Inventory,
                                      bySlot, 0x40, byState, 0);
         }
     }
@@ -443,7 +438,7 @@ BOOL CGObjPC_COSManager::StoreCOS(COSData* pData)
         BYTE bySlot = m_pOwner->m_Inventory.FindItemSlotFrom((CGItem*)pItem, 13);
         if (bySlot != 0xFF)
             // BUILD: the call was lost in restructure R4a (375c825); restored from its parent.
-            m_pOwner->SendItemChange((CPCInventory*)&m_pOwner->m_Inventory,
+            m_pOwner->SendItemChange(&m_pOwner->m_Inventory,
                                      bySlot, 0x40, 3, 0);
     }
     DWORD dwRefObjID = pData->m_pCOS->GetRefObjID();
@@ -666,7 +661,7 @@ BOOL CGObjPC_COSManager::SpawnNewCOS(CDBRecord* pRecord, DWORD dwItemID)
         bySlot = m_pOwner->m_Inventory.FindItemSlotFrom((CGItem*)pObj, 13);
         if (bySlot != 0xFF)
             // BUILD: the call was lost in restructure R4a (375c825); restored from its parent.
-            m_pOwner->SendItemChange((CPCInventory*)&m_pOwner->m_Inventory,
+            m_pOwner->SendItemChange(&m_pOwner->m_Inventory,
                                      bySlot, 0x40, 2, 0);
     }
     const RefObjCommon* pRef = static_cast<CInstanceObj*>(pRecord)->m_pRefObj;
@@ -738,7 +733,7 @@ BOOL CGObjPC_COSManager::SpawnLoadedPet(CharData* pData, DWORD dwItemID)
         pRecord->SetColumn(&InstanceCOSData::State, (BYTE)(pRecord->State | 2));
     BYTE byState = pItem->GetSummonState(pRecord->State);
     // BUILD: the call was lost in restructure R4a (375c825); restored from its parent.
-    m_pOwner->SendItemChange((CPCInventory*)&m_pOwner->m_Inventory,
+    m_pOwner->SendItemChange(&m_pOwner->m_Inventory,
                              bySlot, 0x40, byState, 0);
     COSData* pEntry = COSData::New();
     pEntry->m_dwItemID = dwItemID;
@@ -859,7 +854,7 @@ void CGObjPC_COSManager::SendRentTime(DWORD dwItemID, DWORD dwCOSID)
     CTimeSpan span = timeEnd - now;
     BYTE byState = pItem->GetSummonState(pRecord->State);
     // BUILD: the call was lost in restructure R4a (375c825); restored from its parent.
-    m_pOwner->SendItemChange((CPCInventory*)&m_pOwner->m_Inventory,
+    m_pOwner->SendItemChange(&m_pOwner->m_Inventory,
                                    bySlot, 0xC0, byState, span.m_lSpan);
 }
 

@@ -358,7 +358,6 @@ inline BOOL TypeID_Is3_3_13(const WORD* pwTypeID)
 // the UPDATE statement of a dirty group (-1: all); 1 when one was built.
 // sub_4B84F0 (CGStorage::FindItemSlot from a first slot): CGStorage::FindItemSlotFrom, GStorageOP.h.
 
-class CPCInventory;
 // sub_59E750: CGCharSkillBlock::GetMasteryLevel (GObjChar.h).
 // GS34: CGObjPC::GetField_0x1C58 (player in eax).
 // GObjPC_GetField1C58: CGObjChar::GetHwanLevel (0x4AA5A0, IDA CGObjPC::GetField_0x1C58; LINKGAP pass 3).

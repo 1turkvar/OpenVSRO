@@ -26,8 +26,6 @@
 
 class AlchemyMeritOp;
 
-class CPCInventory;
-
 class CCmdSrcNet;
 
 class CByteStream;
@@ -1017,7 +1015,7 @@ public:
     // selects
     // the field: 0x20 the item, 0x40 the COS state byte, 0x80 the remaining seconds).
     // 0x4EFA00
-    int SendItemChange(CPCInventory* /*pInventory*/, BYTE bySlot, BYTE byMask, BYTE byValue,
+    int SendItemChange(CGStorage* /*pInventory*/, BYTE bySlot, BYTE byMask, BYTE byValue,
                        DWORD dwValue);
     // GS35 / GS36 (CGObjPC): the experience rate of the pets of a player is CGObjPC::m_fDropRate
     // (+0x2280); sub_4EFD10 (pet in eax, reference object in ebx, owner pushed): the pet becomes
@@ -1562,7 +1560,6 @@ public:
     CFleaMarket* GetStall();                                // rewrite helper
     void* GetTransformBuff();                               // rewrite helper
     CGuildCommon* Guild();                                  // rewrite helper
-    CPCInventory* Inventory();                              // rewrite helper
     BOOL IsInNoPartyWorld();                                // rewrite helper
     BOOL IsSlotUsable(int nSlot);                           // rewrite helper
     BOOL MenuAllowed();                                     // rewrite helper
@@ -1670,8 +1667,12 @@ public:
     DWORD GetCharID();                                      // SM address at the definition
     __int64 GetCharID64();                                  // SM address at the definition
     CCmdSrcNet* GetCmdSource();                             // SM address at the definition
-    CPCInventory* GetInventory();                           // SM address at the definition
-    CGStorage* GetInventoryStorage();                       // SM address at the definition
+    // The inventory (CGObjChar +0x1C10); its first 13 slots are the equipment when the storage
+    // type is 0.
+    CGStorage* GetInventory()
+    {
+        return &m_Inventory;
+    }
     const char* GetName2();                                 // SM address at the definition
     COpenMarketAgent* GetOpenMarketAgent();                 // SM address at the definition
     BYTE* GetParty();                                       // SM address at the definition

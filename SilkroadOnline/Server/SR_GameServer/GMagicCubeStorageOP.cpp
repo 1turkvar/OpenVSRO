@@ -56,7 +56,7 @@ int CGMagicCubeStorageOP::CountItemsHasSameRefObj(CGStorage* pStorage, BOOL bInD
     if (nFirst > nCount)
         return 0;
     int nSum = 0;
-    std::vector<CGItem*>& vecSlots = GStorage_GetSlots(pStorage);
+    std::vector<CGItem*>& vecSlots = pStorage->GetSlots();
     for (int i = nFirst; i < nCount; ++i)
     {
         CGItem* pItem = vecSlots.at(i);
@@ -136,7 +136,7 @@ BYTE CGMagicCubeStorageOP::GetLatestAvailableSlot(CGStorage* pStorage)
     int nCount = pStorage->m_nSize;
     if (nCount < 0)
         return 0xFF;
-    std::vector<CGItem*>& vecSlots = GStorage_GetSlots(pStorage);
+    std::vector<CGItem*>& vecSlots = pStorage->GetSlots();
     int nSlot = 0;
     while (nSlot < nCount && vecSlots.at(nSlot))
         ++nSlot;

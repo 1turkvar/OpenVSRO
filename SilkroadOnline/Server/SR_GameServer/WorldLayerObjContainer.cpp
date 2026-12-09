@@ -366,7 +366,7 @@ void CMap::OnTimeChanged(BOOL bForced)
     if (m_itRegion != pRegions->end())
     {
         CRegion* pRegion = m_itRegion->second;
-        if (GameRegion_Slot11(pRegion) && pRegion->IsState4ZeroOrOne())
+        if (pRegion->IsActive() && pRegion->IsState4ZeroOrOne())
             SendRegionTime(pRegion, GetSingleton_CGame());
     }
     ++m_itRegion;
@@ -417,7 +417,7 @@ int CMap::SetGameServerOnline(WORD wBodyID, BOOL bOnline)
     return nCount;
 }
 
-void* CMap::FindRegion(DWORD* pdwWorldLayer, WORD wRegionID)
+CRegion* CMap::FindRegion(DWORD* pdwWorldLayer, WORD wRegionID)
 {
     CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(*(WORD*)pdwWorldLayer);
     if (!pWorld)
@@ -425,7 +425,7 @@ void* CMap::FindRegion(DWORD* pdwWorldLayer, WORD wRegionID)
     void* pRegions = pWorld->GetWorldMap();
     if (!pRegions)
         BSAssertFail();
-    return (void*)GameWorld_FindRegion(pRegions, wRegionID);
+    return (CRegion*)GameWorld_FindRegion(pRegions, wRegionID);
 }
 
 void CMap::FitPlace(GOBJ_PLACE* pPlace2, DWORD* pdwWorldRegion, int nOne, GOBJ_PLACE place)
@@ -489,9 +489,9 @@ void CMap::CollectCells(std::vector<void*>* pVec, const GOBJ_PLACE* pPlace,
         fRadius = 1.0f;
     }
     GetSingleton_CMap();
-    void* pRegion = CMap::FindRegion((DWORD*)pdwWorldLayer, pPlace->wRegionID);
-    if (pRegion && *(DWORD*)((BYTE*)pRegion + 0xC) && GameRegion_Slot11(pRegion))
-        ((CRegion*)pRegion)->CollectBlocks((DWORD*)pdwWorldLayer, pPlace, fRadius,
+    CRegion* pRegion = CMap::FindRegion((DWORD*)pdwWorldLayer, pPlace->wRegionID);
+    if (pRegion && *(DWORD*)((BYTE*)pRegion + 0xC) && pRegion->IsActive())
+        pRegion->CollectBlocks((DWORD*)pdwWorldLayer, pPlace, fRadius,
                                            reinterpret_cast<MsgBlockVector*>(pVec));
 }
 

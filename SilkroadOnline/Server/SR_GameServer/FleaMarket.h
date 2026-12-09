@@ -26,8 +26,6 @@ class CGItem;
 
 class CByteStream;
 
-class CPCInventory;
-
 struct FMARKET_INFO;
 
 // The flea market (the stall of a player) of the game server (FleaMarket.cpp of

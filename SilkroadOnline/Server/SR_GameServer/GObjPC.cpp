@@ -9907,7 +9907,7 @@ void CGObjPC::SendGachaNotice(CGItem* pItem, const BYTE* pRequest)
 // slot, the mask and the fields of the item record it selects (1 RefItemID, 2 OptLevel, 4
 // Variance, 8 the WORD / 0x10 the DWORD Data, 0x20 the magic parameters, 0x40 byValue, 0x80
 // dwValue). 0 when the slot is empty.
-int CGObjPC::SendItemChange(CPCInventory* /*pInventory*/, BYTE bySlot, BYTE byMask, BYTE byValue,
+int CGObjPC::SendItemChange(CGStorage* /*pInventory*/, BYTE bySlot, BYTE byMask, BYTE byValue,
                             DWORD dwValue)
 {
     CGObj* pOwner = this;
@@ -11784,14 +11784,6 @@ DWORD CGObjPC::GetC0C()
     return *(DWORD*)((BYTE*)this + 0xC0C);
 }
 
-// (moved from GParamKeeper.h: the class is incomplete there)
-// The inventory of a player (CGObjPC +0x1C10); its first 13 slots are the equipment when the
-// storage type is 0.
-CGStorage* CGObjPC::GetInventoryStorage()
-{
-    return (CGStorage*)((BYTE*)this + 0x1C10);
-}
-
 // (moved from GameExtern.h: the class is incomplete there)
 // +0x1CF0 of a player and sub_4C8B90 (__stdcall): the 10 minute job of the player.
 DWORD CGObjPC::Field1CF0()
@@ -11874,12 +11866,6 @@ const std::string* CGObjPC::GetBlock128Name(BOOL* pbFound)
     if (!p)
         return NULL;
     return (const std::string*)(*(BYTE**)(p + 0x10) + 0x30);
-}
-
-// (moved from InstanceItem.h: the class is incomplete there)
-CPCInventory* CGObjPC::GetInventory()
-{
-    return (CPCInventory*)((BYTE*)this + 0x1C10);
 }
 
 // (moved from InstanceItem.h: the class is incomplete there)

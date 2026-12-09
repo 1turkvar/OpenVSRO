@@ -414,8 +414,8 @@ WORD CFleaMarket::SellFMarketItem(BYTE byIndex, CGObjPC* pBuyer)
     WORD wCount = (WORD)pSlot->pItem->GetStockCount();
     if (pBuyer->GetRecord()->RemainGold < pSlot->nPrice)
         return 0x3C11;
-    CPCInventory* pInventory = pBuyer->GetInventory();
-    if (!((CGStorage*)pInventory)->CountEmptySlot(13, -1))
+    CGStorage* pInventory = pBuyer->GetInventory();
+    if (!pInventory->CountEmptySlot(13, -1))
         return 0x3C12;
     if (m_Trade.dwStep == 5 || m_Trade.dwContextID)
         return 0x3C2E;
@@ -448,7 +448,7 @@ WORD CFleaMarket::SellFMarketItem(BYTE byIndex, CGObjPC* pBuyer)
         pEntry->m_bySlot = pSlot->bySlot;
         pEntry->m_nDBID = pSlot->nSerial;
     }
-    pEntry->m_byDestSlot = ((CGStorage*)pInventory)->FindFirstEmptySlot(13);
+    pEntry->m_byDestSlot = pInventory->FindFirstEmptySlot(13);
     BYTE byItemIndex;
     m_Trade.AddItem(((CGObjChar*)m_pOwner)->GetObjectID(), pEntry, &byItemIndex);
     if (m_Trade.dwSlotIndex >= FMARKET_INFO::SLOT_COUNT)
@@ -719,10 +719,10 @@ void CFleaMarket::OnSold()
         for (TRADE_SIDE::ItemList::iterator it = list.begin(); it != list.end(); ++it)
         {
             trade_item* pEntry = *it;
-            CPCInventory* pInventory = pBuyer->GetInventory();
+            CGStorage* pInventory = pBuyer->GetInventory();
             if (!pInventory)
                 BSAssertFail();
-            CGItem* pItem = Storage_FindItemByDBID(pInventory, pEntry->m_nDBID);
+            CGItem* pItem = pInventory->FindItemByDBID(pEntry->m_nDBID);
             if (!pItem)
             {
                 BSAssertFail();
@@ -779,10 +779,10 @@ void CFleaMarket::OnBought()
         for (TRADE_SIDE::ItemList::iterator it = list.begin(); it != list.end(); ++it)
         {
             trade_item* pEntry = *it;
-            CPCInventory* pInventory = pBuyer->GetInventory();
+            CGStorage* pInventory = pBuyer->GetInventory();
             if (!pInventory)
                 BSAssertFail();
-            CGItem* pItem = Storage_FindItemByDBID(pInventory, pEntry->m_nDBID);
+            CGItem* pItem = pInventory->FindItemByDBID(pEntry->m_nDBID);
             if (!pItem)
             {
                 BSAssertFail();

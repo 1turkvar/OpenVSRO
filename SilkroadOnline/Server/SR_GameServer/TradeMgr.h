@@ -222,12 +222,6 @@ BOOL Trs_PostWaitResponse(BYTE byQueryType, DWORD dwValue, CGObjChar* pTarget,
 // ---------------------------------------------------------------------------------------------
 // CGStorage (GStorageOP.cpp)
 
-// CGStorage::FindItemSlot (sub_4B8570, storage in esi, item pushed): the slot of the item.
-inline BYTE Storage_FindItemSlot(CPCInventory* pStorage, CGItem* pItem)
-{
-    return ((CGStorage*)pStorage)->FindItemSlot(pItem);
-}
-
 // ---------------------------------------------------------------------------------------------
 // Provided by the item part (CGItem)
 

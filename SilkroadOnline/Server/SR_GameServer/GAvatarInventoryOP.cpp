@@ -18,7 +18,7 @@ GSTORAGEOP_IMPLEMENT_POOL(CGAvatarInventoryOP)
 // CGAvatarInventoryOP::vf31 (0x4BBCD0)
 void CGAvatarInventoryOP::RefreshEquipParamEntryForPC(CGStorage* pStorage, DWORD dwArg)
 {
-    GStorageOP_RefreshEquipParamEntry(pStorage, dwArg, GSTORAGEOP_AVATAR_SLOTS, true);
+    pStorage->RefreshEquipParamEntry(dwArg, GSTORAGEOP_AVATAR_SLOTS, true);
 }
 
 // CGAvatarInventoryOP::vf34 (0x4BB8A0): every avatar item is checked, one TypeID per slot set
@@ -29,7 +29,7 @@ BOOL CGAvatarInventoryOP::CheckAvatarsetIntegrity(CGStorage* pStorage)
     if (!pStorage->GetOwner() || pStorage->GetType() == -1)
         return 0;
     std::map<WORD, int> mapTypeID;
-    std::vector<CGItem*>& vecSlots = GStorage_GetSlots(pStorage);
+    std::vector<CGItem*>& vecSlots = pStorage->GetSlots();
     for (int i = 0; i < GSTORAGEOP_AVATAR_SLOTS; ++i)
     {
         CGItem* pItem = vecSlots.at(i);
@@ -115,7 +115,7 @@ void CGAvatarInventoryOP::CheckRentalItemValidity(CGStorage* pStorage)
 {
     int nCount = pStorage->m_nSize;
     CGObj* pOwner = pStorage->GetOwner();
-    std::vector<CGItem*>& vecSlots = GStorage_GetSlots(pStorage);
+    std::vector<CGItem*>& vecSlots = pStorage->GetSlots();
     for (int i = 0; i < nCount; ++i)
     {
         CGItem* pItem = vecSlots.at(i);
@@ -140,5 +140,5 @@ void CGAvatarInventoryOP::CheckRentalItemValidity(CGStorage* pStorage)
 // CGAvatarInventoryOP::vf43 (0x4BBE60)
 void CGAvatarInventoryOP::UpdateRentItemInEquipSlot(CGStorage* pStorage)
 {
-    GStorageOP_UpdateRentItems(pStorage, GSTORAGEOP_AVATAR_SLOTS);
+    pStorage->UpdateRentItems(GSTORAGEOP_AVATAR_SLOTS);
 }

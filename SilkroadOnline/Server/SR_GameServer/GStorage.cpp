@@ -11,6 +11,7 @@
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/InstanceCOS.h"
 #include "SR_GameServer/GStorageOP.h"
+#include "SR_GameServer/GStorageOPPool.h"            // RemoveParamKeeperItemEntry_2
 
 #include <string.h>
 #include <strsafe.h>
@@ -410,11 +411,6 @@ BOOL CGStorage::PutItem(int nSlot, CGItem* pItem)
     return SetItem(nSlot, pItem);
 }
 
-void Inventory_PutItem(CPCInventory* pInventory, BYTE bySlot, CGItem* pItem)
-{
-    ((CGStorage*)pInventory)->SetItem(bySlot, pItem);
-}
-
 // sub_4B80F0
 BOOL CGStorage::SwapItem(int nSlot1, int nSlot2)
 {
@@ -687,4 +683,86 @@ void CGStorage::UpdateRentItemInEquipSlot()
 {
     GSTORAGE_DISPATCH("CGStorage::UpdateRentItemInEquipSlot", 2121, , );
     pOP->UpdateRentItemInEquipSlot(this);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The loops CGPCInventoryOP (slots 0 .. 12) and CGAvatarInventoryOP (slots 0 .. 4) share (inlined
+// into both operation classes).
+
+// Slot 31 (CGPCInventoryOP 0x4BB3E0: equipment; CGAvatarInventoryOP 0x4BBCD0: item slots 277 or
+// 284): with nMode 1 the entries of the items leave the parameter keeper first; the items for
+// which sub_492680 is 1 are attached to the owner again.
+void CGStorage::RefreshEquipParamEntry(DWORD dwMode, int nSlots, bool bAvatar)
+{
+    CGObj* pOwner = GetOwner();
+    if (!pOwner)
+        return;
+    std::vector<CGItem*>& vecSlots = GetSlots();
+    for (int i = 0; i < nSlots; ++i)
+    {
+        CGItem* pItem = vecSlots.at(i);
+        if (!pItem)
+            continue;
+        CGObj* pObj = GObj_Cast(pItem);
+        if (bAvatar ? !(pObj->IsAvatarItem() || pObj->IsDevilSpirit()) : !pObj->IsEquip())
+            continue;
+        if (dwMode == 1)
+            RemoveParamKeeperItemEntry_2(pItem, pOwner, 0);
+        if (pItem->GetRentState() == 1)
+            pItem->ApplyEquipToOwner(pOwner);
+    }
+}
+
+// Slot 43 (CGPCInventoryOP 0x4BB730, CGAvatarInventoryOP 0x4BBE60): an equipped rent item whose
+// state (+1E0) leaves 1 is taken off the parameter keeper and gets the new state; the owner is
+// refreshed (slots 314 and 334) when one changed.
+void CGStorage::UpdateRentItems(int nSlots)
+{
+    CGObj* pOwner = GetOwner();
+    BOOL bChanged = 0;
+    if (!pOwner)
+        return;
+    std::vector<CGItem*>& vecSlots = GetSlots();
+    for (int i = 0; i < nSlots; ++i)
+    {
+        CGItem* pItem = vecSlots.at(i);
+        if (!pItem || GObj_Cast(pItem)->IsEquip() != 1)
+            continue;
+        int nState = pItem->GetRentState();
+        if (((CGItemEquip*)pItem)->m_dwRentState == 1 && nState != 1)
+        {
+            bChanged = 1;
+            RemoveParamKeeperItemEntry_2(pItem, pOwner, 1);
+            ((CGItemEquip*)pItem)->m_dwRentState = nState;
+        }
+    }
+    if (bChanged == 1)
+    {
+        ((CGObjChar*)pOwner)->UpdateSpeed();
+        ((CGObjChar*)pOwner)->SendCharStats();
+    }
+}
+
+// Slot 39 (CGPCInventoryOP 0x4BB580 from the bag slot 13, CGChestOP 0x4BBF50 from slot 0): the
+// storage items (TypeID 3-2-3-1) from nFirst on hand their entries to the PCData; 0 when one
+// fails, 0 (asserted) when the storage has fewer than nFirst slots.
+BOOL CGStorage::AttachLinkedStorages(PCData* pData, int nFirst)
+{
+    int nCount = m_nSize;
+    if (nCount < nFirst)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    std::vector<CGItem*>& vecSlots = GetSlots();
+    for (int i = nFirst; i < nCount; ++i)
+    {
+        if (!vecSlots.at(i))
+            continue;
+        WORD wTypeID;
+        if (RefTypeID_Is(*GObj_Cast(vecSlots.at(i))->GetTID(&wTypeID), 0, 3, 2, 3, 1) &&
+            !pData->ApplyItemEntry(vecSlots.at(i)))
+            return 0;
+    }
+    return 1;
 }

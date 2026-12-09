@@ -97,7 +97,7 @@ public:
     WORD GetBodyID() const;                                 // rewrite helper
     void SetOnline(BOOL bOnline);                           // rewrite helper
     // The region slots 7 (+0x1C: CRegion::SendToLayer, layer 1, the 0x3027 message), 8 (+0x20:
-    // CRegion::CollectBlocks, the blocks around the place); slot 11 is GameRegion_Slot11 (GObj.h).
+    // CRegion::CollectBlocks, the blocks around the place).
     void WriteTime(int nOne, CMsg* pMsg);                   // rewrite helper
     // The flag byte +2 of the reference region (m_pRef): the safe flag (GObjCOS.cpp, slot 220 of
     // the COS) and the PK test (GObjPC_2.cpp); two rewrite helpers with the same body.

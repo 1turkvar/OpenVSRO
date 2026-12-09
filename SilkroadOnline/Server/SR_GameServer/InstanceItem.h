@@ -165,11 +165,9 @@ BOOL GameDBJob_Post(AQ_Base* pJob, int nOne);
 // Defined by GS34 / GS41 (CGObjPC), GS20 (CGObjFactory) and the inventory part
 
 // The inventory of a player (+0x1C10).
-class CPCInventory;
-
 // sub_4B8260 (CGStorage::FindFirstEmptySlot) / sub_4B81E0 (CGStorage::RemoveItem with an
 // update): CGStorage::FindFirstEmptySlot / CGStorage::RemoveItemByUpdate, GStorageOP.h.
-// sub_4B7E90 (CGStorage::SetItem): Inventory_PutItem, GStorage.h.
+// sub_4B7E90 (CGStorage::SetItem): CGStorage::SetItem, GStorage.h.
 
 // sub_489730 (source in ecx; factory, the first DWORD of the position, 0, 0, 1): a new item
 // object, NULL on failure.

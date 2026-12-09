@@ -218,11 +218,3 @@ class CGObjChar;
 
 class CGItem;
 
-// CGStorage::FindItemByDBID (0x4B85F0, storage in esi; GStorageOP.cpp): the item with the
-// DBID, NULL when there is none.
-class CPCInventory;
-
-inline CGItem* Storage_FindItemByDBID(CPCInventory* pStorage, __int64 nDBID)
-{
-    return ((CGStorage*)pStorage)->FindItemByDBID(nDBID);
-}

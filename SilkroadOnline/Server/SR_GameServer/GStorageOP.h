@@ -161,11 +161,6 @@ C_ASSERT(sizeof(CGStorageOP) == 8);
 // ---------------------------------------------------------------------------------------------
 // The members of CGStorage (GStorage.h) the operations use.
 
-// +04 the slots.
-inline std::vector<CGItem*>& GStorage_GetSlots(CGStorage* pStorage)
-{
-    return pStorage->m_vecItem;
-}
 // +14 the owner (a player or a pet).
 inline CGObj* CGStorage::GetOwner()
 {

@@ -303,23 +303,9 @@ void CParamKeeper::GetParam(WORD wID)
                  (float)pDef->nNeutral);
 }
 
-void ParamBlock_Remove(void* pBlock, WORD wParam, int nKind)
-{
-    ((CParamKeeper*)pBlock)->Remove(wParam, (DWORD)nKind);
-}
-
 float CGObjChar::GetRefParam(DWORD dwID)
 {
     // CGObjChar +0x1EC
     return (&m_Param)->GetValue((WORD)dwID);
 }
 
-void ParamKeeper_SetEntry(int nID, void* pKeeper, int nMode, void* pSource, float fValue)
-{
-    ((CParamKeeper*)pKeeper)->Set((WORD)nID, nMode, (DWORD)pSource, fValue);
-}
-
-float ParamKeeper_GetBaseModifier(WORD wID, BYTE* pKeeper, void* pKey)
-{
-    return ((CParamKeeper*)pKeeper)->GetBaseModifier(wID, (DWORD)pKey);
-}

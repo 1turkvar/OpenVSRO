@@ -952,11 +952,6 @@ void DisplayWindowGame_AddEffect(CDisplayWindow* pWnd, GOBJ_PLACE* pPlace,
 
 class CGameWorldMgr;
 
-int GameRegion_Enter(void* pRegion, CGObj* pObj, void* pOldRegion);
-
-void* GameRegion_GetLink(void* pRegion, GOBJ_PLACE place);
-
-int GameRegion_Slot11(void* pRegion);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the owner of the region link (the object at +0x12C): slots 2 (+8, enter: object,

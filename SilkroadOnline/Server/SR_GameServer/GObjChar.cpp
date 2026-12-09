@@ -806,8 +806,8 @@ void CGObjChar::SetMotionState(BYTE byState, BYTE byNext, float fTime)
     if (IsPC())
     {
         float fValue = (byState == 4) ? 8.0f : 0.8f;
-        ParamKeeper_SetEntry(25, &m_Param, 0, (void*)2, fValue);
-        ParamKeeper_SetEntry(26, &m_Param, 0, (void*)2, fValue);
+        m_Param.Set(25, 0, 2, fValue);
+        m_Param.Set(26, 0, 2, fValue);
     }
     if (byNext != 0xFF && fTime > 0.0f)
     {
@@ -1110,15 +1110,15 @@ void CGObjChar::ApplyHwanBonus(DWORD dwKind, float fValue)
     if (dwKind == HWAN_BONUS_DAMAGE)
     {
         float fNegative = -fValue;
-        ParamKeeper_SetEntry(174, &m_Param, 2, (void*)3, fNegative);
-        ParamKeeper_SetEntry(175, &m_Param, 2, (void*)3, fNegative);
-        ParamKeeper_SetEntry(176, &m_Param, 2, (void*)3, fNegative);
-        ParamKeeper_SetEntry(177, &m_Param, 2, (void*)3, fNegative);
+        m_Param.Set(174, 2, 3, fNegative);
+        m_Param.Set(175, 2, 3, fNegative);
+        m_Param.Set(176, 2, 3, fNegative);
+        m_Param.Set(177, 2, 3, fNegative);
     }
     else if (dwKind == HWAN_BONUS_SPEED)
     {
-        ParamKeeper_SetEntry(23, &m_Param, 3, (void*)0, fValue);
-        ParamKeeper_SetEntry(24, &m_Param, 3, (void*)0, fValue);
+        m_Param.Set(23, 3, 0, fValue);
+        m_Param.Set(24, 3, 0, fValue);
     }
     UpdateSpeed();                                                      // sub_4AB030
 }
@@ -1127,15 +1127,15 @@ void CGObjChar::RemoveHwanBonus(DWORD dwKind)
 {
     if (dwKind == HWAN_BONUS_DAMAGE)
     {
-        ParamBlock_Remove(&m_Param, 174, 3);
-        ParamBlock_Remove(&m_Param, 175, 3);
-        ParamBlock_Remove(&m_Param, 176, 3);
-        ParamBlock_Remove(&m_Param, 177, 3);
+        m_Param.Remove(174, 3);
+        m_Param.Remove(175, 3);
+        m_Param.Remove(176, 3);
+        m_Param.Remove(177, 3);
     }
     else if (dwKind == HWAN_BONUS_SPEED)
     {
-        ParamKeeper_SetEntry(23, &m_Param, 3, (void*)0, 100.0f);
-        ParamKeeper_SetEntry(24, &m_Param, 3, (void*)0, 100.0f);
+        m_Param.Set(23, 3, 0, 100.0f);
+        m_Param.Set(24, 3, 0, 100.0f);
         UpdateSpeed();
     }
 }
@@ -1177,9 +1177,9 @@ BOOL CGObjChar::SetBodyMode(BYTE byArg1, BYTE byArg2, float fArg3, DWORD dwArg4)
         }
     }
     if (byMode == 1 && byFlag == 1)
-        ParamKeeper_SetEntry(189, &m_Param, 0, (void*)3, 0.3f);
+        m_Param.Set(189, 0, 3, 0.3f);
     if (m_pLifeState[5] == 1 && byFlag != 1)
-        ParamBlock_Remove(&m_Param, 189, 3);
+        m_Param.Remove(189, 3);
     pLifeState = m_pLifeState;
     if (byMode != pLifeState[3] || pLifeState[5] != byFlag)
     {

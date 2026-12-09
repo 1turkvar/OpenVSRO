@@ -35,7 +35,7 @@ static CGObjChar* FindReceiver(const TRADE_INFO& trade, int i)
 // The traded item in the receiver's inventory (the exchange is done in memory first).
 static CGItem* FindTradedItem(CGObjChar* pReceiver, const trade_item* pEntry)
 {
-    return Storage_FindItemByDBID(((CGObjPC*)pReceiver)->GetInventory(), pEntry->m_nDBID);
+    return (((CGObjPC*)pReceiver)->GetInventory())->FindItemByDBID(pEntry->m_nDBID);
 }
 
 // The _LogItem row of a traded item (log operations 57 / 58 / 115 / 116).
@@ -232,13 +232,13 @@ bool AQ_ItemXChanger::Execute()
             BSAssertFail();
             return false;
         }
-        CPCInventory* pInventory = ((CGObjPC*)pReceiver)->GetInventory();
+        CGStorage* pInventory = ((CGObjPC*)pReceiver)->GetInventory();
         for (TRADE_SIDE::ItemList::const_iterator it = side.listItem.begin();
              it != side.listItem.end(); ++it)
         {
             const trade_item* pEntry = *it;
             // No NULL check: Init found every item.
-            CGItem* pItem = Storage_FindItemByDBID(pInventory, pEntry->m_nDBID);
+            CGItem* pItem = pInventory->FindItemByDBID(pEntry->m_nDBID);
             BYTE byOperation;
             if ((unsigned int)(m_Trade.nContext - TRADE_CONTEXT_PC_3) > 1)
                 byOperation = 0x26;

@@ -179,9 +179,8 @@ public:
     // CGameWorld::GetWorldContextController; CGameWorldLayer slots 2 / 3 (GetData / SetData), +8 the
     // objects (GetUsers), +0x34 the event handlers (GetEventHandlers): GameWorld.h.
     // sub_530C70 (__stdcall; g_pMap asserted by the caller): the region of the world / layer, NULL
-    // without one. Region slots 3 (+0xC, enter: object, old region), 6 (+0x18, the link of the
-    // place), 11 (+0x2C); +0x10 points to the region ID.
-    static void* FindRegion(DWORD* pdwWorldLayer, WORD wRegionID); // 0x530C70
+    // without one. +0x10 points to the region ID.
+    static CRegion* FindRegion(DWORD* pdwWorldLayer, WORD wRegionID); // 0x530C70
     // sub_530F40 (__cdecl): the regions of the server (g_wGameServerIndex) in *pVec, then only those
     // of the instance world wWorldID are kept; the count.
     static int GetServerRegionsOfWorld(WORD wWorldID, std::vector<DWORD>* pVec); // 0x530F40

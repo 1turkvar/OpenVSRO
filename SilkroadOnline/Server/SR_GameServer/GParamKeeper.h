@@ -217,19 +217,8 @@ C_ASSERT(FIELD_OFFSET(CParam, m_mapLink) == 0x30);
 
 C_ASSERT(sizeof(CParam) == 0x3C);
 
-// The register-convention entry points the other parts call (the block is CGObjChar +0x1EC).
-// sub_4B3570 (block in edi): drops the modifier of the parameter (asserted below 0x200).
-void ParamBlock_Remove(void* pBlock, WORD wParam, int nKind);
-
 // sub_4B3740: CGObjChar::GetRefParam, declared in GObjExtern.h.
 
-// sub_4B3510 (ID in edi, keeper in esi; GItemEquip.cpp, GCharAbnormalStatusMgr.cpp): an entry
-// of the parameter keeper (nMode 0 .. 3; pSource the key: the item, NULL or a small constant).
-void ParamKeeper_SetEntry(int nID, void* pKeeper, int nMode, void* pSource, float fValue);
-
-// sub_4B3830 (ID in ax, keeper in ecx; CParamKeeper::GetBaseModifier): the base modifier of
-// the key, 0 without the parameter.
-float ParamKeeper_GetBaseModifier(WORD wID, BYTE* pKeeper, void* pKey);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS34 .. GS37 (CGObjChar): the calls of the keeper into its owner.

@@ -1110,8 +1110,8 @@ void CGItem::UseRepairCount()
     CGObj* pOwner = m_pOwner;
     if (pOwner)
     {
-        CPCInventory* pInventory = ((CGObjPC*)pOwner)->GetInventory();
-        BYTE bySlot = ((CGStorage*)pInventory)->FindItemSlotFrom(this, 0);
+        CGStorage* pInventory = ((CGObjPC*)pOwner)->GetInventory();
+        BYTE bySlot = pInventory->FindItemSlotFrom(this, 0);
         if (bySlot == 0xFF)
             BSAssertFail();
         static_cast<CGObjPC*>(pOwner)->SendItemChange(pInventory, bySlot, 0x20, 0, 0);

@@ -111,7 +111,7 @@ WORD InventoryOp_MoveItem(STORAGE_UPDATE* pUpdate, CGStorage* pStorage)
 
 BYTE CGObjPC::FindStackSlotByCodeName(const char* pszCodeName, int nCount)
 {
-    CGStorage* pInventory = GetInventoryStorage();
+    CGStorage* pInventory = GetInventory();
     int nLast = pInventory->m_nSize;
     int nFirst = Inventory_GetFirstSlot(pInventory);
     BYTE bySlot = 0xFF;
@@ -144,7 +144,7 @@ BYTE CGObjPC::FindStackSlotByCodeName(const char* pszCodeName, int nCount)
 
 BYTE CGObjPC::FindSlotForItem(CGItem* pItem)
 {
-    CGStorage* pInventory = GetInventoryStorage();
+    CGStorage* pInventory = GetInventory();
     if (!GObj_Cast(pItem)->IsExpendables())
         return pInventory->FindFirstEmptySlot(Inventory_GetFirstSlot(pInventory));
 
@@ -213,7 +213,7 @@ WORD InventoryOp_PickItem(CGItem* pItem, CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
         GetSingleton_CGame()->RemoveObject(GObj_Cast(pItem));
         return 1;
     }
-    CGStorage* pInventory = pPC->GetInventoryStorage();
+    CGStorage* pInventory = pPC->GetInventory();
     if (pInventory->GetItem(bySlot))
         BSAssertFail();
     pUpdate->m_adwParam[0] = 0;
@@ -223,7 +223,7 @@ WORD InventoryOp_PickItem(CGItem* pItem, CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
 
 WORD InventoryOp_DropItem(CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
 {
-    CGStorage* pInventory = pPC->GetInventoryStorage();
+    CGStorage* pInventory = pPC->GetInventory();
     int nSlot = pUpdate->m_bySrcSlot;
     if (nSlot < 0 || nSlot >= pInventory->m_nSize)
         return 0x1806;

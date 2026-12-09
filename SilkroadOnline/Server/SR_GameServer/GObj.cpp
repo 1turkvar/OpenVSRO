@@ -39,6 +39,7 @@
 #include <strsafe.h>
 #include "BSLib/DB/Database.h"
 #include "NavMesh_new/RegionID.h"
+#include "SR_GameServer/Region.h"
 #include "SR_GameServer/Guild.h"
 #include "SR_GameServer/WorldLayerObjContainer.h"
 #include "SR_GameServer/EventArg.h"             // CGameWorldMgr, CGameWorldLayer
@@ -470,7 +471,7 @@ int CGObj::MoveToPlace(GOBJ_PLACE place, BYTE byReason)
 // slot 222 instead (mode 3).
 BOOL CGObj::UpdatePlace(GOBJ_PLACE place, BYTE byReason)
 {
-    void* pRegion = NULL;
+    CRegion* pRegion = NULL;
     if (!place.dw00)
         return FALSE;
     BOOL bEnterRegion = FALSE;
@@ -499,9 +500,9 @@ BOOL CGObj::UpdatePlace(GOBJ_PLACE place, BYTE byReason)
         goto Commit;
     if (m_pRegion && !CanChangeRegion((DWORD)m_pRegion, (DWORD)pRegion))
         return FALSE;
-    if (!GameRegion_Enter(pRegion, this, m_pRegion))
+    if (!pRegion->CanEnter(this, (CRegion*)m_pRegion))
         return FALSE;
-    if (GameRegion_Slot11(pRegion))
+    if (pRegion->IsActive())
     {
         bSetRegion = TRUE;
         goto Commit;
@@ -527,7 +528,7 @@ Commit:
             BSAssertFail();
         if (bSetRegion == 1)
             SetRegion(pRegion);
-        void* pLink = GameRegion_GetLink(pRegion, cur);
+        void* pLink = pRegion->FindBlock(cur);
         if (!pLink)
             BSAssertFail();
         ChangeRegionLink(pLink, bSetRegion, byReason ? byReason : 4);
