@@ -20,7 +20,7 @@ struct CRuntimeClass;
 
 // IsPrivilegedIP (0x4100a0): the address (network order) is in the privileged address set.
 BOOL IsPrivilegedIP(DWORD dwIP);
-// CertParam_Release (0x414410): declared in CertifyParam.h.
+// CertParam_Release (0x414410): sCertifyParam::Release, CertifyParam.h.
 // RequestIBUVImage (0x407300): asks the IBUV process for a captcha image for the login (0x6321).
 void RequestIBUVImage(CERTIFY_PARAM* pParam);
 // UserCertifier_InitProcessOverlapPool (0x40de10): the 30 certifier processes

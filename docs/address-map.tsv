@@ -1323,7 +1323,7 @@ GatewayServer	0x40fdf0	CPrivilegedIPManager::ctor	CPrivilegedIPManager::CPrivile
 GatewayServer	0x40fec0	CPrivilegedIPManager::dtor	CPrivilegedIPManager::~CPrivilegedIPManager
 GatewayServer	0x4100a0	IsPrivilegedIP	IsPrivilegedIP
 GatewayServer	0x4143b0	CUserCertifier_OverlapJob_AllocInit	CertParam_Alloc
-GatewayServer	0x414410	CertParam_Release	CertParam_Release
+GatewayServer	0x414410	CertParam_Release	sCertifyParam::Release
 GatewayServer	0x4144f0	UserCertifier_GetHandler	UserCertifier_GetHandler
 GatewayServer	0x414530	Certify_TBUser	Certify_TBUser
 GatewayServer	0x414710	Certify_CertifyUserWithKey	Certify_CertifyUserWithKey
@@ -1604,7 +1604,7 @@ AgentServer	0x404240	CAgentMainProcess::OnMsg_6905	CAgentMainProcess::OnMsg_6905
 AgentServer	0x404310	CAgentMainProcess::vf03	CAgentMainProcess::Run
 AgentServer	0x4044a0	CAgentMainProcess::OnMsg_2113	CAgentMainProcess::OnMsg_2113
 AgentServer	0x404590	sub_404590	XTrap_BroadcastStep1
-AgentServer	0x404820	sub_404820	XTrap_IsStepDue
+AgentServer	0x404820	sub_404820	sUser::IsXTrapStepDue
 AgentServer	0x409a40	sub_409A40	CToken::CToken
 AgentServer	0x409ae0	CToken::dtor	CToken::~CToken
 AgentServer	0x409bb0	sub_409BB0	CTokenManager::CTokenManager (g_TokenManager)

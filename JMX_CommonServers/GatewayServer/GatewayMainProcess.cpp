@@ -73,7 +73,7 @@ static void FailLogin(CERTIFY_PARAM* pParam, BYTE byCode)
     g_pBSNet->SendMsg(pParam->dwSessionID, pReply);
     g_pBSNet->ReleaseMsg(pReply);
     g_pBSNet->DisconnectSession(pParam->dwSessionID, 1);
-    CertParam_Release(&pParam);
+    pParam->Release();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -444,7 +444,7 @@ void CGatewayMainProcess::OnMsg_A200(CMsg* pMsg, DWORD, DWORD dwContext, CMassiv
     g_pBSNet->SendMsg(pParam->dwSessionID, pReply);
     g_pBSNet->ReleaseMsg(pReply);
     g_pBSNet->DisconnectSession(pParam->dwSessionID, 1);
-    CertParam_Release(&pParam);
+    pParam->Release();
 }
 
 // {string ID, BYTE kind, BYTE close, DWORD failures, DWORD maximum}: kind 0 wrong password
@@ -478,7 +478,7 @@ void CGatewayMainProcess::OnMsg_A111(CMsg* pMsg, DWORD, DWORD dwContext, CMassiv
         if (byClose == 1)
         {
             g_pBSNet->DisconnectSession(pParam->dwSessionID, 1);
-            CertParam_Release(&pParam);
+            pParam->Release();
         }
     }
     else if (byKind == 1)
@@ -494,7 +494,7 @@ void CGatewayMainProcess::OnMsg_A111(CMsg* pMsg, DWORD, DWORD dwContext, CMassiv
         if (byClose == 1)
         {
             g_pBSNet->DisconnectSession(pParam->dwSessionID, 1);
-            CertParam_Release(&pParam);
+            pParam->Release();
         }
         else
         {
@@ -541,7 +541,7 @@ void CGatewayMainProcess::OnMsg_A112(CMsg* pMsg, DWORD, DWORD dwContext, CMassiv
               ": %d, User Info (%d, %s)",
               pParam->pAgentBody->wID, pParam->dw0, pParam->strID.c_str());
     g_pBSNet->DisconnectSession(pParam->dwSessionID, 1);
-    CertParam_Release(&pParam);
+    pParam->Release();
 }
 
 // ---------------------------------------------------------------------------------------------

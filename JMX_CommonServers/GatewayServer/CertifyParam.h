@@ -8,7 +8,7 @@
 // One login being certified (sCertifyParam, 0x290 bytes). Taken from g_CertifyParamPool by the
 // certifier job of the login request (0x6102); it travels as the context of the relays to the
 // GlobalManager (0x6111 / 0x6112) and the AgentServer (0x6200 / 0x6203) and of the captcha
-// requests (0x6321), and goes back to the pool through CertParam_Release.
+// requests (0x6321), and goes back to the pool through sCertifyParam::Release.
 //
 // The member names of the fields the main process uses are the ones it was written against.
 
@@ -53,6 +53,10 @@ struct sCertifyParam
     std::wstring        wstrIBUVCode;   // +274  captcha code the client must type
     // CUserCertifier_OverlapJob_ClearData (0x40d2a0)
     void Clear();
+    // CertParam_Release (0x414410, UserCertifier.cpp): frees the age check record (contents 2 and
+    // 24) and returns the record to g_CertifyParamPool. The original takes the caller's pointer by
+    // address, does nothing for NULL and clears it; the callers test and clear it themselves.
+    void Release();
 };
 
 C_ASSERT(FIELD_OFFSET(sCertifyParam, strID) == 0x8);
@@ -69,7 +73,3 @@ C_ASSERT(FIELD_OFFSET(sCertifyParam, wstrIBUVCode) == 0x274);
 C_ASSERT(sizeof(sCertifyParam) == 0x290);
 
 typedef sCertifyParam CERTIFY_PARAM;
-
-// CertParam_Release (0x414410): frees the age check record (contents 2 and 24) and returns the
-// record to g_CertifyParamPool; *ppParam becomes NULL. Nothing for NULL.
-void CertParam_Release(sCertifyParam** ppParam);

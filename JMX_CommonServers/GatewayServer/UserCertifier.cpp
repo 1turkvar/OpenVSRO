@@ -62,21 +62,18 @@ sCertifyParam* CertParam_Alloc()
     return pParam;
 }
 
-void CertParam_Release(sCertifyParam** ppParam)
+// CertParam_Release (0x414410)
+void sCertifyParam::Release()
 {
-    sCertifyParam* pParam = *ppParam;
-    if (!pParam)
-        return;
-    if (pParam->dwType == 2 || pParam->dwType == 24)
+    if (dwType == 2 || dwType == 24)
     {
-        if (pParam->pFreeParam1)
+        if (pFreeParam1)
         {
-            delete pParam->pFreeParam1;
-            (*ppParam)->pFreeParam1 = NULL;
+            delete pFreeParam1;
+            pFreeParam1 = NULL;
         }
     }
-    g_CertifyParamPool.Free(*ppParam);
-    *ppParam = NULL;
+    g_CertifyParamPool.Free(this);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -102,7 +99,8 @@ bool CUserCertifier_OverlapJob::Setup(CTask* pOwner, DWORD dwProcessIndex, DWORD
 
     m_dwProcessIndex = dwProcessIndex;
     m_wShardID = wShardID;
-    CertParam_Release(&m_pCertParam);
+    if (m_pCertParam)
+        m_pCertParam->Release();
     m_pCertParam = NULL;
     m_pCertParam = CertParam_Alloc();
     m_pCertParam->Clear();
@@ -184,7 +182,8 @@ bool CUserCertifier_OverlapJob::OnComplete()
         }
         SendLoginAck(m_pCertParam->dwSessionID, 2, byCode);
     }
-    CertParam_Release(&m_pCertParam);
+    if (m_pCertParam)
+        m_pCertParam->Release();
     m_pCertParam = NULL;
     return false;
 }
@@ -243,7 +242,7 @@ BYTE CUserCertifier_OverlapJob::CheckAgentLogin(const BYTE** ppbyContent)
 
 // The handler failed: a wrong password goes to the GlobalManager (0x6111 {ID, 0}), which counts
 // the failures and answers with 0xA111; everything else is answered here.
-// BUG(GWCERT-002): the record is dropped without CertParam_Release.
+// BUG(GWCERT-002): the record is dropped without sCertifyParam::Release.
 bool CUserCertifier_OverlapJob::OnFail()
 {
     m_dwCertifyElapsed = GetTickCount() - m_dwCertifyStart;

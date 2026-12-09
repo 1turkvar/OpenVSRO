@@ -44,6 +44,11 @@ struct sUser
         dwRecvTick = GetTickCount();
     }
 
+    // sub_404820 (XTrap.cpp): TRUE (and dwXTrapTick restarted) when the last challenge is more
+    // than XTRAP_STEP_INTERVAL ago. The original takes the user as a parameter and returns FALSE
+    // for NULL; its caller (XTrap_BroadcastStep1) skips NULL users before.
+    BOOL IsXTrapStepDue();
+
     DWORD           dwSessionID;        // +4   client session
     DWORD           dwJID;              // +8   account (from the token)
     BYTE            bySecPrimary;       // +C   security groups of the token

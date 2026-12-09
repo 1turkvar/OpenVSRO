@@ -150,7 +150,7 @@ void CGatewayMainProcess::OnMsg_A203(CMsg* pMsg, DWORD, DWORD dwContext, CMassiv
         pReply->WriteBytes(&pBody->wPort, 2);
         g_pBSNet->SendMsg(pParam->dwSessionID, pReply);
         g_pBSNet->ReleaseMsg(pReply);
-        CertParam_Release(&pParam);
+        pParam->Release();
         return;
     }
     WriteByte(pReply, 2);
@@ -158,7 +158,7 @@ void CGatewayMainProcess::OnMsg_A203(CMsg* pMsg, DWORD, DWORD dwContext, CMassiv
     g_pBSNet->SendMsg(pParam->dwSessionID, pReply);
     g_pBSNet->ReleaseMsg(pReply);
     g_pBSNet->DisconnectSession(pParam->dwSessionID, 1);
-    CertParam_Release(&pParam);
+    pParam->Release();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -230,7 +230,7 @@ void CGatewayMainProcess::OnMsg_A321(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
                   pParam->strID.c_str());
     }
     g_pBSNet->DisconnectSession(pParam->dwSessionID, 1);
-    CertParam_Release(&pParam);
+    pParam->Release();
 }
 
 // The client's captcha answer {string}: right, 0xA323 {1} and 0x6112 {ID} to the GlobalManager;
@@ -286,7 +286,7 @@ void CGatewayMainProcess::OnMsg_6323(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
             LogPrintf(0x2000000, "[OnFRAMEWORKMSG_IMAGE_BASED_USER_VALIDATE_REQ] RelayMsg Failed");
             SendLoginAck(pParam->dwSessionID, FALSE, 2, 6);
             g_pBSNet->DisconnectSession(pParam->dwSessionID, 1);
-            CertParam_Release(&pParam);
+            pParam->Release();
         }
     }
     else

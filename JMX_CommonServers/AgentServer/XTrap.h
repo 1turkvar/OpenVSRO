@@ -66,9 +66,5 @@ DWORD XTrap_LoadDll();
 // XTrap runs).
 DWORD XTrap_Initialize();
 
-// sub_404820: true (and the user's tick restarted) when the user's last challenge is more than
-// XTRAP_STEP_INTERVAL ago; false for NULL.
-int XTrap_IsStepDue(sUser* pUser);
-
 // sub_404590: sends a challenge (0x2113 {1, 1, step 1 data}) to every user whose step is due.
 void XTrap_BroadcastStep1();
