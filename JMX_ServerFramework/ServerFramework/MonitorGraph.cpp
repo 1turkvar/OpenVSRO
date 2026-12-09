@@ -83,13 +83,14 @@ void MonitorGraph_StartUpdateThread()
 
 void MonitorGraph_StopUpdateThreadAndFreeCounters()
 {
-    // BUG(FWUTIL-005): the thread handle is never closed and the event handle is kept after
-    // CloseHandle.
     if (s_hStopEvent)
     {
         SetEvent(s_hStopEvent);
         WaitForSingleObject(s_hUpdateThread, INFINITE);
         CloseHandle(s_hStopEvent);
+        CloseHandle(s_hUpdateThread);
+        s_hStopEvent = NULL;
+        s_hUpdateThread = NULL;
     }
     for (CounterMap::iterator it = s_mapCounter.begin(); it != s_mapCounter.end(); ++it)
         delete it->second;
@@ -149,8 +150,7 @@ void MonitorGraph_RegisterNetEngineCounter(DWORD dwID)
         return;
 
     MONITOR_COUNTER* pCounter = new MONITOR_COUNTER;
-    // BUG(FWUTIL-004): dwMaxSamples 0, the graph drops every sample right away.
-    pCounter->dwMaxSamples = 0;
+    pCounter->dwMaxSamples = 100;      // as MonitorGraph_AddCounterLocked
     pCounter->dw4 = 0;
     pCounter->fValue = 0;
     pCounter->dwSampleCount = 0;
