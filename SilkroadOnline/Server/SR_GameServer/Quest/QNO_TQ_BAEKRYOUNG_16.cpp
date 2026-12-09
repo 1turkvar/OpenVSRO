@@ -269,8 +269,7 @@ void CloseScriptInstanceQuest(IGObj* pPlayer, sBasicQuestData* pData, DWORD dwQu
 // Then the end check: a user with no achievement count ends it (0) while its status is 1, else it
 // leaves; when none ended it the world is closed and the handler unlinks itself. 0.
 // BUG(GS-3950): _Step 1 and the COS are 8-byte values with unwritten high DWORDs.
-// BUG(GS-3973): a failed thief spawn is made active without a NULL check (a crash); a missing
-//   reference row of the COS is dereferenced too.
+// A failed thief spawn is skipped; a missing reference row of the COS is a failed spawn (2).
 // BUG(GS-3974): step 2 adds the time to the sweep time instead of setting it (the sweep time
 //   becomes about twice the elapsed time plus 141 s: the first sweep comes late).
 // BUG(GS-3975): status 3 sends "_19" and the quest event 8 to the player once per user instead
@@ -323,7 +322,8 @@ int QNO_TQ_BAEKRYEOUNG_14::OnUpdate::Handle(CGameEventArg* pArg)
         const RefObjCommon* pRef = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string("NPC_CH_QT_FLAMEMASTER_COS"));
         DWORD dwAI = g_pEventGameServer->GetAIOfCodeName(
             std::string("NPC_CH_QT_FLAMEMASTER_COS"), 0);
-        // BUG(GS-3973): pRef is not NULL-checked.
+        if (!pRef)
+            return 2;
         IGObj* pCOS = (IGObj*)(DWORD_PTR)g_pEventGameServer->SpawnMonster(
             (const DWORD*)pPlayer->GetWorldID(&pos), 2, (DWORD)pRef->ID, dwAI, place, 0, 5.0f,
             pPlayer, 0);
@@ -444,7 +444,8 @@ int QNO_TQ_BAEKRYEOUNG_14::OnUpdate::Handle(CGameEventArg* pArg)
                 IGObj* pThief = (IGObj*)(DWORD_PTR)g_pEventGameServer->SpawnMonster(
                     (const DWORD*)pPlayer->GetWorldID(&pos), 1, (DWORD)pRef->ID, dwAI, place,
                     (WORD)(int)fAngle, fRadius, NULL, 0);
-                pThief->SetChangeObjActiveState();      // BUG(GS-3973): not NULL-checked
+                if (pThief)
+                    pThief->SetChangeObjActiveState();
             }
             *pSwep = *pElapsed + 60000;
         }
@@ -785,7 +786,7 @@ QUEST_ON_ENTER_WORLD_SCRIPT_B14(QNO_TQ_BAEKRYEOUNG_16)
 // it leaves and the player gets "_42"; when none ended it the world is closed and the handler
 // unlinks itself. 0.
 // BUG(GS-3950): _Step 3 is an 8-byte value with an unwritten high DWORD.
-// BUG(GS-3973): the reference row of the COS is not NULL-checked (as _14).
+// A missing reference row of the COS is a failed spawn (2), as in _14.
 // BUG(GS-3974): step 0 adds the time to the sweep time instead of setting it (as _14).
 // BUG(GS-3975): status 3 sends "_42" and the quest event 8 to the player once per user instead
 //   of to each user (as _14), and the step goes on after the unlink.
@@ -821,7 +822,8 @@ int QNO_TQ_BAEKRYEOUNG_16::OnUpdate::Handle(CGameEventArg* pArg)
         const RefObjCommon* pRef = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string("NPC_CH_QT_MOONSHADOW_COS"));
         DWORD dwAI = g_pEventGameServer->GetAIOfCodeName(
             std::string("NPC_CH_QT_MOONSHADOW_COS"), 0);
-        // BUG(GS-3973): pRef is not NULL-checked.
+        if (!pRef)
+            return 2;
         IGObj* pCOS = (IGObj*)(DWORD_PTR)g_pEventGameServer->SpawnMonster(
             (const DWORD*)pPlayer->GetWorldID(&pos), 2, (DWORD)pRef->ID, dwAI, place, 0, 5.0f,
             pPlayer, 0);
@@ -2513,7 +2515,6 @@ int QNO_TQ_BAEKRYOUNG_17::OnSetupQuest::Handle(CGameEventArg* pArg)
 //   world is closed.
 // Then from step 1 on the end check of QUEST_ON_UPDATE_TQ (the unique's "_09" / "_12" / "_15").
 // BUG(GS-3950): _TOMBGENERAL is passed as an 8-byte value with an unwritten high DWORD.
-// BUG(GS-3971): the users of step 2 stages 0 / 1 are not NULL-checked.
 // BUG(GS-3993): the end check keeps its "all dead" flag in _MobKillTime (GS-3972): with the black
 //   or white snake alive a party that was all dead makes step 1 take the flag for a kill: after
 //   60 s the party goes to the next world (from the third world the table is read past its end,
@@ -2738,18 +2739,22 @@ int QNO_TQ_BAEKRYOUNG_17::OnUpdate::Handle(CGameEventArg* pArg)
             switch (*pStage)
             {
             case 0:
-                // BUG(GS-3971): no NULL check of the user.
                 for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
-                    it->second->SendQuestEventMessage(
-                        (DWORD)(DWORD_PTR)"SN_TALK_QNO_TQ_BAEKRYEONG_17_19", 1, 0);
+                {
+                    if (it->second)
+                        it->second->SendQuestEventMessage(
+                            (DWORD)(DWORD_PTR)"SN_TALK_QNO_TQ_BAEKRYEONG_17_19", 1, 0);
+                }
                 *pTimer += 300000;
                 ++*pStage;
                 break;
             case 1:
-                // BUG(GS-3971)
                 for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
-                    it->second->SendQuestEventMessage(
-                        (DWORD)(DWORD_PTR)"SN_TALK_QNO_TQ_BAEKRYEONG_17_20", 1, 0);
+                {
+                    if (it->second)
+                        it->second->SendQuestEventMessage(
+                            (DWORD)(DWORD_PTR)"SN_TALK_QNO_TQ_BAEKRYEONG_17_20", 1, 0);
+                }
                 *pTimer += 300000;
                 ++*pStage;
                 break;

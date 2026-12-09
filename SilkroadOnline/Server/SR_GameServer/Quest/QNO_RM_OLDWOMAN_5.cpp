@@ -177,17 +177,22 @@ int QNO_RM_OLDWOMAN_6::OnUpdate::Handle(CGameEventArg* pArg)
             switch (*pState)
             {
             case 0:
-                // BUG(GS-3951): no NULL check of the users here (states 0 and 1).
                 for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
-                    it->second->SendQuestEventMessage(
-                        (DWORD)(DWORD_PTR)"SN_TALK_QNO_RM_OLDWOMAN_6_30", 1, 0);
+                {
+                    if (it->second)
+                        it->second->SendQuestEventMessage(
+                            (DWORD)(DWORD_PTR)"SN_TALK_QNO_RM_OLDWOMAN_6_30", 1, 0);
+                }
                 *pTimer += 300000;
                 ++*pState;
                 break;
             case 1:
                 for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
-                    it->second->SendQuestEventMessage(
-                        (DWORD)(DWORD_PTR)"SN_TALK_QNO_RM_OLDWOMAN_6_31", 1, 0);
+                {
+                    if (it->second)
+                        it->second->SendQuestEventMessage(
+                            (DWORD)(DWORD_PTR)"SN_TALK_QNO_RM_OLDWOMAN_6_31", 1, 0);
+                }
                 *pTimer += 300000;
                 ++*pState;
                 break;

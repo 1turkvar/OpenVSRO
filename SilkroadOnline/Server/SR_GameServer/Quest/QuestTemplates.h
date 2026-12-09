@@ -2027,7 +2027,6 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
 //   UIIT_MSG_QUEST_INS_CONDITION and is sent to the default world (slot 190), and the handler
 //   unlinks itself. 0.
 // BUG(GS-3950): _TOMBGENERAL is passed as an 8-byte value with an unwritten high DWORD.
-// BUG(GS-3971): the users of step 2 stages 0 / 1 are not NULL-checked.
 // BUG(GS-3972): the end check keeps its "all dead" flag in _MobKillTime (2 / 1): a party that
 // was all dead while it waited for the next general makes step 0 count the 10 s from 1 / 2 ms
 // instead of from the kill, so the next general comes at once.
@@ -2171,18 +2170,24 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
                 switch (*pStage)                                                            \
                 {                                                                           \
                 case 0:                                                                     \
-                    /* BUG(GS-3971): no NULL check of the user. */                          \
                     for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end();   \
                          ++it)                                                              \
-                        it->second->SendQuestEventMessage((DWORD)(DWORD_PTR)(Msg20), 1, 0); \
+                    {                                                                       \
+                        if (it->second)                                                     \
+                            it->second->SendQuestEventMessage((DWORD)(DWORD_PTR)(Msg20),    \
+                                                              1, 0);                        \
+                    }                                                                       \
                     *pTimer += 300000;                                                      \
                     ++*pStage;                                                              \
                     break;                                                                  \
                 case 1:                                                                     \
-                    /* BUG(GS-3971) */                                                      \
                     for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end();   \
                          ++it)                                                              \
-                        it->second->SendQuestEventMessage((DWORD)(DWORD_PTR)(Msg21), 1, 0); \
+                    {                                                                       \
+                        if (it->second)                                                     \
+                            it->second->SendQuestEventMessage((DWORD)(DWORD_PTR)(Msg21),    \
+                                                              1, 0);                        \
+                    }                                                                       \
                     *pTimer += 300000;                                                      \
                     ++*pStage;                                                              \
                     break;                                                                  \

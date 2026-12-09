@@ -452,11 +452,8 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-4120](GS-4120.md) | SR_GameServer siege | minor | The forged item insert log passes the 64-bit character ID for one %d |
 | [GS-3930](GS-3930.md) | SR_GameServer quest | wrong | QTUTORIAL2_EU_5 gives the step weapon twice on the accepted page |
 | [GS-3950](GS-3950.md) | SR_GameServer quest | minor | The instance quest OnEnterWorld / OnDead handlers write layer values with unwritten high DWORDs |
-| [GS-3951](GS-3951.md) | SR_GameServer quest | crash | QNO_RM_OLDWOMAN_6 OnUpdate step 2 messages every instance user without a NULL check |
 | [GS-3970](GS-3970.md) | SR_GameServer quest | wrong | The TQ OnDeadForGeneral4 handlers attach the teleport inside the user loop |
-| [GS-3971](GS-3971.md) | SR_GameServer quest | crash | The TQ four-general OnUpdate messages the users of time stages 0 / 1 without a NULL check |
 | [GS-3972](GS-3972.md) | SR_GameServer quest | wrong | The TQ four-general OnUpdate keeps its all-dead flag in _MobKillTime |
-| [GS-3973](GS-3973.md) | SR_GameServer quest | crash | QNO_TQ_BAEKRYEOUNG_14 OnUpdate uses spawn results and a reference row without NULL checks |
 | [GS-3974](GS-3974.md) | SR_GameServer quest | wrong | QNO_TQ_BAEKRYEOUNG_14 OnUpdate adds the elapsed time to the next sweep time |
 | [GS-3975](GS-3975.md) | SR_GameServer quest | wrong | QNO_TQ_BAEKRYEOUNG_14 OnUpdate time-out messages the player once per user |
 | [GS-3990](GS-3990.md) | SR_GameServer quest | crash | The Hwan ghost instance OnUpdate spawns the ghost without its reference row |
