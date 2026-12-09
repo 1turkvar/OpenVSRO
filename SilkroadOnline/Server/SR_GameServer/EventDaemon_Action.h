@@ -63,7 +63,7 @@ public:
     virtual int vf03(DWORD dwTick, DWORD dwTickCount);                      // 3
     // CEDA_ObjSpawner::vf04 (0x60ED90): the in-use byte goes, then the pool (no reset);
     // "why do you about to delete already deleted !!! [CEDA_ObjSpawner]" and an assert when it
-    // was not in use. eax: the pool's leftover (no caller reads it).
+    // was not in use.
     virtual void Release();                                                 // 4
     void ResetForPool() {}
 
@@ -88,7 +88,6 @@ public:
     // the attack skill. Nothing (logged) when a place has no cell.
     void SpawnMonsters(int nTick, int nTickCount);
     // sub_60F450 (action in eax): the box gets the daemon's job name and its dead handler.
-    // eax: the handler's result (no caller reads it).
     void RegisterPandora();
     // sub_60F4A0 (action in eax): a pandora box takes the damage of its max HP and is
     // forgotten.
@@ -106,7 +105,7 @@ public:
     // sub_60F710 (__stdcall action; vf03 kind 1): m_by19 items of the reference m_dw27C (the count
     // 1 .. 100): SpawnEquipItem with the plus m_by280 (1 .. 8) and the flags m_by284 for an
     // equipment item, else SpawnItem with the stack m_w282 (1 .. MaxStack); the clamped values
-    // are stored back. eax: a leftover (void here).
+    // are stored back.
     void SpawnItems();
     // sub_60F8A0 (plus in cl, reference in edx; action, position, flags pushed): an equipment
     // item dropped at the position (flag 1 variance, flag 2 MATTR_NOT_REPARABLE). 1 or 0.

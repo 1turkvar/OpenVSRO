@@ -53,9 +53,8 @@ public:
     virtual int GetWinner();                                                // 3
     // CBattleArenaInfoPoint::vf04 (0x663BB0, chunk 110): for a world of the battle arena the base
     // update, a pending score board once 3 s passed since the last one, then every due respawn
-    // (one monster each, SpawnMonsters) leaves the list. eax: a leftover (0 here; no caller
-    // reads it).
-    virtual int Update();                                                   // 4
+    // (one monster each, SpawnMonsters) leaves the list.
+    virtual void Update();                                                  // 4
     // CBattleArenaInfoPoint::vf07 (0x663DC0): a player killed by a player: 6 points, then the
     // ticket roll.
     virtual void OnPlayerKilled(CGObj* pVictim, CGObj* pKiller);            // 7

@@ -44,7 +44,7 @@ public:
     // sub_63C360 (__thiscall list; handler, bRemove; CEVENTHandler::Unlink (sub_63CCB0, chunk 30),
     // CEventHandlers::RemoveHandler): the first link of the handler leaves the list (with
     // bRemove after RemoveHandler on its table); a link without table or handler asserts and is
-    // skipped. eax: the erase result, or the end of the list; the callers ignore it.
+    // skipped.
     void Unlink(CEVENTHandler* pHandler, BYTE bRemove);
     // sub_63C400 (list in ebx; the quests' OnAbortQuest): the first link of a kind 0 handler of
     // event 12 is removed from its table (RemoveHandler without unlink) and leaves the list.

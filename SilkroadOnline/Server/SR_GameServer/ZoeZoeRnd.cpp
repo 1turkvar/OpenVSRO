@@ -3120,7 +3120,7 @@ BOOL Skill_IsValidTarget(CGObjChar* pChar, CGObjChar* pTarget, const RefSkill* p
 }
 
 // CheckSkillPreEngageCondition_2 (0x58D8F0): the checks run in the binary's order; each error
-// returns at once. The final 0 is "xor ax, ax" (the upper half of eax is a leftover).
+// returns at once.
 WORD CheckSkillPreEngageCondition_2(CGObjChar* pChar, Skill::sSkillPreEngageData* pTargetBlock, int nKind,
                                     const RefSkill* pSkill)
 {
@@ -3843,7 +3843,7 @@ void Skill::sSkillActorData::HitTargets(CGObjChar* pCaster,
 // objects of 'pw' / 'onff' / 'summ' (their blocks from the pools of sub_5AA330 / sub_5AA390 /
 // sub_5AA3F0), the marks on the skill block, the relation of 'hntp' (+0x48C) and the
 // three parts sSkillActor::ApplyCharParams (on the COS owner for a COS with Target_Required) /
-// sub_593F50 / sSkillActor::AddParamStatus. eax: AddParamStatus's leftover; the callers ignore it.
+// sub_593F50 / sSkillActor::AddParamStatus.
 void EngageSkill(CGObjChar* pChar, Skill::sSkillActor* pAction)
 {
     if (g_bLogDeadSkill)
@@ -4130,7 +4130,7 @@ void Skill::sSkillActorData::ApplyHitResult(CGObjChar* pCaster,
 }
 
 // sub_593F50 (__cdecl): the target vector is walked with checked iterators in the binary
-// (Xran / Xinvarg); plain iterators here. eax is a leftover; EngageSkill ignores it.
+// (Xran / Xinvarg); plain iterators here.
 void Skill::sSkillActor::ApplyEffects(CGObjChar* pChar)
 {
     const RefSkill* pSkill = pData->pSkill;
@@ -4411,8 +4411,7 @@ void Skill::sSkillActor::ApplyEffects(CGObjChar* pChar)
     }
 }
 
-// sub_594AC0 (__cdecl). eax: AddSkillParams' leftover (or the store's after a failed 'reqi');
-// EngageSkill ignores it.
+// sub_594AC0 (__cdecl).
 void Skill::sSkillActor::ApplyCharParams(CGObjChar* pChar, BOOL bNoStatsSend)
 {
     const RefSkill* pSkill = pData->pSkill;
@@ -4556,9 +4555,9 @@ void Skill::sSkillActor::ApplyCharParams(CGObjChar* pChar, BOOL bNoStatsSend)
     pBlock->AddSkillParams(pSkill);
 }
 
-// sub_596E50 (character in ebx, action pushed): the returned al is always 0 and EngageSkill
-// ignores it. The flags DWORD of the spawn has only its low byte set in the binary (the rest is
-// a stack leftover); the place's WORD +0x0A is not copied there either.
+// sub_596E50 (character in ebx, action pushed). The flags DWORD of the spawn has only its low
+// byte set in the binary (the rest is a stack leftover); the place's WORD +0x0A is not copied
+// there either.
 void Skill::sSkillActor::SummonMonsters(CGObjChar* pChar)
 {
     if (!Obj(pChar)->IsMonster())
@@ -5007,8 +5006,7 @@ void CGCharSkillBlock::UpdateFlags(DWORD dwValue, Skill::sSkillActorData* pParam
     }
 }
 
-// sub_59DEB0 (item in eax, block in ecx): the item leaves the 17 maps of the block. The binary
-// leaves the last find / erase result in eax (the callers ignore it).
+// sub_59DEB0 (item in eax, block in ecx): the item leaves the 17 maps of the block.
 void CGCharSkillBlock::RemoveItemResists(CGItem* pItem)
 {
     for (int i = 0; i < 17; ++i)
@@ -5119,7 +5117,7 @@ WORD CGCharSkillBlock::DeleteItems(const char* pszCodeName, int nCount, DWORD dw
 }
 
 // sub_5A0240 (block in eax, owner pushed): every buff of the block leaves the parameters of the
-// owner. The binary leaves the last result in al (the caller ignores it).
+// owner.
 void CGCharSkillBlock::RemoveOwnerBuffs(CGObjChar* pOwner)
 {
     SkillBlockList& list = m_listBuff;
@@ -5127,8 +5125,7 @@ void CGCharSkillBlock::RemoveOwnerBuffs(CGObjChar* pOwner)
         pOwner->m_Param.RemoveFromAllAndNotify((DWORD)*it);
 }
 
-// sub_5A03A0: an active link without a partner link is switched off and logged. The binary
-// leaves the eax of the last call in eax (the callers ignore it).
+// sub_5A03A0: an active link without a partner link is switched off and logged.
 void CGCharSkillBlock::ShareDamageWithLink(CGObjChar* pOwner, int* pnDamage)
 {
     Skill::sSkillActor* pLink = m_pLink;
@@ -5162,8 +5159,7 @@ void CGCharSkillBlock::ShareDamageWithLink(CGObjChar* pOwner, int* pnDamage)
 }
 
 // sub_5A04A0: the share is amount / count of the list (a float); the two percentages of 'lkdh'
-// of it are truncated by fistp and capped by its third value. The binary leaves the last result
-// in al (the caller ignores it).
+// of it are truncated by fistp and capped by its third value.
 void CGCharSkillBlock::RecoverLinks(DWORD dwAmount)
 {
     DWORD dwCount = (DWORD)m_listPartyLink.size();
@@ -5432,7 +5428,6 @@ INT_PTR CGCharSkillBlock::RemoveSkillParams(const RefSkill* pSkill)
 // every active buff (+0x18 the actor: BYTE +0x20 == 1, the skill's Basic_Activity set) whose
 // 'skc' block shares a bit with byFlags, or that overlaps pOther, is ended: event 6 of its
 // action handler (3: 0xB072 to the region), its parameters, its keeper entries and the action.
-// The binary returns a leftover byte in al; every caller ignores it.
 void CGCharSkillBlock::EndBuffsByFlags(BYTE byFlags, const RefSkill* pOther)
 {
     CGObjChar* pOwner = m_pOwner;
@@ -5649,8 +5644,7 @@ BOOL CGCharSkillBlock::IsOwnGuildSiegeObject(CGObjChar* pChar)
 // the skill leaves the learned skills (RemoveSkill inlined), then every buff of the reference
 // skill that is not in state 2 ends like in the skill change above (slot 6 of the handler, 0xB072
 // {1, action ID} to the region when it answers 3, the parameters, the parameter keeper, the
-// action), and the skill lists are rebuilt. eax: RebuildSkillLists' leftover (the caller ignores
-// it).
+// action), and the skill lists are rebuilt.
 void CGCharSkillBlock::RemoveGrantedSkill(DWORD dwSkillID)
 {
     RemoveSkill(dwSkillID);
@@ -7389,7 +7383,7 @@ int CGCharSkillBlock::PreEngage(Skill::sSkillPreEngageData* pTargetBlock)
 
 // sub_59ACD0 (__stdcall; CGObjPC::vf391, the revival of a player): every learned passive skill
 // (Basic_Activity 0) is engaged again (event 3 of a new action). The checked tree iterators
-// are walked as plain iterators. eax: a leftover; the callers ignore it.
+// are walked as plain iterators.
 void CGCharSkillBlock::EngagePassiveSkills()
 {
     for (std::map<DWORD, Skill::sSkill*>::iterator it = m_mapSkill.begin();

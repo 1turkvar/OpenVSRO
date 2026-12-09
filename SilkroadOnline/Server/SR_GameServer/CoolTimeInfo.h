@@ -27,7 +27,7 @@ struct sCoolTimeInfo
     void ReleaseSkillRecord(PC_BLOCK_1F40* pBlock);
     // GetTickCount_wrap_12 (0x64B120; kind in eax, duration in ecx, entry in esi, group and
     // record pushed; StartSkillCoolTime): the entry starts now. The other stores of
-    // StartSkillCoolTime are inlined copies of it. eax: the record (ignored).
+    // StartSkillCoolTime are inlined copies of it.
     void Set(DWORD dwNewKind, DWORD dwNewDuration, BYTE byNewGroup, CInstanceTimedJob* pNewRecord);
 
     DWORD               dwKind;             // +00 the record slot (0: none)

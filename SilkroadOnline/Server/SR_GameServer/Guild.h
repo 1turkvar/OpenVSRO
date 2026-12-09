@@ -84,7 +84,7 @@ public:
     void Recall(const Vector3* pPos, DWORD* pdwWorldRegion, WORD wRegionID);
     // sub_5C3770 (player in eax, guild in edi; CGObjPC::vf391, sub_5C8BF0, sub_5C8D40): the
     // member of the player's CharID gets the player (+0x10) and the player the guild
-    // (CGObjPC::SetGuild). Nothing for no player or no member. eax: the last call's leftover.
+    // (CGObjPC::SetGuild). Nothing for no player or no member.
     void AttachPC(CGObjPC* pPC);
     // sub_5C3D80 (guild in eax; sub_5CA1B0): 0x38F5 {1} to the local members; a guild in a war
     // asserts (the low byte of the hostile count); then for every member log 63 (master flag)
@@ -203,7 +203,7 @@ public:
     void ResetSiegeAuthority();                             // 0x437B00
     // sub_5C36C0 (text in eax, sender name in ecx; guild, type pushed; CGObjChar::vf382): the guild
     // (5) / alliance (11) chat to the shard manager: 0x78FE {7, the guild ID, the type, the name,
-    // the text}. al: the send result; the caller ignores it.
+    // the text}.
     void SendChat(const std::string& strText, const std::string& strName, int nType); // 0x5C36C0
     // sub_5C6240 (player in ecx, level pushed; sub_5C63D0): the guild may rise from the level
     // (1 .. 4): the player's gold (signed 64-bit) is at least the level's gold cost (0x4C31 if not),

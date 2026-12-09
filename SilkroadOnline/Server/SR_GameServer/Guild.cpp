@@ -873,7 +873,7 @@ void CGuildManager::OnDonateGP(CMsg* pMsg)
 }
 
 // sub_5CA5A0 (packet in eax, manager in ecx): alliance ID, the two guild IDs. The new record
-// (table 0x0D) gets its slot 5 (InitData) and the ID. ax: a leftover (ignored).
+// (table 0x0D) gets its slot 5 (InitData) and the ID.
 void CGuildManager::OnAllianceCreated(CMsg* pMsg)
 {
     DWORD dwAllianceID;
@@ -908,8 +908,7 @@ void CGuildManager::OnAllianceCreated(CMsg* pMsg)
     pGuild2->SetAlliance(pAlliance);
 }
 
-// sub_5CA740 (packet in eax, manager pushed): alliance ID, guild ID, slot. al: a leftover
-// (ignored).
+// sub_5CA740 (packet in eax, manager pushed): alliance ID, guild ID, slot.
 void CGuildManager::OnAllianceGuildJoined(CMsg* pMsg)
 {
     DWORD dwAllianceID;
@@ -2077,7 +2076,7 @@ void CGuild::NotifyAllyJoined(CGuild* pAlly)
 }
 
 // sub_5C4550 (alliance in eax, guild in esi): the record is written without a check (the
-// callers pass guilds with records). ax: 1 (the callers ignore it).
+// callers pass guilds with records).
 void CGuild::SetAlliance(CAlliance* pAlliance)
 {
     DBRecord_SetColumn(m_pRecord, CInstanceGuild::s_TableInfo, m_pRecord->Alliance,

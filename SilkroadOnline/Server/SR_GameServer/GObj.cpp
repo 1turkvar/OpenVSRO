@@ -564,7 +564,7 @@ __int64* CGObj::GetWorldLayerData(const char* pszName)
     return pLayer->GetData(pszName);
 }
 
-// CGObj::vf151 (0x485100): eax is the layer slot's leftover (the slot returns nothing).
+// CGObj::vf151 (0x485100)
 void CGObj::SetWorldLayerData(const char* pszName, const __int64* pValue)
 {
     CGameWorldLayer* pLayer = m_WorldContext.m_pLayer;

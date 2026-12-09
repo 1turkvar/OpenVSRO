@@ -40,7 +40,7 @@ public:
     virtual DWORD Init(DWORD dwID, BYTE byKind, DWORD dw10, DWORD dw14);    // 2
     virtual void Slot03() {}                                                // 3 (nullsub_1)
     // CVote::vf04 (0x5E7870; CVoteManager::RemoveVote): every ballot back to its pool
-    // (CVoteResult::FreePtr), then the map is emptied. eax: the map head (ignored).
+    // (CVoteResult::FreePtr), then the map is emptied.
     virtual void ClearResults();                                            // 4
 
     // sub_5E74E0 (vote in edi; Release, FreePtr, CVoteManager::CreateVote): ID, kind, +0x10,

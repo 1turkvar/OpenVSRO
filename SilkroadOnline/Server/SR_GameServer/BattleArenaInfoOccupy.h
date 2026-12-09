@@ -28,8 +28,8 @@ public:
     virtual void Initialize();                                              // 1 (0x663010)
     // CBattleArenaInfoOccupy::vf04 (0x663180): CBattleArenaInfo::Update, then every third call
     // 0x34D2 {0xFF, 0x20, the occupant counts of team 0 and 1 (BYTE)} to every team member
-    // online. eax: the base's result, else the address of the team map.
-    virtual int Update();                                                   // 4 (0x663180)
+    // online.
+    virtual void Update();                                                  // 4 (0x663180)
     // CBattleArenaInfoOccupy::vf09 (0x6632A0, retn 0Ch; object, zone, enter): when the zone's
     // code name equals m_strZoneName (CompareStringA 0x400 / NORM_IGNORECASE |
     // NORM_IGNOREKANATYPE), the player enters (nEnter 1: AddOccupant) or leaves (RemoveOccupant)

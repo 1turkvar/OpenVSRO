@@ -175,8 +175,7 @@ public:
     // requester (+2C) the world of the job (+34; 0xFFFF asserted) must exist ("Confirmed
     // GameWorld is not exists!! ..." otherwise) with the layer ("Confirmed GameWorld Layer is not
     // exists!! ..." and asserted otherwise); then, for a non-zero m_Param.m_b24, the player's
-    // slot 81 (RaiseEvent2) with that event, 0 and the world / layer DWORD. The binary returns
-    // al (a leftover); the caller ignores it.
+    // slot 81 (RaiseEvent2) with that event, 0 and the world / layer DWORD.
     static void OnCreateWorldResult(trs_sm_gameworldjob* pJob, CMsg* pMsg);
     // sub_5F8510 (job in esi; trs_sm_gameworldjob::OnTimeout / OnFailure, the failed request
     // of query type 7): the answer opcode 0xBC14 is asserted; query type 1 goes to
@@ -226,7 +225,7 @@ public:
     // sub_5F8890 (world pushed; sub_6232C0): slot 37 of the game world, 0 (asserted) without.
     int Sub5F8890(DWORD dwWorld);
     // sub_5F88C0 (world / layer, player pushed; CGObjPC::vf391): slot 38 of the game world of
-    // the low WORD with the player (asserted to exist). eax: the slot's leftover.
+    // the low WORD with the player (asserted to exist).
     void Sub5F88C0(DWORD dwWorldLayer, CGObjPC* pPC);
     // sub_5F88F0 (world pushed as a DWORD, only its low WORD goes to FindWorld): slot
     // 31 (+0x7C) of the game world, asserted 0 without one. 1 for a siege world (the weapon
@@ -256,7 +255,7 @@ public:
     // the key (box office slot 6) it is asserted. A siege dungeon wicket (kind 8) closes the
     // fortress dungeon; the layer's +0x6C becomes 1. Every player of the layer in that world /
     // layer goes to the world of its record, layer 1 (Sub5F7520); an empty layer of this
-    // server tells the shard manager (0x7C14 {3, world, layer}). al: a leftover (ignored).
+    // server tells the shard manager (0x7C14 {3, world, layer}).
     void OnCloseLayer(CMsg* pMsg);
     // sub_5F8AA0 (code name in ecx; gate, two values, owner pushed; CWicket::vf10 kind 9 takes
     // the manager singleton first, the function gets no object): a structure of the reference

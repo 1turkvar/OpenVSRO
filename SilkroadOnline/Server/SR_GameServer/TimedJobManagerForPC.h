@@ -17,7 +17,7 @@ public:
     // owner's peer messages (CGObj slots 158 / 159) and GameDBJob_Post.
     virtual void* CreateRecord();                                           // 2
     virtual AQ_TimedJob* CreateInsertJob();                                 // 3
-    virtual BYTE DeleteJobRecord(CTimedJob* pJob);                          // 4
+    virtual void DeleteJobRecord(CTimedJob* pJob);                          // 4
     virtual void LogItem(BYTE byOperation, BYTE byFrom, BYTE byTo, DWORD dw64, int n68,
                          CGObjChar* pOther, CGItem* pItem, const void* pParam); // 5
     virtual void LogChar(BYTE byOperation, DWORD dw10, DWORD dw14, const char* pszDesc); // 6

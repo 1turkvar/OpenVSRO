@@ -40,7 +40,7 @@ public:
     virtual ~CSiegeFortressMgr();                                           // 0 (0x62E430 / 0x62E380)
     // vf01 (0x62E960): loads the fortresses (sub_62E680), then sub_631D10; FALSE on failure.
     virtual BOOL Initialize();                                              // 1
-    // vf02 (0x62EAB0): ClearQuests, then DeleteFortresses. eax: the latter's leftover (unused).
+    // vf02 (0x62EAB0): ClearQuests, then DeleteFortresses.
     virtual void Clear();                                                   // 2
 
     // Chunk 109.
@@ -119,7 +119,7 @@ public:
     void OnServerClosed();
     // sub_631FE0 (ID in eax, BYTE in bl, manager pushed; the 0x3542 notice): the record's
     // IntroductionModificationPermission of the fortress. Asserted without the fortress or its
-    // record. eax: the record (or the assert's); the caller ignores it.
+    // record.
     void SetIntroductionPermission(DWORD dwID, BYTE byValue);
     // sub_631FB0 (ID in eax, manager and text pushed; the 0x3542 notice): the fortress's
     // SetIntroduction, asserted without the fortress.
@@ -141,7 +141,7 @@ public:
     // 8): the open dungeon of the fortress is closed: the flag +0xFC is cleared; on this server
     // QUERY_SIEGE_7 is posted, +0xFD cleared and the log 13 written; then 0x385F {22} to the
     // owner guild's alliance, or to the guild's local members without one. Asserted and logged
-    // without the guild. eax: the low byte of the last call's result; the callers ignore it.
+    // without the guild.
     void CloseDungeon(DWORD dwFortressID);
 
     // The jobs of the NPC request 0x705E (the kind in the comment; GObjPC_Siege.cpp). They are

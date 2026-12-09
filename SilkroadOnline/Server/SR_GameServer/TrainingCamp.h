@@ -63,14 +63,14 @@ public:
     // sub_5DCDE0 (camp in eax, player in esi; CGObjPC::vf391): the member of the player's CharID
     // gets the player (+0x38) and the player the camp (+0x1CCC); the member keeps the player's
     // world / layer (+08), region and truncated position (+0C .. +12). Nothing for no player or
-    // no member. eax: the truncated z (the caller ignores it).
+    // no member.
     void AttachPC(CGObjPC* pPC);
     // sub_5DCE80 (player in eax, camp pushed; CGObjPC::NotifyRelations, sub_5DFE10, sub_5E0A30):
     // the member of the player's CharID keeps the player's world / layer, region and truncated
     // position, the camp members get it (BroadcastMemberPosition) and the shard manager gets
-    // 0x7C81 {13, camp ID, CharID, world / layer, region, x, y, z}. al: the send's result, else
-    // the leftover of the lookups (0 without player or member).
-    BYTE OnMemberMoved(CGObjPC* pPC);
+    // 0x7C81 {13, camp ID, CharID, world / layer, region, x, y, z}. Nothing without the player
+    // or its member.
+    void OnMemberMoved(CGObjPC* pPC);
     // sub_5DE340 (__stdcall camp, member; sub_5DCE80, sub_5DD4A0): 0x3C80 {13, CharID, the
     // online player's name (his character name in job state 4, else his nick name; "" when
     // offline), world / layer, region, x, y, z} to the online members except the member itself.
@@ -82,7 +82,7 @@ public:
     void OnMemberPosition(CMsg* pMsg);
     // sub_5DDAF0 (camp in eax; sub_5E04F0): 0x3C80 {1} to the local members; every member is
     // logged (102: CharID, leader flag) and its online player loses the camp pointer (a leader
-    // also the honor buffs, CancelHonorBuffs). eax: the iterator leftover (ignored).
+    // also the honor buffs, CancelHonorBuffs).
     void NotifyDisbanded();
     // sub_5DE820 (camp in ecx, CharID in edi; CGObjPC::vf391): the buff records of a member that
     // is not a mentor are loaded again (asserted) and taken by the member (LoadBuffs). 1, or 0
@@ -342,7 +342,7 @@ public:
     // 104 of the CharID (Param1).
     void OnCampCreated(trs_sm_trainingcampjob* pJob);                       // 0x5DFCC0
     // sub_5DFA80 (job in eax; type 1): a timed job (category 2, job ID 7) for the requester,
-    // then 0xB471 {1}. eax: SendMsgToPeer's result (no caller reads it).
+    // then 0xB471 {1}.
     static void OnJoinRequested(trs_sm_trainingcampjob* pJob);              // 0x5DFA80
     // sub_5DFE10 (__thiscall manager, job; type 2, a member joined): nothing without the camp of
     // the subject ID; the target player gets the char log 106, 0x3C80 {10, 1, the camp (slot 4,
@@ -358,11 +358,11 @@ public:
     // 1 (slot 92), 0xB475 {1}; else 0xB476 {1}. eax: SendMsgToPeer's result.
     static void OnGraduated(trs_sm_trainingcampjob* pJob);                  // 0x5DFC30
     // sub_5DFF00 (job in eax, manager pushed; type 7): 0xB477 {1} to the requester; a missing
-    // requester or camp of the subject ID asserts. eax: the assert's or the send's leftover.
+    // requester or camp of the subject ID asserts.
     void OnCampLeft(trs_sm_trainingcampjob* pJob);                          // 0x5DFF00
     // sub_5DFF70 (__stdcall job; type 16): 0xB47A {1, the registration, the graduate count of
     // the player's camp (asserted)}; without the requester 0x3C80 {18, subject ID} goes to the
-    // shard manager. al: a leftover.
+    // shard manager.
     static void OnBoardRegistered(trs_sm_trainingcampjob* pJob);            // 0x5DFF70
     // sub_5E0020 (job in eax; type 17): 0xB47B {1, the registration}; without the requester as
     // OnBoardRegistered.
@@ -609,7 +609,7 @@ public:
     virtual void Release();                                                 // 0
     // sub_5E7670 (pointer in esi; CVote::ClearResults, CVote::OnBallot): a ballot in use is
     // cleared (vote ID, CharID 0, choice 0xFF) and goes back to the pool; the pointer becomes
-    // NULL. eax: the Free's result or the ballot (ignored).
+    // NULL.
     static void FreePtr(CVoteResult*& pResult);
     // vector deleting dtor 0x5EA2E0
     virtual ~CVoteResult() {}                                               // 1

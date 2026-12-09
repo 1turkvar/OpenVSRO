@@ -212,12 +212,12 @@ struct PC_BLOCK_22C0
     // records go back to table 0x37. FALSE for a NULL record or a theme that cannot be made.
     BOOL Load(std::list<CDBRecord*>* pList);
     // sub_69E210 (block in eax; CGObjPC::vf214, the destructor): owner 0, every theme released
-    // (slot 0), the map emptied. eax: the map head, a leftover every caller ignores.
+    // (slot 0), the map emptied.
     void Release();
     // sub_69E530 (stream in eax; block, mode pushed; CGObjPC::vf294): mode 1 only (else an
     // assert): the theme count, then (theme ID, word index, bits) for every nonzero word of every
     // theme. A NULL theme or one without slot words is logged, asserted and disconnects the
-    // player (the stream stops there). eax: a leftover; the caller ignores it.
+    // player (the stream stops there).
     void WriteToStream(CByteStream* pStream, int nMode);
     // sub_69E790 (__stdcall block, code name; CGObjPC::RegisterCollectionBookItem): the item of the
     // code name into its theme (made when needed) unless its slot is set already, then

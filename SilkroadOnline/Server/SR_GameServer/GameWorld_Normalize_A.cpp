@@ -27,9 +27,9 @@ BYTE CGameWorld_Normalize_A::CloseLayer(WORD wLayerID)
 }
 
 // CGameWorld_Normalize_A::vf04
-int CGameWorld_Normalize_A::Release()
+void CGameWorld_Normalize_A::Release()
 {
-    return CDataDrivenGameWorld::Release();
+    CDataDrivenGameWorld::Release();
 }
 
 // CGameWorld_Normalize_A::vf20 (the result compared with 1 without effect)

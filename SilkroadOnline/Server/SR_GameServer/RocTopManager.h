@@ -89,7 +89,7 @@ public:
     // OnSealStoneSpawnMonsterDead handlers): every object of the layer gets 0x300C: kind 0
     // {0x0C14, byValue}, 1 {0x0C15, byValue}, 2 {0x0C16, the text}; kind 3 releases the message
     // and calls slot 196 (EnterScriptMode) with the text and byValue; another kind releases it
-    // and asserts. Nothing without the world or the layer. eax: a leftover (void here).
+    // and asserts. Nothing without the world or the layer.
     static void SendToLayer(DWORD dwWorldLayer, BYTE byKind, BYTE byValue,
                             const std::string* pText);              // 0x64AD00
     // sub_64AEE0 (__stdcall world key; ROCTOP OnUpdate): every user of the layer of the key that

@@ -250,7 +250,7 @@ void QuestScripts_RegisterEvents(Quest::CGameServer* pServer)
         g_vecBasicQuest.push_back(&g_QEV_WINTER_EVENT_2009);
 }
 
-// sub_915680. eax: push_back's (no caller reads it).
+// sub_915680.
 void QuestScripts_RegisterObjects()
 {
     g_vecBasicQuest.push_back(&g_QEVENT_GUIDE);                              // 0xD2EB44

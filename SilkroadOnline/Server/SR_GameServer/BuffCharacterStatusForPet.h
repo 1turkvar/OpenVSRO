@@ -22,13 +22,11 @@ public:
     // CBuffCharacterStatusForPet::vf01 (0x6601F0): CBuffCharacterStatus's slot 1; for Data2 1
     // the pet's inventory size grows by Data3 (CGStorage::SetSize) and the pet's timed job
     // manager (slot 374) sends 0x30C9 {the pet's game ID, 2, the new size, then the new slots
-    // through g_PCDataStream (WriteRangeToPCData from the old size)}. eax: the base's or
-    // Data2 - 1, else the send's leftover (0 here; the callers ignore it).
-    virtual int Slot01();                                                   // 1
+    // through g_PCDataStream (WriteRangeToPCData from the old size)}.
+    virtual void Slot01();                                                  // 1
     // CBuffCharacterStatusForPet::vf04 (0x660300): CBuffCharacterStatus's slot 4; for Data2 1
-    // the size goes down by Data3 (not below 0); a size not above Data3 asserts. The caller
-    // ignores eax.
-    virtual int Slot04();                                                   // 4
+    // the size goes down by Data3 (not below 0); a size not above Data3 asserts.
+    virtual void Slot04();                                                  // 4
     // CBuffCharacterStatusForPet::vf05 (0x660360): CTimedJob::BuildPetInsertQuery of the job.
     virtual BOOL BuildInsertQuery(std::string* pstrQuery);                  // 5
     // CBuffCharacterStatusForPet::vf06 (0x660380): CTimedJob::BuildPetDeleteQuery of the job.

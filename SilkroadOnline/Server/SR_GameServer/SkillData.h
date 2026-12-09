@@ -280,8 +280,7 @@ struct sSkillActor
     }
     virtual void Release();                     // 0 (sTargetHitResult.cpp)
     // sub_5A9AA0 (actor in edi): the target block +0x14 and the parameter block +0x18 back to
-    // their pools, the second pair +0x1C / +0x20 only when set; +0x10 cleared. eax: a Delete
-    // helper's leftover (the callers ignore it).
+    // their pools, the second pair +0x1C / +0x20 only when set; +0x10 cleared.
     void ReleaseData();
     // sub_5A9E60: an action from the pool, +10 and the in-use byte 1.
     static sSkillActor* New();
@@ -405,12 +404,10 @@ struct sSkillPreEngageData
     // sub_5AA480 (message in edi; block, bFromRequest pushed): without bFromRequest the skill ID,
     // then the flags; +10 / +14 cleared; flag 1: the targets become the one read (by04 0, by05
     // 100), which is also the target ID / +14 when they are 0; flag 2: the positions become the
-    // one read (region, 12 bytes). Each read follows the message's read direction. ax: the last
-    // read's leftover; the callers ignore it.
+    // one read (region, 12 bytes). Each read follows the message's read direction.
     void Read(CMsg* pMsg, BOOL bFromRequest);
     // sub_5AA630 (block in eax, message in ebx): the skill ID, the flags, with flag 1 the first
-    // target's game ID, with flag 2 the first position (region, 12 bytes). ax: a leftover; the
-    // callers ignore it.
+    // target's game ID, with flag 2 the first position (region, 12 bytes).
     void Write(CMsg* pMsg);
 
     BYTE            byInUse;        // +04
@@ -623,11 +620,11 @@ struct sTargetHitResult
     sAbnormalStatus* NewStatus();
     // sub_593ED0 (target hit in eax, target pushed; sub_593800, CGCharSkillBlock::Update): every
     // status of listStatus joins the target's abnormal states (sub_4A4270); when one did, the
-    // states are sent (sub_4A5C60). eax: the last result; the callers ignore it.
+    // states are sent (sub_4A5C60).
     void ApplyStatus(CGObjChar* pTarget);
     // sub_5AA7A0 / sub_5AA800 (the list in edi): every block of listHit / listStatus back to its
     // pool (Skill::sSingleHitResult::Delete / Skill::sAbnormalStatus::Delete), then the list is
-    // emptied. eax: a leftover list node (the callers ignore it).
+    // emptied.
     void ClearHits();
     void ClearStatus();
 
@@ -716,8 +713,7 @@ struct sHitResult
     // the end of listTarget; eax the target.
     sTargetHitResult* NewTarget();
     // sub_597990 (the list +8 in esi): every target goes back to its pool
-    // (Skill::sTargetHitResult::Delete), then the list is emptied. eax is a leftover list node;
-    // the only caller ignores it.
+    // (Skill::sTargetHitResult::Delete), then the list is emptied.
     void ClearTargets();
 
     BYTE            byInUse;        // +04

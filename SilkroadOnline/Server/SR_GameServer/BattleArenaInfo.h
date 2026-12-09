@@ -39,9 +39,8 @@ public:
     // Slot 4 (0x662A20): unless the manager's m_dw110 is set, every respawn entry whose tick
     // has passed is erased; a dead player of it is revived (ReturnToTown 1, HP / MP to the
     // maximum, SendVitalChange) and moved to the gate of his team (GetGatePosition; asserted
-    // when there is none). eax: the manager pointer when m_dw110 is set, else the address of
-    // m_mapRespawnTick with al 0 (no caller reads it).
-    virtual int Update();                                                   // 4  0x662A20
+    // when there is none).
+    virtual void Update();                                                  // 4  0x662A20
     // Slot 5 (0x662C40): event 4 of a player: the JID leaves the member list and, when it has a
     // team, the team map with the char log 239 / 8 (m_byKind << 16 | m_by32).
     virtual void OnMemberEvent(CGObj* pObj, BYTE byEvent);                  // 5  0x662C40
@@ -107,7 +106,7 @@ public:
     // map +0x10 (nothing when the JID is there). The caller ignores eax.
     void AddTeamMember(DWORD dwJID, BYTE byTeam);
     // sub_662770 (player in eax, arena pushed; CBattleArenaManager::OnMemberEvent): a player's
-    // JID leaves m_mapRespawnTick (find, then erase). eax: a leftover (ignored).
+    // JID leaves m_mapRespawnTick (find, then erase).
     void EraseRespawnTick(CGObj* pObj);
     // sub_6621B0 (arena in eax, JID pushed; sub_6687B0): the JID joins the list +04; a JID that
     // is there asserts. The caller ignores eax.

@@ -126,11 +126,11 @@ int CBattleArenaInfo::GetWinner()
 }
 
 // CBattleArenaInfo::vf04
-int CBattleArenaInfo::Update()
+void CBattleArenaInfo::Update()
 {
     CBattleArenaManager* pMgr = GetSingleton_CBattleArenaManager();
     if (pMgr->m_dw110)
-        return (int)pMgr;
+        return;
 
     std::map<DWORD, DWORD>::iterator it = m_mapRespawnTick.begin();
     while (it != m_mapRespawnTick.end())
@@ -159,8 +159,6 @@ int CBattleArenaInfo::Update()
         }
         it = m_mapRespawnTick.erase(it);
     }
-    // The low byte of the end comparison (0) over the address of the map.
-    return (int)((DWORD_PTR)&m_mapRespawnTick & ~0xFF);
 }
 
 // CBattleArenaInfo::vf05
@@ -181,7 +179,7 @@ void CBattleArenaInfo::OnMemberEvent(CGObj* pObj, BYTE byEvent)
 }
 
 // sub_662D00 (__stdcall arena; CBattleArenaManager::BeginPlay): the manager singleton is only
-// asserted. eax: the last send's result (ignored).
+// asserted.
 void CBattleArenaInfo::SendBeginPlay()
 {
     GetSingleton_CBattleArenaManager();

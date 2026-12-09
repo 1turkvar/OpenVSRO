@@ -90,7 +90,7 @@ public:
     // game world ...): the arena of the world, NULL without one.
     CBattleArenaInfo* FindArena(DWORD dwWorld);
     // sub_668DE0 (manager in eax, world in esi): "Battle Arena Begin Play %d!!", the arena of the
-    // world gets m_dw114 (Set58, see BUG(GS-2313)) and SendBeginPlay. eax: a leftover (ignored).
+    // world gets m_dw114 (Set58, see BUG(GS-2313)) and SendBeginPlay.
     void BeginPlay(DWORD dwWorld);
     // sub_669C80 (owner in eax, caster in ecx, manager pushed; the attack / buff checks): the two
     // are enemies in an arena: both at the same world / layer with an arena, one of them a
@@ -155,7 +155,7 @@ public:
     // (asserted without one) and an online player gets the log 239 / 3 (team | world << 16).
     void OnMemberJoined(CMsg* pMsg);
     // sub_668850 (manager in edi, packet in esi): {world, layer, JID}; the JID leaves the arena
-    // of the world / layer (CBattleArenaInfo::RemoveMember). eax: a leftover (ignored).
+    // of the world / layer (CBattleArenaInfo::RemoveMember).
     void OnMemberRemoved(CMsg* pMsg);
     // sub_669C20 (player in esi; manager, event pushed; CGameWorld_BattleArena::OnPCLeave with
     // event 2): for a player, the arena of his world / layer gets slot 5 (OnMemberEvent) and
@@ -177,10 +177,10 @@ public:
     // sub_6685E0 (__fastcall packet, manager; sub_667B40): {WORD +0x2E, WORD +0x2C, BYTE kind,
     // BYTE type}: an occupy (0), point (1) or flag (2) arena for the world / layer; the table
     // entries of the kind and type are reset and the arena goes into the map +0x24. Another
-    // type asserts. eax: the insert's; the caller ignores it.
+    // type asserts.
     void CreateArena(CMsg* pMsg);
     // sub_6687B0 (manager in edi, packet in esi; sub_667B40): {world, layer, JID}: the JID joins
-    // the arena of the world / layer. eax: the member list's; the caller ignores it.
+    // the arena of the world / layer.
     void AddArenaMember(CMsg* pMsg);
     // sub_668A70 (packet in eax, manager in edi; sub_667B40): {world, layer, BYTE level}: logged,
     // then SetTeamAndInitialize of the arena (asserted without one).
@@ -189,8 +189,6 @@ public:
     // table rows of the kind are closed (m_ab00 rows kind + 4 0, m_abTable 1), m_dw114 0; then
     // per arena slots 2 / 3 (the winner) and per team member online in the arena's world /
     // layer 0x34D2 {9, kind, result 1 won / 2 lost / 3 draw, the reward} with the log 239 / 4.
-    // eax (the end node of the arena list) is ignored: sub_667760 passes it on to a dispatcher
-    // that drops it.
     void FinishArenas(BYTE byKind);
     // sub_667B40 (packet in eax, manager pushed; the shard manager's 0xB4D0): {BYTE type, JID,
     // BYTE result}; type 1 (registered) / 2 (unregistered) with result 0 also {BYTE value, BYTE
@@ -326,7 +324,7 @@ public:
     virtual void FlushScore();                                              // 2
     // CBattleArenaInfoFlag::vf03 (0x665B80): 0 red, 1 blue, 2 a draw (al).
     virtual int GetWinner();                                                // 3
-    virtual int Update();                                                   // 4 (0x664FB0)
+    virtual void Update();                                                  // 4 (0x664FB0)
     virtual void OnMemberEvent(CGObj* pObj, BYTE byEvent);                  // 5 (0x6658B0)
     // CBattleArenaInfoFlag::vf06 (0x6644C0): a player (pObj1) touches an object (pObj2): a
     // dropped flag, or a flap / pole of the map (by whether he carries a flag).

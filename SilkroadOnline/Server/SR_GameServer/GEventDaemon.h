@@ -63,8 +63,7 @@ public:
 
     // sub_611F10 (the scheduler's callback, period m_dw28 seconds of the job): a tick: every
     // action's slot 3 (tick, tick count) while the tick count is not exceeded, else the life
-    // state 3 (slot 124: 3, 0xFF, 0.0). eax: a leftover (the end pointer of the actions or
-    // slot 124's result); nobody reads it.
+    // state 3 (slot 124: 3, 0xFF, 0.0).
     void OnTick();
     // sub_611DB0 (job +0x20 in eax, daemon in ebx; Initialize): the tick counter 0 and the tick
     // count: m_dw2C of the job with m_by20 set, else the seconds from the packed time m_dw24 to

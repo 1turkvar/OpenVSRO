@@ -76,7 +76,7 @@ public:
     void SetFriendState(DWORD dwFriendCharID, BYTE byState);
     // sub_5D6A30 (messenger in eax, CharID pushed; OnShardMsg kind 3): an unknown friend is
     // asserted; else 0x3B07 {3, CharID} to the player, the friend releases its record and goes
-    // back to its pool and leaves the map. eax: the erase's leftover (ignored).
+    // back to its pool and leaves the map.
     void RemoveFriend(DWORD dwFriendCharID);
     // sub_5D6B10 (messenger in ebx; sub_5D6550): with a player and at most 20 friends, 0x3305
     // {count, the friends} to the player.
@@ -98,8 +98,7 @@ public:
     // sub_5D7270 (__thiscall): the number of memos whose Status is 0 (al).
     BYTE CountUnreadMemos() const;
     // sub_5D6C50 (messenger in edi; AQ_CharDataLoader target 4): with unread memos, 0x3B07 {9, the
-    // count} to the player (slots 158 / 159; nothing when the allocation fails). al: a leftover
-    // (the caller ignores it).
+    // count} to the player (slots 158 / 159; nothing when the allocation fails).
     void NotifyUnreadMemos();
     // sub_5D6F80 (memo in esi, messenger pushed; CMessengerMgr::ReadMemo): asserts a messenger
     // without player. 1 for a memo already read; else Status becomes 1 (the setter, dirty group

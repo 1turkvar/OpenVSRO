@@ -1006,8 +1006,7 @@ public:
     // caller CInstanceItem::CreateRentInfo): nRentType the row's flags (+8), nCanDelete its
     // byte +4; flag 1: the period begin / end from the row's two times; flag 2: MeterRateTime
     // now plus the row's PickValue in minutes (stored without a setter, no dirty bit) and
-    // nCanRecharge the row's byte +5. The setters are the usual ones (dirty group 2). eax: a
-    // leftover (the caller ignores it).
+    // nCanRecharge the row's byte +5. The setters are the usual ones (dirty group 2).
     void SetFromRentItem(const RefRentItem* pRent);
     // sub_85FCA0 (rent row in edi, record in esi; SR_GameServer, ServerCommon\ShardDB.cpp; the
     // caller CInstanceItem::CreatePackedRentInfo): like SetFromRentItem, but flag 1 sets the
@@ -1016,8 +1015,7 @@ public:
     void SetFromPackedRentItem(const RefRentItem* pRent);
     // sub_85FDD0 (record in edi; SR_GameServer, ServerCommon\ShardDB.cpp; the caller
     // CInstanceItem::StartPackedRentMeter): nPackingState 0 (setter, dirty group 2), then
-    // MeterRateTime now plus nPackingTime minutes (stored without a setter, fraction 0). eax: a
-    // leftover (the caller ignores it).
+    // MeterRateTime now plus nPackingTime minutes (stored without a setter, fraction 0).
     void StartMeterFromPacking();
 };
 
@@ -1161,8 +1159,7 @@ public:
     // (asserted) without the table or the row.
     BYTE CreatePackedRentInfo(CDBTable* pTable, const RefRentItem* pRent); // 0x845D80
     // sub_845E30 (record in eax; CGObjNPC::vf398, a dropped item): a packed rent info
-    // (nPackingState 1) starts its meter (CInstanceRentItemInfo::StartMeterFromPacking). eax: a
-    // leftover (the caller ignores it).
+    // (nPackingState 1) starts its meter (CInstanceRentItemInfo::StartMeterFromPacking).
     void StartPackedRentMeter();                            // 0x845E30
     // sub_8459B0 (record in esi; CGItem::vf214, chunk 97): the rent info back to its table and
     // NULL; nothing without rent info or its table.

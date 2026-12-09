@@ -341,11 +341,11 @@ void CBattleArenaInfoPoint::Initialize()
 }
 
 // CBattleArenaInfoPoint::vf04. The respawn list is walked with checked iterators.
-int CBattleArenaInfoPoint::Update()
+void CBattleArenaInfoPoint::Update()
 {
     GetSingleton_CBattleArenaManager();
     if (!BattleArena_HasGameWorld(m_w2C))
-        return 0;
+        return;
     CBattleArenaInfo::Update();
     DWORD dwNow = GetTickCount();
     if (m_bScorePending && dwNow - m_dwLastScoreTick > BATTLE_ARENA_SCORE_INTERVAL)
@@ -365,5 +365,4 @@ int CBattleArenaInfoPoint::Update()
         SpawnMonsters(1, it->pData);
         it = m_listRespawn.erase(it);
     }
-    return 0;
 }

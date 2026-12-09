@@ -325,7 +325,7 @@ void CGEventDaemon::Release()
 }
 
 // sub_612020 (manager in eax; the destructor sub_611770): every daemon of the map leaves the
-// game (Game_RemoveObject), then the map is emptied. eax: the map head (ignored).
+// game (Game_RemoveObject), then the map is emptied.
 void CEventDaemonMgr::RemoveAllDaemons()
 {
     for (DaemonMap::iterator it = m_mapDaemon.begin(); it != m_mapDaemon.end(); ++it)

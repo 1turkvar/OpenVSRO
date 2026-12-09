@@ -19,12 +19,11 @@ inline ITimedJobCommonData* BuffJobRecord(CTimedJob* pJob)
 
 // CBuffCharacterStatusForPet::vf01. The old size (the int at the storage's +0x20) is read
 // before Data3; the slots from it to the new size follow the header through g_PCDataStream.
-int CBuffCharacterStatusForPet::Slot01()
+void CBuffCharacterStatusForPet::Slot01()
 {
-    int nResult = CBuffCharacterStatus::Slot01();
-    nResult = BuffJobRecord(m_pJob)->GetData2() - 1;
-    if (nResult)
-        return nResult;
+    CBuffCharacterStatus::Slot01();
+    if (BuffJobRecord(m_pJob)->GetData2() != 1)
+        return;
     CGObjChar* pPet = static_cast<CGObjChar*>(m_pJob->m_pOwner);
     CGStorage* pInventory = &pPet->m_Inventory;
     int nOldSize = pInventory->m_nSize;
@@ -34,7 +33,7 @@ int CBuffCharacterStatusForPet::Slot01()
         reinterpret_cast<CTimedJobManager*>(static_cast<CGObjChar*>(m_pJob->m_pOwner)->vf374());
     CMsg* pMsg = pMgr->AllocMsg(MSG_PET_INVENTORY_SIZE);
     if (!pMsg)
-        return 0;
+        return;
     BYTE bySize = (BYTE)pInventory->m_nSize;
     BYTE byKind = 2;
     DWORD dwGameID = static_cast<CGObj*>(m_pJob->m_pOwner)->GetGameID();
@@ -46,15 +45,14 @@ int CBuffCharacterStatusForPet::Slot01()
     pInventory->WriteRangeToPCData(nOldSize, pInventory->m_nSize);
     stream.Detach(pMsg);
     pMgr->SendMsg(pMsg);
-    return 0;
 }
 
 // CBuffCharacterStatusForPet::vf04. The difference is a BYTE; the size compare is signed.
-int CBuffCharacterStatusForPet::Slot04()
+void CBuffCharacterStatusForPet::Slot04()
 {
     CBuffCharacterStatus::Slot04();
     if (BuffJobRecord(m_pJob)->GetData2() != 1)
-        return 0;
+        return;
     CGObjChar* pPet = static_cast<CGObjChar*>(m_pJob->m_pOwner);
     CGStorage* pInventory = &pPet->m_Inventory;
     BYTE bySize = (BYTE)pInventory->m_nSize;
@@ -62,14 +60,13 @@ int CBuffCharacterStatusForPet::Slot04()
     if (bySize <= bySub)
     {
         BSAssertFail();
-        return 0;
+        return;
     }
     BYTE byDiff = (BYTE)(bySize - bySub);
     if (pInventory->m_nSize >= (int)byDiff)
         pInventory->m_nSize -= byDiff;
     else
         pInventory->m_nSize = 0;
-    return 0;
 }
 
 // CBuffCharacterStatusForPet::vf05

@@ -621,8 +621,7 @@ void Skill::sHawkAttackData::Delete(Skill::sHawkAttackData** ppData)
 }
 
 // sub_5A9A20 (block in eax). The link and parasite blocks go back only when +0x20 is 1. A set
-// action ID goes back to the free IDs (std::deque<DWORD>::push_back, sub_599490). The binary
-// leaves the eax of the last Delete or of the push_back; no caller reads it.
+// action ID goes back to the free IDs (std::deque<DWORD>::push_back, sub_599490).
 void Skill::sSkillActorData::ReleaseBlocks()
 {
     Skill::sHitResult::Delete(&pHitResult);
@@ -766,8 +765,7 @@ void Skill::sSkillActor::Release()
 }
 
 // sub_5A95A0 (block in edi): both vectors are emptied with erase(begin, end) (sub_48E200 /
-// sub_5ADB00, the STL instances), the flags and the position +18 .. +20 cleared. eax: the
-// erase's leftover; the callers ignore it.
+// sub_5ADB00, the STL instances), the flags and the position +18 .. +20 cleared.
 void Skill::sSkillPreEngageData::Clear()
 {
     vecTargets.erase(vecTargets.begin(), vecTargets.end());

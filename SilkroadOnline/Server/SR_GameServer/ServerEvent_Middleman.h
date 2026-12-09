@@ -81,7 +81,7 @@ public:
 
     // sub_66F220 (__stdcall middleman; the destructor): every event state and remaining reward
     // time goes back to its pool (slot 0; a NULL entry asserts), then both maps and the set of
-    // the finished targets are emptied. eax: a leftover (void here).
+    // the finished targets are emptied.
     void Clear();                                                           // 0x66F220
 
     // sub_66F200 (middleman in esi; C111): LoadSyncData, then LoadRemainRewardTimes; 0 when
@@ -140,8 +140,7 @@ public:
     BOOL IsTargetFinished(DWORD dwTarget);                                  // 0x66F880
     // sub_66F8C0 / sub_66F940 (__stdcall middleman, target, value(s); the quest scripts): unless
     // the target is finished, 0x3CF1 {DWORD target, BYTE type 1, DWORD value} / {target, BYTE
-    // type 2, DWORD value, DWORD count} to the shard manager (a failed allocation asserted). The
-    // binary returns al leftovers (the callers ignore them).
+    // type 2, DWORD value, DWORD count} to the shard manager (a failed allocation asserted).
     void NotifyDetecting(DWORD dwTarget, DWORD dwValue);                    // 0x66F8C0
     void NotifyDetectingCount(DWORD dwTarget, DWORD dwValue, DWORD dwCount); // 0x66F940
     // LoadSyncData (0x66F9D0, __stdcall middleman): every record of instance table 0x35

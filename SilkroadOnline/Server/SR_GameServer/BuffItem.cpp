@@ -41,15 +41,13 @@ CBuffItem::~CBuffItem()
 {
 }
 
-// CBuffItem::vf01. The message is sent also when none was allocated (BUG(GS-2530)). eax: the
-// send's result in the binary (the callers ignore it).
-int CBuffItem::Slot01()
+// CBuffItem::vf01. The message is sent also when none was allocated (BUG(GS-2530)).
+void CBuffItem::Slot01()
 {
     CMsg* pMsg = AllocMsg(MSG_BUFF_ITEM_START);
     if (pMsg)
         WriteBuffItemState(pMsg, m_pJob->GetRecord());
     SendMsg(pMsg);
-    return 0;
 }
 
 // CBuffItem::vf02: the base adds the time; a full period of m_f04 is taken off and reported.
@@ -74,7 +72,7 @@ void CBuffItem::Reset()
 }
 
 // CBuffItem::vf04: {job ID, Data2}; sent also when none was allocated (BUG(GS-2530)).
-int CBuffItem::Slot04()
+void CBuffItem::Slot04()
 {
     CMsg* pMsg = AllocMsg(MSG_BUFF_ITEM_END);
     if (pMsg)
@@ -86,5 +84,4 @@ int CBuffItem::Slot04()
         pMsg->WriteBytes(&nData2, 4);
     }
     SendMsg(pMsg);
-    return 0;
 }

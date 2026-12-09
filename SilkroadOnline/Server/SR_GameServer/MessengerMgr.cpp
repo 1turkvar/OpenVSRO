@@ -552,7 +552,7 @@ BOOL CMessengerMgr::OnGroupMemoResult(CMsg* pMsg, trs_sm_messengerjob* pJob)
 // Manager_D6A998_OnJobResult): query type 2 (remove friend): the requester (asserted online;
 // his messenger asserted to be the manager's) loses the friend m_dwParam1 and gets 0xB304 {1,
 // the CharID}; 3 (memo): 0xB309 {1}; 7: OnGroupMemoResult. Another type, or no requester or
-// messenger, asserts. eax: the send's result or the assert's (the caller ignores it).
+// messenger, asserts.
 void CMessengerMgr::OnJobResult(trs_sm_messengerjob* pJob, CMsg* pMsg)
 {
     switch (pJob->m_byQueryType)
@@ -611,7 +611,7 @@ void CMessengerMgr::OnJobResult(trs_sm_messengerjob* pJob, CMsg* pMsg)
 }
 
 // sub_5D6BC0 (messenger in eax, packet pushed; sub_5D7820): the memo count (BYTE), then every
-// memo (Memo::WriteToMsg), through checked vector iterators. eax: the vector end (ignored).
+// memo (Memo::WriteToMsg), through checked vector iterators.
 void CMessenger::WriteMemoList(CMsg* pMsg)
 {
     BYTE byCount = (BYTE)m_vecMemo.size();
@@ -642,7 +642,7 @@ WORD CMessengerMgr::SendMemoList(CGObjPC* pPC)
 
 // sub_5D7580 (__thiscall player, manager pushed; CGObjPC's logout, was
 // GObjPC_MessengerSub5D7580): the messenger of the player's JID leaves the map, is cleared and
-// goes back to its pool. eax: a leftover (the caller ignores it).
+// goes back to its pool.
 void CMessengerMgr::Logout(CGObjPC* pPC)
 {
     CMessenger* pMessenger = FindMessenger(pPC->GetJID(), 1);

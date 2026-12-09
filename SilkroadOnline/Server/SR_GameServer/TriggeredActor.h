@@ -124,8 +124,7 @@ public:
     // set up first (slot 5; a failure is asserted and gives state 4). The counter of the name
     // in the condition map +0x84 goes up (an unknown name is skipped). In state 1 the actor
     // moves to state 2 once every condition counted at least once; another state is logged
-    // ("CTriggeredActor::Trigger -> Trigger status is invalid!!") and asserted. eax: leftovers
-    // (the callers ignore it).
+    // ("CTriggeredActor::Trigger -> Trigger status is invalid!!") and asserted.
     void Trigger(const std::string& strName);                   // 0x640D50
     // sub_640E50 (actor in esi; sub_63F300): in state 2 the queued trigger data (deque +0x5C)
     // are handed to slot 2 in order; each done one is deleted and taken out. An empty queue
@@ -148,11 +147,10 @@ public:
     void SetName(const std::string& strName);                   // 0x63E740
     // sub_6410B0 (second text in ecx, first text in edi, actor pushed; the actors' slot 2, chunk
     // 110): a new command {strFirst, strSecond} (e.g. the actor name and "Initialize") goes to
-    // the back of m_queue. eax: the push's; the callers ignore it.
+    // the back of m_queue.
     void QueueCommand(const std::string& strFirst, const std::string& strSecond); // 0x6410B0
     // sub_640FF0 (name in ecx, actor in edx; CTriggerDataPrototype::Load): the name joins the
-    // condition map with the counter 0; a name that is there already is asserted. eax: the
-    // pair destructor's / BSAssertFail's leftover (the caller ignores it).
+    // condition map with the counter 0; a name that is there already is asserted.
     void AddCondition(const std::string& strName);                          // 0x640FF0
     // sub_640F10 (__thiscall; the Chins floor set-up, sub_419900): a new step (NULL from
     // operator new is dereferenced) with m_dw00 the actor's m_dw48 goes to the back of m_vec4C.
@@ -560,7 +558,7 @@ public:
     void PushCommand(TriggeredActorCommand* pCommand);          // 0x63F2E0
     // sub_63F650 (__stdcall manager, trigger name, actor name; sub_63F300): the actor of the
     // hash of the actor name (copied) gets Trigger with the trigger name; a NULL actor entry is
-    // asserted. eax: leftovers (the caller ignores it).
+    // asserted.
     void Trigger(const std::string& strTrigger, const std::string& strActor); // 0x63F650
     // sub_63F1B0 (__stdcall manager, value, type name, actor name; CGameWorld_Chins_Floor5 /
     // 6::vf47, sub_419900, sub_67C800): a copy (slot 4) of the prototype of the type name
@@ -666,7 +664,7 @@ public:
         return this;
     }
     // sub_644A80 (object in eax, match pushed; chunks 108 / 121): a player's JID leaves the map
-    // +0x28 (find, then erase). eax: the erase's or the check's leftover; the callers ignore it.
+    // +0x28 (find, then erase).
     void RemovePlayer(CGObj* pObj);
     // sub_644800 (match in eax, JID pushed; the 0x34B1 kind 7): the JID goes to the member list;
     // asserted when it is there already.
@@ -674,11 +672,11 @@ public:
     // sub_644880 (match in eax, JID in ebx; the 0x34B1 kind 11): the JID leaves the member list.
     void RemoveMember(DWORD dwJID);
     // sub_6448E0 (JID in eax, team in cl, match pushed; the 0x34B1 kind 8): the team of the JID
-    // (insert, an existing entry stays). eax: the insert's; the caller ignores it.
+    // (insert, an existing entry stays).
     void SetTeamOfJID(DWORD dwJID, BYTE byTeam);
     // sub_644980 (match in eax, player in edi; CFlagWorldManager::OnResurrect): a player in the
     // match's world / layer without a respawn entry (m_map28) gets one (GetTickCount() + 30000)
-    // and 0x34B1 {0xFF, 0x0D}. eax: a leftover (the caller ignores it).
+    // and 0x34B1 {0xFF, 0x0D}.
     void OnMemberResurrect(CGObj* pObj);
     // sub_644910 (match in eax, JID pushed; sub_645B70, the flag world handlers): the team of
     // the JID, 0xFF without one. The binary returns al.
@@ -756,16 +754,16 @@ public:
     // 2 without the player, else 1 when the move failed (0) and 0 when it worked.
     int MovePlayerToTeam(DWORD dwJID, DWORD* pdwWorldLayer, BYTE byTeam);
     // sub_645520 (packet in esi, manager pushed; the 0x34B1 kind 6): a match for the world /
-    // layer of the packet into the map. eax: the insert's; the caller ignores it.
+    // layer of the packet into the map.
     void CreateMatch(CMsg* pMsg);
     // sub_645600 / sub_6456A0 (manager in edi, packet in esi; the 0x34B1 kinds 7 / 11): the JID
     // joins / leaves the match of the world / layer (the match lookup is the folded
-    // CPartyManager::FindParty code). eax: the list's; the caller ignores it.
+    // CPartyManager::FindParty code).
     void AddMatchMember(CMsg* pMsg);
     void RemoveMatchMember(CMsg* pMsg);
     // sub_645910 (packet in eax, manager in ecx; the shard manager's 0xB4B0): kind 1 / 2 with a
     // JID and a result; a result of 0 adds / removes the JID in the participant list, then
-    // 0x34B1 {0xFF, result} to the player. eax: the send's; the caller ignores it.
+    // 0x34B1 {0xFF, result} to the player.
     void OnParticipationResult(CMsg* pMsg);
     // sub_648270 (__stdcall JID; no manager): the player of the JID may take part: online, a
     // player (slot 7), alive (slot 62 1), its state byte +6 not 2 / 4 / 6 / 7, the job state
@@ -846,7 +844,7 @@ public:
     void OnResurrect(CGObj* pObj);
     // sub_648080 (player in eax, manager in ecx; CGameWorld_Flag::OnPCLeave): a player leaving
     // the flag world drops the flag (OnPlayerDead, ReleaseFlag) and leaves the team map of the
-    // match of his world / layer (CFlagWorldMatch::RemovePlayer). eax: a leftover (ignored).
+    // match of his world / layer (CFlagWorldMatch::RemovePlayer).
     void OnPlayerLeave(CGObj* pObj);
     // sub_646160 (owner in ebx, caster in esi, manager pushed): the two are enemies in a flag
     // world match: both at the same world / layer, the match of the caster's world / layer
@@ -854,7 +852,6 @@ public:
     BOOL Sub646160(CGObjChar* pOwner, CGObjChar* pCaster);
     // sub_645B70 (stream in eax, player in ebx, manager pushed): the team BYTE of the player in
     // the match of his world / layer, 0xFF in world 1 or without a match; nothing for no player.
-    // eax: the stream (the caller ignores it).
     void WriteToStream(CByteStream* pStream, CGObjPC* pPC);
     // DB_AddFlagEventParticipant (0x6480E0, player in esi; chunk 95; the caller only fetches the
     // manager): exec _AddFlagEventParticipant of the player.
@@ -873,26 +870,26 @@ public:
     // one) gets the buff of his team (UseSkill; m_dwC4 the tick) and every player of the team map
     // in the match's world / layer gets 0x34B1 {0xFF, 9, the holder's name} (his team) or
     // {0xFF, 10}; then slot 342 (0). A team above 1, no skill or a failed buff is logged and
-    // asserted (the holder stays). A missing match is asserted. eax: leftovers (void here).
+    // asserted (the holder stays). A missing match is asserted.
     void SetFlagHolder(const DWORD* pdwWorldLayer, DWORD dwJID);               // 0x647D40
     // sub_6470A0 (manager in eax, flag NPC in ebx, player in esi; FLAG_WORLD_EVENT_HANDLERS::
     // OnSelectObj, chunk 110): a player selecting the flag NPC: when the region manager's move
     // check from the NPC to the player gives 1 the player gets 0x34B1 {0xFF, 0x18}; else the
     // NPC dies (slot 124: 3, 0xFF, 0.0), the player becomes the holder (SetFlagHolder) and gets
-    // slot 426. A missing match is asserted. eax: leftovers (void here).
+    // slot 426. A missing match is asserted.
     void TakeFlagNPC(CGObj* pNPC, CGObj* pPC);                                  // 0x6470A0
     // sub_6471D0 (player in eax, manager in ecx; FLAG_WORLD_EVENT_HANDLERS::OnDead): when the
     // dead player holds the flag of his match, the flag NPC NPC_EVENT_FLAGWAR_FLAG appears at
     // his place (asserted and stopped when it does not), the holder is cleared (SetFlagHolder
     // 0), the three team states reset ({.., 1, 0, 0}) and every player of the team map in the
-    // match's world / layer gets 0x34B1 {0xFF, 0x0F}. st0: a leftover (void here).
+    // match's world / layer gets 0x34B1 {0xFF, 0x0F}.
     void OnPlayerDead(CGObj* pObj);                                             // 0x6471D0
     // sub_646EA0 (manager in eax, player in ebx; chunk 75; a FLAG_WORLD_EVENT_HANDLERS::OnSelectObj
     // helper): the team of the player in the match of his world / layer scores (m_vecScore[team]
     // 1); then 0x34B1 {0xFF, 0x0B, the first DWORD of the gate position counted from the back by
     // the team (0 when there is none), the team, the player's name} to every player of the
     // match's team map who is in the match's world / layer. BUG(GS-2693): a missing match is
-    // only asserted, then read (crash). eax: a leftover (the callers ignore it).
+    // only asserted, then read (crash).
     void OnGateSelected(CGObj* pObj);
     // sub_6473B0 (player in ebx, manager pushed; chunk 75): for a player in a match without a
     // flag holder (m_dwHolderJID 0), every team state with m_dw0C set whose m_dw08 is 0 or the
@@ -907,7 +904,6 @@ public:
     // a player within 15 of the flag takes it (every object of his layer gets 0x34B1 {0x0A, the
     // player's game ID}; m_dw0C tick + 5000, m_dw04 1, m_dw08 the JID; slots 342 (1) and 426);
     // a player farther away gets the move command 0x7021 to 10 from the flag on the line to him.
-    // The binary returns al (a leftover); the caller ignores it.
     void TakeFlag(CGObj* pFlag, CGObj* pObj);
     // sub_647880 (flag object in eax, manager and player pushed; chunk 110, the holder selects
     // a flag NPC): as TakeFlag for the holder of the match (m_dwHolderJID), but team object 0
@@ -981,7 +977,7 @@ public:
     // team 1, team 1 for team 2) in the match's world / layer get an
     // ITEM_ETC_E080723_ICETROPHY, a log (LogChar 0xEA, {4, level}) and 0x34B1 {0xFF, 0x11};
     // every other player there gets {0xFF, 0x16} (a winner exists) or {0xFF, 0x17} and leaves
-    // the world (slot 183). eax: the list walk's leftover (the caller ignores it).
+    // the world (slot 183).
     void AwardWinners();                                                    // 0x646BE0
 };
 

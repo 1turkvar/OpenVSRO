@@ -500,7 +500,6 @@ const BYTE* GameWorld_FindRegion(void* pRegions, WORD wRegionID)
 
 // sub_411CC0 (manager in eax; CGame::OnShardManagerClosed): the bound layers are emptied, every
 // instance is deleted (slot 0 with 1, NULL entries skipped), then the instance map is emptied.
-// eax: the instance map's head node; the caller ignores it.
 void CPublicInstanceWorldMgr::Clear()
 {
     m_mapBoundLayer.clear();

@@ -44,17 +44,14 @@ void CUsedObjectLimit::RenewPeriod(int nRemainSeconds)
 }
 
 // CUsedObjectLimit::vf01
-int CUsedObjectLimit::Slot01()
+void CUsedObjectLimit::Slot01()
 {
     ITimedJobCommonData* pRecord = m_pJob->GetRecord();
     int nRemain = GetRemainSeconds();
     if (nRemain <= 0)
-    {
         RenewPeriod(nRemain);
-        nRemain = 0;                // the binary: RenewPeriod's leftover
-    }
     if (!m_dw0C)
-        return nRemain;
+        return;
     CMsg* pMsg = AllocMsg(m_awOpcode[0]);
     if (pMsg)
     {
@@ -69,7 +66,6 @@ int CUsedObjectLimit::Slot01()
         pMsg->WriteBytes(&byRemain, 1);
     }
     SendMsg(pMsg);                                          // BUG(GS-3392)
-    return 0;
 }
 
 // CUsedObjectLimit::vf02. x87: m_f04 <= m_fValue (fcompp, a NaN fails), then m_fValue - m_f04.
@@ -165,10 +161,10 @@ void CUsedObjectLimit::Reset()
 }
 
 // CUsedObjectLimit::vf04
-int CUsedObjectLimit::Slot04()
+void CUsedObjectLimit::Slot04()
 {
     if (!m_dw0C)
-        return 0;
+        return;
     CMsg* pMsg = AllocMsg(m_awOpcode[1]);
     if (pMsg)
     {
@@ -179,7 +175,6 @@ int CUsedObjectLimit::Slot04()
         pMsg->WriteBytes(&nData2, 4);
     }
     SendMsg(pMsg);                                          // BUG(GS-2530)
-    return 0;
 }
 
 // sub_6538D0. The data DWORD is passed where the log takes the item pointer (the timed job

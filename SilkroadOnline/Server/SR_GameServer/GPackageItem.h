@@ -277,7 +277,7 @@ public:
     WORD PayAndUpdateStock(STORAGE_UPDATE* pUpdate, CGObjPC* pPC, CGPackageItem* pPackageItem); // 0x6186D0
     // sub_618930 (price in eax; player, update, reason pushed): every currency of the price is
     // paid (gold through slot 91 with the reason, tokens, silk) and recorded in the update's
-    // price list (STORAGE_UPDATE_LIST, the RefPrice layout). eax: leftovers (void here).
+    // price list (STORAGE_UPDATE_LIST, the RefPrice layout).
     static void PayPrice(const RefPrice* pPrice, CGObjPC* pPC, STORAGE_UPDATE* pUpdate,
                          int nReason);                                      // 0x618930
     // sub_618FE0 (__stdcall shop, player, storage, first slot, update): CheckBuy, then a copy

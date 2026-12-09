@@ -566,7 +566,7 @@ public:
     // sub_67E670 (trigger in esi; the destructor, ReleaseTriggers, chunk 111): no event map;
     // the events, conditions and actions released (ReleaseEvents / ReleaseConditions /
     // ReleaseActions), the variables back to their pool (ReleaseAll); ID 0, IsActive 1,
-    // IsRepeat 0. Unlike Reset nothing is checked. eax: ReleaseAll's (the callers ignore it).
+    // IsRepeat 0. Unlike Reset nothing is checked.
     void Clear();                                                           // 0x67E670
     // sub_67EB20 (map in eax; CGameWorldLayer::vf05, NoOp_13, the trigger map's destructor
     // sub_5F2590, chunk 111): every trigger of the map is cleared (Clear; a NULL entry would
@@ -610,7 +610,7 @@ public:
     static int ClearEventMap(GameTriggerEventMap* pMap);                    // 0x67E510
     // sub_67E570 (map in edx, type in ebx, argument in esi; sub_5F3210): every event of the
     // type gets slot 3 with the type and the argument (rewound: m_dwPos 0); a NULL entry is
-    // asserted. eax: the iterator's leftover (the callers ignore it).
+    // asserted.
     static void FireEvents(GameTriggerEventMap* pMap, const DWORD* pdwType, CGameEventArg* pArg);
     // sub_67EA20 (type in ebx, trigger in esi, argument in edi; the leaf events' slot 3
     // 0x6999F0): an active trigger whose conditions pass runs its actions; a trigger that does

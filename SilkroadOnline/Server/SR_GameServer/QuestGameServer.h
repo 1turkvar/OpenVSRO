@@ -74,12 +74,10 @@ public:
     virtual int UpdateTimers();                                             // 0
     // 1 (0x57AC80): the text formatted into 1 KB and logged with the flags.
     virtual int Log(DWORD dwFlags, const char* pszFormat, ...);             // 1
-    // 2 (0x57AD10): a timer of the quest with the interval, starting now. 0 (the original's
-    // eax is a list node; the callers, the quest scripts, do not read it).
-    virtual int AddTimer(DWORD dwQuestID, DWORD dwInterval);                // 2
-    // 3 (0x57AD80): every timer given back, the list emptied. 0 (eax leftover in the original;
-    // no caller reads it).
-    virtual int ClearTimers();                                              // 3
+    // 2 (0x57AD10): a timer of the quest with the interval, starting now.
+    virtual void AddTimer(DWORD dwQuestID, DWORD dwInterval);               // 2
+    // 3 (0x57AD80): every timer given back, the list emptied.
+    virtual void ClearTimers();                                             // 3
     // 4 (j__rand 0x57AD70): rand().
     virtual int Rand();                                                     // 4
     // 5 (0x57AAA0): a monster of the reference object at the place (see there).
@@ -114,14 +112,14 @@ public:
     virtual int DelItems(IGObj* pObj, const DWORD* pdwItem, int nItemCount, int* pnCount,
                          int nMode, int* pnOut1, int* pnOut2, BOOL bCheckOnly);  // 18
     // 19 .. 25 (0x57BAB0 ..): the quest manager's functions of part 59.
-    virtual int QuestMgrSub57FFE0(DWORD dwArg1, DWORD dwArg2);              // 19
+    virtual void QuestMgrSub57FFE0(DWORD dwArg1, DWORD dwArg2);             // 19
     // 20 (0x57BAE0): TRUE when the places are at most the distance apart.
     virtual BOOL IsInRange(const GOBJ_PLACE* pPlace1, const GOBJ_PLACE* pPlace2,
                            DWORD dwDistance);                               // 20
     virtual int QuestMgrSub580130(DWORD dwArg1);                            // 21
     virtual int QuestMgrSub580150(DWORD dwArg1, DWORD dwArg2);              // 22
     virtual int QuestMgrSub5801E0(DWORD dwArg1);                            // 23
-    virtual int QuestMgrSub580240(DWORD dwArg1, DWORD dwArg2);              // 24
+    virtual void QuestMgrSub580240(DWORD dwArg1, DWORD dwArg2);             // 24
     virtual int QuestMgrSub5802D0(DWORD dwArg1);                            // 25
 
     // 26 (0x57BC30): every stack of the item removed from the player of the JID (slots 137 /
@@ -138,8 +136,8 @@ public:
     // 30 (0x57C190): sub_5F75F0 of the game world manager with the key.
     virtual BYTE GameWorldMgrSub5F75F0(const WORD* pwKey);                  // 30
     // 31 (0x57C110): every player of the vector leaves its world (a NULL entry or another
-    // object is asserted). 0 (eax leftover in the original; no caller reads it).
-    virtual int LeaveWorld(std::vector<CGObjChar*>* pvecObj, DWORD dwArg2); // 31
+    // object is asserted).
+    virtual void LeaveWorld(std::vector<CGObjChar*>* pvecObj, DWORD dwArg2); // 31
     // 32 (0x57BFE0): an NPC of the code name at the place (a record of table 27, its RefObjID
     // from the reference object); NULL without the table, the reference or on failure.
     virtual CGObjChar* CreateNPCByCodeName(const std::string& strCodeName, DWORD dwPlace); // 32

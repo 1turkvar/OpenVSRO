@@ -389,8 +389,7 @@ public:
     void WriteGuildNames(CMsg* pMsg);
     // sub_5B8EB0 (packet in ebx, alliance in edi; CGObjPC::OnTownGuardCreated, sub_5C4550,
     // sub_5C8D40): the ID, the current crest revision, the master guild ID, the guild count,
-    // then slot 6 (WriteInfo, mask 0xFF) of every guild of the slots that is found. eax: a
-    // leftover; the callers ignore it.
+    // then slot 6 (WriteInfo, mask 0xFF) of every guild of the slots that is found.
     void WriteToMsg(CMsg* pMsg);
     // sub_5B9080 (__stdcall alliance, type, name, text; sub_5CA040): CGuild::SendChatToLocal
     // of every guild.

@@ -161,7 +161,7 @@ int CTJ_SkillKeeper::Slot09()
     return nResult;
 }
 
-// CTJ_SkillKeeper::vf10 (0x650CE0). The binary's eax is a pool leftover.
+// CTJ_SkillKeeper::vf10 (0x650CE0).
 void __stdcall CTJ_SkillKeeper::ReturnToPool()
 {
     Slot09();

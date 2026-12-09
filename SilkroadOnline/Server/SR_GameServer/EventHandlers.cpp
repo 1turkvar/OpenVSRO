@@ -127,7 +127,7 @@ int CEVENTHandler::Handle(CGameEventArg* /*pArg*/)
     return 2;
 }
 
-// sub_63CCB0 (chunk 95). eax: Unlink's result; the callers ignore it.
+// sub_63CCB0 (chunk 95).
 void CEVENTHandler::Unlink()
 {
     m_pList->Unlink(this, 1);
@@ -175,7 +175,7 @@ CEventHandlers::~CEventHandlers()
     Clear();
 }
 
-// sub_63CF70 (handlers in eax). eax: the kind counter (3); no caller reads it.
+// sub_63CF70 (handlers in eax).
 void CEventHandlers::Clear()
 {
     m_mapLink.RemoveAll();

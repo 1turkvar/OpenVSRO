@@ -1409,13 +1409,13 @@ void CTrainingCamp::NotifyDisbanded()
 }
 
 // sub_5DCE80
-BYTE CTrainingCamp::OnMemberMoved(CGObjPC* pPC)
+void CTrainingCamp::OnMemberMoved(CGObjPC* pPC)
 {
     if (!pPC)
-        return 0;
+        return;
     TrainingCampMember* pMember = FindMember((DWORD)GObj_Cast(pPC)->GetID64());
     if (!pMember)
-        return 0;
+        return;
     StoreMemberPosition(pMember, pPC);
     BroadcastMemberPosition(pMember);
     CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
@@ -1427,7 +1427,7 @@ BYTE CTrainingCamp::OnMemberMoved(CGObjPC* pPC)
     pMsg->WriteBytes(&dwCampID, 4);
     pMsg->WriteBytes(&dwCharID, 4);
     WriteMemberPosition(pMsg, pMember);
-    return (BYTE)CMainProcess::SendToShardManager(pMsg);
+    CMainProcess::SendToShardManager(pMsg);
 }
 
 // sub_5DE340
@@ -2086,7 +2086,7 @@ namespace
 const unsigned int TABLE_TRAINING_CAMP_MEMBER = 0x17;
 
 // sub_5E2E10 (packet in eax, record in edi): the counterpart of
-// TrainingCampMemberRecord_WriteToMsg. ax: the last read's leftover (the callers ignore it).
+// TrainingCampMemberRecord_WriteToMsg.
 void TrainingCampMemberRecord_ReadFromMsg(CMsg* pMsg, CInstanceTrainingCampMember* pRecord)
 {
     *pMsg >> pRecord->CampID;
@@ -2166,7 +2166,7 @@ void CTrainingCampManager::OnMemberJoinedMsg(CMsg* pMsg)
 }
 
 // sub_5E0190 (packet in eax, manager in ecx; CGame's 0x3C80): the kind BYTE, then the handler;
-// every kind skips the rest of the packet afterwards. al: a leftover (the caller ignores it).
+// every kind skips the rest of the packet afterwards.
 void CTrainingCampManager::OnShardMsg(CMsg* pMsg)
 {
     BYTE byKind;
@@ -2350,7 +2350,7 @@ void CTrainingCamp::RefreshLeaderHonorBuffs()
 
 // sub_5DD830 (camp in eax, rank pushed; UpdateHonorRanks): a new honor rank goes into the record
 // (dirty group 2), the leader's honor buffs follow it and the local members get 0x3C80 {12,
-// rank}. eax: the broadcast's result or the record (the callers ignore it).
+// rank}.
 void CTrainingCamp::SetHonorRank(BYTE byRank)
 {
     CInstanceTrainingCamp* pRecord = m_pCamp;
@@ -2369,7 +2369,7 @@ void CTrainingCamp::SetHonorRank(BYTE byRank)
 // (GetRank below 5) are collected; every record sets its rank on its camp (a camp in the
 // collection only when its rank changes, then it leaves the collection; another one by the
 // map +0x14 when its ID is not 0); the camps left in the collection lose their rank (5). The
-// checked iterators are walked as plain iterators. eax: the collection's destructor (ignored).
+// checked iterators are walked as plain iterators.
 void CTrainingCampManager::UpdateHonorRanks(CDBRecordList* pList)
 {
     std::map<DWORD, CTrainingCampCommon*> mapRanked;

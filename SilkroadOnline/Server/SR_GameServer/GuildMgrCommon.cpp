@@ -112,7 +112,7 @@ BOOL CGuildMgrCommon::Load()
 }
 
 // CGuildMgrCommon::vf02 (0x5D1C40): every element is erased while the map is walked, then the
-// map is cleared. eax: the war map's head node (no caller reads it).
+// map is cleared.
 void CGuildMgrCommon::Clear()
 {
     for (GuildMap::iterator it = m_mapGuild.begin(); it != m_mapGuild.end();)

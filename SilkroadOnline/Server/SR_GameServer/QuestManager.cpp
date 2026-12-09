@@ -432,7 +432,7 @@ IGOBJ_STUB_V(AddDisplayEffect, (const char*, ...), IGOBJ_E("AddDisplayEffect")) 
 IGOBJ_STUB_Z(int, ForceDropItem, (DWORD, DWORD, DWORD, DWORD, DWORD, DWORD, DWORD, DWORD),
              IGOBJ_E("ForceDropItem"))
 
-// 151 0x57D5A0 (eax: the assert's leftover)
+// 151 0x57D5A0
 IGOBJ_STUB_V(SetWorldLayerData, (const char*, const __int64*), IGOBJ_E("SetWorldLayerData"))
 
 // 153 0x57D6A0

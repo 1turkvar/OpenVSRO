@@ -702,7 +702,7 @@ void CPartyManager::OnMatchingIDChanged(CMsg* pMsg)
         pPC->m_dwPartyMatchingID = dwMatchingID;
 }
 
-// sub_5BB670 (party in edi, reason pushed). eax: the leftover of CallMembersSlot419 (ignored).
+// sub_5BB670 (party in edi, reason pushed).
 void CParty::NotifyDismiss(WORD wReason)
 {
     CMsg* pMsg = GameMsg_Alloc(MSG_PARTY_UPDATE);
@@ -1434,7 +1434,7 @@ WORD CPartyManager::InviteToParty(CGObjPC* pInviter, CGObjPC* pTarget, BYTE byFl
 
 // sub_5BE350. The object IDs of the question (+2C / +30) find the players; the target's party
 // state byte must still be 1. Query type 2 (a new party) takes any answer but 0, type 3 (join)
-// only 1. The binary leaves the result of the last call in eax; the only caller ignores it.
+// only 1.
 void CPartyManager::OnWaitResponse(trs_wait_response* pJob, BYTE byAnswer)
 {
     CGObjPC* pRequester = (CGObjPC*)CGame::FindObjectByID(pJob->m_dwRequester);
@@ -1487,7 +1487,7 @@ int CPartyManager::SendLeaveRequest(CParty* pParty, DWORD dwJID, BYTE byReason)
 // record the player entered last (sub_449160, column 2), which becomes the active one and is
 // backed up (0x200); modes 2 / 4 go to the shard manager (SendLeaveRequest). Then the JID
 // leaves the shares and an online player gets slot 10 of his game world (kind 1). A NULL party
-// is asserted. eax: a leftover (the callers ignore it).
+// is asserted.
 void CPartyManager::RemoveMember(DWORD dwJID, CParty* pParty, BYTE byMode)
 {
     if (!pParty)

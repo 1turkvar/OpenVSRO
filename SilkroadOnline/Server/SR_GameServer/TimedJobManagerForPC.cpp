@@ -70,17 +70,15 @@ AQ_TimedJob* CTimedJobManagerForPC::CreateInsertJob()
     return AQ_TimedJob::Alloc();
 }
 
-// CTimedJobManagerForPC::vf04 (0x656800): al is the low byte of the record ID when there is
-// none (0), else the post result.
-BYTE CTimedJobManagerForPC::DeleteJobRecord(CTimedJob* pJob)
+// CTimedJobManagerForPC::vf04 (0x656800): nothing for a job without a record ID.
+void CTimedJobManagerForPC::DeleteJobRecord(CTimedJob* pJob)
 {
-    int nID = pJob->GetRecordID();
-    if (!nID)
-        return (BYTE)nID;
+    if (!pJob->GetRecordID())
+        return;
     char szQuery[0xC00];
     if (StringCchPrintfA(szQuery, 0xC00, "DELETE _TIMEDJOB WHERE ID = %d", pJob->GetRecordID()))
         BSAssertFail();
-    return (BYTE)AQ_BrutalQuery::Post(szQuery);
+    AQ_BrutalQuery::Post(szQuery);
 }
 
 // CTimedJobManagerForPC::vf05 (0x6568A0): the owner in ecx, the other character in edx.

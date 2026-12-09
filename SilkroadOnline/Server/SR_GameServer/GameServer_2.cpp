@@ -40,7 +40,7 @@ BYTE Quest::CQuestManager::Initialize()
     return 1;
 }
 
-int Quest::CQuestManager::Sub57FFE0(DWORD dwArg1, DWORD dwArg2)
+void Quest::CQuestManager::Sub57FFE0(DWORD dwArg1, DWORD dwArg2)
 {
     CQuestBase* pQuest = (CQuestBase*)(DWORD_PTR)dwArg2;
     if (pQuest->IsEvent())
@@ -53,24 +53,20 @@ int Quest::CQuestManager::Sub57FFE0(DWORD dwArg1, DWORD dwArg2)
         if (it != m_mapQuest.end())
         {
             // "RegisterQuest error: the quest is not registered or a duplicate quest"
-            return LogPrintf(0x1000000,
-                             "RegisterQuest\xBF\xA1\xB7\xAF : \xC4\xF9\xBD\xBA\xC6\xAE \xB5\xEE"
-                             "\xB7\xCF \xC0\xCC \xBE\xC8\xB5\xC7\xBE\xFA\xB0\xC5\xB3\xAA \xC1\xDF"
-                             "\xBA\xB9 \xC4\xF9\xBD\xBA\xC6\xAE  [%d][%s]",
-                             dwArg1, pQuest->GetName());
+            LogPrintf(0x1000000,
+                      "RegisterQuest\xBF\xA1\xB7\xAF : \xC4\xF9\xBD\xBA\xC6\xAE \xB5\xEE"
+                      "\xB7\xCF \xC0\xCC \xBE\xC8\xB5\xC7\xBE\xFA\xB0\xC5\xB3\xAA \xC1\xDF"
+                      "\xBA\xB9 \xC4\xF9\xBD\xBA\xC6\xAE  [%d][%s]",
+                      dwArg1, pQuest->GetName());
+            return;
         }
         m_mapQuest.insert(Quest::CQuestManager::QuestMap::value_type(dwArg1, pQuest));
         if (pQuest->IsAutoQuest())
             g_vecAutoQuest.push_back(pQuest);
     }
-    // eax: the BYTE of slot 12 over what the call left in the upper bytes.
-    int nGlobal = pQuest->IsGlobalEvent();
-    if ((BYTE)nGlobal != 1)
-        return nGlobal;
-    g_vecGlobalEventID.push_back(dwArg1);
-    // eax leftover (the vector's new end) not used by any caller: Quest::CGameServer::vf19
-    // 0x57BAB0 returns it to CBasicQuest's registration, which ignores it.
-    return 0;
+    // The low byte of slot 12's result is compared.
+    if ((BYTE)pQuest->IsGlobalEvent() == 1)
+        g_vecGlobalEventID.push_back(dwArg1);
 }
 
 int Quest::CQuestManager::CheckEventSlot0(DWORD dwID, DWORD dwArg)
@@ -136,7 +132,7 @@ int Quest::CQuestManager::Sub5801E0(DWORD dwArg1)
     return (int)it->second;
 }
 
-int Quest::CQuestManager::Sub580240(DWORD dwArg2, DWORD dwArg1)
+void Quest::CQuestManager::Sub580240(DWORD dwArg2, DWORD dwArg1)
 {
     std::vector<DWORD>& vec = m_vecValue;
     for (std::vector<DWORD>::iterator it = vec.begin(); it != vec.end(); ++it)
@@ -152,9 +148,6 @@ int Quest::CQuestManager::Sub580240(DWORD dwArg2, DWORD dwArg1)
     }
     if (dwArg2)
         vec.push_back(dwArg1);
-    // eax leftover (the vector or its new end) not used by any caller: Quest::CGameServer::vf24
-    // 0x57BBD0 is its only caller and no call of slot 24 reads the result.
-    return 0;
 }
 
 int Quest::CQuestManager::Sub5802D0(DWORD dwArg1)

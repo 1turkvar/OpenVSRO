@@ -177,13 +177,13 @@ public:
     ~CGCharSkillBlock();
 
     // sub_59E840 (block in edi; CGObjChar::vf211, sub_593800): the owner stops moving at its
-    // move angle (slot 300 with 1). eax: the slot's result; no caller reads it.
+    // move angle (slot 300 with 1).
     void UpdateCast();
     // sub_59BB80 (__stdcall; CGObjChar::UpdateStates): the recovery parameters (+0x274) run out
     // or apply (sAfterEngageSkillActor::Update), the damage return blocks (+0x280) hit the owner (a
     // riding player's cart / vehicle / pet takes them), the returned hits (+0x28C) give their
     // abnormal states, the buffs (+0x268) run event 2 (a 'skc' bit 0 buff of a moving owner
-    // ends first); last the ended actions are sent. eax 0; the caller ignores it.
+    // ends first); last the ended actions are sent.
     void Update();
     // sub_59C820 (__stdcall; CGObjChar::vf214): every list, map and vector of the block is
     // emptied, the skill / mastery records go back to their tables (5 / 6), the owner is
@@ -192,16 +192,16 @@ public:
     // sub_59CDC0 (block in eax, stream in esi, mode pushed; CGObjChar::vf293): the count of the
     // active timed buffs (Param1 3, state 2, not the target side of a 'lnks' buff), then per
     // buff the skill ID, the action ID, with mode 1 the remaining time, with 'efta' the actor
-    // BYTE +0x20. eax: a leftover; the caller ignores it.
+    // BYTE +0x20.
     void WriteToStream(CByteStream* pStream, int nMode);
     // sub_5A0100 (__stdcall; CGObjChar::vf348): the active buffs that are not timed (Param1 3)
     // nor 'cbuf' / 'nbuf' / 'bbuf' end (event 6), the casting slot is cleared, the ended actions
-    // are sent. eax as SendEndedActions; the caller ignores it.
+    // are sent.
     void StopAll();
     // sub_59FF80 (__stdcall; CGObjChar::StopActions with 0, CGObjPC::DieDefault / DieInSiege
     // with 1): the buffs end (event 6) that have no 'cbuf' and either bAll is set or they are
     // active and the casting action or a timed buff with 'ao' / 'pw'; with bAll the casting slot
-    // is cleared. eax as SendEndedActions; the callers ignore it.
+    // is cleared.
     void Stop(int bAll);
     // sub_59E130 (block in eax, character in ebx): TRUE when pChar sees the block's owner: no
     // hide buff, the owner's own 'dttp' buff beats the hide, or pChar's 'dtt' buff beats it
@@ -213,7 +213,7 @@ public:
     // (capped at 0xFFFFFF) hits the owner (slot 319 kind 1); a lethal one is dealt as the
     // owner's whole HP by the source (no source for a player hit by a player it may not damage,
     // or for a COS). 0xB0BC kind 1 {skill ID, 0x80 when lethal, the owner's game ID, the count
-    // and three bytes of every amount} to the region. eax: the region send; no caller reads it.
+    // and three bytes of every amount} to the region.
     void ApplyDamageReturn(Skill::sDamageReturnData* pData);
 
     // sub_59EDC0 (operation in eax, block in edx, success in cl; skill and value pushed;
@@ -221,7 +221,7 @@ public:
     // as a player). A failure disconnects the owner (reason 4); a success sends {1, value}
     // (0xB0A1, operation 0), {1, skill, (BYTE)value} (0xB0A2 / 0xB203, operations 1 / 3) or
     // {1, value or, when it is 0, skill} (0xB202, operation 2), then slot 334 of the owner. An
-    // unknown operation asserts. eax: the callee's result (the callers ignore it).
+    // unknown operation asserts.
     void OnSkillManage(int nOp, BOOL bSuccess, DWORD dwSkillID, DWORD dwValue);
     // sub_59B7C0 (block in ebx, message in edi; CGObjChar::vf383): nothing for a dead (2 / 3)
     // owner, motion 18 or a cast with 'ao'; else the request's target block is read and
@@ -259,8 +259,7 @@ public:
     // logged (26). 1; an error goes to the peer as 0xB0A2 {2, error} and returns 0.
     int RaiseMastery(DWORD dwMasteryID, BYTE byAmount);
     // sub_59ECD0 (__stdcall; Update, Stop, StopAll): 0xB072 {count, the action IDs} of the
-    // ended actions (+0x298) to the region, then the vector is emptied. eax: a leftover; no
-    // caller reads it.
+    // ended actions (+0x298) to the region, then the vector is emptied.
     void SendEndedActions();
 
     // Chunk 6 (GCharSkillBlock.cpp).
@@ -310,7 +309,6 @@ public:
     DWORD GetWeaponSkillID(WORD wTypeID);
     // sub_59D040 (stream in esi, block pushed; CGObjPC::WriteToStream): a 0, then 1 / mastery
     // ID / level per ID of m_vec2B8, 2; a 0, then 1 / skill ID / 1 per ID of m_vecSkillID, 2.
-    // eax: the write position before the last byte; the caller ignores it.
     void WriteSkillListToStream(CByteStream* pStream);
     // sub_59EA40 (ID in edi, block pushed; CGItemEquip::AttachMagicOptByItemOptLevel,
     // LoadPCSkills): a skill entry without record in state 3 for the reference skill of the ID
@@ -355,7 +353,6 @@ public:
     // Chunk 7b / 7c (GCharSkillBlock.cpp).
     // sub_59DE50 (index in eax, level out in edx, value out in ecx; block, item sum out
     // pushed): SKILL_STATUS_RESIST::Query of the resistance nIndex (+0x14 + 0x18 * nIndex).
-    // eax as Query; the only caller ignores it.
     void GetStatusResist(int nIndex, int* pnLevel, int* pnValue, int* pnItemSum);
     // sub_5A0B80 (__stdcall block; attacker, skill, target hit, single hit, bBlocked): the buffs
     // of the block's character answer one hit of pAttacker's skill: 'dmgr' (+0x204, else +0x208)
@@ -365,12 +362,12 @@ public:
     // (pPartySplit), 'dgmp' (+0x1FC) moves a share to the MP, 'abnb' (+0x200) gives the
     // attacker within range the buff's abnormal states (a new target hit result of the
     // attacker's block, list +0x28C). Last the buffs +0x2D4 whose 'skc' matches the skill's
-    // 'att' may end (roll kind 75). eax: a leftover; both callers ignore it.
+    // 'att' may end (roll kind 75).
     void ApplyDefenderBuffs(CGObjChar* pAttacker, const RefSkill* pSkill,
                             Skill::sTargetHitResult* pHit, Skill::sSingleHitResult* pSingle,
                             BOOL bBlocked);
     // sub_59EC90 (block in eax, hit pushed): pHit at the end of the list +0x28C (the hits the
-    // character's buffs gave back). eax: a leftover of the list; the only caller ignores it.
+    // character's buffs gave back).
     void AddReturnedHit(Skill::sTargetHitResult* pHit);
 
     // Chunk 8 (GCharSkillBlock.cpp).
@@ -402,11 +399,11 @@ public:
     // +0x37C and Action_Overlap (HasOverlap) must be free.
     BOOL CanApplyBuff(const RefSkill* pSkill, CGObjChar* pCaster);
     // sub_59DC00 (block in edi; overlap, bClear pushed): the bits of the bytes 0 .. 2 of the
-    // overlap in +0x1B0 set or cleared. eax: a leftover; the callers ignore it.
+    // overlap in +0x1B0 set or cleared.
     void SetOverlapBits(DWORD dwOverlap, BOOL bClear);
     // sub_59DC80 (block in eax, skill in ebx; target pushed): 0x300C when a link buff (list
     // +0x268) of the same 'lnks' kind already holds the target, 0x3037 ('qest' and 'trap') /
-    // 0x3029 when the links of the kind are full; else 0. The upper half of eax is a leftover.
+    // 0x3029 when the links of the kind are full; else 0.
     WORD CheckPartyLink(const RefSkill* pSkill, CGObjChar* pTarget);
     // sub_59DDF0 (block in eax): bit 0 of the flags +0x1D0.
     int IsFlag0Set();
@@ -416,8 +413,7 @@ public:
                                BOOL bRemove);
     // sub_59E220 / sub_59E300 / sub_59E370 / sub_59E3E0 (__thiscall; action pushed): an action
     // with a target block and a parameter block at the end of the list +0x268 (buffs), +0x2C8
-    // (links), +0x2D4 (breakable buffs) or +0x2E0 (party links). eax: leftovers; no caller
-    // reads it.
+    // (links), +0x2D4 (breakable buffs) or +0x2E0 (party links).
     void AddAction(Skill::sSkillActor* pAction);
     void AddLink(Skill::sSkillActor* pAction);
     void AddBreakable(Skill::sSkillActor* pAction);
@@ -428,7 +424,7 @@ public:
     void RemoveBreakable(Skill::sSkillActor* pAction);
     // sub_59E8F0 (parameter block in eax; block, state, target block pushed): 0xB070 {1, state,
     // the skill ID, the owner's game ID, the action ID, the target ID, the result flags (+0x4C)
-    // and the results they name} to the region. eax: the region send result; no caller reads it.
+    // and the results they name} to the region.
     void SendCastStart(Skill::sSkillActorData* pParams, WORD wState, Skill::sSkillPreEngageData* pTargets);
     // sub_59EAC0 (block in eax, ID pushed): the learned skill leaves the map +0x228 and its pool.
     void RemoveSkill(DWORD dwSkillID);
@@ -445,7 +441,7 @@ public:
     void AddParamStatus(Skill::sAfterEngageSkillActor* pStatus);
     void AddDamageReturn(Skill::sDamageReturnData* pData);
     // sub_5A02E0 (skill in eax, block pushed): the five parameters at +0x388 of the skill (up to
-    // the first NULL) go into the map +0x240 by their first DWORD. eax: a leftover.
+    // the first NULL) go into the map +0x240 by their first DWORD.
     void AddSkillParams(const RefSkill* pSkill);
     // sub_5A0330 (block in eax, ID pushed): the parameter of the ID in the map +0x240 (the
     // pointer to its DWORDs), NULL without one.
@@ -491,7 +487,7 @@ public:
     // sub_59AC40 (__stdcall block; CGameWorld's world entry of a GM): every skill of
     // g_listHarmonySkill goes into the map +0x228 as a new skill in state 3 (dw08 0). The insert
     // keeps an existing entry of the ID; the new skill then stays taken in its pool (like
-    // GS-1350). eax: a leftover; the caller ignores it.
+    // GS-1350).
     void AddHarmonySkills();
     // sub_59EF90 (block in eax, skill ID in ebx, action ID in edi): the buff (m_listBuff) of the
     // skill in stage 1 or 2 (of the action when dwActionID is not 0), NULL without one.
@@ -533,8 +529,7 @@ public:
     // sub_59F410 (level in al, block in ecx; code name, skill ID, flags pushed): 0x7800 when the
     // skill may go down to byLevel: 0x7801 not usable, 0x7802 not above byLevel, 0x7803 nothing
     // to pay / no item levels, 0x7804 too little gold (flags bit 0), the DeleteItems check (value
-    // 1), 0x7806 a learned skill needs the group (above byLevel). ax; the upper half of eax is a
-    // leftover.
+    // 1), 0x7806 a learned skill needs the group (above byLevel).
     WORD CheckSkillWithdraw(BYTE byLevel, const char* pszCodeName, DWORD dwSkillID,
                             DWORD dwFlags);
     // sub_59F610 (block in eax; code name, mastery ID, level, flags pushed): the same for a
@@ -554,13 +549,12 @@ public:
                          BYTE byLevel);
     // sub_59D3B0 (__stdcall): for a player the ID vectors rebuilt from the maps: m_vec2B8 the
     // IDs of the masteries not in state 3, m_vecSkillID per skill not in state 2 (and not
-    // UI_SkillColumn 0xFF) the ID of the highest learned level of its group, once. eax: a
-    // leftover; the callers ignore it.
+    // UI_SkillColumn 0xFF) the ID of the highest learned level of its group, once.
     void RebuildSkillLists();
 
 private:
     // sub_59A5E0 (block in eax; the constructor, Release): the action slots +0x1D8 .. +0x224 and
-    // +0x2F0 .. +0x2FC cleared. eax: the block; the callers ignore it.
+    // +0x2F0 .. +0x2FC cleared.
     void ResetActionSlots();
 
 public:
@@ -786,8 +780,7 @@ class CGObjChar;
 // (status 9), match the target kinds and groups of the skill (sub_58D7A0), be attackable by a
 // hurting skill (slot 393), pass the PK relations of a player caster, 'reqa' / 'reqc' / 'mcap' /
 // 'resu' / 'ca' / the link check (CGCharSkillBlock::CheckPartyLink) and accept the buff
-// (CGCharSkillBlock::CanApplyBuff); with flag 2 the positions must not be empty. 0 or the error
-// (ax; the upper half of eax is a leftover).
+// (CGCharSkillBlock::CanApplyBuff); with flag 2 the positions must not be empty. 0 or the error.
 WORD Skill_CheckTargets(CGObjChar* pChar, Skill::sSkillPreEngageData* pBlock,
                         const RefSkill* pSkill);
 

@@ -763,7 +763,7 @@ BOOL Caravan::Update(int nElapsed)
 
 // sub_60C610 (CGame::Update): every entry of the map gets the elapsed time of the update in
 // ms (truncated); an entry whose Update is 0 is released (through a copy of its pointer) and
-// erased. eax: a leftover (void here).
+// erased.
 void Caravan::UpdateAll()
 {
     int nElapsed = (int)((double)g_fGameUpdateElapsed * 1000.0);
@@ -972,7 +972,7 @@ WORD PC_TRIJOB_BLOCK::CheckSafeTrade()
 // sub_60E800 (block in eax, NPC in edi; the end of a talk, GObjPC_MsgHandler.cpp): for a
 // trader at an NPC (slot 9) with interaction 12 (slot 228): CheckSafeTrade 1 starts the safe
 // trade (status 1, state 0x50), 65 / another result ends it (status 0, state 0x41 / 0x40); then
-// the owner's BackupData(0x400, 0). A NULL NPC is asserted. The binary returns st0 (a leftover).
+// the owner's BackupData(0x400, 0). A NULL NPC is asserted.
 void PC_TRIJOB_BLOCK::OnTalkEnd(CGObj* pNPC)
 {
     if (!pNPC)

@@ -95,8 +95,7 @@ public:
     // sub_55B380 (__stdcall): the row map and the allocators (2 slots, the SHYTAN allocator in
     // slot 1); 1.
     int Initialize();
-    // sub_55B420 (in a pushed DWORD): the row map, then the allocators are deleted. The
-    // original leaves the vector clear's eax (the caller ignores it).
+    // sub_55B420 (in a pushed DWORD): the row map, then the allocators are deleted.
     void Release();
 
     // sub_55B480 (manager in ebx; tactics, states, saved states pushed): every state the row

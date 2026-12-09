@@ -80,11 +80,11 @@ void CBattleArenaInfoOccupy::RemoveOccupant(BYTE byTeam, DWORD dwJID)
 }
 
 // CBattleArenaInfoOccupy::vf04: the counts are the low bytes of the list sizes.
-int CBattleArenaInfoOccupy::Update()
+void CBattleArenaInfoOccupy::Update()
 {
-    int nResult = CBattleArenaInfo::Update();
+    CBattleArenaInfo::Update();
     if (++m_byUpdateCount < 3)
-        return nResult;
+        return;
     m_byUpdateCount = 0;
     for (std::map<DWORD, BYTE>::iterator it = m_mapTeamByJID.begin();
          it != m_mapTeamByJID.end(); ++it)
@@ -102,7 +102,6 @@ int CBattleArenaInfoOccupy::Update()
         pMsg->WriteBytes(&byCount1, 1);
         pPC->SendMsgToPeer(pMsg);
     }
-    return (int)&m_mapTeamByJID;
 }
 
 // CBattleArenaInfoOccupy::vf09: the JID is read once for the list and once more for the team.

@@ -193,7 +193,7 @@ int CGameWorldLayer::Init(DWORD dwWorldID, DWORD dwInstanceID, WORD wLayerID, co
 // CGameWorldLayer::vf05: the layer ID and +0x14 0, the objects and the layer data emptied, the
 // actors reset, the event map emptied, the triggers cleared (unconditionally; see
 // BUG(GS-3412)) and the variables back to their pool. The event handlers and the hive slots
-// stay. eax: ReleaseAll's (the caller ignores it).
+// stay.
 void CGameWorldLayer::ResetForPool()
 {
     m_wLayerID = 0;
@@ -266,8 +266,7 @@ void CGameWorldLayer::SetData(const char* pszName, const __int64* pValue)
 // player of the layer without a party leaves the world: the DungeonKeyID of the instance record
 // he entered last is cleared (column 2), the record becomes the active one and is backed up
 // (0x200), then CGameWorldMgr::LeaveWorld. The checked tree iterator is walked as a plain
-// iterator; it is advanced after LeaveWorld (as in the binary). eax: a leftover; the caller
-// ignores it.
+// iterator; it is advanced after LeaveWorld (as in the binary).
 void CGameWorldLayer::RemovePCsWithoutParty()
 {
     if (!m_mapUser.size())

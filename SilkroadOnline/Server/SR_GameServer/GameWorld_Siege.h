@@ -111,7 +111,7 @@ public:
     // (slot 222, mode 2); then the guild sets are emptied and the battle records freed. Other
     // kinds: a player of another guild than the owner guild (or with no owner) moves to the
     // gate; for kind 0 an owner player gets the fortress info B. Nothing (asserted) without
-    // layer 1, the gate point or the fortress. eax: a leftover (the caller ignores it).
+    // layer 1, the gate point or the fortress.
     void UpdateWarPlayers(DWORD dwKind);
 
 public:

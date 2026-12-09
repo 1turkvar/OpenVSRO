@@ -205,12 +205,9 @@ public:
     int ResetSquad();
     // sub_53FBA0 (in eax): the target of the AI skill cleared; returns the AI skill.
     CAISkill* ClearSkillTarget();
-    // sub_53FBC0 (in eax; CAIState_SPAWN::Enter): the skill commands of the AI skill. No
-    // result: the original leaves the tactics or CAISkill::SendSkillCmds' eax (callers ignore
-    // it).
+    // sub_53FBC0 (in eax; CAIState_SPAWN::Enter): the skill commands of the AI skill.
     void SendSkillCmds();
-    // sub_53FBE0 (CAIState_DEAD::Update): the dead skill of the AI skill. No result: the
-    // original leaves the AI skill or CAISkill::UseDeadSkill's eax (callers ignore it).
+    // sub_53FBE0 (CAIState_DEAD::Update): the dead skill of the AI skill.
     void UseDeadSkill();
     // sub_53FD40 (in esi): the nest is told that the monster left (the ID by slot 9); no nest
     // any more. Returns the nest's answer, 0 without a nest.

@@ -110,7 +110,7 @@ public:
     virtual void Release();                                                 // 4
 
     // sub_691DB0 (composite in eax): every condition goes back to its pool (slot 4), then the
-    // list is emptied. eax: a leftover (void here).
+    // list is emptied.
     void ReleaseConditions();                                               // 0x691DB0
     // sub_691D90 (composite in eax; the ctor): ReleaseConditions when the list is not empty. 1.
     int ClearConditions();                                                  // 0x691D90

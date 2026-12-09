@@ -59,8 +59,7 @@ public:
     // the quest dropped).
     virtual int UpdateSpots(IGObj* pObj, IGObj* pNPC);                      // 21
     // 22 / 23 (vf22 0x89A620 / vf23 0x89A720): the NPC ID of every code name of m_vecNPCName /
-    // m_vecNPCName2 sent to the player (IGObj::UpdateQuestNpcID). The binary leaves the vector's
-    // address (or BSAssertFail's eax) in eax; no caller reads it.
+    // m_vecNPCName2 sent to the player (IGObj::UpdateQuestNpcID).
     virtual void SendNpcIDs(IGObj* pObj);                                   // 22
     virtual void SendNpcIDs2(IGObj* pObj);                                  // 23
     // 24 (vf24 0x89A3F0; the same code as CBasicQuest's 0x926B20, CQuestBase::RegisterAtRefObj):

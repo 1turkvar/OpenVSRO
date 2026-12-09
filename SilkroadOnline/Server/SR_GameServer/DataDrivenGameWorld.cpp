@@ -223,11 +223,10 @@ CDataDrivenGameWorld::~CDataDrivenGameWorld()
 }
 
 // CDataDrivenGameWorld::vf04
-int CDataDrivenGameWorld::Release()
+void CDataDrivenGameWorld::Release()
 {
     CGameWorld::Release();
     ReleaseLayerObjects();
-    return 0;
 }
 
 // CDataDrivenGameWorld::vf06

@@ -149,8 +149,7 @@ CBattleArenaInfoFlag::~CBattleArenaInfoFlag()
 // sub_6656A0 (player in eax, arena pushed): a carrier drops his flag: a flag object
 // ("NPC_BATTLE_ARENA_FLAGWAR_FLAG", radius 0, flags 0xFF) spawns at his place (asserted when
 // the spawn fails) and joins the dropped flags, the JID leaves the carrier map, every member
-// online gets 0x34D2 {0xFF, 0x83}. Nothing for NULL or a player without a flag. eax: a leftover
-// (the callers ignore it).
+// online gets 0x34D2 {0xFF, 0x83}. Nothing for NULL or a player without a flag.
 void CBattleArenaInfoFlag::DropFlag(CGObj* pPC)
 {
     if (!pPC)
@@ -205,12 +204,11 @@ void CBattleArenaInfoFlag::DropExpiredFlags()
 
 // CBattleArenaInfoFlag::vf04 (0x664FB0): for a world the manager (asserted) knows: the base
 // update, the captures, the expired carriers, then a pending score (at most every 3 seconds).
-// eax: a leftover of the last call (0 without the world); the caller ignores it.
-int CBattleArenaInfoFlag::Update()
+void CBattleArenaInfoFlag::Update()
 {
     GetSingleton_CBattleArenaManager();
     if (!BattleArena_HasGameWorld(m_w2C))
-        return 0;
+        return;
     CBattleArenaInfo::Update();
     UpdateCaptures();
     DropExpiredFlags();
@@ -224,7 +222,6 @@ int CBattleArenaInfoFlag::Update()
             m_bScorePending = 0;
         }
     }
-    return 0;
 }
 
 // CBattleArenaInfoFlag::vf05 (0x6658B0): event 4 goes to the base; any other event drops the

@@ -35,8 +35,7 @@ public:
     virtual ~CDataDrivenGameWorld();                                                // 0
 
     // CDataDrivenGameWorld::vf04 (0x6098E0): CGameWorld::Release, then ReleaseLayerObjects.
-    // eax: the leftover of the map clear (a pointer; the callers ignore it), 0 here.
-    virtual int Release();                                                          // 4
+    virtual void Release();                                                         // 4
     // CDataDrivenGameWorld::vf06 (0x609900): without PARTYMONSTER_SPAWN a party monster kind
     // (high nibble 1 of the spawn kind byte) becomes kind 0; then CGameWorld::SpawnObject.
     virtual void* SpawnObject(DWORD dwWorldRegion, int nOwner, const BYTE* pRefObj, int nArg6,
@@ -116,8 +115,7 @@ public:
     virtual int SpawnWorldNPCs(const DWORD* pdwWorldLayer, const std::string* pstrCodeName); // 57
 
     // sub_60A260 (__thiscall; layer, object pushed; CWicket::vf10 kind 9): the object goes to
-    // the vector of the layer; a layer without one gets a new vector (operator new). eax: the
-    // insert's / push_back's leftover (the caller ignores it).
+    // the vector of the layer; a layer without one gets a new vector (operator new).
     void AddLayerObject(WORD wLayerID, CGObj* pObj);
     // sub_60A470 (world in eax; slot 4): every object of every layer gets SetLifeState(3, 255,
     // 0), its vector is emptied and the map cleared.

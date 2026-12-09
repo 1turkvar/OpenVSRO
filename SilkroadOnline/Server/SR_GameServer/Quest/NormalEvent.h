@@ -53,7 +53,6 @@ struct sEventReward
     // sub_92DBD0 (__stdcall): the items freed, the map emptied (see the bug there).
     ~sEventReward();
     // sub_92DCC0 (object in eax): the values zero, the map emptied (without freeing the items).
-    // eax is the map's head node; no caller reads it.
     void Clear();
 
     int         m_nGold;            // +00 dw08

@@ -205,7 +205,7 @@ void sSiegeQuestAccumulateDamage::Delete(sSiegeQuestAccumulateDamage** ppEntry)
     *ppEntry = NULL;
 }
 
-// sSiegeQuestPCStatus::vf00 (chunk 109). eax: the pool's leftover or the assert's.
+// sSiegeQuestPCStatus::vf00 (chunk 109).
 void sSiegeQuestPCStatus::Release()
 {
     if (m_bInUse)
@@ -1118,8 +1118,7 @@ BOOL CSiegeFortressMgr::WriteFortressBattleRecord(CGObjPC* pPC, CMsgStream* pStr
 }
 
 // sub_6351F0 (manager in eax; the closing of a server cord): every fortress of this server
-// saves its tax (PostTaxAccumulate, the result ignored) and logs it. eax: the iterator leftover
-// (ignored).
+// saves its tax (PostTaxAccumulate, the result ignored) and logs it.
 void CSiegeFortressMgr::OnServerClosed()
 {
     for (FortressMap::iterator it = m_mapFortress.begin(); it != m_mapFortress.end(); ++it)

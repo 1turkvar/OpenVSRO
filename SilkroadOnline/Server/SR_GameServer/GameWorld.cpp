@@ -238,7 +238,7 @@ void CGameWorld::CollectStartPositions()
 
 // CGameWorld::vf04. Slot 0 is freed through its slot pointer (the slot becomes NULL); the
 // other layers through a copy (their slots keep the pointer until the vector is emptied).
-int CGameWorld::Release()
+void CGameWorld::Release()
 {
     if (m_pRef)
     {
@@ -264,7 +264,6 @@ int CGameWorld::Release()
     }
     m_pWorldMap = NULL;
     m_pRef = NULL;
-    return 0;
 }
 
 // CGameWorld::vf05. The count is taken once.

@@ -97,8 +97,7 @@ public:
     ~CParty();
 
     // sub_5BABA0 (party in edi): type, master JID and ID 0, every member deleted, both lists
-    // emptied, the levels 0 (the shares stay). eax: a leftover of the list clear (both callers
-    // ignore it).
+    // emptied, the levels 0 (the shares stay).
     void ResetForPool();
     // sub_5BB340 (party in eax, ID in ecx, type in dl, master pushed): the three values; 1.
     int Init(DWORD dwID, BYTE byType, DWORD dwMasterJID);
@@ -119,7 +118,7 @@ public:
     int RemoveMember(DWORD dwJID, BYTE byReason);
     // sub_5BC730 (player in eax; party, flags pushed; CGObjPC::NotifyRelations): the player
     // (slot 7 asserted) as member: sPartyMember::UpdateInfo with the flags; a changed part goes
-    // to the shard manager as 0x3864 {6, party ID, JID, the parts}. al: a leftover (ignored).
+    // to the shard manager as 0x3864 {6, party ID, JID, the parts}.
     void SendMemberInfoToShard(CGObjPC* pPC, BYTE byFlags);
     // sub_5BB670 (party in edi, reason pushed; DismissParty): 0x3864 {1, the reason WORD} to the
     // members online here, then slot 419 (1, 0) of each member's player.
@@ -138,7 +137,7 @@ public:
     CGObjPC* GetMasterPC();
     // sub_5BB6D0 (party in eax; two values pushed; sub_5BB670, sub_5BC210, sub_5BC390): slot 419
     // of the player of every member that is online (with both values); NULL entries leave the
-    // list. eax (the list, a leftover) is ignored by every caller.
+    // list.
     void CallMembersSlot419(DWORD dwArg1, DWORD dwArg2);
     // sub_5BC340 (__stdcall party; sub_5BC210, sub_5BC390, sub_5BDBD0): the highest member level
     // and the average level (the list is never empty here: a division by the size). Returns the
@@ -157,8 +156,7 @@ public:
     // player or another type, else TRUE (both callers ignore it).
     BOOL AddMemberShares(CGObjPC* pPC);
     // sub_5BDD70 (party in eax, info pushed; CGObjPC::GetPartyInfo): the levels, the member
-    // count, the type, the master JID, and every member's ID appended to the vector. eax: a
-    // leftover; the caller ignores it.
+    // count, the type, the master JID, and every member's ID appended to the vector.
     void GetInfo(PARTY_INFO* pInfo);
 
     // The quest shares (m_mapShare by quest ID) of a party with type bits 0 and 1 (chunk 93;
@@ -193,8 +191,7 @@ public:
     BOOL ShareKillExp(CGObjChar* pKiller, CGObjChar* pNPC, DWORD dwDamage, WORD* pwCount);
     // sub_5BCF30 (party in eax; target, count pushed; sub_593800): a party that shares the
     // experience (type bit 0, else an assert) gives every living member in the target's world
-    // the Hwan points (CGObjPC::AddHwanCount with the target's game ID). eax: a leftover; the only
-    // caller ignores it.
+    // the Hwan points (CGObjPC::AddHwanCount with the target's game ID).
     void GiveHwanPoints(CGObjChar* pTarget, DWORD dwCount);
     // sub_5BCFF0 (party in eax; job, player, vector pushed; sub_5BD180, sub_5BD510): the living
     // members in the player's world within 1000 of the player whose job state (slot 71) is
@@ -255,8 +252,7 @@ public:
     static DWORD RotateMembers(BYTE* pParty);               // 0x4D4840
     // sub_5BB8C0 (text in eax, sender name in ecx, party pushed; CGObjChar::vf382; a function of
     // the party, CParty of chunk 18): the party chat to the shard manager: the party job message
-    // kind 7 {the party ID (+8), the name, the text}. al: the send result; the caller ignores it.
-    // 0x5BB8C0
+    // kind 7 {the party ID (+8), the name, the text}.
     static void SendChat(const std::string& strText, const std::string& strName, void* pParty);
     // sub_5BC7F0: CParty::ShareGold (Party.h); sub_5B9350 (alliance in esi): CurCrestRev of the
     // record (asserted).

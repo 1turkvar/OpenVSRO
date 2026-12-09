@@ -17,7 +17,7 @@ class CGameWorld_Normalize_A : public CDataDrivenGameWorld
 {
 public:
     // CGameWorld_Normalize_A::vf04 (0x60BBC0)
-    virtual int Release();                                                          // 4
+    virtual void Release();                                                         // 4
     // CGameWorld_Normalize_A::vf16 (0x60BBA0)
     virtual void Update();                                                          // 16
     // CGameWorld_Normalize_A::vf17 (0x60BBB0)

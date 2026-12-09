@@ -44,7 +44,7 @@ public:
 
     // 0x69ED80 (IDA's j_STL_vector_Xran_198; slot in eax, &m_vecSlotBits in ecx; sub_69E790):
     // sets the bit of the 1-based item slot (checked: a word beyond the vector throws
-    // out_of_range). The binary leaves (dwSlot - 1) & 0x1F in eax; the only caller ignores it.
+    // out_of_range).
     void SetSlot(DWORD dwSlot);
     // sub_69E030 (theme ID in edi, theme in esi; PC_BLOCK_22C0::Load / RegisterItem): the ID of
     // the reference theme and one zero slot word per 32 items of its CompleteNum (rounded up).

@@ -62,8 +62,7 @@ WORD CSocketOptionOP::Apply(CGObjPC* /*pOwner*/, CGItem* /*pItem*/)
 }
 
 // CSocketOptionOP::vf07: every socket option (binding options of type 1) of the item with an
-// option ID takes its granted skill off the owner (CGCharSkillBlock::RemoveGrantedSkill). eax:
-// the last call's leftover (no caller reads it).
+// option ID takes its granted skill off the owner (CGCharSkillBlock::RemoveGrantedSkill).
 void CSocketOptionOP::PutoutTheBindingItem(CGObjPC* pOwner, CGItem* pItem)
 {
     CInstanceItem::BindingOptionList* pList = pItem->FindBindingOptions(1);
@@ -80,7 +79,7 @@ void CSocketOptionOP::PutoutTheBindingItem(CGObjPC* pOwner, CGItem* pItem)
 // CSocketOptionOP::vf06 (0x66E200, __stdcall): every socket option (binding options of type 1)
 // of the item with an option ID grants its skill to the owner (CGCharSkillBlock::GrantSkill);
 // an unknown skill asserts and is logged. The checked list iterators are walked as plain
-// iterators. eax: a leftover (no caller reads it).
+// iterators.
 void CSocketOptionOP::PutOnTheBindingItem(CGObjPC* pOwner, CGItem* pItem)
 {
     CInstanceItem::BindingOptionList* pList = pItem->FindBindingOptions(1);

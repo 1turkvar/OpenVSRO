@@ -278,7 +278,7 @@ public:
     // customizing entry of group 11 or 12), then the customizing drops (or the unique drops of
     // kinds 3 and 8), the random group drops, the assigned drops, and rounds of eight draws:
     // gold, the class draws of the selectors 0, 2, 3, 6, 10, 4 / 5 and 8 / 9, until the list
-    // limit. eax: a leftover (void here).
+    // limit.
     static void GenerateMonsterDrops(const RefObjChar* pMonster, RefMagicOptTables* pTables,
                                      CDBTable* pItemTable, BYTE byKind, CDBRecordList* pList,
                                      float fRatio);
@@ -295,7 +295,7 @@ public:
     // draws while the list holds fewer than nMax items; a draw ((g_nRandHigh << 15 |
     // g_nRandLow) % 1000000) not above DropRatio * 1000000 adds a new record of pItemTable
     // (RefItemID, Data 1, OptLevel, the magic options, the packed rent info) with cleared
-    // dirty bits. eax: a leftover (void here).
+    // dirty bits.
     static void AddAssignedItemDrop(RefMagicOptTables* pTables, CDBTable* pItemTable,
                                     const RefObjChar* pMonster, CDBRecordList* pList,
                                     unsigned int nMax);

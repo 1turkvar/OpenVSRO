@@ -79,7 +79,7 @@ public:
     // CWicket::vf06 (0x6027A0): the answer of the object to the wicket (states 2 / 3,
     // asserted): only answer 1 counts, state 2 also takes 0 (other answers assert). A living
     // object first fires event 24 of its handlers (the object, the world key; a handler that
-    // takes it ends here), then slot 9 (the object, answer 1). The binary returns a leftover al.
+    // takes it ends here), then slot 9 (the object, answer 1).
     virtual void OnAnswer(DWORD dwObjID, BYTE byAnswer);                    // 6
     // CWicket::vf07 (0x602BF0): an object enters the instance world of the wicket: 0 without
     // the object or the key ID. Unless the world may be returned to and the layer is 1, the key
@@ -111,7 +111,7 @@ public:
     // enters (slot 9, flag: state 1); 2 / 3 the object +0x10 enters (slot 9, 1) and every other
     // player of the list gets a wait response of query type 7 (the parameters, the object's
     // game ID, the world key); 5 nothing; others assert. The world and the layer are asserted
-    // for 1 / 4. The binary returns a leftover al.
+    // for 1 / 4.
     virtual void EnterMembers();                                            // 11
     // CWicket::vf12 (0x602990): the list, the key, +0C and the parameters cleared (m_b4 1).
     virtual void Clear();                                                   // 12

@@ -80,9 +80,8 @@ public:
     BYTE Initialize();                                      // 0x57FE70
     // sub_57FFE0 (__stdcall; RegisterQuest): an event object goes to g_vecEventObject; a quest
     // into the map unless its ID is there (logged, the log's result returned), an automatic one
-    // also to g_vecAutoQuest; slot 12 == 1 adds the ID to g_vecGlobalEventID. Returns the log's
-    // or slot 12's result, 0 after the global event push.
-    int Sub57FFE0(DWORD dwArg1, DWORD dwArg2);              // 0x57FFE0
+    // also to g_vecAutoQuest; slot 12 == 1 adds the ID to g_vecGlobalEventID.
+    void Sub57FFE0(DWORD dwArg1, DWORD dwArg2);             // 0x57FFE0
     // sub_5800D0 / sub_580110 / sub_5800E0 / sub_5800F0 / sub_580120 / sub_580100 (manager in eax,
     // the arguments of the caller passed on): slots 0 .. 5 of the event handler +0x3C.
     int CheckEventSlot0(DWORD dwID, DWORD dwArg);           // 0x5800D0
@@ -100,7 +99,7 @@ public:
     int Sub5801E0(DWORD dwArg1);                            // 0x5801E0
     // sub_580240 (manager in eax, flag in ebx, value pushed): flag 0 removes the value from the
     // vector +0x2C, a set flag asserts a present value and appends it.
-    int Sub580240(DWORD dwArg2, DWORD dwArg1);              // 0x580240
+    void Sub580240(DWORD dwArg2, DWORD dwArg1);             // 0x580240
     // sub_5802D0 (manager in ecx, value in edi): 0 when the value is in the vector, else 1.
     int Sub5802D0(DWORD dwArg1);                            // 0x5802D0
     // sub_580320 (manager in eax, ID pushed): the quest of the ID, NULL without one.

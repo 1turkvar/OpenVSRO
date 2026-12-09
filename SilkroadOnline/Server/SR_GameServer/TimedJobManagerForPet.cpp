@@ -41,15 +41,15 @@ CTimedJobManagerForPet::~CTimedJobManagerForPet()
 }
 
 // CTimedJobManagerForPet::vf04 (0x660530, chunk 95): for a job with a record ID its delete
-// statement (slot 7) is posted. al: a leftover in the binary; the post's result or 0 here.
-BYTE CTimedJobManagerForPet::DeleteJobRecord(CTimedJob* pJob)
+// statement (slot 7) is posted.
+void CTimedJobManagerForPet::DeleteJobRecord(CTimedJob* pJob)
 {
     if (!pJob->GetRecordID())
-        return 0;
+        return;
     std::string strQuery;
     if (!pJob->BuildDeleteQuery(&strQuery))
-        return 0;
-    return (BYTE)AQ_BrutalQuery::Post(strQuery.c_str());
+        return;
+    AQ_BrutalQuery::Post(strQuery.c_str());
 }
 
 // CTimedJobManagerForPet::vf01 (0x660470)

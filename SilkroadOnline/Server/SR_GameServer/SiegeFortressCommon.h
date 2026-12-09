@@ -117,8 +117,7 @@ public:
     // sub_627C80 (sub record in edi): the record back to instance table 0x28.
     void ResetForPool();                                                    // 0x627C80
     // sub_627C10 (pointer in esi; sub_61E7E0, the ADD / REMOVE answers, ClearRequests): an
-    // entry in use is reset and goes back to the pool; the pointer is NULL in any case. eax (the
-    // pool's leftover) is ignored by the callers.
+    // entry in use is reset and goes back to the pool; the pointer is NULL in any case.
     static void FreePtr(SiegeFortressRequest*& pRequest);                   // 0x627C10
     // sub_627C00
     static SiegeFortressRequest* New();
@@ -211,8 +210,7 @@ public:
     // RankUpDate.
     BOOL BuildAdd(std::string* pstrQuery);
     // sub_61CA70 (rank in bl, sub record in edi; sub_61F580): CurRank, then RankUpDate (now;
-    // the timestamp setter sub_621160), both column group 3. Asserted without the record. eax:
-    // the setter's leftover (the caller ignores it).
+    // the timestamp setter sub_621160), both column group 3. Asserted without the record.
     void SetRank(BYTE byRank);
     // DB_Delete_SiegeFortressBattleRecord (0x628640, query in ebx, sub record in esi): DELETE
     // by FortressID and CharID.
@@ -241,8 +239,7 @@ public:
     static CChunkAllocatorST<SiegeFortressStoneState> s_Pool;
 
     // sub_62DEA0 (sub record in esi, damage pushed; sub_6352C0): AccumulateDamage plus the damage
-    // (column setter, dirty group 2). The record is asserted (twice when it is missing). eax: the
-    // record or the assert's leftover (the caller ignores it).
+    // (column setter, dirty group 2). The record is asserted (twice when it is missing).
     void AddDamage(int nDamage);
     // DB_Insert_SiegeFortressStoneState (0x6287D0, sub record in esi): INSERT.
     BOOL BuildAdd(std::string* pstrQuery);
@@ -280,8 +277,7 @@ public:
     // initialize Server, Loading Siege data :: CurrentTax = %I64d" (0x2000001). TRUE.
     virtual BOOL Load();                                                    // 2
     // vf03 (0x628E90): while the shard database exists: AssertList48Empty, ClearItemForges,
-    // ClearRequests, AssertList54Empty, ClearBattleRecords, ClearStoneStates. eax: the last
-    // helper's leftover (uninitialised without the database); nobody reads it.
+    // ClearRequests, AssertList54Empty, ClearBattleRecords, ClearStoneStates.
     virtual void Clear();                                                   // 3
     // sub_628C20 / sub_628E00 (fortress in eax; Clear, sub_6232C0 kinds 29 / 30): every item
     // forge / stone state goes back to its pool (FreePtr of a copy), then the list is emptied.
@@ -307,7 +303,7 @@ public:
     // sub_61D540): the request of the guild (map +0x3C), NULL without one.
     SiegeFortressRequest* FindRequest(DWORD dwGuildID);
     // sub_628C10 / sub_628E80 (fortress in eax; Clear): m_list48 / m_list54 is asserted to be
-    // empty. eax: the fortress or the assert's leftover (Clear ignores it).
+    // empty.
     void AssertList48Empty();                                               // 0x628C10
     void AssertList54Empty();                                               // 0x628E80
     // The loaders of Load (__thiscall): the records of the instance table whose FortressID is
@@ -360,8 +356,7 @@ public:
     // request without its record asserts and reads it) or owns the fortress (GuildID).
     BOOL IsSiegeGuild(DWORD dwGuildID);                                     // 0x620330
     // sub_62A550 (fortress in esi; GObj_AddFortressTax, sub_6232C0): the record's Tax plus the
-    // amount, at least 0, through the column setter (record asserted). eax: the record or the
-    // assert's leftover (the callers ignore it).
+    // amount, at least 0, through the column setter (record asserted).
     void AddTaxIncome(__int64 nAmount);
     // sub_62A5B0 (fortress in eax; sub_61F260): the GuildID of the stone state with the highest
     // AccumulateDamage (unsigned, the first one on a tie), 0 without one.
@@ -399,7 +394,6 @@ public:
     DWORD GetTempGuildID();                                                 // 0x5C32B0
     // Column setters of the record (fortress in edi, value in si / esi / bl; sub_6232C0,
     // Initialize_5): the record asserted, then the column setter (dirty group of the column).
-    // eax: the record or the assert's leftover (the callers ignore it).
     void UpdateTaxRatio(short nTaxRatio);                                   // 0x61CB20
     void UpdateGuildID(DWORD dwGuildID);                                    // 0x61CB60
     void UpdateTempGuildID(DWORD dwTempGuildID);                            // 0x6211E0
@@ -487,7 +481,7 @@ public:
     BOOL SendToFortressWorld(CMsg* pMsg);
     // sub_61E970 (fortress in esi, ratio pushed): the record's TaxRatio is set unless the
     // fortress is on this server; then 0x385F {7, FortressID, WORD ratio} to every player of
-    // the game worlds. eax: the broadcast's; the caller ignores it.
+    // the game worlds.
     void SetTaxRatio(WORD wTaxRatio);
     // sub_61FA00 (fortress in eax): posts the AQ_Siege QUERY_SIEGE_7 of the fortress to the
     // overlap task 1. 1, 0 (asserted) on failure.
@@ -542,11 +536,11 @@ public:
     // sub_61DC20 / sub_61DE10 (fortress in eax, message pushed; the answers 0xB05E kind 13 /
     // 17): the item forge of the kind (FindItemForge FALSE / TRUE): BYTE 1, ItemRefID, Amount
     // (WORD), Finished and the seconds to its FinishDate (__int64, 0 when Finished); BYTE 0
-    // without one. ax: the last write's leftover (the callers ignore it).
+    // without one.
     void WriteItemForgeInfo0(CMsg* pMsg);                                   // 0x61DC20
     void WriteItemForgeInfo1(CMsg* pMsg);                                   // 0x61DE10
     // sub_61D980 (fortress in eax, message pushed): BYTE 1 when a request has the RequestType
-    // 0, else 0. eax: the write's leftover.
+    // 0, else 0.
     void WriteHasOpenRequest(CMsg* pMsg);
     // sub_61DA40 (message in edi, fortress in esi): the record's FortressID (4), TaxRatio (2)
     // and Tax (8).
@@ -688,7 +682,7 @@ public:
     // Chunk 108.
     // sub_61EE70 (__stdcall fortress, flag; OnSiegeServerReady, the siege jobs): the owner side
     // (m_setOwnerGuild) and the war guilds (m_setWarGuild) from the requests and the owner
-    // (GuildID for bFinal, else TempGuildID); see the definition. eax: a leftover.
+    // (GuildID for bFinal, else TempGuildID); see the definition.
     void BuildWarGuilds(BOOL bFinal);                                       // 0x61EE70
     // sub_61F130 (fortress in esi; CSiegeFortressMgr::OnGameWorldsCreated during a siege): the
     // final guild sets, a broken heart structure ends the temporal siege, the fortress world
@@ -768,7 +762,7 @@ public:
     int PostSiegeFinished(BOOL bFinal);                                     // 0x6229A0
     // sub_61F1E0 (fortress in esi): slot 10 of the fortress world with kind 3 (the game world
     // manager asserted), then PostSiegeFinished(TRUE) ("Failed Siege End[ApplySiegeFinished]"
-    // when it fails). al: a leftover (the callers ignore it).
+    // when it fails).
     void ApplySiegeFinished();
 
     // Chunk 109.
@@ -776,7 +770,7 @@ public:
     // most damage on the stone becomes the temporal owner (PostTemporalOwner); posted, the guild
     // sets are built (BuildWarGuilds(FALSE)), QUERY_SIEGE_TEMP_FINISHED is posted ("Failed Siege
     // Fortress Heart Broken[ApplySiegeFinished]" when it fails) and the fortress world gets
-    // slot 10 kind 5 (the game world manager asserted). eax: a leftover (ignored).
+    // slot 10 kind 5 (the game world manager asserted).
     void OnHeartBroken();                                                   // 0x61F260
     // sub_61E7E0 (__stdcall fortress, guild ID, type; the shard notice 0x385F kind 13): the first
     // request of the guild (its record asserted) goes back to its pool and leaves the map. Then
@@ -826,7 +820,7 @@ public:
     // CreditPartyKills of the killer. eax: CreditPartyKills'.
     int OnBattleDeath(CGObjPC* pVictim, CGObjPC* pKiller);                  // 0x61F2D0
     // sub_626180 (job in eax, fortress in ecx; OnQueryDone with 0): the failure answers of the
-    // kinds (see the definition). al: a leftover (ignored).
+    // kinds (see the definition).
     void OnQueryFailed(AQ_Siege* pJob);                                     // 0x626180
     // sub_6232C0 (__fastcall fortress, job; OnQueryDone with 1): the success answers of the
     // kinds (see the definition).
@@ -842,7 +836,7 @@ public:
     // Chunk 86: the fortress parts of a stream (the owner's state blocks; a full stream asserts
     // and throws int 0, CByteStream::Write).
     // sub_61FF80 (stream in eax, fortress in ecx): BYTE 16, the FortressID (record asserted),
-    // the count of m_setOwnerGuild (BYTE) and its keys. eax: a leftover (ignored).
+    // the count of m_setOwnerGuild (BYTE) and its keys.
     void WriteGuildListToStream(CByteStream* pStream);                      // 0x61FF80
     // sub_620090 (fortress in eax, player in edi, stream pushed): for a player of the owner
     // guild: BYTE 18, the FortressID and NPCHired (BYTE): 1. 0 without the player, an owner

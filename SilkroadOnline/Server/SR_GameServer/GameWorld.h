@@ -80,14 +80,14 @@ public:
     // + 1) and layer 0 from the pool; the new layer.
     virtual CGameWorldLayer* InitLayers();                                          // 2
     // CGameWorld::vf03 (0x5EB540): the _RefInstance_World_Start_Pos rows of the world go to
-    // m_vecStartPos. eax: the vector end of the reference data (the callers ignore it).
+    // m_vecStartPos.
     virtual void CollectStartPositions();                                           // 3
     // CGameWorld::vf04 (0x5EB5D0; also from CGameWorld::dtor): every layer back to the pool,
     // the slots and the free list emptied, the controller deleted, the map and the reference
-    // cleared; 0.
-    virtual int Release();                                                          // 4
+    // cleared.
+    virtual void Release();                                                         // 4
     // CGameWorld::vf05 (0x5EB720; CGameWorldMgr::ResetWorlds): every layer but layer 0 is
-    // reset (its slot 5) and moves from its slot to the free list. eax: leftover (ignored).
+    // reset (its slot 5) and moves from its slot to the free list.
     virtual void ResetLayers();                                                     // 5
     // CGameWorld::vf06 (0x5EB9A0; CGameWorldMgr::SpawnMonster): a new object of the reference
     // object in the world at the place. The arguments: world / region, the owner (CGObj*; its
@@ -132,7 +132,7 @@ public:
     // layer). 1; 2 without the layer, 11 when the player is not in it (both asserted).
     virtual BYTE OnPCLeave(CGObjPC* pPC, WORD wLayerID);                            // 15
     // CGameWorld::vf16 (0x5EC3D0): the 300 ms pass (CGameWorldMgr::Update): slot 6 of every
-    // layer. eax: leftover (ignored).
+    // layer.
     virtual void Update();                                                          // 16
     // CGameWorld::vf17 (0x5EC430): the layer leaves its slot for the free list (a layer with
     // objects left is asserted and its map emptied) and the objects of world / layer are
@@ -154,7 +154,7 @@ public:
     // Slot 23 (+0x5C, Obj::GetField_0xE 0x8240B0): the DWORD +0x38.
     virtual void* GetWorldContextController();                                      // 23
     // CGameWorld::vf24 (0x5EC680): the packet to the players of every layer (one CAgentMsg);
-    // the message is not released here. eax: leftover (ignored).
+    // the message is not released here.
     virtual void SendToAll(CMsg* pMsg);                                             // 24
     // CGameWorld::vf25 (0x5EC7D0): the packet to the players of the layer, then marked read and
     // released. 1; 2 (asserted, the message kept) without the layer.
@@ -195,8 +195,7 @@ public:
     // Slot 45 (+0xB4; CGameWorld_Siege 0x601C80: the DWORD +0x8C).
     virtual DWORD Slot45();                                                         // 45
     // CGameWorld::vf46 (0x5EBF60): the players of the guild in the layer get the fortress
-    // guild info (CGObjPC::SendFortressGuildInfo). Without the layer: asserted. eax: leftover
-    // (no caller reads it).
+    // guild info (CGObjPC::SendFortressGuildInfo). Without the layer: asserted.
     virtual void SendFortressGuildInfo(WORD wLayerID, DWORD dwGuildID);             // 46
     // Slot 47 (CDataDrivenGameWorld 0x609760): the world / layer pair { world, layer } names an
     // existing layer (asserted otherwise).

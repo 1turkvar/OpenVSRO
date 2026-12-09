@@ -21,12 +21,12 @@ public:
     // 0x650640 (scalar deleting): only the vftable store.
     virtual ~CCompositeItemWork() {}                                        // 0
 
-    virtual int Slot01() = 0;                                               // 1
+    virtual void Slot01() = 0;                                               // 1
     // 0x6538A0: m_fValue += fValue.
     virtual void AddValue(float fValue);                                    // 2
     // 0x6538B0: m_fValue 0, m_dw0C 1, m_pJob NULL, m_f04 the default (flt_B45BA8).
     virtual void Reset();                                                   // 3
-    virtual int Slot04() = 0;                                               // 4
+    virtual void Slot04() = 0;                                               // 4
     // 0x6505E0 / 0x650610 (ret 4; chunk 76 fixed the signatures): slot 6 / 7 of the job
     // (BuildInsertQuery / BuildDeleteQuery, a tail jump); asserted without a job, then FALSE.
     virtual BOOL BuildInsertQuery(std::string* pstrQuery);                  // 5  0x6505E0
@@ -34,8 +34,7 @@ public:
 
     // sub_653920 (work in eax, opcode pushed; tail jump): slot 7 of the job's peer.
     CMsg* AllocMsg(WORD wOpcode);
-    // sub_653930 (work in eax, message pushed; tail jump): slot 8 of the job's peer. The
-    // binary leaves the peer's return value in eax; the derived works' slots ignore it.
+    // sub_653930 (work in eax, message pushed; tail jump): slot 8 of the job's peer.
     void SendMsg(CMsg* pMsg);
 
     // The use counts of a limited use work (CUsedObjectLimit::vf01 / vf02, CUsedItemLimit::vf07;

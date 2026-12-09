@@ -57,7 +57,7 @@ public:
     virtual AQ_TimedJob* CreateInsertJob() = 0;                             // 3
     // Slot 4: the record of a removed job is deleted (CTimedJobManagerForPC: "DELETE _TIMEDJOB
     // WHERE ID = %d").
-    virtual BYTE DeleteJobRecord(CTimedJob* pJob) = 0;                      // 4
+    virtual void DeleteJobRecord(CTimedJob* pJob) = 0;                      // 4
     // Slot 5 (retn 0x20): an item log of the owner (CLogBuilder::LogItem; the operation, the
     // slots, +64, the 64-bit value from a sign-extended int, the other character, the item and
     // the parameter, the second 64-bit value 0).
@@ -73,7 +73,6 @@ public:
 
     // sub_655AC0 (__stdcall; CGObjPC::Release, CGObjCOS_Pet::Release): the owner is cleared,
     // the vectors are emptied, every job goes back to its pool (slot 10), the set is emptied.
-    // eax: the set's head node; every caller ignores it.
     void Clear();
     // sub_655F10 (__stdcall; CGObjPC::vf212, CGObjPC_COSManager::SpawnCOS): the owner, then a
     // job (slot 1 by the record's category and job ID, initialized with slot 3) for every
@@ -124,7 +123,7 @@ public:
     int HasJobOfCategory(BYTE byCategory);
     // sub_6563F0 (manager in eax, job pushed; CTJ_PenaltyKeeper's slot 13): the job joins the
     // jobs of kind 7 (OnPKStateChanged) unless it is there ("already registered timed job state
-    // handler !!!"). al: the log's or the insert's leftover; the caller ignores it.
+    // handler !!!").
     void RegisterPKStateJob(CTimedJob* pJob);                           // 0x6563F0
     // sub_656470 (manager in eax, job in ebx; CTimedJob slot 9): the job leaves each of the
     // kind vectors it is in (std::find + erase). Returns 17 (the loop counter).

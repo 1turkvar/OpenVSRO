@@ -127,7 +127,7 @@ int CGameTriggerEventComposite::ResetEvents()
     return 1;
 }
 
-// CGameTriggerEventComposite::vf04 (0x699D90, chunk 95). eax: ReleaseEvents' leftover.
+// CGameTriggerEventComposite::vf04 (0x699D90, chunk 95).
 void CGameTriggerEventComposite::Release()
 {
     ReleaseEvents();

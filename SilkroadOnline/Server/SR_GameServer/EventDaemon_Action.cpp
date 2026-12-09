@@ -64,7 +64,6 @@ CEDA_MessageShower* CEDA_MessageShower::New()
 }
 
 // CEDA_MessageShower::vf04 (chunk 80): unlike PoolObject_Release no reset before the pool.
-// eax: the Free result or the assert's; no caller reads it.
 void CEDA_MessageShower::Release()
 {
     if (!m_bInUse)

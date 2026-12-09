@@ -212,22 +212,20 @@ int Quest::CGameServer::Log(DWORD dwFlags, const char* pszFormat, ...)
     return LogPrintf(dwFlags, szText);
 }
 
-int Quest::CGameServer::AddTimer(DWORD dwQuestID, DWORD dwInterval)
+void Quest::CGameServer::AddTimer(DWORD dwQuestID, DWORD dwInterval)
 {
     sTimer* pTimer = Timer_New();
     pTimer->m_dwQuestID = dwQuestID;
     pTimer->m_dwInterval = dwInterval;
     pTimer->m_dwLastTick = GetTick();
     m_listTimer.push_back(pTimer);
-    return 0;
 }
 
-int Quest::CGameServer::ClearTimers()
+void Quest::CGameServer::ClearTimers()
 {
     for (TimerList::iterator it = m_listTimer.begin(); it != m_listTimer.end(); ++it)
         Timer_Delete(&*it);
     m_listTimer.clear();
-    return 0;
 }
 
 int Quest::CGameServer::Rand()
@@ -410,9 +408,9 @@ int Quest::CGameServer::DelItems(IGObj* pObj, const DWORD* pdwItem, int nItemCou
     }
 }
 
-int Quest::CGameServer::QuestMgrSub57FFE0(DWORD dwArg1, DWORD dwArg2)
+void Quest::CGameServer::QuestMgrSub57FFE0(DWORD dwArg1, DWORD dwArg2)
 {
-    return GetSingleton_CQuestManager()->Sub57FFE0(dwArg1, dwArg2);
+    GetSingleton_CQuestManager()->Sub57FFE0(dwArg1, dwArg2);
 }
 
 // RegionID::GetOffset from the first place to the second; the squared length as a float.
@@ -443,9 +441,9 @@ int Quest::CGameServer::QuestMgrSub5801E0(DWORD dwArg1)
 }
 
 // The arguments go to sub_580240 the other way round.
-int Quest::CGameServer::QuestMgrSub580240(DWORD dwArg1, DWORD dwArg2)
+void Quest::CGameServer::QuestMgrSub580240(DWORD dwArg1, DWORD dwArg2)
 {
-    return GetSingleton_CQuestManager()->Sub580240(dwArg2, dwArg1);
+    GetSingleton_CQuestManager()->Sub580240(dwArg2, dwArg1);
 }
 
 int Quest::CGameServer::QuestMgrSub5802D0(DWORD dwArg1)
@@ -507,7 +505,7 @@ BYTE Quest::CGameServer::GameWorldMgrSub5F75F0(const WORD* pwKey)
     return GetSingleton_CGameWorldMgr()->Sub5F75F0(pwKey);
 }
 
-int Quest::CGameServer::LeaveWorld(std::vector<CGObjChar*>* pvecObj, DWORD dwArg2)
+void Quest::CGameServer::LeaveWorld(std::vector<CGObjChar*>* pvecObj, DWORD dwArg2)
 {
     std::vector<CGObjChar*>::iterator it = pvecObj->begin();
     for (; it != pvecObj->end(); ++it)
@@ -522,7 +520,6 @@ int Quest::CGameServer::LeaveWorld(std::vector<CGObjChar*>* pvecObj, DWORD dwArg
             BSAssertFail();
         GetSingleton_CGameWorldMgr()->LeaveWorld(pObj);
     }
-    return 0;
 }
 
 CGObjChar* Quest::CGameServer::CreateNPCByCodeName(const std::string& strCodeName,

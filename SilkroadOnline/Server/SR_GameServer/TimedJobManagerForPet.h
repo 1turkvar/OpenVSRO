@@ -40,9 +40,9 @@ public:
     // from its pool (AQ_JOB_PARTS Alloc).
     virtual AQ_TimedJob* CreateInsertJob();                                 // 3
     // Slot 4 (DB_Delete_TIMEDJOBFORPET, chunk 110)
-    virtual BYTE DeleteJobRecord(CTimedJob* pJob);                          // 4
+    virtual void DeleteJobRecord(CTimedJob* pJob);                          // 4
     // CTimedJobManagerForPet::vf05 (0x660660) / vf06 (0x6606C0): the logs of the pet's owner
-    // (g_pLogBuilder asserted). vf05's eax: the owner or LogItem's leftover (nobody reads it).
+    // (g_pLogBuilder asserted).
     virtual void LogItem(BYTE byOperation, BYTE byFrom, BYTE byTo, DWORD dw64, int n68,
                          CGObjChar* pOther, CGItem* pItem, const void* pParam); // 5
     virtual void LogChar(BYTE byOperation, DWORD dw10, DWORD dw14, const char* pszDesc); // 6
