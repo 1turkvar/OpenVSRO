@@ -42,7 +42,7 @@ CBuffItem::~CBuffItem()
 }
 
 // CBuffItem::vf01. The message is sent also when none was allocated (BUG(GS-2530)).
-void CBuffItem::Slot01()
+void CBuffItem::OnStart()
 {
     CMsg* pMsg = AllocMsg(MSG_BUFF_ITEM_START);
     if (pMsg)
@@ -72,7 +72,7 @@ void CBuffItem::Reset()
 }
 
 // CBuffItem::vf04: {job ID, Data2}; sent also when none was allocated (BUG(GS-2530)).
-void CBuffItem::Slot04()
+void CBuffItem::OnEnd()
 {
     CMsg* pMsg = AllocMsg(MSG_BUFF_ITEM_END);
     if (pMsg)

@@ -9,7 +9,7 @@
 // ---------------------------------------------------------------------------------------------
 // CUsedItemLimit (chunk 81)
 
-// CUsedItemLimit::ctor (m_awOpcode[1] is the message of CUsedObjectLimit::Slot04)
+// CUsedItemLimit::ctor (m_awOpcode[1] is the message of CUsedObjectLimit::OnEnd)
 CUsedItemLimit::CUsedItemLimit()
 {
     m_awOpcode[0] = 0x3159;

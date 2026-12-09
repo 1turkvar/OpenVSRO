@@ -21,12 +21,16 @@ public:
     // 0x650640 (scalar deleting): only the vftable store.
     virtual ~CCompositeItemWork() {}                                        // 0
 
-    virtual void Slot01() = 0;                                               // 1
+    // Slot 1: the work starts (CTJ_CompositeItemKeeper::Start); the derived works send their
+    // start message.
+    virtual void OnStart() = 0;                                              // 1
     // 0x6538A0: m_fValue += fValue.
     virtual void AddValue(float fValue);                                    // 2
     // 0x6538B0: m_fValue 0, m_dw0C 1, m_pJob NULL, m_f04 the default (flt_B45BA8).
     virtual void Reset();                                                   // 3
-    virtual void Slot04() = 0;                                               // 4
+    // Slot 4: the work ends (CTJ_CompositeItemKeeper::Update once TimeToKeep is reached); the
+    // derived works send their end message.
+    virtual void OnEnd() = 0;                                                // 4
     // 0x6505E0 / 0x650610 (ret 4; chunk 76 fixed the signatures): slot 6 / 7 of the job
     // (BuildInsertQuery / BuildDeleteQuery, a tail jump); asserted without a job, then FALSE.
     virtual BOOL BuildInsertQuery(std::string* pstrQuery);                  // 5  0x6505E0

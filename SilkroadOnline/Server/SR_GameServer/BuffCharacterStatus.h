@@ -13,10 +13,10 @@ class CBuffCharacterStatus : public CCompositeItemWork
 public:
     CBuffCharacterStatus();                                                 // 0x6548B0 (chunk 67)
     virtual ~CBuffCharacterStatus();                                        // 0  0x654910 (chunk 67)
-    virtual void Slot01();                                                  // 1  0x654980 (chunk 67)
+    virtual void OnStart();                                                 // 1  0x654980 (chunk 67)
     virtual void AddValue(float fValue);                                    // 2  0x654A50 (chunk 67)
     virtual void Reset();                                                   // 3  0x654BE0 (chunk 67)
-    virtual void Slot04();                                                  // 4  0x654B50 (chunk 67)
+    virtual void OnEnd();                                                   // 4  0x654B50 (chunk 67)
 };
 
 C_ASSERT(sizeof(CBuffCharacterStatus) == 0x14);

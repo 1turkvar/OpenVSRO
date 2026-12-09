@@ -68,7 +68,7 @@ BOOL CTJ_CompositeItemKeeper::Start()
 {
     if (!m_pWork)
         BSAssertFail();
-    m_pWork->Slot01();
+    m_pWork->OnStart();
     return (unsigned int)time(NULL) < (unsigned int)GetRecord()->GetTimeToKeep();
 }
 
@@ -78,7 +78,7 @@ int CTJ_CompositeItemKeeper::Update(float fElapsed)
     unsigned int nNow = (unsigned int)time(NULL);
     if (nNow >= (unsigned int)GetRecord()->GetTimeToKeep())
     {
-        m_pWork->Slot04();
+        m_pWork->OnEnd();
         // The record of the work's job (this job): Data2, Data1 and the job ID, in this order.
         ITimedJobCommonData* pJobRecord = m_pWork->m_pJob->GetRecord();
         int nData2 = pJobRecord->GetData2();

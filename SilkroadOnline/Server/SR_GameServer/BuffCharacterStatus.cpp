@@ -45,7 +45,7 @@ CBuffCharacterStatus::~CBuffCharacterStatus()
 
 // CBuffCharacterStatus::vf01: the seconds left are taken from CDateTime::GetCurrent before the
 // message.
-void CBuffCharacterStatus::Slot01()
+void CBuffCharacterStatus::OnStart()
 {
     ITimedJobCommonData* pRecord = JobRecord(m_pJob);
     int nRemain = CTimedJob::GetRemainSeconds(pRecord->GetTimeToKeep(),
@@ -94,7 +94,7 @@ void CBuffCharacterStatus::Reset()
 }
 
 // CBuffCharacterStatus::vf04: {owner game ID, job ID, Data2 BYTE}.
-void CBuffCharacterStatus::Slot04()
+void CBuffCharacterStatus::OnEnd()
 {
     CMsg* pMsg = AllocMsg(MSG_BUFF_STATUS_END);
     if (!pMsg)

@@ -19,9 +19,9 @@ inline ITimedJobCommonData* BuffJobRecord(CTimedJob* pJob)
 
 // CBuffCharacterStatusForPet::vf01. The old size (the int at the storage's +0x20) is read
 // before Data3; the slots from it to the new size follow the header through g_PCDataStream.
-void CBuffCharacterStatusForPet::Slot01()
+void CBuffCharacterStatusForPet::OnStart()
 {
-    CBuffCharacterStatus::Slot01();
+    CBuffCharacterStatus::OnStart();
     if (BuffJobRecord(m_pJob)->GetData2() != 1)
         return;
     CGObjChar* pPet = static_cast<CGObjChar*>(m_pJob->m_pOwner);
@@ -48,9 +48,9 @@ void CBuffCharacterStatusForPet::Slot01()
 }
 
 // CBuffCharacterStatusForPet::vf04. The difference is a BYTE; the size compare is signed.
-void CBuffCharacterStatusForPet::Slot04()
+void CBuffCharacterStatusForPet::OnEnd()
 {
-    CBuffCharacterStatus::Slot04();
+    CBuffCharacterStatus::OnEnd();
     if (BuffJobRecord(m_pJob)->GetData2() != 1)
         return;
     CGObjChar* pPet = static_cast<CGObjChar*>(m_pJob->m_pOwner);

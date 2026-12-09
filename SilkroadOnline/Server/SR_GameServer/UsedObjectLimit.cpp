@@ -44,7 +44,7 @@ void CUsedObjectLimit::RenewPeriod(int nRemainSeconds)
 }
 
 // CUsedObjectLimit::vf01
-void CUsedObjectLimit::Slot01()
+void CUsedObjectLimit::OnStart()
 {
     ITimedJobCommonData* pRecord = m_pJob->GetRecord();
     int nRemain = GetRemainSeconds();
@@ -161,7 +161,7 @@ void CUsedObjectLimit::Reset()
 }
 
 // CUsedObjectLimit::vf04
-void CUsedObjectLimit::Slot04()
+void CUsedObjectLimit::OnEnd()
 {
     if (!m_dw0C)
         return;

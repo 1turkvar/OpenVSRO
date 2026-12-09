@@ -11658,14 +11658,14 @@ SR_GameServer	0x6518c0	CTJ_SpecialTradeKeeper::vf03	CTJ_SpecialTradeKeeper::Init
 SR_GameServer	0x651970	CTJ_SpecialTradeKeeper::vf12	CTJ_SpecialTradeKeeper::Start
 SR_GameServer	0x651a30	CTJ_SpecialTradeKeeper::vf08	CTJ_SpecialTradeKeeper::Update
 SR_GameServer	0x6544b0	CBuffItem::ctor	CBuffItem::CBuffItem
-SR_GameServer	0x654580	CBuffItem::vf01	CBuffItem::Slot01
+SR_GameServer	0x654580	CBuffItem::vf01	CBuffItem::OnStart
 SR_GameServer	0x654630	CBuffItem::vf02	CBuffItem::AddValue
-SR_GameServer	0x654710	CBuffItem::vf04	CBuffItem::Slot04
+SR_GameServer	0x654710	CBuffItem::vf04	CBuffItem::OnEnd
 SR_GameServer	0x654780	CBuffItem::vf03	CBuffItem::Reset
 SR_GameServer	0x6548b0	CBuffCharacterStatus::ctor	CBuffCharacterStatus::CBuffCharacterStatus
-SR_GameServer	0x654980	CBuffCharacterStatus::vf01	CBuffCharacterStatus::Slot01
+SR_GameServer	0x654980	CBuffCharacterStatus::vf01	CBuffCharacterStatus::OnStart
 SR_GameServer	0x654a50	CBuffCharacterStatus::vf02	CBuffCharacterStatus::AddValue
-SR_GameServer	0x654b50	CBuffCharacterStatus::vf04	CBuffCharacterStatus::Slot04
+SR_GameServer	0x654b50	CBuffCharacterStatus::vf04	CBuffCharacterStatus::OnEnd
 SR_GameServer	0x654be0	CBuffCharacterStatus::vf03	CBuffCharacterStatus::Reset
 SR_GameServer	0x6554d0	CTJ_OpenMarketTicketKeeper::vf10	CTJ_OpenMarketTicketKeeper::ReturnToPool
 SR_GameServer	0x655510	CTJ_OpenMarketTicketKeeper::vf03	CTJ_OpenMarketTicketKeeper::Initialize
@@ -11759,7 +11759,7 @@ SR_GameServer	0x616fd0	CGShop::vf03	CGShop::LoadGoods
 SR_GameServer	0x866f80	sub_866F80	CShopApp::CShopApp
 SR_GameServer	0x653940	CUsedObjectLimit::ctor	CUsedObjectLimit::CUsedObjectLimit
 SR_GameServer	0x653a10	sub_653A10	CUsedObjectLimit::GetRemainSeconds
-SR_GameServer	0x653e80	CUsedObjectLimit::vf04	CUsedObjectLimit::Slot04
+SR_GameServer	0x653e80	CUsedObjectLimit::vf04	CUsedObjectLimit::OnEnd
 SR_GameServer	0x653f00	CUsedObjectLimit::vf03	CUsedObjectLimit::Reset
 SR_GameServer	0x661fc0	sub_661FC0	CBattleArenaInfo::CBattleArenaInfo
 SR_GameServer	0x6620c0	CBattleArenaInfo::dtor	CBattleArenaInfo::~CBattleArenaInfo
@@ -11882,8 +11882,8 @@ SR_GameServer	0x651590	CTJ_NoneSkillExpDateJob::vf09	CTJ_NoneSkillExpDateJob::Sl
 SR_GameServer	0x6517f0	sub_6517F0	CTJ_NoneSkillExpDateJob::GetRemainSeconds
 SR_GameServer	0x6515a0	CTJ_NoneSkillExpDateJob::vf12	CTJ_NoneSkillExpDateJob::Start
 SR_GameServer	0x6516a0	CTJ_NoneSkillExpDateJob::vf08	CTJ_NoneSkillExpDateJob::Update
-SR_GameServer	0x6601f0	CBuffCharacterStatusForPet::vf01	CBuffCharacterStatusForPet::Slot01
-SR_GameServer	0x660300	CBuffCharacterStatusForPet::vf04	CBuffCharacterStatusForPet::Slot04
+SR_GameServer	0x6601f0	CBuffCharacterStatusForPet::vf01	CBuffCharacterStatusForPet::OnStart
+SR_GameServer	0x660300	CBuffCharacterStatusForPet::vf04	CBuffCharacterStatusForPet::OnEnd
 SR_GameServer	0x660360	CBuffCharacterStatusForPet::vf05	CBuffCharacterStatusForPet::BuildInsertQuery
 SR_GameServer	0x684480	CGameTriggerAction_MESSAGE_NOTIFY_WINDOW::vf05	CGameTriggerAction_MESSAGE_NOTIFY_WINDOW::Init
 SR_GameServer	0x6845f0	CGameTriggerAction_MESSAGE_NOTIFY_WINDOW::vf03	CGameTriggerAction_MESSAGE_NOTIFY_WINDOW::Execute
@@ -13496,7 +13496,7 @@ SR_GameServer	0x5fee10	ROCTOP_WORLD_EVENT_HANDLERS::OnUpdate::vf01	ROCTOP_WORLD_
 SR_GameServer	0x600350	CGameWorld_RocTop::vf16	CGameWorld_RocTop::Update
 SR_GameServer	0x650730	sub_650730	CTJ_CharParamKeeper::~CTJ_CharParamKeeper
 SR_GameServer	0x653a40	sub_653A40	CUsedObjectLimit::RenewPeriod
-SR_GameServer	0x653b40	CUsedObjectLimit::vf01	CUsedObjectLimit::Slot01
+SR_GameServer	0x653b40	CUsedObjectLimit::vf01	CUsedObjectLimit::OnStart
 SR_GameServer	0x653c30	CUsedObjectLimit::vf02	CUsedObjectLimit::AddValue
 SR_GameServer	0x654790	sub_654790	CUsedObjectLimit::UseAvatarNotice
 SR_GameServer	0x660100	DB_Delete_TIMEDJOBFORPET_wrap	CTJ_SkillKeeperForPet::BuildDeleteQuery
