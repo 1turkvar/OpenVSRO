@@ -26,6 +26,15 @@ const char* const g_apszNetEngineError[22] =
     "FAILED_TO_CREATE_SESSION", "NERR_PEER_DOESNT_RESPONSE",
 };
 
+// The name of the engine error in HIWORD(reason); a code outside the table has none.
+static const char* NetEngineErrorName(DWORD dwReason)
+{
+    DWORD dwError = HIWORD(dwReason) & 0x7FFF;
+    if (dwError >= _countof(g_apszNetEngineError))
+        return "OUT_OF_RANGE";
+    return g_apszNetEngineError[dwError];
+}
+
 static SERVER_CORD* FindSessionCord(DWORD dwSessionID)
 {
     std::map<DWORD, SERVER_CORD*>::iterator it = g_mapSessionCord.find(dwSessionID);
@@ -73,9 +82,10 @@ CServerProcessMain::CServerProcessMain()
     g_pServerBodyStateObserver = pTrigger;
 }
 
-// BUG(FWAPP-009): g_pServerBodyStateObserver is left pointing to the deleted trigger.
 CServerProcessMain::~CServerProcessMain()
 {
+    if (g_pServerBodyStateObserver == m_pTrigger)
+        g_pServerBodyStateObserver = NULL;
     if (m_pTrigger)
         delete m_pTrigger;
 }
@@ -518,7 +528,6 @@ void CServerProcessMain::OnSessionCreated(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*
         LogPrintf(0, "session created [%d] and set session encoding context", dwSessionID);
 }
 
-// BUG(FWAPP-008): the error name is read with HIWORD(reason) & 0x7FFF from a 22-entry table.
 void CServerProcessMain::OnSessionLost(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
     DWORD dwSessionID;
@@ -532,7 +541,7 @@ void CServerProcessMain::OnSessionLost(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         {
         case 0:
             LogPrintf(0x2000001, "Session Lost [%d]: NETENGINE_ERROR-%s", dwSessionID,
-                      g_apszNetEngineError[HIWORD(dwReason) & 0x7FFF]);
+                      NetEngineErrorName(dwReason));
             break;
         case 1:
             LogPrintf(0x2000001, "Session Lost [%d]: INTENTIONAL_KILL", dwSessionID);
@@ -552,7 +561,7 @@ void CServerProcessMain::OnSessionLost(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         {
         case 0:
             LogPrintf(0x1000000, "Session Lost [%d]: NETENGINE_ERROR-%s", dwSessionID,
-                      g_apszNetEngineError[HIWORD(dwReason) & 0x7FFF]);
+                      NetEngineErrorName(dwReason));
             break;
         case 1:
             LogPrintf(0, "Session Lost [%d]: INTENTIONAL_KILL", dwSessionID);
@@ -577,7 +586,8 @@ void CServerProcessMain::OnSessionLost(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         return;
     }
 
-    // BUG(FWAPP-005): the job map is walked without the job manager's lock.
+    // The job map is walked under the job manager's lock, as every other access does.
+    CSingleLockBS lockJobs(&m_OverlapJobManager.m_cs, TRUE);
     OverlapJobMap& mapJob = m_OverlapJobManager.m_mapJob;
     for (OverlapJobMap::iterator it = mapJob.begin(); it != mapJob.end();)
     {
@@ -615,6 +625,7 @@ void CServerProcessMain::OnSessionLost(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         mapJob.erase(itErase);
         pJob->ReturnToPool();
     }
+    lockJobs.Unlock();
 
     for (MassiveMsgSessionMap::iterator it = m_mapMassive.begin(); it != m_mapMassive.end();)
     {

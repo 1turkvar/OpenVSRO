@@ -34,7 +34,7 @@ public:
     // Uses the timer and overlap jobs; creates the body state trigger and makes it
     // g_pServerBodyStateObserver.
     CServerProcessMain();
-    // Deletes the trigger (g_pServerBodyStateObserver keeps pointing to it, FWAPP-009).
+    // Deletes the trigger and clears g_pServerBodyStateObserver when it points to it.
     virtual ~CServerProcessMain();                                              // 1
 
     // Base handlers plus the framework opcodes 0x1001..0x1006, 0x2001, 0x2002, 0x6003, 0xA003,

@@ -137,8 +137,8 @@ public:
     }
 
 public:
-    // BUG(FWAPP-001): the table has room for 0xFFFF opcodes only; Initialize fills 0x10000
-    // entries and opcode 0xFFFF shares its slot with the timer handle.
+    // The table has room for opcodes 0..0xFFFE only: slot 0xFFFF is the timer handle, so
+    // Initialize and RegisterHandler leave it alone and Dispatch sends 0xFFFF to OnUnhandledMsg.
     union
     {
         PFN_MSG_HANDLER m_aHandler[0x10000];                // +4C

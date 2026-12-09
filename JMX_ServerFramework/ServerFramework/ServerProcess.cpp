@@ -111,7 +111,7 @@ BOOL CServerProcessBase::Initialize(void* pOwner, void* pParam)
     m_pParam = pParam;
     m_pOwner = pOwner;
     PFN_MSG_HANDLER* pHandler = m_aHandler;
-    for (int i = 0; i < 0x10000; ++i)
+    for (int i = 0; i < 0xFFFF; ++i)
         pHandler[i] = &CServerProcessBase::OnUnhandledMsg;
     InitMsgHandlers();
 
@@ -192,16 +192,21 @@ void CServerProcessBase::InitMsgHandlers()
 
 void CServerProcessBase::RegisterHandler(WORD wOpcode, PFN_MSG_HANDLER pfnHandler)
 {
+    if (wOpcode == 0xFFFF)      // the slot of the timer handle
+        return;
     m_aHandler[wOpcode] = pfnHandler;
 }
 
 void CServerProcessBase::Dispatch(CMsg* pMsg, DWORD dwRelayID, DWORD dwContext,
                                   CMassiveMsg* pMassive)
 {
-    if (pMassive)
-        (this->*m_aHandler[pMassive->m_wOpcode])(NULL, dwRelayID, dwContext, pMassive);
+    WORD wOpcode = pMassive ? pMassive->m_wOpcode : pMsg->GetOpcode();
+    if (wOpcode == 0xFFFF)      // the slot of the timer handle
+        OnUnhandledMsg(pMassive ? NULL : pMsg, dwRelayID, dwContext, pMassive);
+    else if (pMassive)
+        (this->*m_aHandler[wOpcode])(NULL, dwRelayID, dwContext, pMassive);
     else
-        (this->*m_aHandler[pMsg->GetOpcode()])(pMsg, dwRelayID, dwContext, NULL);
+        (this->*m_aHandler[wOpcode])(pMsg, dwRelayID, dwContext, NULL);
 }
 
 void CServerProcessBase::OnUnhandledMsg(CMsg* pMsg, DWORD, DWORD, CMassiveMsg* pMassive)
@@ -562,8 +567,6 @@ int CServerProcessBase::BroadcastMsg(CMsg* pMsg, std::list<DWORD>* pSessions)
     return nFailed;
 }
 
-// BUG(FWAPP-006): when the queue does not take the message, the job is released but the 0x6009
-// message is never returned to the pool.
 bool CServerProcessBase::SendOverlapJob(COverlapJob_Local* pJob, CTask* pTask)
 {
     if (!pJob->m_pOwner)
@@ -581,6 +584,7 @@ bool CServerProcessBase::SendOverlapJob(COverlapJob_Local* pJob, CTask* pTask)
     if (!pTask->m_pQueue->Push(pMsg))
     {
         m_OverlapJobManager.RemoveAndRelease(pJob);
+        g_pBSNet->ReleaseMsg(pMsg);
         return false;
     }
     return true;
@@ -627,7 +631,6 @@ bool RelayMsgToBody_6008(CServerProcessBase* pProcess, CMsg* pMsg, WORD wTargetB
     return true;
 }
 
-// BUG(FWAPP-007): when the data cannot be copied, the relay job stays registered.
 bool RelayMassiveMsgToBody_6008(CMassiveMsg* pMassive, CServerProcessBase* pProcess,
                                 WORD wTargetBody, WORD wSourceBody, DWORD dwSourceJobID,
                                 DWORD dwContext)
@@ -659,6 +662,7 @@ bool RelayMassiveMsgToBody_6008(CMassiveMsg* pMassive, CServerProcessBase* pProc
         pMassive->Free();
         return true;
     }
+    pProcess->m_OverlapJobManager.RemoveAndRelease(pJob);
     pMassive->Free();
     pRelay->Free();
     return false;

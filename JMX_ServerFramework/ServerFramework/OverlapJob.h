@@ -234,9 +234,10 @@ C_ASSERT(sizeof(COverlapJobIDPool) == 0x2C);
 
 // 0x53B8C0
 extern COverlapJobIDPool g_OverlapJobIDPool;
-// 0x53B838 and 0x53B8F0: the class pools (single threaded allocators, 500 jobs per block).
-extern CChunkAllocatorST<COverlapJob_InitializeLocalData> g_OverlapJobInitLocalDataPool;
-extern CChunkAllocatorST<COverlapJob_RelayMsg> g_OverlapJobRelayMsgPool;
+// 0x53B838 and 0x53B8F0: the class pools (500 jobs per block; single threaded allocators in
+// the original, locked here: the main and the overlap process both use them).
+extern CChunkAllocatorMT<COverlapJob_InitializeLocalData> g_OverlapJobInitLocalDataPool;
+extern CChunkAllocatorMT<COverlapJob_RelayMsg> g_OverlapJobRelayMsgPool;
 
 } // namespace ServerFramework
 

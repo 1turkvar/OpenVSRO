@@ -362,7 +362,10 @@ void CAgentMainProcess::Dispatch(CMsg* pMsg, DWORD dwRelayID, DWORD dwContext,
             return;
         }
     }
-    (this->*m_aHandler[wOpcode])(pMsg, dwRelayID, dwContext, pMassive);
+    if (wOpcode == 0xFFFF)      // the slot of the timer handle
+        OnUnhandledMsg(pMsg, dwRelayID, dwContext, pMassive);
+    else
+        (this->*m_aHandler[wOpcode])(pMsg, dwRelayID, dwContext, pMassive);
 }
 
 void CAgentMainProcess::OnUnhandledMsg(CMsg* pMsg, DWORD dwRelayID, DWORD dwContext,

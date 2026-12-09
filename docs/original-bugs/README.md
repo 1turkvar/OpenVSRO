@@ -44,14 +44,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [DL-002](DL-002.md) | DownloadServer | wrong | `USER_LIMIT` counts every engine session, server connections included |
 | [FM-001](FM-001.md) | FarmManager (2007 framework) | wrong | A refused second cord session is still treated as established; patch data dropped and handshake replies sent to the closed session |
 | [FM-002](FM-002.md) | FarmManager (2007 framework) | wrong | Without a cord, the 0x6005 query lists every body the server cannot reach |
-| [FWAPP-001](FWAPP-001.md) | Server app | wrong | Message handler table is one entry short; the last handler overwrites the timer handle |
 | [FWAPP-003](FWAPP-003.md) | Server app | wrong | Private-address test compares bit subsets instead of prefixes |
-| [FWAPP-004](FWAPP-004.md) | Server app | crash | Overlap job pools and the ID pool are used from several threads without a lock |
-| [FWAPP-005](FWAPP-005.md) | Server app | crash | A lost session walks the overlap job map without its lock |
-| [FWAPP-006](FWAPP-006.md) | Server app | minor | A 0x6009 message leaks when the target queue refuses it |
-| [FWAPP-007](FWAPP-007.md) | Server app | minor | A massive relay leaves its job registered when the copy fails |
-| [FWAPP-008](FWAPP-008.md) | Server app | crash | The lost-session log indexes the error name table without bounds |
-| [FWAPP-009](FWAPP-009.md) | Server app | crash | The body-state observer keeps pointing to the deleted trigger |
 | [FWAPP-010](FWAPP-010.md) | Server app | crash | The frame window pointer dangles when the window cannot be created |
 | [FWAPP-011](FWAPP-011.md) | Server app | wrong | The patch-file directory is formatted but never appended |
 | [FWAPP-012](FWAPP-012.md) | Server app | crash | The file-transfer error log passes a `std::string` object for `%s` |

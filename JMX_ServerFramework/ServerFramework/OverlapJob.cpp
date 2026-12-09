@@ -9,18 +9,19 @@
 namespace ServerFramework
 {
 
-// BUG(FWAPP-004): the ID pool and both job pools are not locked, but jobs are allocated and
-// returned on the main process thread and on the overlap process thread.
+// Jobs are allocated and returned on the main process thread and on the overlap process
+// thread: the ID pool is used under s_csOverlapJobID, the job pools lock themselves.
 COverlapJobIDPool g_OverlapJobIDPool;
+static CCriticalSectionBS s_csOverlapJobID;
 #ifdef JMX_FRAMEWORK_2011
 // AgentServer 0x42de40 / 0x44aed0: the pools are named.
-CChunkAllocatorST<COverlapJob_InitializeLocalData> g_OverlapJobInitLocalDataPool(
+CChunkAllocatorMT<COverlapJob_InitializeLocalData> g_OverlapJobInitLocalDataPool(
     NULL, 0, 500, "COverlapJob_InitializeLocalData");
-CChunkAllocatorST<COverlapJob_RelayMsg> g_OverlapJobRelayMsgPool(NULL, 0, 500,
+CChunkAllocatorMT<COverlapJob_RelayMsg> g_OverlapJobRelayMsgPool(NULL, 0, 500,
                                                                  "COverlapJob_RelayMsg");
 #else
-CChunkAllocatorST<COverlapJob_InitializeLocalData> g_OverlapJobInitLocalDataPool;
-CChunkAllocatorST<COverlapJob_RelayMsg> g_OverlapJobRelayMsgPool;
+CChunkAllocatorMT<COverlapJob_InitializeLocalData> g_OverlapJobInitLocalDataPool;
+CChunkAllocatorMT<COverlapJob_RelayMsg> g_OverlapJobRelayMsgPool;
 #endif
 
 // ---------------------------------------------------------------------------------------------
@@ -95,6 +96,7 @@ void COverlapJob::ReleaseId()
 {
     if (m_dwID)
     {
+        CSingleLockBS lock(&s_csOverlapJobID, TRUE);
         g_OverlapJobIDPool.Push(m_dwID);
         m_dwID = 0;
     }
@@ -104,6 +106,7 @@ void COverlapJob::AcquireId()
 {
     if (m_dwID)
         BSAssertFail();
+    CSingleLockBS lock(&s_csOverlapJobID, TRUE);
     m_dwID = g_OverlapJobIDPool.Pop();
 }
 
