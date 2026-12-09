@@ -188,8 +188,7 @@ C_ASSERT(sizeof(ASSOCIATION_REPUTATION) == 0x14);
 // +0x38 / +0x44, AssociationReputationMgr.h).
 typedef std::list<CGObjPC*> GuildWarTempleUserList;
 
-// The suspected users (0xD6A964, CUserMsgDumpMgr, UserMsgDumpMgr.h): sub_5273C0 registers,
-// sub_527420 unregisters the JID.
+// The suspected users (0xD6A964, CUserMsgDumpMgr, UserMsgDumpMgr.h).
 class CUserMsgDumpMgr;
 
 typedef CUserMsgDumpMgr CSuspectUserManager;
@@ -200,10 +199,6 @@ typedef CUserMsgDumpMgr CSuspectUserManager;
 
 GAME_SINGLETON_GETTER(CSuspectUserManager, GetSingleton_CSuspectUserManager,
                       g_pSuspectUserManager)                                            // 0x41D0D0
-
-void SuspectUserManager_Register(CSuspectUserManager* pMgr, DWORD dwJID);
-
-void SuspectUserManager_Unregister(CSuspectUserManager* pMgr, DWORD dwJID);
 
 // sub_676AA0 (the jump target of sub_41B320, the 0x34FE packet) is
 // CGame_ScheduleExecutor::OnMsg34FE (GameSJ_TempleOfSelkisAndNeithGate.h, chunk 111).

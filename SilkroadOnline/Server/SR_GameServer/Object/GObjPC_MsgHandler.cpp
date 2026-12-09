@@ -1774,7 +1774,7 @@ C_ASSERT(sizeof(PFN_PC_MSG_HANDLER) == 8);
 int CGObjPC::DispatchMsg(CMsg* pMsg)
 {
     if (pMsg)
-        SuspectUserManager_LogMsg(GetSingleton_CSuspectUserManager(), this, pMsg);
+        GetSingleton_CSuspectUserManager()->LogMsg(this, pMsg);
     WORD wOpcode = pMsg->GetOpcode();
     WORD wIndex = wOpcode & 0x7FF;
     g_wLastPCMsgIndex = wIndex;

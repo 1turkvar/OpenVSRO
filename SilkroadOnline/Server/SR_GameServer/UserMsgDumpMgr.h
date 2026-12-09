@@ -28,6 +28,18 @@ public:
     CountMap    m_mapDumpUser;      // +04 JID -> messages dumped so far (starts at 1)
     CountMap    m_map10;            // +10 not used by this part
     CountMap    m_mapMsgCount;      // +1C JID -> messages counted (10000 once logged)
+
+    // sub_5273C0: the JID is dumped from now on (count 1).
+    void RegisterUser(DWORD dwJID);                                         // 0x5273C0
+    // sub_527420: the JID is not dumped any more.
+    void UnregisterUser(DWORD dwJID);                                       // 0x527420
+    // sub_527710 (CGObjPC::DispatchMsg): the message of a registered player is dumped.
+    void LogMsg(CGObjPC* pPC, CMsg* pMsg);                                  // 0x527710
+    // sub_527C80 (CGObjChar slot 385): the message is counted. 1 below the limit, 0 when the
+    // count passes 500 (the caller logs the message once), 2 afterwards.
+    BYTE CountMsg(DWORD dwJID);                                             // 0x527C80
+    // sub_527D40: the message goes to "MsgAbuserDump_YYYY_MM_DD.txt" (no member is used).
+    void LogPacket(DWORD dwJID, CMsg* pMsg);                                // 0x527D40
 };
 
 C_ASSERT(FIELD_OFFSET(CUserMsgDumpMgr, m_mapDumpUser) == 0x04);
@@ -35,16 +47,3 @@ C_ASSERT(FIELD_OFFSET(CUserMsgDumpMgr, m_map10) == 0x10);
 C_ASSERT(FIELD_OFFSET(CUserMsgDumpMgr, m_mapMsgCount) == 0x1C);
 C_ASSERT(sizeof(CUserMsgDumpMgr) == 0x28);
 
-// sub_5273C0 (manager in eax, JID pushed): the JID is dumped from now on (count 1).
-void SuspectUserManager_Register(CUserMsgDumpMgr* pMgr, DWORD dwJID);
-// sub_527420 (manager in eax, JID pushed)
-void SuspectUserManager_Unregister(CUserMsgDumpMgr* pMgr, DWORD dwJID);
-// sub_527710 (manager in ecx, player in edx, message pushed; CGObjPC::DispatchMsg): the message
-// of a registered player is dumped.
-void SuspectUserManager_LogMsg(CUserMsgDumpMgr* pMgr, CGObjPC* pPC, CMsg* pMsg);
-// sub_527C80 (manager in eax, JID pushed; CGObjChar slot 385): the message is counted. 1 below
-// the limit, 0 when the count passes 500 (the caller logs the message once), 2 afterwards.
-BYTE SuspectUserManager_IsLogged(CUserMsgDumpMgr* pMgr, DWORD dwJID);
-// sub_527D40 (__stdcall JID, message; the manager is not used): the message goes to
-// "MsgAbuserDump_YYYY_MM_DD.txt".
-void SuspectUserManager_LogPacket(CUserMsgDumpMgr* pMgr, DWORD dwJID, CMsg* pMsg);

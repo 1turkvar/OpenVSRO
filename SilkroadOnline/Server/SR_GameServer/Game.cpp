@@ -28,6 +28,7 @@
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/GameWorld.h"
 #include "SR_GameServer/ServerEvent_Middleman.h"
+#include "SR_GameServer/UserMsgDumpMgr.h"            // g_pSuspectUserManager
 #include "SR_GameServer/WorldMap.h"
 #include "SR_GameServer/GObjExtern.h"
 #include "SR_GameServer/Guild.h"
@@ -343,14 +344,14 @@ static void OnSuspectUsers(CMsg* pMsg)
         {
             if (!g_pSuspectUserManager)
                 BSAssertFail();
-            SuspectUserManager_Register(g_pSuspectUserManager, dwJID);
+            g_pSuspectUserManager->RegisterUser(dwJID);
             LogPrintf(0x2000000, "Suspected User has been registered JID : %d", dwJID);
         }
         else if (dwType == 1)
         {
             if (!g_pSuspectUserManager)
                 BSAssertFail();
-            SuspectUserManager_Unregister(g_pSuspectUserManager, dwJID);
+            g_pSuspectUserManager->UnregisterUser(dwJID);
             LogPrintf(0x2000000, "Suspected User has been unregistered JID : %d", dwJID);
         }
     }

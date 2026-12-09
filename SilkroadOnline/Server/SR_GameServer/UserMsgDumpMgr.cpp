@@ -135,28 +135,31 @@ CUserMsgDumpMgr::~CUserMsgDumpMgr()
 {
 }
 
-void SuspectUserManager_Register(CUserMsgDumpMgr* pMgr, DWORD dwJID)
+// sub_5273C0
+void CUserMsgDumpMgr::RegisterUser(DWORD dwJID)
 {
-    if (pMgr->m_mapDumpUser.find(dwJID) == pMgr->m_mapDumpUser.end())
-        pMgr->m_mapDumpUser.insert(CUserMsgDumpMgr::CountMap::value_type(dwJID, 1));
+    if (m_mapDumpUser.find(dwJID) == m_mapDumpUser.end())
+        m_mapDumpUser.insert(CountMap::value_type(dwJID, 1));
 }
 
-void SuspectUserManager_Unregister(CUserMsgDumpMgr* pMgr, DWORD dwJID)
+// sub_527420
+void CUserMsgDumpMgr::UnregisterUser(DWORD dwJID)
 {
-    CUserMsgDumpMgr::CountMap::iterator it = pMgr->m_mapDumpUser.find(dwJID);
-    if (it != pMgr->m_mapDumpUser.end())
-        pMgr->m_mapDumpUser.erase(it);
+    CountMap::iterator it = m_mapDumpUser.find(dwJID);
+    if (it != m_mapDumpUser.end())
+        m_mapDumpUser.erase(it);
 }
 
-void SuspectUserManager_LogMsg(CUserMsgDumpMgr* pMgr, CGObjPC* pPC, CMsg* pMsg)
+// sub_527710
+void CUserMsgDumpMgr::LogMsg(CGObjPC* pPC, CMsg* pMsg)
 {
     if (!pPC)
         BSAssertFail();
     DWORD dwJID = pPC->GetJID();
-    if (pMgr->m_mapDumpUser.find(dwJID) == pMgr->m_mapDumpUser.end())
+    if (m_mapDumpUser.find(dwJID) == m_mapDumpUser.end())
         return;
 
-    DWORD& rdwCount = pMgr->m_mapDumpUser[dwJID];
+    DWORD& rdwCount = m_mapDumpUser[dwJID];
     std::string strTime;
     TIMESTAMP_STRUCT time;
     GM_GetLocalTimestamp(&time);
@@ -179,16 +182,17 @@ void SuspectUserManager_LogMsg(CUserMsgDumpMgr* pMgr, CGObjPC* pPC, CMsg* pMsg)
               pPC->m_pLifeState[6], pPC->GetRecord()->RemainGold, pPC->m_nChestGold,
               pPC->m_nGuildChestGold, strHex.c_str(), strInventory.c_str(), strSilkPet.c_str(),
               strChest.c_str());
-    WriteDumpFile(pPC->GetCharName(), pMgr, dwJID, szLine);
+    WriteDumpFile(pPC->GetCharName(), this, dwJID, szLine);
     ++rdwCount;
 }
 
-BYTE SuspectUserManager_IsLogged(CUserMsgDumpMgr* pMgr, DWORD dwJID)
+// sub_527C80
+BYTE CUserMsgDumpMgr::CountMsg(DWORD dwJID)
 {
-    CUserMsgDumpMgr::CountMap::iterator it = pMgr->m_mapMsgCount.find(dwJID);
-    if (it == pMgr->m_mapMsgCount.end())
+    CountMap::iterator it = m_mapMsgCount.find(dwJID);
+    if (it == m_mapMsgCount.end())
     {
-        pMgr->m_mapMsgCount.insert(CUserMsgDumpMgr::CountMap::value_type(dwJID, 1));
+        m_mapMsgCount.insert(CountMap::value_type(dwJID, 1));
         return 1;
     }
     if (it->second >= MSG_ABUSE_LOGGED)
@@ -202,7 +206,8 @@ BYTE SuspectUserManager_IsLogged(CUserMsgDumpMgr* pMgr, DWORD dwJID)
     return 1;
 }
 
-void SuspectUserManager_LogPacket(CUserMsgDumpMgr* /*pMgr*/, DWORD dwJID, CMsg* pMsg)
+// sub_527D40
+void CUserMsgDumpMgr::LogPacket(DWORD dwJID, CMsg* pMsg)
 {
     std::string strTime;
     TIMESTAMP_STRUCT time;

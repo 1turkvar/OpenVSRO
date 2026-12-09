@@ -700,8 +700,8 @@ int CGObjChar::OnAutoCommandRequest(CMsg* pMsg)
         DWORD dwJID = GetJID();
         if (!g_pSuspectUserManager)
             BSAssertFail();
-        if (!SuspectUserManager_IsLogged(g_pSuspectUserManager, dwJID))
-            SuspectUserManager_LogPacket(GetSingleton_CSuspectUserManager(), dwJID, pMsg);
+        if (!g_pSuspectUserManager->CountMsg(dwJID))
+            GetSingleton_CSuspectUserManager()->LogPacket(dwJID, pMsg);
         ((CGObjPC*)this)->Disconnect(4);
     }
     pMsg->SkipRemaining();
