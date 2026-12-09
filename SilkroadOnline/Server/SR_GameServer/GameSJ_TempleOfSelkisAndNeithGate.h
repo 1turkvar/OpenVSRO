@@ -46,9 +46,8 @@ public:
     static int OnMsg34FE(CMsg* pMsg);
     // sub_676490 (executor in esi; InitializeGame, after CreateJobList 0x9757C0): new
     // prototypes of the twenty game jobs (CGameSJ_SpecialGoodsSelling .. the eight battle arena
-    // jobs .. CGmaeSJ_EUBusinessEventUpdate) go to RegisterJob; a failure is logged. eax: the
-    // last registration's 1 or the log's result (the caller ignores it).
-    int RegisterDefaultJobs();                                                  // 0x676490
+    // jobs .. CGmaeSJ_EUBusinessEventUpdate) go to RegisterJob; a failure is logged.
+    void RegisterDefaultJobs();                                                 // 0x676490
 
 
 public:

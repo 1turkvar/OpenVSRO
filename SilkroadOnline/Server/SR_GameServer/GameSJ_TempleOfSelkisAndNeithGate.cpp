@@ -211,27 +211,23 @@ namespace
 {
 
 // One step of sub_676490: a new job of the class (NULL when new fails), registered at the
-// executor (sub_975A80: 0 for a NULL job, else 1); a failed registration is logged. eax: the
-// registration's 1 or the log's result.
+// executor (sub_975A80: 0 for a NULL job, else 1); a failed registration is logged.
 template <class T>
-int RegisterDefaultJob(CGame_ScheduleExecutor* pExecutor, const char* pszName)
+void RegisterDefaultJob(CGame_ScheduleExecutor* pExecutor, const char* pszName)
 {
     T* pJob = new T;
-    int nResult = pExecutor->RegisterJob(pJob);
-    if (!nResult)
+    if (!pExecutor->RegisterJob(pJob))
     {
-        nResult = LogPrintf(0x2000001,
-                            "ScheduleExecutor : %s Default ScheduleJob Register Failed !!!",
-                            pszName);
+        LogPrintf(0x2000001, "ScheduleExecutor : %s Default ScheduleJob Register Failed !!!",
+                  pszName);
     }
-    return nResult;
 }
 
 }  // namespace
 
 // sub_676490 (executor in esi; InitializeGame after CreateJobList): the prototypes of the
-// twenty game schedule jobs, in the binary's order. eax: the last step's.
-int CGame_ScheduleExecutor::RegisterDefaultJobs()
+// twenty game schedule jobs, in the binary's order.
+void CGame_ScheduleExecutor::RegisterDefaultJobs()
 {
     RegisterDefaultJob<CGameSJ_SpecialGoodsSelling>(this, "CGameSJ_SpecialGoodsSelling");
     RegisterDefaultJob<CGameSJ_SiegeRequestPeriod>(this, "CGameSJ_SiegeRequestPeriod");
@@ -258,8 +254,7 @@ int CGame_ScheduleExecutor::RegisterDefaultJobs()
     RegisterDefaultJob<CGame_BattleArenaJobParticipation>(this,
                                                           "CGame_BattleArenaJobParticipation");
     RegisterDefaultJob<CGame_BattleArenaJob>(this, "CGame_BattleArenaJob");
-    return RegisterDefaultJob<CGmaeSJ_EUBusinessEventUpdate>(this,
-                                                             "CGmaeSJ_EUBusinessEventUpdate");
+    RegisterDefaultJob<CGmaeSJ_EUBusinessEventUpdate>(this, "CGmaeSJ_EUBusinessEventUpdate");
 }
 
 // ---------------------------------------------------------------------------------------------
