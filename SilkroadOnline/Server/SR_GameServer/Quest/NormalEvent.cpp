@@ -31,13 +31,6 @@
 namespace
 {
 
-// What a std::vector leaves in eax after an operation that ended at its end pointer.
-template <class V>
-inline int VectorEndPtr(V& vec)
-{
-    return (int)(INT_PTR)vec.end()._Myptr;
-}
-
 // 0x559C70 (ReturnConst_0_6, folded: xor eax, eax / ret): LuaHisilkroadUpdate and LuaChkRevItem.
 int LuaReturnZero(lua_State* L)
 {
@@ -259,8 +252,8 @@ int CNormalEvent::OnAccepted(CGObjPC* pPC)
     return nResult;
 }
 
-// vf04: every NPC drops its three handlers, the NPC list is emptied. eax: 0 after emptying a
-// filled list, the end pointer of an empty one.
+// vf04: every NPC drops its three handlers, the NPC list is emptied. 0 (the original's eax is
+// the end pointer of an empty list; IQuest slot 4 has no caller that reads it).
 int CNormalEvent::Slot04()
 {
     g_pEventGameServer->Log(0, "Quest Uninitialize: %s[%d]", m_strCodeName.c_str(), m_dwID);
@@ -273,9 +266,8 @@ int CNormalEvent::Slot04()
         pNPC->UnregisterEventHandler(m_aadwNPCHandler[nIndex][1]);
         pNPC->UnregisterEventHandler(m_aadwNPCHandler[nIndex][2]);
     }
-    int nResult = m_vecNPC.empty() ? VectorEndPtr(m_vecNPC) : 0;
     m_vecNPC.clear();
-    return nResult;
+    return 0;
 }
 
 // vf16
@@ -420,8 +412,9 @@ int CNormalEvent::GiveReward(IGObj* pObj, IGObj* pSource)
 }
 
 // vf28: every NPC of the code name gets the handlers of the events 1, 11 and 60, the
-// interaction 2, the talk menu title and the talk menu item. Returns the count of the search
-// when it is not positive, else the end pointer of the NPC list.
+// interaction 2, the talk menu title and the talk menu item. Returns the count of the search.
+// (The original leaves the end pointer of the NPC list after the walk; the callers, the
+// set-up of the event, do not read it.)
 int CNormalEvent::SetupNPCs()
 {
     if (!m_apszNPCCodeName[0])
@@ -444,7 +437,7 @@ int CNormalEvent::SetupNPCs()
         }
         pHandler += 8;
     }
-    return VectorEndPtr(m_vecNPC);
+    return nResult;
 }
 
 // vf31: the reward of the event ID from the reference data (_RefEventReward and its items).
@@ -600,12 +593,13 @@ int CNormalEvent::OnEvent06(IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer)
 }
 
 // vf45: the reward item of the kind (the RefItemID the player chose) is selected for type 1.
-// Returns the item, or the map's head node when there is no such item.
+// Returns the item, or 0 when there is no such item (the original leaves the map's head node;
+// RaiseEvent passes it to the quest manager's raise, whose callers do not read it).
 int CNormalEvent::OnEvent60(IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer)
 {
     sEventReward::ItemMap::iterator it = m_Reward.m_mapItem.find((DWORD)nKind);
     if (it == m_Reward.m_mapItem.end())
-        return (int)(INT_PTR)it._Mynode();
+        return 0;
     sEventRewardItem* pItem = it->second;
     if (pItem && m_Reward.m_byType == 1)
         pItem->m_bSelected = 1;
