@@ -108,7 +108,8 @@ int CNIFTextBox::SetExtentAlias(int cx, int cy)
     CGWndBase::SetExtentAlias(cx, cy);
     RebuildGeometry();
     LayoutBorderWindows();
-    // The original returns what LayoutBorderWindows left in EAX; no caller reads it.
+    // The original returns what LayoutBorderWindows left in EAX; slot 21 stays int for the
+    // CGWndBase family, whose other overrides pass the base's result on.
     return 0;
 }
 

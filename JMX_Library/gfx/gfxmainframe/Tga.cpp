@@ -419,7 +419,7 @@ void CTga::Resize(int nWidth, int nHeight)
     tmp.m_pData = NULL;
 }
 
-// 0xBBA450 (eax is left from the loop: the width, or nDst; no caller reads it)
+// 0xBBA450
 void CTga::CopyChannel(int nSrc, int nDst)
 {
     // Channel number -> byte of STgaColor (alpha, red, green, blue).

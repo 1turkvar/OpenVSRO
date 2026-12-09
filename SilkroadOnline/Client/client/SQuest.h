@@ -28,7 +28,7 @@ public:
     virtual ~SQuest();
 
     // 0x008B5DB0: look the quest id up in the global quest-data table and cache the record pointer (NULL on
-    // miss - consumers tolerate it). The original returns the pointer in eax; all callers ignore it.
+    // miss - consumers tolerate it).
     void ResolveQuestData();
 
 public:
