@@ -51,8 +51,7 @@ public:
     void* Alloc();
     // sub_996E10 (pool in esi; client 0x425470): mallocs a block of m_nGrow items (+48 bytes for
     // the block header and the 16-byte alignment) and puts its items on the free list (guard 0xCE
-    // x16 behind each object in debug mode). eax: the address after the last item; the only
-    // caller ignores it.
+    // x16 behind each object in debug mode).
     void Grow();
     // sub_996EE0 (pool in eax, object in ebx; client 0x4255A0): debug mode only, the 16 guard
     // bytes behind the object must still be 0xCE (assert 357, client 365).

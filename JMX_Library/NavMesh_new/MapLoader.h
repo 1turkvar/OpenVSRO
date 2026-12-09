@@ -281,8 +281,7 @@ public:
 
     // sub_9A9B40 (loader in eax): the 256 directions (cos, -sin) of the full circle; eax 1.
     BOOL InitDirectionTable();
-    // sub_9A9BA0 (index in al, loader in edx, out in ecx): the direction of the index. eax: the
-    // second float's bits; the only caller ignores it.
+    // sub_9A9BA0 (index in al, loader in edx, out in ecx): the direction of the index.
     void GetDirection(BYTE byIndex, float* pOut);
     // sub_9A9BC0 (loader in edi, direction in esi): the index of the direction, 0 when it is
     // not in the table. Only al is the result (ah holds FPU status bits).
@@ -335,12 +334,10 @@ public:
 
     // sub_9AA620 (__stdcall-like, this unused; the unload callback of m_ObjMeshCache): a
     // terrain mesh (type 1) or an object mesh (type 2) goes back to its instance pool, a
-    // dungeon mesh (type 3) is deleted (slot 0 with 1). eax: the callee's result or the type
-    // - 3 (the cache ignores it).
+    // dungeon mesh (type 3) is deleted (slot 0 with 1).
     void UnloadMesh(CRTNavMesh* pMesh);
 
-    // sub_9AA320 (loader in eax): FlushUnused of the object meshes. eax is left from it; the
-    // only caller (sub_9A9C50) ignores it.
+    // sub_9AA320 (loader in eax): FlushUnused of the object meshes.
     void FlushUnusedMeshes();
 
     // sub_9A9ED0 (loader in eax): the dungeon info of the ID (asserts that it exists; the end

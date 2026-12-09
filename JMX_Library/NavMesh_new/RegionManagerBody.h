@@ -189,11 +189,9 @@ public:
     int Release(const WORD* pwRegionID);
     // sub_98E000 (cache in edi): unloads every unused mesh, oldest first.
     void FlushUnused();
-    // sub_98DD20 (cache in eax): FlushUnused, then unloads every mesh. eax: the map head; the
-    // only caller ignores it.
+    // sub_98DD20 (cache in eax): FlushUnused, then unloads every mesh.
     void Clear();
-    // sub_98DCB0 (cache in ebx): calls pfn of the owner for every loaded mesh. eax: the
-    // address of the map (CRegionManagerBody::VisitMeshes passes it on; its caller ignores it).
+    // sub_98DCB0 (cache in ebx): calls pfn of the owner for every loaded mesh.
     void ForEach(PFN_MESH pfn);
 
 public:
@@ -297,8 +295,7 @@ public:
     // reads it).
     virtual void Clear();                                                       // 2
     // CRegionManagerBody::vf03 (0x98AB70): two visits of the loaded meshes with empty
-    // callbacks. eax: the address of the cache's map; the only caller (CMap::Initialize)
-    // ignores it.
+    // callbacks.
     virtual void VisitMeshes();                                                 // 3
     // CRegionManagerBody::vf04 (0x98AAB0): unloads the unused meshes (no mesh may be in use,
     // assert 198), then every mesh; clears the region names and the region infos; TRUE.
@@ -411,8 +408,7 @@ protected:
     // sub_98BB40 (name in edx, type in cl, manager in esi): sets (or adds) the region info.
     void SetRegionInfo(const std::string* pstrName, BYTE byType, WORD wRegionID, int nIndexName);
     // sub_98BD90 (manager in ecx, rect in eax): adds an area to the region info (a missing info
-    // is added with type 0 and no name index first). eax: from the list insert; the only
-    // caller ignores it.
+    // is added with type 0 and no name index first).
     void AddRegionArea(const int* pnRect, WORD wRegionID, BYTE byType, int nIndexName,
                        const std::string* pstrName);
 
@@ -429,8 +425,7 @@ protected:
     bool LoadMesh(const WORD* pwRegionID, CRTNavMesh** ppMesh);
     // sub_98AA10 (__stdcall-like, this unused): the unload callback of the cache: a terrain
     // mesh (type 1) or an object mesh (type 2) goes back to its instance pool, a dungeon mesh
-    // (type 3) is released in the object mesh cache of CMapLoader::GetInstance(). eax: the
-    // callee's result or the type - 3 (the cache ignores it).
+    // (type 3) is released in the object mesh cache of CMapLoader::GetInstance().
     void UnloadMesh(CRTNavMesh* pMesh);
 
 public:

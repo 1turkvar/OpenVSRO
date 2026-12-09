@@ -41,7 +41,7 @@ class CScriptState
 public:
     // sub_976650 (state in esi): the state is made once (luaL_newstate, inlined in the original:
     // lua_newstate with the default allocator, then the panic function sub_9C2680 stored in the
-    // global state +0x58). Both members point to it. No caller reads eax.
+    // global state +0x58). Both members point to it.
     void Open();
     // sub_976590 (state in esi, returns it): the constructor; its only callers are the dynamic
     // initializers of the two global states (0xACF520 g_QuestScriptState, 0xAD1060
@@ -54,7 +54,7 @@ public:
     ~CScriptState();
 
     // 0x976640 (__cdecl, only for the event scripts' state 0xD67548: the object is a constant
-    // in the original): lua_close of m_pState. Members stay as they are. No caller reads eax.
+    // in the original): lua_close of m_pState. Members stay as they are.
     void Close();
 
     // sub_976C20 (function in eax, state in ebx, name in edi): lua_register of the function
