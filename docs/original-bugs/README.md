@@ -279,11 +279,8 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2172](GS-2172.md) | SR_GameServer trigger | wrong | A game world's own variables are looked up by the scope string, not the name |
 | [GS-2230](GS-2230.md) | SR_GameServer item | wrong | A set that falls below two items takes the bonus group of the set before it |
 | [GS-2270](GS-2270.md) | SR_GameServer reference data | minor | The random event item lookup inserts empty lists and asserts once per key for an unknown kind |
-| [GS-2315](GS-2315.md) | SR_GameServer siege | minor | A siege fortress that refuses its record is leaked |
 | [GS-2332](GS-2332.md) | SR_GameServer siege | wrong | The siege quest reward goes to the killer when the top attacker is offline |
 | [GS-2333](GS-2333.md) | SR_GameServer event daemon | minor | The height step of the event daemon monster spawn has no effect |
-| [GS-2350](GS-2350.md) | SR_GameServer siege | minor | A stone state whose add fails stays taken in its pool |
-| [GS-2351](GS-2351.md) | SR_GameServer siege | minor | Duplicate request / battle record rows leak at load |
 | [GS-2352](GS-2352.md) | SR_GameServer siege | minor | A stone state with 0 damage is treated as missing |
 | [GS-2390](GS-2390.md) | SR_GameServer battle arena | minor | Missing NPC data log passes a std::string object to %s |
 | [GS-2391](GS-2391.md) | SR_GameServer quest scripts | minor | The script folder loaders never close their find handle |
@@ -364,7 +361,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3813](GS-3813.md) | SR_GameServer quests | wrong | CQNO_CH_BIGMAN_1 page 3 tests a stale stack value, not the AddItem_EXT result |
 | [GS-3370](GS-3370.md) | SR_GameServer siege | minor | The guard spawn answer keeps its block when the place has no cell |
 | [GS-3372](GS-3372.md) | SR_GameServer siege | minor | The structure update answer sends an empty packet for an unknown value |
-| [GS-3373](GS-3373.md) | SR_GameServer siege | minor | An item forge or battle record whose add fails stays taken in its pool |
 | [GS-3830](GS-3830.md) | SR_GameServer quest | minor | CQNO_EU_EASTEU_19's spawn raise leaks the 14-byte position block when MOB_QT_01_LADON is missing |
 | [GS-3394](GS-3394.md) | SR_GameServer battle arena | minor | A guild arena registration with a short packet loses its shard manager message |
 | [GS-3395](GS-3395.md) | SR_GameServer battle arena | minor | The arena registration indexes the open state table with the client's kind unchecked |

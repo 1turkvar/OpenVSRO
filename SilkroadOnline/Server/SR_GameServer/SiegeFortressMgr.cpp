@@ -109,8 +109,8 @@ BOOL CSiegeFortressMgr::Initialize()
 
 // sub_62E680: every record of instance table 0x25 (_SiegeFortress, SelectAll on connection 6)
 // becomes a CSiegeFortress (operator new 0x100, slot 1 SetRecord) in the map by FortressID.
-// BUG(GS-2315): a fortress whose SetRecord fails is neither deleted nor put into the map (a
-// leak), and the records of the rest of the list are left unused.
+// A fortress whose SetRecord fails is deleted and the records from its one on go back to the
+// table.
 BOOL CSiegeFortressMgr::LoadFortresses()
 {
     CDBRecordList listRecord;
@@ -131,6 +131,9 @@ BOOL CSiegeFortressMgr::LoadFortresses()
         if (!pFortress->SetRecord(static_cast<CInstanceSiegeFortress*>(*it)))
         {
             LogPrintf(0x2000000, "Failed to Create Siege Fortress Instance");
+            delete pFortress;
+            for (; it != listRecord.end(); ++it)
+                pTable->FreeRecord(*it);
             return FALSE;
         }
         DWORD dwFortressID = (DWORD)AssertedRecord(pFortress->GetRecord())->FortressID;

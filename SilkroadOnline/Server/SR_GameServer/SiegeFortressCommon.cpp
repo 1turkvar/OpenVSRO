@@ -2636,9 +2636,9 @@ BOOL CSiegeFortressCommon::LoadRequests()
         if (!pRequest->GetRecord())
             BSAssertFail();
         DWORD dwGuildID = (DWORD)pRequest->GetRecord()->GuildID;
-        // BUG(GS-2351): a second row of the same guild is not inserted; its sub record stays
-        // taken in the pool and its record is never returned to the table.
-        m_mapRequest.insert(RequestMap::value_type(dwGuildID, pRequest));
+        // A second row of the same guild is not inserted: its sub record and record are freed.
+        if (!m_mapRequest.insert(RequestMap::value_type(dwGuildID, pRequest)).second)
+            SiegeFortressRequest::FreePtr(pRequest);
     }
     return TRUE;
 }
@@ -2660,8 +2660,9 @@ BOOL CSiegeFortressCommon::LoadBattleRecords()
         if (!pBattle->GetRecord())
             BSAssertFail();
         DWORD dwCharID = (DWORD)pBattle->GetRecord()->CharID;
-        // BUG(GS-2351): as LoadRequests for a second row of the same character.
-        m_mapBattleRecord.insert(BattleRecordMap::value_type(dwCharID, pBattle));
+        // As LoadRequests for a second row of the same character.
+        if (!m_mapBattleRecord.insert(BattleRecordMap::value_type(dwCharID, pBattle)).second)
+            SiegeFortressBattleRecord::FreePtr(pBattle);
     }
     return TRUE;
 }
@@ -2845,8 +2846,8 @@ int CSiegeFortress::PostStoneStateAdd(int nDamage, CGObjPC* pPC)
                       "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_STONE_STATE_ADD");
         }
         pJob->ReturnToPool();
-        // BUG(GS-2350): the stone state is not given back to its pool; it stays taken and
-        // keeps the record that goes back to the table below.
+        pStoneState->m_pRecord = NULL;          // the record goes back to the table below
+        SiegeFortressStoneState::FreePtr(pStoneState);
     }
     else
     {
@@ -3464,7 +3465,11 @@ int CSiegeFortress::PostItemForgeAdd(const TIMESTAMP_STRUCT* pFinishDate, CGObjP
     {
         BSAssertFail();
     }
-    // BUG(GS-3373): the sub record block stays taken (as GS-2350).
+    if (pForge)                                 // the block back to its pool, the record below
+    {
+        pForge->m_pRecord = NULL;
+        PoolObject_FreePtr(pForge);
+    }
     SiegeFortress_FreeNewRecord(pRecord);
     return 0;
 }
@@ -3510,7 +3515,11 @@ int CSiegeFortress::PostBattleRecordAdd(CGObjPC* pPC, int nKillCount, int nKille
     {
         BSAssertFail();
     }
-    // BUG(GS-3373): the sub record block stays taken (as GS-2350).
+    if (pBattle)                                // the block back to its pool, the record below
+    {
+        pBattle->m_pRecord = NULL;
+        SiegeFortressBattleRecord::FreePtr(pBattle);
+    }
     SiegeFortress_FreeNewRecord(pRecord);
     return 0;
 }

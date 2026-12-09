@@ -317,8 +317,8 @@ public:
     // sub_6297E0 (0x2B): a new SiegeFortressStoneState into m_listStoneState;
     // sub_629A40 (0x2A, _SiegeFortressStruct; CSiegeFortressCommon::vf02, sub_6232C0): the
     // record into m_list54.
-    // The map loaders return FALSE (asserted) when SetRecord fails (it does not). TRUE.
-    // See BUG(GS-2351).
+    // The map loaders return FALSE (asserted) when SetRecord fails (it does not) and free a row
+    // whose key is in the map already. TRUE.
     BOOL LoadObjects();                                                     // 0x628EE0
     BOOL LoadItemForges();                                                  // 0x629100
     BOOL LoadRequests();                                                    // 0x629340
@@ -626,7 +626,8 @@ public:
     // record of instance table 0x2B (FortressID, the player's GuildID, the damage) in a new
     // SiegeFortressStoneState goes to QUERY_SIEGE_STONE_STATE_ADD (no player); posted, the stone
     // state joins m_listStoneState (1). Otherwise (a failed Init logged, a NULL stone state
-    // asserted) the record goes back to its table (asserted without one): 0. See BUG(GS-2350).
+    // asserted) the stone state goes back to its pool and the record to its table (asserted without
+    // one): 0.
     int PostStoneStateAdd(int nDamage, CGObjPC* pPC);                       // 0x622460
     // Initialize_19 (0x622620; fortress in eax, stone state pushed):
     // QUERY_SIEGE_STONE_STATE_UPDATE of the stone state (no player).

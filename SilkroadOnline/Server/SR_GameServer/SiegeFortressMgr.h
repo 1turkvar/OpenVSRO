@@ -74,7 +74,8 @@ public:
 
     // sub_62E680 (__stdcall manager; slot 1): the fortresses of the _SiegeFortress records
     // (instance table 0x25), then LoadFortressData. FALSE (logged) without the table, when the
-    // select fails or a fortress refuses its record (BUG(GS-2315)).
+    // select fails or a fortress refuses its record (the fortress and the rest of the records are
+    // freed).
     BOOL LoadFortresses();
     // sub_62EAD0 (manager in eax): slot 2 (Load) of every fortress; FALSE (asserted) for a
     // NULL fortress or a failed Load.
