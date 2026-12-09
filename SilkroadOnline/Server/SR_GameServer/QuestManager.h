@@ -81,7 +81,7 @@ public:
     // sub_57FFE0 (__stdcall; RegisterQuest): an event object goes to g_vecEventObject; a quest
     // into the map unless its ID is there (logged, the log's result returned), an automatic one
     // also to g_vecAutoQuest; slot 12 == 1 adds the ID to g_vecGlobalEventID.
-    void Sub57FFE0(DWORD dwArg1, DWORD dwArg2);             // 0x57FFE0
+    void RegisterQuest(DWORD dwQuestID, DWORD dwQuest);     // 0x57FFE0
     // sub_5800D0 / sub_580110 / sub_5800E0 / sub_5800F0 / sub_580120 / sub_580100 (manager in eax,
     // the arguments of the caller passed on): slots 0 .. 5 of the event handler +0x3C.
     int CheckEventSlot0(DWORD dwID, DWORD dwArg);           // 0x5800D0

@@ -554,7 +554,7 @@ std::vector<CQuestBase*>* QuestScripts_InitializeAll(Quest::CGameServer* pServer
         }
         if (bDoRegister)
         {
-            pServer->QuestMgrSub57FFE0(pQuest->GetID(), (DWORD)(DWORD_PTR)pQuest);
+            pServer->RegisterQuest(pQuest->GetID(), (DWORD)(DWORD_PTR)pQuest);
             const char* pszName = pQuest->GetName();
             DWORD dwID = pQuest->GetID();
             pServer->Log(0, "quest initialize [%d][%s]", dwID, pszName);

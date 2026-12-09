@@ -40,16 +40,16 @@ BYTE Quest::CQuestManager::Initialize()
     return 1;
 }
 
-void Quest::CQuestManager::Sub57FFE0(DWORD dwArg1, DWORD dwArg2)
+void Quest::CQuestManager::RegisterQuest(DWORD dwQuestID, DWORD dwQuest)
 {
-    CQuestBase* pQuest = (CQuestBase*)(DWORD_PTR)dwArg2;
+    CQuestBase* pQuest = (CQuestBase*)(DWORD_PTR)dwQuest;
     if (pQuest->IsEvent())
     {
         g_vecEventObject.push_back(pQuest);
     }
     else
     {
-        Quest::CQuestManager::QuestMap::iterator it = m_mapQuest.find(dwArg1);
+        Quest::CQuestManager::QuestMap::iterator it = m_mapQuest.find(dwQuestID);
         if (it != m_mapQuest.end())
         {
             // "RegisterQuest error: the quest is not registered or a duplicate quest"
@@ -57,16 +57,16 @@ void Quest::CQuestManager::Sub57FFE0(DWORD dwArg1, DWORD dwArg2)
                       "RegisterQuest\xBF\xA1\xB7\xAF : \xC4\xF9\xBD\xBA\xC6\xAE \xB5\xEE"
                       "\xB7\xCF \xC0\xCC \xBE\xC8\xB5\xC7\xBE\xFA\xB0\xC5\xB3\xAA \xC1\xDF"
                       "\xBA\xB9 \xC4\xF9\xBD\xBA\xC6\xAE  [%d][%s]",
-                      dwArg1, pQuest->GetName());
+                      dwQuestID, pQuest->GetName());
             return;
         }
-        m_mapQuest.insert(Quest::CQuestManager::QuestMap::value_type(dwArg1, pQuest));
+        m_mapQuest.insert(Quest::CQuestManager::QuestMap::value_type(dwQuestID, pQuest));
         if (pQuest->IsAutoQuest())
             g_vecAutoQuest.push_back(pQuest);
     }
     // The low byte of slot 12's result is compared.
     if ((BYTE)pQuest->IsGlobalEvent() == 1)
-        g_vecGlobalEventID.push_back(dwArg1);
+        g_vecGlobalEventID.push_back(dwQuestID);
 }
 
 int Quest::CQuestManager::CheckEventSlot0(DWORD dwID, DWORD dwArg)

@@ -9459,7 +9459,7 @@ SR_GameServer	0x57b5b0	Quest::CGameServer::vf49	Quest::CGameServer::DelItemsMode
 SR_GameServer	0x57b7e0	Quest::CGameServer::vf50	Quest::CGameServer::DelItemsMode3
 SR_GameServer	0x57ba70	Quest::CGameServer::vf16	Quest::CGameServer::GetGameHour
 SR_GameServer	0x57ba90	Quest::CGameServer::vf17	Quest::CGameServer::GetGameDay
-SR_GameServer	0x57bab0	Quest::CGameServer::vf19	Quest::CGameServer::QuestMgrSub57FFE0
+SR_GameServer	0x57bab0	Quest::CGameServer::vf19	Quest::CGameServer::RegisterQuest
 SR_GameServer	0x57bae0	Quest::CGameServer::vf20	Quest::CGameServer::IsInRange
 SR_GameServer	0x57bb70	Quest::CGameServer::vf21	Quest::CGameServer::QuestMgrSub580130
 SR_GameServer	0x57bb90	Quest::CGameServer::vf22	Quest::CGameServer::QuestMgrSub580150
@@ -9696,7 +9696,7 @@ SR_GameServer	0x57fc50	sub_57FC50	Quest::CQuestManager::CQuestManager
 SR_GameServer	0x57fd10	Quest::CQuestManager::vf00	Quest::CQuestManager::~CQuestManager
 SR_GameServer	0x57fdd0	Quest::CQuestManager::dtor	Quest::CQuestManager::~CQuestManager
 SR_GameServer	0x57fe70	sub_57FE70	QuestManager_Initialize
-SR_GameServer	0x57ffe0	sub_57FFE0	QuestManager_Sub57FFE0
+SR_GameServer	0x57ffe0	sub_57FFE0	Quest::CQuestManager::RegisterQuest
 SR_GameServer	0x5800d0	sub_5800D0	CQuestManager::CheckEventSlot0
 SR_GameServer	0x5800e0	sub_5800E0	CQuestManager::CheckEventSlot2
 SR_GameServer	0x5800f0	sub_5800F0	CQuestManager::CheckEventSlot3

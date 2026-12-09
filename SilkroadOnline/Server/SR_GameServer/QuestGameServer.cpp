@@ -408,9 +408,9 @@ int Quest::CGameServer::DelItems(IGObj* pObj, const DWORD* pdwItem, int nItemCou
     }
 }
 
-void Quest::CGameServer::QuestMgrSub57FFE0(DWORD dwArg1, DWORD dwArg2)
+void Quest::CGameServer::RegisterQuest(DWORD dwQuestID, DWORD dwQuest)
 {
-    GetSingleton_CQuestManager()->Sub57FFE0(dwArg1, dwArg2);
+    GetSingleton_CQuestManager()->RegisterQuest(dwQuestID, dwQuest);
 }
 
 // RegionID::GetOffset from the first place to the second; the squared length as a float.
