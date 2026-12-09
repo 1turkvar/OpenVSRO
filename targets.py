@@ -60,10 +60,10 @@ OPTIONS = {
     # The Lib folder of a DirectX 9 SDK with the static d3dx9.lib (Summer 2004 or older) for the
     # client link (ThirdParty\DirectX\DX90\README.txt); the repository has no DirectX libraries.
     'DXSDK_LIB': None,
-    # Your own original sro_client.exe / Silkroad.exe: tools\copy_pe_resources.py copies their
-    # dialogs, bitmaps, icons and strings into the client / launcher (no original data is kept
-    # in the repository). Without CLIENT_RES the client gets client_min.rc; without
-    # LAUNCHER_RES the launcher links without resources (its dialogs cannot open).
+    # The resources (dialogs, bitmaps, icons, cursors, strings) of the client / launcher: by
+    # default the ones in the repository (SilkroadOnline\Client\client\res\sro_client.res and
+    # SilkroadOnline\Client\Launcher\res\Silkroad.res, copied from the original 1.188 exes by
+    # tools\copy_pe_resources.py); CLIENT_RES / LAUNCHER_RES=<exe> takes them from another exe.
     'CLIENT_RES': None,
     'LAUNCHER_RES': None,
     # Not in the originals: the release the crash reports name (JMX_Library\BSLib\CrashReport.h),
@@ -388,7 +388,7 @@ def describe(b, o):
     LN_SYSLIBS = ['kernel32.lib', 'user32.lib', 'gdi32.lib', 'advapi32.lib', 'shell32.lib',
                   'ole32.lib', 'oleaut32.lib', 'comctl32.lib', 'ws2_32.lib', 'wininet.lib',
                   'winmm.lib', 'version.lib', 'shlwapi.lib', 'iphlpapi.lib']
-    ln_res = []
+    ln_res = ['SilkroadOnline\\Client\\Launcher\\res\\Silkroad.res']
     if o.LAUNCHER_RES is not None:
         ln_res = [LN_OBJ + '\\Launcher.res']
         b.command(ln_res[0], [o.LAUNCHER_RES], 'python -I tools\\copy_pe_resources.py "%s" %s'
@@ -598,9 +598,7 @@ def describe(b, o):
         b.command(cl_res, [o.CLIENT_RES], 'python -I tools\\copy_pe_resources.py "%s" %s'
                   % (o.CLIENT_RES, cl_res), 'RES')
     else:
-        cl_res = CL_OBJ + '\\client_min.res'
-        b.command(cl_res, ['SilkroadOnline\\Client\\client\\client_min.rc'],
-                  'rc /fo%s SilkroadOnline\\Client\\client\\client_min.rc' % cl_res, 'RC')
+        cl_res = 'SilkroadOnline\\Client\\client\\res\\sro_client.res'
     dx = o.DXSDK_LIB or ''
     CL_DXLIBS = ['"%s\\%s"' % (dx, l) for l in ('d3d9.lib', 'd3dx9.lib', 'dsound.lib',
                                                  'dxguid.lib', 'ddraw.lib')]

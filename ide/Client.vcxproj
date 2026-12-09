@@ -2318,8 +2318,5 @@
     <ClInclude Include="..\SilkroadOnline\Client\client\Data\StallNetworkData.h" />
     <ClInclude Include="..\SilkroadOnline\Client\client\Data\TeleportData.h" />
   </ItemGroup>
-  <ItemGroup>
-    <None Include="..\SilkroadOnline\Client\client\client_min.rc" />
-  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

@@ -2271,7 +2271,4 @@
     <ClInclude Include="..\SilkroadOnline\Client\client\Data\StallNetworkData.h"><Filter>Data</Filter></ClInclude>
     <ClInclude Include="..\SilkroadOnline\Client\client\Data\TeleportData.h"><Filter>Data</Filter></ClInclude>
   </ItemGroup>
-  <ItemGroup>
-    <None Include="..\SilkroadOnline\Client\client\client_min.rc" />
-  </ItemGroup>
 </Project>
