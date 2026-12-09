@@ -29,7 +29,7 @@ public:
     virtual BOOL Reset();                                                   // 2
     // Slot 3 is pure here (CEDA_MessageShower::vf03 0x60EC90, CEDA_ObjSpawner::vf03 0x60EDD0):
     // the action at a tick of the daemon (CGEventDaemon::OnTick: the tick, the tick count).
-    virtual int vf03(DWORD dwTick, DWORD dwTickCount) = 0;                  // 3
+    virtual void OnTick(DWORD dwTick, DWORD dwTickCount) = 0;               // 3
     // Slot 4: the release to the pool of the derived action (CEDA_MessageShower::vf04 0x60EC60,
     // CEDA_ObjSpawner::vf04 0x60ED90).
     virtual void Release() = 0;                                             // 4
@@ -60,7 +60,7 @@ public:
     virtual BOOL Reset();                                                   // 2
     // CEDA_ObjSpawner::vf03 (0x60EDD0): kind 0 SpawnMonsters, kind 1 SpawnItems; another kind
     // is asserted.
-    virtual int vf03(DWORD dwTick, DWORD dwTickCount);                      // 3
+    virtual void OnTick(DWORD dwTick, DWORD dwTickCount);                   // 3
     // CEDA_ObjSpawner::vf04 (0x60ED90): the in-use byte goes, then the pool (no reset);
     // "why do you about to delete already deleted !!! [CEDA_ObjSpawner]" and an assert when it
     // was not in use.
@@ -80,7 +80,7 @@ public:
     // 0 a random monster of the level (m_by20: the levels in order from m_byCount up to m_by25,
     // else a random level of the range). NULL (logged) when there is none.
     const RefObjCommon* DecideMonsterToSpawn(int nTick);
-    // sub_60F070 (tick in ecx, tick count in eax, action pushed; vf03 kind 0): a pandora (mode 1)
+    // sub_60F070 (tick in ecx, tick count in eax, action pushed; OnTick kind 0): a pandora (mode 1)
     // with a box: tick 1 registers the box, the last tick finishes it, every tick lowers its HP;
     // monsters spawn only while none of its own lives. Then m_by19 (1 .. 100) monsters of
     // DecideMonsterToSpawn (TypeID 1-1-2-1 only) within 50 of the place, each sent to a place
@@ -102,8 +102,8 @@ public:
     // of the reference object (a new record of instance table 4) dropped at the position in
     // the daemon's world. 1, or 0 (the record released or the item removed) on failure.
     int SpawnItem(const ED_POS* pPos, const RefObjCommon* pRef, WORD wCount);
-    // sub_60F710 (__stdcall action; vf03 kind 1): m_by19 items of the reference m_dw27C (the count
-    // 1 .. 100): SpawnEquipItem with the plus m_by280 (1 .. 8) and the flags m_by284 for an
+    // sub_60F710 (__stdcall action; OnTick kind 1): m_by19 items of the reference m_dw27C (the
+    // count 1 .. 100): SpawnEquipItem with the plus m_by280 (1 .. 8) and the flags m_by284 for an
     // equipment item, else SpawnItem with the stack m_w282 (1 .. MaxStack); the clamped values
     // are stored back.
     void SpawnItems();
@@ -142,7 +142,7 @@ public:
     // CEDA_MessageShower::vf03 (0x60EC90): text (tick - 1) % count of the description to every
     // player (0x300C {0x0C0B, text}, CGameWorldMgr::Broadcast; see BUG(GS-2210)). No text:
     // asserted.
-    virtual int vf03(DWORD dwTick, DWORD dwTickCount);                      // 3
+    virtual void OnTick(DWORD dwTick, DWORD dwTickCount);                   // 3
     // CEDA_MessageShower::vf04 (0x60EC60): an action in use goes back to the pool (no reset);
     // else "why do you about to delete already deleted !!! [CEDA_MessageShower]" and an assert.
     virtual void Release();                                                 // 4

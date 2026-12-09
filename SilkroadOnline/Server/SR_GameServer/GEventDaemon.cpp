@@ -156,7 +156,7 @@ void CGEventDaemon::OnTick()
     }
     for (std::vector<CEventDaemon_Action*>::iterator it = m_vecAction.begin();
          it != m_vecAction.end(); ++it)
-        (*it)->vf03(m_dwTick, m_dwTickCount);
+        (*it)->OnTick(m_dwTick, m_dwTickCount);
 }
 
 // sub_611DB0

@@ -13261,10 +13261,10 @@ SR_GameServer	0x60c610	sub_60C610	Caravan::UpdateAll
 SR_GameServer	0x60dd90	sub_60DD90	PC_TRIJOB_BLOCK::AddExp
 SR_GameServer	0x60e890	sub_60E890	PC_TRIJOB_BLOCK::CheckSafeTrade
 SR_GameServer	0x60e800	sub_60E800	PC_TRIJOB_BLOCK::OnTalkEnd
-SR_GameServer	0x60ec90	CEDA_MessageShower::vf03	CEDA_MessageShower::vf03
+SR_GameServer	0x60ec90	CEDA_MessageShower::vf03	CEDA_MessageShower::OnTick
 SR_GameServer	0x60f8a0	sub_60F8A0	CEDA_ObjSpawner::SpawnEquipItem
 SR_GameServer	0x60f710	sub_60F710	CEDA_ObjSpawner::SpawnItems
-SR_GameServer	0x60edd0	CEDA_ObjSpawner::vf03	CEDA_ObjSpawner::vf03
+SR_GameServer	0x60edd0	CEDA_ObjSpawner::vf03	CEDA_ObjSpawner::OnTick
 SR_GameServer	0x6116f0	sub_6116F0	CEventDaemonMgr::CEventDaemonMgr
 SR_GameServer	0x6120d0	sub_6120D0	CEventDaemonMgr::UnregisterJob
 SR_GameServer	0x611aa0	CGEventDaemon::vf214	CGEventDaemon::Release

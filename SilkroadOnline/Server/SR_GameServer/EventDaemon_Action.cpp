@@ -460,15 +460,14 @@ int CEDA_ObjSpawner::SpawnItem(const ED_POS* pPos, const RefObjCommon* pRef, WOR
 
 // CEDA_MessageShower::vf03 (0x60EC90): the text (dwTick - 1) % count (signed) of the
 // description goes to every player as 0x300C {0x0C0B, text}. Without texts: asserted, nothing.
-// The binary returns the release's eax.
-int CEDA_MessageShower::vf03(DWORD dwTick, DWORD dwTickCount)
+void CEDA_MessageShower::OnTick(DWORD dwTick, DWORD dwTickCount)
 {
     EDA_ShowMsg* pShow = (EDA_ShowMsg*)m_dwParam2;
     int nCount = (int)pShow->m_vecText.size();
     if (nCount <= 0)
     {
         BSAssertFail();
-        return 0;
+        return;
     }
     int nIndex = ((int)dwTick - 1) % nCount;
     const std::string& strText = pShow->m_vecText.at(nIndex);
@@ -481,12 +480,12 @@ int CEDA_MessageShower::vf03(DWORD dwTick, DWORD dwTickCount)
         BSAssertFail();
     g_pGameWorldMgr->Broadcast(pMsg);
     // BUG(GS-2210): the broadcast released the packet already (0x60ED70).
-    return g_pBSNet->ReleaseMsg(pMsg);
+    g_pBSNet->ReleaseMsg(pMsg);
 }
 
 // CEDA_ObjSpawner::vf03 (0x60EDD0): by the kind of the spawn description; another kind is
-// asserted. The binary returns the callee's / the assert's eax (no caller reads it).
-int CEDA_ObjSpawner::vf03(DWORD dwTick, DWORD dwTickCount)
+// asserted.
+void CEDA_ObjSpawner::OnTick(DWORD dwTick, DWORD dwTickCount)
 {
     switch (GetSpawnData()->m_byKind)
     {
@@ -500,10 +499,9 @@ int CEDA_ObjSpawner::vf03(DWORD dwTick, DWORD dwTickCount)
         BSAssertFail();
         break;
     }
-    return 0;
 }
 
-// sub_60F710 (__stdcall action; vf03 kind 1). The count m_by19 is clamped to 1 .. 100 in the
+// sub_60F710 (__stdcall action; OnTick kind 1). The count m_by19 is clamped to 1 .. 100 in the
 // description first; an equipment item (TypeID item 3-1 with TID2 1) gets m_by280 as its plus
 // (clamped to 1 .. 8, stored back) and the flags m_by284, another item the stack m_w282
 // (clamped to 1 .. MaxStack, stored back; a MaxStack of 0 logs the CLAMP line 536 and takes 1).
