@@ -185,8 +185,6 @@ BOOL CServerEvent_Middleman::LoadSyncData()
         if (!pRecord)
         {
             BSAssertFail();
-            // BUG(GS-3092): the records of the reference events not found went back to the
-            // table already and are still in the list: they are returned a second time.
             CDBObjectList_DetachAndClear(&listRecord, pTable);
             return FALSE;
         }
@@ -197,6 +195,7 @@ BOOL CServerEvent_Middleman::LoadSyncData()
                       "Not found RefServerEvent[%d]. Check service and date value. progress "
                       "next data", pRecord->ID);
             pTable->FreeRecord(pRecord);
+            *it = NULL;                         // not returned again by DetachAndClear
             continue;
         }
         TIMESTAMP_STRUCT tsNow;
@@ -213,7 +212,7 @@ BOOL CServerEvent_Middleman::LoadSyncData()
             LogPrintf(0x2000001, "LoadSyncData()!! Failed to UpdateServerEvent[%d]",
                       pRecord->ID);
             BSAssertFail();
-            CDBObjectList_DetachAndClear(&listRecord, pTable);   // BUG(GS-3092)
+            CDBObjectList_DetachAndClear(&listRecord, pTable);
             return FALSE;
         }
     }
@@ -249,6 +248,7 @@ BOOL CServerEvent_Middleman::LoadRemainRewardTimes()
                           "Not found RefServerEvent[%d]. Check service and date value. "
                           "progress next data", pRecord->RewardID);
                 pTable->FreeRecord(pRecord);
+                *it = NULL;                     // not returned again by DetachAndClear
                 continue;
             }
             if (SetRemainRewardTime(pRecord))
@@ -257,7 +257,7 @@ BOOL CServerEvent_Middleman::LoadRemainRewardTimes()
                       pRecord->RewardID);
         }
         BSAssertFail();
-        CDBObjectList_DetachAndClear(&listRecord, pTable);       // BUG(GS-3092)
+        CDBObjectList_DetachAndClear(&listRecord, pTable);
         return FALSE;
     }
     return TRUE;                                                // BUG(GS-3093)

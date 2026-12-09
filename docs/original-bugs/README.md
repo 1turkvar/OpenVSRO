@@ -145,11 +145,9 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-231](GS-231.md) | SR_GameServer database jobs | minor | DoWorkReceipt logs the source file name as the line number |
 | [GS-260](GS-260.md) | SR_GameServer database jobs | wrong | The gold-only chest operation queues an unwritten statement |
 | [GS-300](GS-300.md) | SR_GameServer log builder | minor | The guild text of a kill by a mercenary asserts on success |
-| [GS-301](GS-301.md) | SR_GameServer log builder | wrong | Two item log operations test one item and read another |
 | [GS-310](GS-310.md) | SR_GameServer transactions | minor | The counted unlock log swaps the query type and the lock count |
 | [GS-311](GS-311.md) | SR_GameServer transactions | wrong | The training camp failure of a wait response loses the high byte of the error |
 | [GS-312](GS-312.md) | SR_GameServer transactions | wrong | Game server transactions never time out |
-| [GS-313](GS-313.md) | SR_GameServer transactions | crash | The guild job locks a player without a NULL check |
 | [GS-314](GS-314.md) | SR_GameServer stalls | minor | A stall sale whose job cannot be posted leaks the job |
 | [GS-315](GS-315.md) | SR_GameServer stalls | minor | A failed stall sale job is logged as a failed post too |
 | [GS-330](GS-330.md) | SR_GameServer open market | crash | An open market request without its player disconnects a NULL player |
@@ -403,7 +401,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3674](GS-3674.md) | SR_GameServer quest | minor | the block mission NPC list (LuaInsertMissionNPC) is not emptied after the copy |
 | [GS-3675](GS-3675.md) | SR_GameServer quest script | crash | unchecked counts of the quest scripts overflow fixed arrays |
 | [GS-3676](GS-3676.md) | SR_GameServer quest | minor | each CBasicQuest constructor re-registers the script functions and leaks the previous quest script data |
-| [GS-3092](GS-3092.md) | SR_GameServer server event | crash | server event sync loading returns records to their table twice on a failure |
 | [GS-3093](GS-3093.md) | SR_GameServer server event | minor | server event sync loading never returns the records it used |
 | [GS-3094](GS-3094.md) | SR_GameServer schedule | minor | temple gate opening leaks its notice on every failure path |
 | [GS-3110](GS-3110.md) | SR_GameServer trigger | minor | a trigger bound twice to a game world leaks |

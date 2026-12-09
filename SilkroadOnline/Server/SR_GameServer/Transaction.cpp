@@ -1854,8 +1854,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
     case 155:
     case 156:
         pLog->m_dwData = MakeLong((WORD)dwValue, (WORD)(DWORD_PTR)pParam);
-        // BUG(GS-301): tests the from slot item, then calls the item.
-        if (pFrom)
+        if (pFrom && pItem)
             pLog->m_dwRefItemID = GObj_Cast(pItem)->GetRefObjID();
         break;
 
@@ -1882,8 +1881,8 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         // The parameter is the kind: 1 socket, 2 / 3 a skill of the item added / erased.
         if (!pItem)
             break;
-        // BUG(GS-301): tests the item, then calls the from slot item.
-        pLog->m_dwRefItemID = GObj_Cast(pFrom)->GetRefObjID();
+        if (pFrom)
+            pLog->m_dwRefItemID = GObj_Cast(pFrom)->GetRefObjID();
         DWORD dwKind = (DWORD)(DWORD_PTR)pParam;
         pLog->m_dwData = dwKind;
         HRESULT hr;
@@ -2939,15 +2938,20 @@ int trs_sm_guildjob::Request()
 
 void trs_sm_guildjob::Lock()
 {
+    CGObjPC* pPC;
     switch (m_byQueryType)
     {
     case 0: case 1: case 3: case 9: case 10: case 11: case 16: case 17: case 19: case 20:
     case 21: case 30: case 33: case 36: case 42: case 43: case 44: case 46:
-        // BUG(GS-313): the player of the JID is called without a NULL check.
-        ((CGObjChar*)CGame::FindPCByJID(m_dwRequester))->SetAsyncQueryPending(1);
+        // A player who left in between is not locked.
+        pPC = CGame::FindPCByJID(m_dwRequester);
+        if (pPC)
+            ((CGObjChar*)pPC)->SetAsyncQueryPending(1);
         break;
     case 2:
-        ((CGObjChar*)CGame::FindPCByJID(m_dwTarget))->SetAsyncQueryPending(1);
+        pPC = CGame::FindPCByJID(m_dwTarget);
+        if (pPC)
+            ((CGObjChar*)pPC)->SetAsyncQueryPending(1);
         break;
     case 37: case 38: case 39: case 40: case 41: case 50:
         break;
