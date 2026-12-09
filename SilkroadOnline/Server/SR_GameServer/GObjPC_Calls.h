@@ -90,7 +90,7 @@ BYTE QuestMgr_GetEventResultInfo(CGObjPC_QuestManager* pMgr, DWORD dwArg1, DWORD
 // sub_571F10 (manager pushed) / sub_571FB0 (the first argument in ecx, manager in edx, the second
 // pushed) / sub_572080 (the first argument in ecx, manager in eax, the second pushed) /
 // sub_572100 (manager in eax, argument in edi): the NPC interaction block of the quests.
-int QuestMgr_ResetQuestBlock(CGObjPC_QuestManager* pMgr);
+void QuestMgr_ResetQuestBlock(CGObjPC_QuestManager* pMgr);
 
 BYTE QuestMgr_RegisterNPCInteractionBlock(DWORD dwArg1, CGObjPC_QuestManager* pMgr, DWORD dwArg2);
 
