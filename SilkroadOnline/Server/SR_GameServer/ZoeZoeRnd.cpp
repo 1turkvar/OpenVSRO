@@ -7328,7 +7328,13 @@ int CGCharSkillBlock::PreEngage(Skill::sSkillPreEngageData* pTargetBlock)
     if (pSkill->ParamValueAt(SKILLPTR_fitp) && !(pTargets->byFlag & 0x40))
     {
         CGObjChar* pTarget = CGame::FindObjectByID(pTargets->vecTargets[0].dwGameID);
-        // BUG(GS-3331): a target that is gone (NULL) is read.
+        if (!pTarget)
+        {
+            // The target is gone: refused as an invalid target, the blocks back to their pools.
+            SendError(0x3006);
+            Skill::sSkillActor::Delete(&pAction);
+            return 0;
+        }
         pTargets->place = GObj_Cast(pTarget)->GetPlace();
         float fAngle = GObj_Cast(m_pOwner)->GetAngleTo(&pTargets->place.pos,
                                                       pTargets->place.wRegionID);
@@ -7340,9 +7346,7 @@ int CGCharSkillBlock::PreEngage(Skill::sSkillPreEngageData* pTargetBlock)
         && pSkill->ParamValueAt(SKILLPTR_curl))
     {
         SendError(0x3049);
-        // BUG(GS-3330): the action and its parameter block are not given back to their pools,
-        // and the action keeps the target block that is freed here.
-        Skill::sSkillPreEngageData::Delete(&pTargetBlock);
+        Skill::sSkillActor::Delete(&pAction);       // the target and parameter blocks with it
         return 0;
     }
 

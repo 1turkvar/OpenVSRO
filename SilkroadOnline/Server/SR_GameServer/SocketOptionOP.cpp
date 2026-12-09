@@ -93,12 +93,10 @@ void CSocketOptionOP::PutOnTheBindingItem(CGObjPC* pOwner, CGItem* pItem)
         if (((CGObjChar*)pOwner)->m_SkillBlock.GrantSkill((DWORD)pOpt->nOptID))
             continue;
         BSAssertFail();
-        // BUG(GS-3332): the format names an instance ID the call does not pass: the slot and
-        // the item DB ID fill the two 64-bit fields, the file name and the function shift into
-        // the %s, and the last %s reads the line number 91 as a string.
+        // The slot fills the 64-bit InstanceID field, so the arguments after it line up.
         LogPrintf(0x2000000,
                   "## Invalid Skill ID[%d] is used!! [InstanceID:%i64d][ItemDBID:%i64d] ## %s, %s, %d",
-                  pOpt->nOptID, (DWORD)pOpt->nSlot, pOpt->nItemDBID,
+                  pOpt->nOptID, (__int64)pOpt->nSlot, pOpt->nItemDBID,
                   "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\SR_GameServer\\SocketOptionOP.cpp",
                   "CSocketOptionOP::PutonTheBindingItem", 91);
     }

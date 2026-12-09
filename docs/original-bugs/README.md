@@ -419,9 +419,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3312](GS-3312.md) | SR_GameServer skill | minor | The parasite spread reads the party (+0x1CB8) of a non-player caster |
 | [GS-3750](GS-3750.md) | SR_GameServer quests | minor | QNO_RM_OLDWOMAN_2 switches the completion chat of the quest object for every player |
 | [GS-3751](GS-3751.md) | SR_GameServer quests | wrong | The kind-11 time mission of QNO_RM_OLDWOMAN_2 is smaller than the mission handler reads |
-| [GS-3330](GS-3330.md) | SR_GameServer skill | minor | A refused 'nmf' / 'curl' cast leaks its action and parameter block |
-| [GS-3331](GS-3331.md) | SR_GameServer skill | crash | A 'fitp' cast on a target that is gone reads a NULL object |
-| [GS-3332](GS-3332.md) | SR_GameServer items | crash | The invalid socket skill log passes the line number to a %s |
 | [GS-3333](GS-3333.md) | SR_GameServer party | minor | A refused party member recall leaks its transaction message |
 | [GS-3752](GS-3752.md) | SR_GameServer quests | minor | QNO_EU_EASTEU_14_1 shows the "cannot pay" text of QNO_EU_IVY_1 |
 | [GS-3753](GS-3753.md) | SR_GameServer quests | wrong | QNO_EU_IVY_1 closes its fetch menu at once |
