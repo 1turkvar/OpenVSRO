@@ -114,17 +114,18 @@ int Quest::CQuestManager::Sub580130(DWORD dwArg1)
 int Quest::CQuestManager::Sub580150(DWORD dwArg1, DWORD dwArg2)
 {
     Quest::CQuestManager::ValueMap& map = m_mapValue;
-    if (map.find(dwArg1) == map.end())
+    Quest::CQuestManager::ValueMap::iterator it = map.find(dwArg1);
+    if (it == map.end())
     {
         if ((int)dwArg2 <= 0)
             return BSAssertFail();
-        std::pair<Quest::CQuestManager::ValueMap::iterator, bool> result =
-            map.insert(Quest::CQuestManager::ValueMap::value_type(dwArg1, dwArg2));
-        return (int)(INT_PTR)&result;
+        map.insert(Quest::CQuestManager::ValueMap::value_type(dwArg1, dwArg2));
+        return TRUE;
     }
-    DWORD& dwValue = map[dwArg1];
-    dwValue += dwArg2;
-    return (int)(INT_PTR)&dwValue;
+    it->second += dwArg2;
+    // TRUE: the original leaves a stack or value address (non-zero); Quest::CGameServer::vf22
+    // passes it on and no call of slot 22 tests it.
+    return TRUE;
 }
 
 int Quest::CQuestManager::Sub5801E0(DWORD dwArg1)

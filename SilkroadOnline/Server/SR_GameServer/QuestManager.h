@@ -80,8 +80,8 @@ public:
     BYTE Initialize();                                      // 0x57FE70
     // sub_57FFE0 (__stdcall; RegisterQuest): an event object goes to g_vecEventObject; a quest
     // into the map unless its ID is there (logged, the log's result returned), an automatic one
-    // also to g_vecAutoQuest; slot 12 == 1 adds the ID to g_vecGlobalEventID. Returns what the
-    // last call left in eax.
+    // also to g_vecAutoQuest; slot 12 == 1 adds the ID to g_vecGlobalEventID. Returns the log's
+    // or slot 12's result, 0 after the global event push.
     int Sub57FFE0(DWORD dwArg1, DWORD dwArg2);              // 0x57FFE0
     // sub_5800D0 / sub_580110 / sub_5800E0 / sub_5800F0 / sub_580120 / sub_580100 (manager in eax,
     // the arguments of the caller passed on): slots 0 .. 5 of the event handler +0x3C.
@@ -94,8 +94,7 @@ public:
     // sub_580130 (quest ID in eax, manager pushed): slot 8 of the quest, 0 without one.
     int Sub580130(DWORD dwArg1);                            // 0x580130
     // sub_580150 (manager in eax; key, value pushed): adds the value to the key's DWORD (+0x20); a
-    // new key needs a positive value (else asserted). Returns the address of the value / of the
-    // insert result (a stack address in the original) / the assert's result.
+    // new key needs a positive value (else asserted). TRUE, the assert's result for a bad new key.
     int Sub580150(DWORD dwArg1, DWORD dwArg2);              // 0x580150
     // sub_5801E0 (manager in eax, key pushed): the key's DWORD, 0 without one.
     int Sub5801E0(DWORD dwArg1);                            // 0x5801E0
@@ -111,7 +110,7 @@ public:
     BOOL RaiseUseItemEvent(CGObjPC* pPC, CGItem* pItem);    // 0x580380
     // sub_5804B0 (manager in eax, quest ID in ecx, player in edi, kind in ebx; object, event, all
     // pushed): slot 2 of the quest / event object of the ID, or with nAll of every one. Returns
-    // what it leaves in eax (the log's or the last call's result, the event vector's end).
+    // the log's or the quest's result (0 after raising every one).
     // GS59: sub_5804B0 (manager in eax, quest ID in ecx, player in edi, kind in ebx; player, 5, 0
     // pushed): the answer of an AQ_QuestDataManager (kinds 0 .. 2). Returns what it leaves in eax
     // (the log's or the last virtual call's result; the event raises pass it on).
