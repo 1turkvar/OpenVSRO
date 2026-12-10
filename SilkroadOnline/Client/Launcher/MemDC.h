@@ -57,14 +57,10 @@ void DeleteWindowObject(T*& pWnd)
 // (after 1 ms) and WM_MOUSELEAVE and stores TrackMouseEvent's result in bTracking.
 void TrackMouseHover(HWND hWnd, BOOL& bTracking);
 
-// The PreSubclassWindow part of the hover controls: loads the hand cursor (resource 106) of
-// <windows directory>\Winhlp32.exe into hCursor (left alone when the module does not load),
-// sends it to the control with uSetImage (BM_SETIMAGE / STM_SETIMAGE, IMAGE_CURSOR) and frees
-// the module. nDirSize is the buffer size the original passes to GetWindowsDirectoryA.
-// BUG(LD-120): the cursor is used after its module is freed, and Winhlp32.exe has no cursor
-// 106 on current Windows: hCursor stays NULL and the controls' WM_SETCURSOR handlers hide the
-// mouse pointer.
-void SetWinHelpHandCursor(HWND hWnd, UINT uSetImage, HCURSOR& hCursor, UINT nDirSize);
+// The PreSubclassWindow part of the hover controls: loads the system hand cursor into hCursor
+// and sends it to the control with uSetImage (BM_SETIMAGE / STM_SETIMAGE, IMAGE_CURSOR). (The
+// original took cursor 106 of <windows directory>\Winhlp32.exe and freed the module again.)
+void SetHandCursor(HWND hWnd, UINT uSetImage, HCURSOR& hCursor);
 
 // 0x452b00: bState = TRUE and the whole window is invalidated; returns 0. The message handler
 // of two classes in the original (CDivisionInfoButton's DIVISION_WM_SELECT, CToolBarButton's

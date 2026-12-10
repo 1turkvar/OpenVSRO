@@ -34,7 +34,7 @@ namespace
 CArticleWindow::CArticleWindow(CWnd* pParent)
     : CDialog(CArticleWindow::IDD, pParent)
 {
-    m_hLinkCursor = NULL;
+    m_hLinkCursor = LoadCursor(NULL, IDC_HAND);
     m_hOldCursor = NULL;
     m_bOverLink = false;
     m_bLinkUnderline = true;
@@ -131,7 +131,6 @@ void CArticleWindow::Redraw()
     m_HTMLDrawer.Draw(&m_back.dc, m_ScrollBar.GetPos(), m_crLink, m_bLinkUnderline);
 }
 
-// BUG(LD-141): m_hLinkCursor is never set; leaving a link sets the cursor to NULL.
 void CArticleWindow::OnTimer(UINT_PTR nIDEvent)
 {
     if (nIDEvent != TIMER_LINK_HOVER)
@@ -170,7 +169,7 @@ void CArticleWindow::OnTimer(UINT_PTR nIDEvent)
             Redraw();
             ::InvalidateRect(m_hWnd, NULL, TRUE);
         }
-        if (m_bOverLink)
+        if (m_bOverLink && m_hOldCursor)
             SetCursor(m_hOldCursor);
         m_bOverLink = false;
     }

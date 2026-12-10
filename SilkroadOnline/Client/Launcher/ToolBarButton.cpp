@@ -45,7 +45,7 @@ END_MESSAGE_MAP()
 
 void CToolBarButton::PreSubclassWindow()
 {
-    SetWinHelpHandCursor(m_hWnd, BM_SETIMAGE, m_hCursor, MAX_PATH);
+    SetHandCursor(m_hWnd, BM_SETIMAGE, m_hCursor);
 }
 
 void CToolBarButton::CreateBackBuffers()
@@ -150,8 +150,10 @@ void CToolBarButton::OnClose()
     CButton::OnClose();
 }
 
-BOOL CToolBarButton::OnSetCursor(CWnd*, UINT, UINT)
+BOOL CToolBarButton::OnSetCursor(CWnd* pWnd, UINT nHitTest, UINT message)
 {
+    if (!m_hCursor)
+        return CButton::OnSetCursor(pWnd, nHitTest, message);
     ::SetCursor(m_hCursor);
     return TRUE;
 }

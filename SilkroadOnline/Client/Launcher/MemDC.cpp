@@ -50,17 +50,10 @@ void TrackMouseHover(HWND hWnd, BOOL& bTracking)
     bTracking = TrackMouseEvent(&tme);
 }
 
-void SetWinHelpHandCursor(HWND hWnd, UINT uSetImage, HCURSOR& hCursor, UINT nDirSize)
+void SetHandCursor(HWND hWnd, UINT uSetImage, HCURSOR& hCursor)
 {
-    char szPath[2 * MAX_PATH];
-    GetWindowsDirectoryA(szPath, nDirSize);
-    strcat(szPath, "\\Winhlp32.exe");
-    HMODULE hModule = LoadLibraryA(szPath);
-    if (hModule)
-        hCursor = LoadCursorA(hModule, MAKEINTRESOURCEA(106));
+    hCursor = LoadCursor(NULL, IDC_HAND);
     ::SendMessageA(hWnd, uSetImage, IMAGE_CURSOR, (LPARAM)hCursor);
-    if (hModule)
-        FreeLibrary(hModule);
 }
 
 LRESULT SetStateAndRedraw(HWND hWnd, BOOL& bState)

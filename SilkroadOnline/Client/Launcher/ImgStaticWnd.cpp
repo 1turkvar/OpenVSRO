@@ -52,7 +52,7 @@ void CImgStaticWnd::PreSubclassWindow()
     ::SetWindowLongA(GetSafeHwnd(), GWL_STYLE, GetStyle() | SS_NOTIFY);
     char szText[MAX_PATH];
     GetWindowText(szText, MAX_PATH);
-    SetWinHelpHandCursor(m_hWnd, STM_SETIMAGE, m_hCursor, 2 * MAX_PATH);
+    SetHandCursor(m_hWnd, STM_SETIMAGE, m_hCursor);
     CStatic::PreSubclassWindow();
     ::SendMessageA(m_hWnd, STM_SETIMAGE, IMAGE_CURSOR, (LPARAM)m_hCursor);
 }
@@ -130,8 +130,10 @@ void CImgStaticWnd::OnMouseMove(UINT nFlags, CPoint point)
     }
 }
 
-BOOL CImgStaticWnd::OnSetCursor(CWnd*, UINT, UINT)
+BOOL CImgStaticWnd::OnSetCursor(CWnd* pWnd, UINT nHitTest, UINT message)
 {
+    if (!m_hCursor)
+        return CStatic::OnSetCursor(pWnd, nHitTest, message);
     ::SetCursor(m_hCursor);
     return TRUE;
 }

@@ -176,18 +176,19 @@ void CImgScrollBar::ScrollBy(int nDelta)
     NotifyParent();
 }
 
-// BUG(LD-124): the degenerate branches store thumb pixel positions as the scroll position.
 void CImgScrollBar::SyncPosToThumb()
 {
     if (m_rcThumb.top == 0)
     {
-        m_nPos = m_nThumbMin;
+        m_nPos = 0;
+        NotifyParent();
         return;
     }
     float fRatio = (float)(m_nThumbMax - m_nThumbMin) / (float)(m_rcThumb.top - m_nThumbMin);
     if (fRatio == 0.0f)
     {
-        m_nPos = m_nThumbMax;
+        m_nPos = m_nRange;
+        NotifyParent();
         return;
     }
     m_nPos = (int)(m_nRange / fRatio);
