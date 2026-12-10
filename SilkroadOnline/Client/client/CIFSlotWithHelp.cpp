@@ -3465,9 +3465,11 @@ namespace
         swprintf_s(szLine, 127, L"%s", Text(pszHeadingKey));
         strLine = szLine;
         pBubble->AddTextLine(strLine, 0, kCosHeadingColor, 0, 2);
+        szLine[0] = 0;   // no time left: no line (the original shows the heading again)
         FormatCosTimeLeft(szLine, nSeconds);
         strLine = szLine;
-        pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+        if ( !strLine.empty() )
+            pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
         memset(szLine, 0, 128 * sizeof(wchar_t));
     }
 }
@@ -3526,8 +3528,11 @@ void CIFSlotWithHelp::AppendCosItemHelp(CIFHelperBubbleWindow* pBubble)
                     const DWORD dwRest = (DWORD)(n64Remain % 86400000);
                     swprintf_s(szLine, 127, L"%d%s %d%s %d%s", nDays, Text(L"PARAM_DAY"), dwRest / 3600000,
                                Text(L"PARAM_HOUR"), dwRest % 3600000 / 60000, Text(L"PARAM_MINUTE"));
-                    // BUG(CL-2221): the rental time line stays in szLine below; it is printed a second
-                    // time when no timer line follows, and dropped when only the skill cool-down does.
+                    // The rental time line is shown here, once (the original leaves it in szLine: shown a
+                    // second time when no timer line follows, dropped when only the skill cool-down does).
+                    strLine = szLine;
+                    pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+                    szLine[0] = 0;
                     CSOItem::TimedEffectVec* pEffects = pItem->GetTimedEffects();
                     if ( pEffects->empty() )
                     {
@@ -3623,11 +3628,10 @@ void CIFSlotWithHelp::AppendCosItemHelp(CIFHelperBubbleWindow* pBubble)
             strLine = szLine;
             pBubble->AddTextLine(strLine, 0, kCosHeadingColor, 0, 2);
             swprintf_s(szLine, 127, L"%d%s", pRecord->adwParamType[0] / 60 / 24, Text(L"PARAM_DAY"));
-        }
-        // BUG(CL-2222): for another state szLine still holds the type line, shown again in white.
-        strLine = szLine;
-        if ( !strLine.empty() )
+            // (The original prints the buffer for every state, the type line again for the others.)
+            strLine = szLine;
             pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+        }
     }
 
     AppendItemRequirements(pBubble);

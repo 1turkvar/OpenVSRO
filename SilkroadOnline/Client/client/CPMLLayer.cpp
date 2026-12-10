@@ -126,18 +126,25 @@ void CPMLLayer::__PML_TABLE::CopyFrom(const __PML_TABLE_DATA* pData)
     byBorder      = pData->byBorder;
     dwBorderColor = pData->dwBorderColor;
 
-    // BUG(CL-2214): the rows are appended without emptying the table first (its only caller hands it a
-    // fresh table) and an exhausted pool is not checked.
+    // The rows already here go back to their pool first, and an exhausted pool ends the copy (the
+    // original appends to the rows and does not check the pool).
+    for (LList<__CELL_LIST*>::Type::iterator itOld = rows.begin(); itOld != rows.end(); ++itOld)
+        g_pmlRowPool.Delete(*itOld);
+    rows.clear();
     for (LList<__CELL_LIST*>::Type::const_iterator itRow = pData->rows.begin(); itRow != pData->rows.end(); ++itRow)
     {
         const __CELL_LIST* pSourceRow = *itRow;
         __CELL_LIST* pRow = g_pmlRowPool.New();
+        if (!pRow)
+            return;
         pRow->nY      = pSourceRow->nY;
         pRow->nHeight = pSourceRow->nHeight;
         for (LList<__CELL*>::Type::const_iterator itCell = pSourceRow->cells.begin();
              itCell != pSourceRow->cells.end(); ++itCell)
         {
             __CELL* pCell = g_pmlCellPool.New();
+            if (!pCell)
+                break;
             *pCell = **itCell;   // the cell part of the __TD (the content layer pointer is shared)
             pRow->cells.push_back(pCell);
         }
@@ -279,10 +286,10 @@ void CPMLLayer::Draw(int nScrollY)
                 bool bVisible;
                 if (pResImage->bAbsolute)
                 {
-                    // BUG(CL-2215): an absolute image is culled scrolled but drawn unscrolled.
-                    y = nBaseY + pResource->nY;
+                    // Culled and drawn scrolled (the original draws it unscrolled).
+                    y = nBaseY + pResource->nY - nScrollY;
                     pImage->GetSize(&size);
-                    bVisible = y + size.cy - nScrollY >= rcOwner.top && y <= nViewBottom;
+                    bVisible = y + size.cy >= rcOwner.top && y <= nViewBottom;
                 }
                 else
                 {

@@ -147,8 +147,8 @@ public:
         // 0x9AEDE0: the rows back to their pool.
         ~__PML_TABLE();
 
-        // 0x9AC630: copy the finished table data (its geometry and every row and cell) into this table.
-        // BUG(CL-2214): appends to the rows already here.
+        // 0x9AC630: copy the finished table data (its geometry and every row and cell) into this table,
+        // in place of its rows.
         void CopyFrom(const __PML_TABLE_DATA* pData);
 
         DWORD                        dwId;           // +0x00 the <table> tag id (its SPMLTableInfo key)
