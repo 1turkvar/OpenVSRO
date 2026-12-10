@@ -273,11 +273,9 @@ float CCObjCharacter::GetBodyScale() const
 {
     if (m_byBodyShape == 0xFF)
         return 0.0f;
-    const int nPreset = m_byBodyShape & 0xF;
-    // BUG(CL-1902): the original indexes its 5-entry table with the whole low nibble (5..15 read the
-    // bytes that follow it); those presets give 0 here.
+    int nPreset = m_byBodyShape & 0xF;
     if (nPreset >= 5)
-        return 0.0f;
+        nPreset = 0;    // as SetBodyShape
     return s_afBodyScales[nPreset];
 }
 
