@@ -697,13 +697,15 @@ int CResourceMgr::DestroyFrustum(void* pFrustum)
 }
 
 // 15 0xBE7DE0: allocate a CVBDynamic and create it (slot 2) on the skinning mode's device; the IVBDynamic
-// interface on success.
-// BUG(CL-0970): a failed creation returns 0 without destroying the allocated object.
+// interface on success. A failed creation destroys the object (the original leaks it).
 void* CResourceMgr::CreateDynamicVertexBuffer(int nDesc, int nCountOption, int nFormat)
 {
     CVBDynamic* pBuffer = new CVBDynamic;
     if (!pBuffer->InitializeDescriptor(&nDesc, nCountOption, &nFormat, g_GlobalObj.IsSoftwareSkinning()))
+    {
+        delete pBuffer;
         return 0;
+    }
     return static_cast<IVBDynamic*>(pBuffer);
 }
 
@@ -714,12 +716,15 @@ int CResourceMgr::DestroyDynamicVertexBuffer(void* pInterface)
     return 0;
 }
 
-// 17 0xBE7E90: as slot 15 for a CVBStatic (the same leak, BUG(CL-0970)).
+// 17 0xBE7E90: as slot 15 for a CVBStatic.
 void* CResourceMgr::CreateStaticVertexBuffer(int nDesc, int nCountOption, int nFormat)
 {
     CVBStatic* pBuffer = new CVBStatic;
     if (!pBuffer->InitializeDescriptor(&nDesc, nCountOption, &nFormat, g_GlobalObj.IsSoftwareSkinning()))
+    {
+        delete pBuffer;
         return 0;
+    }
     return static_cast<IVBStatic*>(pBuffer);
 }
 
@@ -731,13 +736,15 @@ int CResourceMgr::DestroyStaticVertexBuffer(void* pInterface)
 }
 
 // 19 0xBE7F80: allocate a CIBDynamicW wrapper, get the device, initialise; return the wrapper or 0.
-// BUG(CL-0971): a failed initialisation returns 0 without destroying the allocated wrapper; a null
-// allocation is still used as the receiver.
+// A failed initialisation destroys the wrapper (the original leaks it).
 void* CResourceMgr::CreateDynamicIndexBuffer(const UINT* pnCount)
 {
     CIBDynamicW* pBuffer = new CIBDynamicW;
     int nMode = g_GlobalObj.IsSoftwareSkinning();
-    return pBuffer->InitializeBuffer(pnCount, nMode) ? pBuffer : 0;
+    if (pBuffer->InitializeBuffer(pnCount, nMode))
+        return pBuffer;
+    delete pBuffer;
+    return 0;
 }
 
 // 20 0xBE8720
@@ -750,13 +757,16 @@ int CResourceMgr::DestroyDynamicIndexBuffer(void* pWrapper)
     return 0;
 }
 
-// 21 0xBE8020: a CIBStaticW for *pnCount indices (the caller passes the count's address). The same
-// BUG(CL-0971) as slot 19: a failed initialisation leaks the wrapper.
+// 21 0xBE8020: a CIBStaticW for *pnCount indices (the caller passes the count's address). As slot
+// 19, a failed initialisation destroys the wrapper.
 void* CResourceMgr::CreateStaticIndexBuffer(const UINT* pnCount)
 {
     CIBStaticW* pBuffer = new CIBStaticW;
     int nMode = g_GlobalObj.IsSoftwareSkinning();
-    return pBuffer->InitializeBuffer(pnCount, nMode) ? pBuffer : 0;
+    if (pBuffer->InitializeBuffer(pnCount, nMode))
+        return pBuffer;
+    delete pBuffer;
+    return 0;
 }
 
 // 22 0xBE8740

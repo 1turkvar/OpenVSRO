@@ -299,8 +299,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3993](GS-3993.md) | SR_GameServer quest | wrong | QNO_TQ_BAEKRYOUNG_17 OnUpdate takes the all-dead flag for a kill and moves the party on |
 | [GS-3995](GS-3995.md) | SR_GameServer quest | wrong | The Hwan soldier OnUpdate end check stops at the first user that keeps the instance |
 | [CL-0969](CL-0969.md) | sro_client CResourceMgr | leak | CreateCompoundFromResource leaks the compound when +0xA4 init fails |
-| [CL-0970](CL-0970.md) | sro_client CResourceMgr | crash | The vertex-buffer creators use a null allocation as receiver and leak on failed init |
-| [CL-0971](CL-0971.md) | sro_client CResourceMgr | crash | The index-buffer creators use a null allocation as receiver and leak on failed init |
 | [CL-0973](CL-0973.md) | sro_client CClientProcess | wrong | Initialize reports success even when the timer fails |
 | [CL-0974](CL-0974.md) | sro_client CClientProcess | crash | OnMsg_1004 progress divide has no zero-size guard |
 | [CL-0975](CL-0975.md) | sro_client CClientProcess | crash | OnMsg_1005 progress divide has no zero-count guard |
