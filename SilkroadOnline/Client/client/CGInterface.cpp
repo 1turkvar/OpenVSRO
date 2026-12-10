@@ -1694,8 +1694,8 @@ char CGInterface::OnCreate(int nParam)
     m_wPlaySeconds = 0;
     ArrangeWindows();
 
-    // BUG(CL-1913): the start-up text is passed as the format string (a '%' in it is expanded).
-    PrintFormattedChat(0xFF, STARTING_MSG_COLOR, 1, g_TextStringManager.GetText(L"UIIT_STT_STARTING_MSG")->c_str());
+    // The start-up text through a %s format (the original passes it as the format string).
+    PrintFormattedChat(0xFF, STARTING_MSG_COLOR, 1, L"%s", g_TextStringManager.GetText(L"UIIT_STT_STARTING_MSG")->c_str());
     SetCursor(-1);
     SetVisible(0);
     RefreshCameraAndWorldMap(1, 1);
@@ -3206,9 +3206,7 @@ void CGInterface::ToggleCOSWnd(BYTE bOpen, DWORD dwCosId, int nArg)
             pWnd->SetVisible(1);
             OnWndToggled(pWnd);
         }
-        // BUG(CL-1915): the window is centred again on every open, so the saved position just restored
-        // (and any later one) is overwritten.
-        CenterWndAndSavePosition(WND_COS, NULL);
+        // (The original centres the window again here on every open, over the saved position.)
         return;
     }
     if ( !pWnd )

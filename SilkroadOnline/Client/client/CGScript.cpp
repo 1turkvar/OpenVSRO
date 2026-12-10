@@ -3076,9 +3076,8 @@ void CGScript::Parse_S_Start(CScriptCommandBase** ppCommand, CStringProcessW* pL
             else
             {
                 strFlag.assign(strArg.substr(nPos, nBar - nPos), 0, LWString::npos);
-                // BUG(CL-1922): the next flag should start at nBar + 1; adding nBar skips every flag after
-                // the second one.
-                nPos += nBar + 1;
+                // The next flag starts after the bar (the original adds nBar to the position).
+                nPos = nBar + 1;
             }
             if ( !wcscmp(strFlag.c_str(), kHidePlayerFlag) )
                 dwFlags |= HIDE_PLAYER;
@@ -3420,10 +3419,9 @@ void CGScript::BuildArmorItemCodes(LVector<LWString>::Type* pCodes, BYTE byCount
 
     // 0x00EE76A0 (guard 0x00EE7748, atexit 0xD7BEC0): the armor parts (0xD858FC .. 0xD858D4).
     static LWString s_astrParts[] = { L"CA", L"SA", L"BA", L"LA", L"AA", L"FA" };
-    // BUG(CL-1923): the head part is swapped in the static table itself, so once a call picked the helmet
-    // ("HA", 0xD858CC) every later call keeps it.
-    if ( rand() % 2 == 1 )
-        s_astrParts[0].assign(L"HA", 2);
+    // The head part is CA or, on a coin flip, the helmet ("HA", 0xD858CC), per call (the original writes
+    // HA into the static table for good).
+    s_astrParts[0].assign(rand() % 2 == 1 ? L"HA" : L"CA", 2);
     const wchar_t wcGender = dwGender ? L'M' : L'W';
     for ( size_t i = 0; i < sizeof(s_astrParts) / sizeof(s_astrParts[0]); ++i )
     {
@@ -4278,9 +4276,9 @@ void CGScript::RenderLighting()
             pLighting->byAlpha = ClampAlpha(kFullAlpha - fRemaining * kFullAlpha);
             break;
         case sSLightingTime::MODE_TIMELINE:
-            // BUG(CL-1924): Update advances the timeline by the frame time again, so a timeline overlay
-            // runs at twice the speed against dwDurationMs.
-            pLighting->Update(g_dwElapsedTime);
+            // The position was advanced above (the original passes the frame time again, which runs the
+            // timeline at twice the speed).
+            pLighting->Update(0);
             break;
         }
         const DWORD dwColor = ((DWORD)pLighting->byAlpha << 24) | ((DWORD)pLighting->byRed << 16)
