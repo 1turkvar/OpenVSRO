@@ -198,7 +198,10 @@ void CGFontTexture::ClearMaskSlot(int nSlot, DWORD dwMask)
     case SLOT_DISABLED:
         m_adwMaskSlot[(BYTE)nSlot] &= ~dwMask;
         break;
-    // BUG(CL-1312): no SLOT_CURRENT case: removing bits from the current style alone does nothing.
+    case SLOT_CURRENT:   // not in the original (the call did nothing)
+        m_nStyle &= ~dwMask;
+        RefreshText();
+        break;
     case SLOT_ALL:
         ClearMaskSlot(SLOT_NORMAL, dwMask);
         ClearMaskSlot(SLOT_HOVER, dwMask);

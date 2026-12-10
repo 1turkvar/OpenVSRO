@@ -721,7 +721,7 @@ void CCompoundObj::ApplyLightingTextureState(const DWORD* pModifierFlags)
     if (*pModifierFlags & MODFLAG_TEXTURE_ON_STAGE1)
     {
         // The stage-1 colour operation is saved from the cache (from the device while it is unknown).
-        const DWORD dwCached = g_RStateMgr.m_adwTextureStageState[CRStateMgr::kStageStateStride * 1 + D3DTSS_COLOROP];
+        const DWORD dwCached = g_RStateMgr.GetCachedTextureStageState(1, D3DTSS_COLOROP);
         m_dwSavedStage1ColorOp = dwCached;
         if (dwCached == CRStateMgr::kInvalidState)
             g_RStateMgr.m_pDevice->GetTextureStageState(1, D3DTSS_COLOROP, &m_dwSavedStage1ColorOp);

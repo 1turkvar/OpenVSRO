@@ -77,8 +77,7 @@ public:
     // 0x475D10: the colour of slot nSlot (SLOT_NORMAL also sets the current one).
     void SetColorSlot(int nSlot, DWORD dwColor);
     // 0x477430 / 0x4774F0 / 0x477690: set / add / remove style bits of slot nSlot; a change of the
-    // current style lays the text out again. BUG(CL-1312): ClearMaskSlot ignores SLOT_CURRENT (as the
-    // CGFontTexture twin).
+    // current style lays the text out again.
     void SetMaskSlot(int nSlot, DWORD dwMask);
     void AddMaskSlot(int nSlot, DWORD dwMask);
     void ClearMaskSlot(int nSlot, DWORD dwMask);

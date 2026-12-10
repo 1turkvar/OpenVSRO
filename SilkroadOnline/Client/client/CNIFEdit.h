@@ -177,7 +177,7 @@ private:
     void EnsureCaretVisible();
     // 0x47B040 (index name GetCaretScreenPosition): the screen position of character nIndex: the
     // aligned content rect plus the extent of the first nIndex glyphs (multi-line: minus the scrolled
-    // lines - BUG(CL-1308) it also moves m_fTextTop).
+    // lines).
     POINT* GetCharacterPosition(POINT* pOut, int nIndex);
     // 0x47DEB0 (index name GetCodePointLength): the length (1 or 2) of the character at nIndex, counted
     // from the start of the buffer (surrogate pairs).

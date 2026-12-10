@@ -602,8 +602,6 @@ POINT* CNIFEdit::GetCharacterPosition(POINT* pOut, int nIndex)
     if ( HasEditStyle(EDIT_STYLE_MULTILINE) )
     {
         nScrolled = m_pScrollBar->m_nPos * (m_font.m_nLineSpacing + m_font.m_pFont->pointSize);
-        // BUG(CL-1308): the scrolled height is taken off the text rect itself, once per call.
-        m_fTextTop = m_fTextTop - (float)nScrolled;
     }
     CNGFontTexture::SExtent16 extent;
     m_font.MeasureText(&extent, nIndex);
