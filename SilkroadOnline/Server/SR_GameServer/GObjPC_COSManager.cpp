@@ -221,7 +221,8 @@ void CGObjPC_COSManager::RemoveAll(BYTE byReason)
         ++it;
         if (GObj_Cast(m_pOwner)->GetLifeState() == 2)
         {
-            // BUG(GS-750): the entry of a cart that despawns with its dead owner is not destroyed.
+            // The despawn releases the cart through its owner (CGObjCOS::DieDefault ->
+            // ReleaseCOSByID), which erases the map node and destroys the entry.
             pData->m_pCOS->Despawn();
         }
         else
