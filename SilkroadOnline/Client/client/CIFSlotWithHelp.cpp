@@ -6132,15 +6132,16 @@ char CIFSlotWithHelp::AppendItemRequirements(CIFHelperBubbleWindow* pBubble)
             pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
     }
 
-    // the level / job / guild / mastery requirements: collected, then shown in one colour
-    // BUG(CL-2223): one met requirement turns every one of these lines white.
-    bool bMet = false;
+    // the level / job / guild / mastery requirements: collected, then shown, each in the colour of its
+    // own test (the original keeps one flag for all, so one met requirement turns every line white)
     LVector<LWString>::Type vecLines;
+    LVector<BYTE>::Type vecMet;
     for ( int i = 0; i < 4; ++i )
     {
         const DWORD dwType = pRecord->adwReqLevelType[i];
         if ( dwType == REQ_NONE )
             continue;
+        bool bMet = false;
         const int nLevel = (int)pRecord->adwReqLevel[i];
         if ( dwType == REQ_LEVEL )
         {
@@ -6184,11 +6185,12 @@ char CIFSlotWithHelp::AppendItemRequirements(CIFHelperBubbleWindow* pBubble)
         if ( !strLine.empty() )
         {
             vecLines.push_back(strLine);
+            vecMet.push_back(bMet ? 1 : 0);
             memset(szLine, 0, sizeof(szLine));
         }
     }
-    for ( LVector<LWString>::Type::iterator it = vecLines.begin(); it != vecLines.end(); ++it )
-        pBubble->AddTextLine(LWString(*it), 0, bMet ? kColorWhite : kColorUnmet, 0, 1);
+    for ( size_t nLine = 0; nLine < vecLines.size(); ++nLine )
+        pBubble->AddTextLine(LWString(vecLines[nLine]), 0, vecMet[nLine] ? kColorWhite : kColorUnmet, 0, 1);
     vecLines.clear();
 
     // strength / intellect
@@ -6202,8 +6204,8 @@ char CIFSlotWithHelp::AppendItemRequirements(CIFHelperBubbleWindow* pBubble)
     }
     if ( pRecord->dwExt1CC )
     {
-        // BUG(CL-2224): the intellect line shows the strength requirement (dwExt1C8).
-        swprintf_s(szLine, 512, L"%s %d", Text(L"PARAM_INT"), pRecord->dwExt1C8);
+        // The intellect requirement (the original shows the strength one, dwExt1C8).
+        swprintf_s(szLine, 512, L"%s %d", Text(L"PARAM_INT"), pRecord->dwExt1CC);
         strLine = szLine;
         pBubble->AddTextLine(strLine, 0, (int)g_pLocalPlayer->m_wIntellect < (int)pRecord->dwExt1CC ? kColorUnmet
                                                                                                      : kColorWhite, 0, 1);
