@@ -10,7 +10,7 @@ The name of a punishment type is `table[type - 1]` (the four names "block login"
 
 ## Effect
 
-A type 0 (punishment log) or above 4 reads a word outside the table and uses it as a string, and as a format string in the list (see SMCUP-002): wrong text or an access violation that takes the console down.
+A type 0 (punishment log) or above 4 reads a word outside the table and uses it as a string: wrong text or an access violation that takes the console down.
 
 ## Fix
 

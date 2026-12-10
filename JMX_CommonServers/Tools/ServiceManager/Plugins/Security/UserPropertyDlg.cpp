@@ -49,11 +49,11 @@ LRESULT CUserPropertyDlg::OnInitDialog(WPARAM wParam, LPARAM lParam)
     for (CertDataGroupList::iterator it = pGroups->begin(); it != pGroups->end(); ++it)
     {
         CERT_DATA_GROUP* pGroup = *it;
-        // BUG(SMCSEC-001): the group name is used as a format string.
+        // The texts go through "%s" (the binary passes them as the format).
         ComboBox_AddStringFmtWithData(m_hPrimaryGroup, pGroup->byID,
-                                      pGroup->szName);
+                                      "%s", pGroup->szName);
         ComboBox_AddStringFmtWithData(m_hContentGroup, pGroup->byID,
-                                      pGroup->szName);
+                                      "%s", pGroup->szName);
     }
 
     switch (m_byMode)

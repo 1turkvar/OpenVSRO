@@ -43,8 +43,8 @@ bool CDirectGMCallWindow::Create(HINSTANCE hInstance, CWindowBase* pParent)
     for (CertShardList::iterator it = pList->begin(); it != pList->end(); ++it)
     {
         CERT_SHARD* pShard = *it;
-        // BUG(SMCCAS-001): the shard's name is the format string of the combo box item.
-        ComboBox_AddStringFmtWithData(m_hShard, pShard->wID, (const char*)pShard + 4);
+        // The name goes through "%s" (the binary passes it as the format).
+        ComboBox_AddStringFmtWithData(m_hShard, pShard->wID, "%s", (const char*)pShard + 4);
     }
     ComboBox_SetCurSel(m_hShard, 0);
     return true;

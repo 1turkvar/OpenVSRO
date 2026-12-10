@@ -531,8 +531,8 @@ void CArchitectureView::DrawDivisionFigure(ARCH_FIGURE* pFigure)
     SM_DIVISION_STATUS* pStatus = g_pSMArch->GetDivisionStatus(pFigure->pDivision->byID);
     int x = pFigure->rc.left - m_ptScroll.x;
     int y = pFigure->rc.top - m_ptScroll.y;
-    // BUG(SMCSC-001): the title is the format string.
-    Gdi_TextOutColoredf(m_hMemDC, x + 24, y + 8, 0, pFigure->strTitle.c_str());
+    // The texts go through "%s" (the binary passes them as the format).
+    Gdi_TextOutColoredf(m_hMemDC, x + 24, y + 8, 0, "%s", pFigure->strTitle.c_str());
     DrawIconEx(m_hMemDC, x + 5, y + 5, m_ahAllRunningIcon[pStatus->bAllRunning], 16, 16, 0,
                NULL, DI_NORMAL);
     if (m_bDetailStatistics)
@@ -562,8 +562,8 @@ void CArchitectureView::DrawShardFigure(ARCH_FIGURE* pFigure)
     SM_SHARD_STATUS* pStatus = g_pSMArch->GetShardStatus(pShard->wID);
     int y = pFigure->rc.top - m_ptScroll.y;
     int x = pFigure->rc.left - m_ptScroll.x;
-    // BUG(SMCSC-001): the title is the format string.
-    Gdi_TextOutColoredf(m_hMemDC, x + 24, y + 8, 0, pFigure->strTitle.c_str());
+    // The texts go through "%s" (the binary passes them as the format).
+    Gdi_TextOutColoredf(m_hMemDC, x + 24, y + 8, 0, "%s", pFigure->strTitle.c_str());
     DrawIconEx(m_hMemDC, x + 5, y + 5, m_ahAllRunningIcon[pStatus->bAllRunning], 16, 16, 0,
                NULL, DI_NORMAL);
     const char* pszType;
@@ -610,8 +610,8 @@ void CArchitectureView::DrawMachineFigure(ARCH_FIGURE* pFigure)
 {
     int x = pFigure->rc.left - m_ptScroll.x;
     int y = pFigure->rc.top - m_ptScroll.y;
-    // BUG(SMCSC-001): the title is the format string.
-    Gdi_TextOutColoredf(m_hMemDC, x + 24, y + 8, 0, pFigure->strTitle.c_str());
+    // The texts go through "%s" (the binary passes them as the format).
+    Gdi_TextOutColoredf(m_hMemDC, x + 24, y + 8, 0, "%s", pFigure->strTitle.c_str());
     Gdi_TextOutColoredf(m_hMemDC, x + 5, y + 24, 0, "count: %d", pFigure->listMachine.size());
     DrawIconEx(m_hMemDC, x + 5, y + 5, m_ahAllRunningIcon[1], 16, 16, 0, NULL, DI_NORMAL);
     if (!pFigure->bExpanded)

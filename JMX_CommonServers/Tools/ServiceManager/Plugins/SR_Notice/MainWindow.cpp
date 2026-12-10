@@ -44,8 +44,8 @@ bool CMainWindow::Create(HINSTANCE hInstance, HWND hParent)
     for (CertShardList::iterator it = pShardList->begin(); it != pShardList->end(); ++it)
     {
         CERT_SHARD* pShard = *it;
-        // BUG(SMCSN-001): the shard name is the format of the text.
-        ComboBox_AddStringFmtWithData(m_hShard, (LPARAM)pShard, pShard->szName);
+        // The name goes through "%s" (the binary passes it as the format).
+        ComboBox_AddStringFmtWithData(m_hShard, (LPARAM)pShard, "%s", pShard->szName);
     }
     ComboBox_AddStringFmtWithData(m_hShard, SR_NOTICE_ALL_SHARDS, "All");
     Show(SW_SHOW);

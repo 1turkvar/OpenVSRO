@@ -228,8 +228,8 @@ void CUserListWindow::OnQueryAccountAck(CMsg* /*pMsg*/, CMassiveMsg* pMassive)
         ListView_SetItemTextF(m_hList, nItem, UL_COLUMN_STATUS,
                               AccountStatus(pAccount, m_byQuery, false));
         ListView_SetItemTextF(m_hList, nItem, UL_COLUMN_USER_JID, "%d", pAccount->dwJID);
-        // BUG(SMCUP-002): the user ID and the type name are used as format strings.
-        ListView_SetItemTextF(m_hList, nItem, UL_COLUMN_USER_ID, pAccount->szUserID);
+        // The texts go through "%s" (the binary passes them as the format).
+        ListView_SetItemTextF(m_hList, nItem, UL_COLUMN_USER_ID, "%s", pAccount->szUserID);
         if (pAccount->byBlockType)
         {
             ListView_SetItemTextF(m_hList, nItem, UL_COLUMN_BLOCK_TYPE,

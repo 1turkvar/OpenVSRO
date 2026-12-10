@@ -292,15 +292,14 @@ void CUserSecurityGroupWindow::OnQueryUserAck(CMsg* /*pMsg*/, CMassiveMsg* pMass
         pMassive->Read(&byValue, 1);
         int nItem = (int)ListView_AppendItemText(m_hList, pUser->szUserID, (LPARAM)pUser);
         ListView_SetItemTextF(m_hList, nItem, UG_COLUMN_SERIAL, "%d", pUser->dwID);
-        // BUG(SMCSEC-001): the user ID, the name, the organization and the role are used as
-        // format strings.
-        ListView_SetItemTextF(m_hList, nItem, UG_COLUMN_USER_ID, pUser->szUserID);
+        // The texts go through "%s" (the binary passes them as the format).
+        ListView_SetItemTextF(m_hList, nItem, UG_COLUMN_USER_ID, "%s", pUser->szUserID);
         ListView_SetItemTextF(m_hList, nItem, UG_COLUMN_PASSWORD, "###");
-        ListView_SetItemTextF(m_hList, nItem, UG_COLUMN_NAME, pUser->szName);
+        ListView_SetItemTextF(m_hList, nItem, UG_COLUMN_NAME, "%s", pUser->szName);
         ListView_SetItemTextF(m_hList, nItem, UG_COLUMN_SSNUMBER1, "###");
         ListView_SetItemTextF(m_hList, nItem, UG_COLUMN_SSNUMBER2, "###");
-        ListView_SetItemTextF(m_hList, nItem, UG_COLUMN_ORGANIZATION, pUser->szOrganization);
-        ListView_SetItemTextF(m_hList, nItem, UG_COLUMN_ROLE, pUser->szRole);
+        ListView_SetItemTextF(m_hList, nItem, UG_COLUMN_ORGANIZATION, "%s", pUser->szOrganization);
+        ListView_SetItemTextF(m_hList, nItem, UG_COLUMN_ROLE, "%s", pUser->szRole);
         ListView_SetItemTextF(m_hList, nItem, UG_COLUMN_PRIMARY_GROUP, "%s",
                               GroupName(pUser->byPrimaryGroup));
         ListView_SetItemTextF(m_hList, nItem, UG_COLUMN_CONTENT_GROUP, "%s",

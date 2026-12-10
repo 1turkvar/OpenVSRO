@@ -193,8 +193,6 @@ void CUserWindow::AddUserRow(UD_USER_ROW* pRow)
 {
     int nItem = (int)ListView_AppendItemText(m_hList, pRow->szUserID, (LPARAM)pRow);
     CERT_SHARD* pShard = g_pSMArch->FindShard(pRow->wShardID);
-    // BUG(SMCUD-010): the shard name, the user ID and the character name are the formats of
-    // their cells.
     if (pShard)
         ListView_SetItemTextF(m_hList, nItem, 0, "%s", pShard->szName);
     else
@@ -334,7 +332,6 @@ LRESULT CUserWindow::OnNotify(WPARAM wParam, LPARAM lParam)
     {
         pszUserID = pRow->szUserID;
         sprintf_s(szText, 0x400, "Copy to Clipboard [%s]", lstrlenA(pszUserID) ? pszUserID : "");
-        // BUG(SMCUD-010): the item text is formatted again.
         menu.AppendItemF(0, 0, "%s", szText);
         pszCharName = pRow->szCharName;
         sprintf_s(szText, 0x400, "Copy to Clipboard [%s]",

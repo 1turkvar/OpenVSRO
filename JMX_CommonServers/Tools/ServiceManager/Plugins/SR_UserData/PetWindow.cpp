@@ -65,7 +65,6 @@ bool CPetWindow::Create(HINSTANCE hInstance, CWindowBase* pParent)
     CertShardList* pShards = g_pSMArch->GetShardList();
     for (CertShardList::iterator it = pShards->begin(); it != pShards->end(); ++it)
     {
-        // BUG(SMCUD-010): the shard name is the format of the combo text.
         ComboBox_AddStringFmtWithData(m_hShard, (*it)->wID, "%s", (*it)->szName);
     }
     ComboBox_SetCurSel(m_hShard, 0);
@@ -318,7 +317,8 @@ void CPetWindow::ReadPetData(CMassiveMsg* pMassive, BYTE byKind)
         UserDataReadBytes(*pMassive, &wInventory, 2);
         UserDataReadBytes(*pMassive, &wChest, 2);
         DWORD dwCount = wInventory + wSummoned + wChest;
-        // The state text is not reset between the rows.
+        // The state text is reset for every row (the binary keeps the previous row's text when
+        // bit 0 is clear).
         char szState[1024] = { 0 };
         char szType[128];
         for (DWORD i = 0; i < dwCount; ++i)
@@ -343,7 +343,6 @@ void CPetWindow::ReadPetData(CMassiveMsg* pMassive, BYTE byKind)
                 RefObjChar* pChar = it->second;
                 if (pChar)
                 {
-                    // BUG(SMCUD-031): the ObjName128 of CharacterData is the format.
                     _snprintf_s(szType, sizeof(szType), _TRUNCATE, "%s", pChar->m_strObjName128.c_str());
                 }
             }
@@ -353,10 +352,9 @@ void CPetWindow::ReadPetData(CMassiveMsg* pMassive, BYTE byKind)
             UserDataReadBytes(*pMassive, &nExp, 8);
             UserDataReadBytes(*pMassive, &wHGP, 2);
             UserDataReadText(*pMassive, strRentEndTime);
+            szState[0] = 0;
             if (byState)
             {
-                // BUG(SMCUD-032): without bit 0 the text is the previous row's (uninitialised on
-                // the first one), and bit 1 formats the buffer into itself.
                 if (byState & 1)
                     sprintf_s(szState, 0x400, "alive");
                 if (byState & 2)
@@ -436,8 +434,6 @@ void CPetWindow::ReadPetData(CMassiveMsg* pMassive, BYTE byKind)
                     strItemName = pMgr->GetText(strCodeName.c_str());
                     if (strItemName.size() == 0)
                     {
-                        // BUG(SMCUD-030): the std::string itself (copied bitwise onto the stack)
-                        // is the argument of "%s".
                         SMLog(SM_LOG_FATAL, "^2Cannot find item name !!! (Item Code Name : %s)^0",
                               strCodeName.c_str());
                         strItemName = strCodeName;

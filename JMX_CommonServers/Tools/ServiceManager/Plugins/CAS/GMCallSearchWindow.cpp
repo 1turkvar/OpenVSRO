@@ -84,8 +84,8 @@ bool CGMCallSearchWindow::Create(HINSTANCE hInstance, CWindowBase* pParent)
     for (CertShardList::iterator it = pList->begin(); it != pList->end(); ++it)
     {
         CERT_SHARD* pShard = *it;
-        // BUG(SMCCAS-001): the shard's name is the format string of the combo box item.
-        ComboBox_AddStringFmtWithData(m_hShard, pShard->wID, (const char*)pShard + 4);
+        // The name goes through "%s" (the binary passes it as the format).
+        ComboBox_AddStringFmtWithData(m_hShard, pShard->wID, "%s", (const char*)pShard + 4);
     }
     ComboBox_AddStringFmtWithData(m_hQueryBy, GS_QUERY_BY_GM, "GM");
     ComboBox_AddStringFmtWithData(m_hQueryBy, GS_QUERY_BY_CHARACTER, "Character");

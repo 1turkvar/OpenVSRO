@@ -64,7 +64,6 @@ bool CSkillWindow::Create(HINSTANCE hInstance, CWindowBase* pParent)
     CertShardList* pShards = g_pSMArch->GetShardList();
     for (CertShardList::iterator it = pShards->begin(); it != pShards->end(); ++it)
     {
-        // BUG(SMCUD-010): the shard name is the format of the combo text.
         ComboBox_AddStringFmtWithData(m_hShard, (*it)->wID, "%s", (*it)->szName);
     }
     ListView_InsertColumnA_2(m_hMasteryList, 0, "Description", 300, 0);

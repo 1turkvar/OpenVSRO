@@ -142,10 +142,9 @@ void CGuildMemberNickWindow::RefreshList()
         std::string character = it->first;
         std::string nickname = it->second;
         const int row = static_cast<int>(ListView_AppendItemText(m_members, "", 0));
-        // BUG(SMCUE-050): pasa los std::string por valor a "%s"; el formato lee como puntero el
-        // primer DWORD del objeto copiado (el hueco del asignador, sin inicializar).
-        ListView_SetItemTextF(m_members, row, 0, "%s", character);
-        ListView_SetItemTextF(m_members, row, 1, "%s", nickname);
+        // Los textos de los std::string van a "%s" (el binario pasa los objetos por valor).
+        ListView_SetItemTextF(m_members, row, 0, "%s", character.c_str());
+        ListView_SetItemTextF(m_members, row, 1, "%s", nickname.c_str());
     }
 }
 

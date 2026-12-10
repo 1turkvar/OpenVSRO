@@ -121,8 +121,8 @@ bool CPunishmentWindow::Create(HINSTANCE hInstance, HWND hParent)
     CertShardList* pShardList = g_pSMArch->GetShardList();
     for (CertShardList::iterator it = pShardList->begin(); it != pShardList->end(); ++it)
     {
-        // BUG(SMCUP-007): the shard name is used as the format string.
-        ComboBox_AddStringFmtWithData(m_hShard, (LPARAM)*it, ShardName(*it));
+        // The name goes through "%s" (the binary passes it as the format).
+        ComboBox_AddStringFmtWithData(m_hShard, (LPARAM)*it, "%s", ShardName(*it));
     }
     for (BYTE byType = PUNISHMENT_TYPE_BLOCK_LOGIN; byType <= PUNISHMENT_TYPE_COUNT; ++byType)
         ComboBox_AddStringFmtWithData(m_hType, byType, Punishment_GetTypeName(byType));
@@ -261,16 +261,17 @@ void CPunishmentWindow::OnQueryPunishmentAck(CMsg* /*pMsg*/, CMassiveMsg* pMassi
         }
         ListView_SetItemTextF(m_hLog, nItem, PN_COLUMN_STATUS, pszStatus, pRow->byStatus);
         ListView_SetItemTextF(m_hLog, nItem, PN_COLUMN_SERIAL_NO, "%d", pRow->dwSerialNo);
-        // BUG(SMCUP-002): the type name and the texts of the row are used as format strings.
-        ListView_SetItemTextF(m_hLog, nItem, PN_COLUMN_TYPE, Punishment_GetTypeName(pRow->byType));
-        ListView_SetItemTextF(m_hLog, nItem, PN_COLUMN_EXECUTOR, pRow->szExecutor);
+        // The texts go through "%s" (the binary passes them as the format).
+        ListView_SetItemTextF(m_hLog, nItem, PN_COLUMN_TYPE, "%s",
+                              Punishment_GetTypeName(pRow->byType));
+        ListView_SetItemTextF(m_hLog, nItem, PN_COLUMN_EXECUTOR, "%s", pRow->szExecutor);
         CERT_SHARD* pShard = g_pSMArch->FindShard(pRow->wShardID);
         if (pShard)
-            ListView_SetItemTextF(m_hLog, nItem, PN_COLUMN_SHARD, ShardName(pShard));
-        ListView_SetItemTextF(m_hLog, nItem, PN_COLUMN_CHAR_NAME, pRow->szCharName);
-        ListView_SetItemTextF(m_hLog, nItem, PN_COLUMN_CHAR_INFO, pRow->szCharInfo);
-        ListView_SetItemTextF(m_hLog, nItem, PN_COLUMN_GUIDE, pRow->szGuide);
-        ListView_SetItemTextF(m_hLog, nItem, PN_COLUMN_DESCRIPTION, pRow->szDescription);
+            ListView_SetItemTextF(m_hLog, nItem, PN_COLUMN_SHARD, "%s", ShardName(pShard));
+        ListView_SetItemTextF(m_hLog, nItem, PN_COLUMN_CHAR_NAME, "%s", pRow->szCharName);
+        ListView_SetItemTextF(m_hLog, nItem, PN_COLUMN_CHAR_INFO, "%s", pRow->szCharInfo);
+        ListView_SetItemTextF(m_hLog, nItem, PN_COLUMN_GUIDE, "%s", pRow->szGuide);
+        ListView_SetItemTextF(m_hLog, nItem, PN_COLUMN_DESCRIPTION, "%s", pRow->szDescription);
         ListView_SetItemTextF(m_hLog, nItem, PN_COLUMN_RAISE_TIME,
                               Timestamp_Format(&pRow->RaiseTime).c_str());
         ListView_SetItemTextF(m_hLog, nItem, PN_COLUMN_BLOCK_START_TIME,

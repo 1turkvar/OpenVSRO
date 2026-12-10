@@ -180,8 +180,8 @@ void CScheduleControler::FillShardCombo()
     for (CertShardList::iterator it = pShardList->begin(); it != pShardList->end(); ++it)
     {
         CERT_SHARD* pShard = *it;
-        // BUG(SMCSH-004): the shard name is the format of the text.
-        ComboBox_AddStringFmtWithData(m_hShard, pShard->wID, pShard->szName);
+        // The name goes through "%s" (the binary passes it as the format).
+        ComboBox_AddStringFmtWithData(m_hShard, pShard->wID, "%s", pShard->szName);
     }
     ShowWindow(m_hShard, SW_SHOW);
 }
@@ -519,10 +519,10 @@ void CScheduleControler::OnScheduleInitAck(CMsg* /*pMsg*/, CMassiveMsg* pMassive
         pMassive->Read(szDesc, sizeof(szDesc));
         sprintf(szIdx, "%d", dwDefineIdx);
         int nItem = (int)ListView_AppendItemText(m_hDefineList, "", 0);
-        // BUG(SMCSH-005): the texts of the row are the formats of the cells.
-        ListView_SetItemTextF(m_hDefineList, nItem, SC_DEFINE_COLUMN_IDX, szIdx);
-        ListView_SetItemTextF(m_hDefineList, nItem, SC_DEFINE_COLUMN_NAME, szName);
-        ListView_SetItemTextF(m_hDefineList, nItem, SC_DEFINE_COLUMN_DESC, szDesc);
+        // The texts go through "%s" (the binary passes them as the format).
+        ListView_SetItemTextF(m_hDefineList, nItem, SC_DEFINE_COLUMN_IDX, "%s", szIdx);
+        ListView_SetItemTextF(m_hDefineList, nItem, SC_DEFINE_COLUMN_NAME, "%s", szName);
+        ListView_SetItemTextF(m_hDefineList, nItem, SC_DEFINE_COLUMN_DESC, "%s", szDesc);
         pMassive->Read(&byMore, 1);
     }
     CDateTime dtShard((__time32_t)dwTime);
@@ -570,11 +570,11 @@ void CScheduleControler::OnScheduleDefineAck(CMsg* /*pMsg*/, CMassiveMsg* pMassi
         sprintf(szIdx, "%d", row.dwScheduleIdx);
         row.Describe(szType);
         int nItem = (int)ListView_AppendItemText(m_hScheduleList, "", 0);
-        // BUG(SMCSH-005): the texts of the row are the formats of the cells.
-        ListView_SetItemTextF(m_hScheduleList, nItem, SC_SCHEDULE_COLUMN_IDX, szIdx);
-        ListView_SetItemTextF(m_hScheduleList, nItem, SC_SCHEDULE_COLUMN_TYPE, szType);
-        ListView_SetItemTextF(m_hScheduleList, nItem, SC_SCHEDULE_COLUMN_PARAM, row.szName);
-        ListView_SetItemTextF(m_hScheduleList, nItem, SC_SCHEDULE_COLUMN_DESC, row.szParam);
+        // The texts go through "%s" (the binary passes them as the format).
+        ListView_SetItemTextF(m_hScheduleList, nItem, SC_SCHEDULE_COLUMN_IDX, "%s", szIdx);
+        ListView_SetItemTextF(m_hScheduleList, nItem, SC_SCHEDULE_COLUMN_TYPE, "%s", szType);
+        ListView_SetItemTextF(m_hScheduleList, nItem, SC_SCHEDULE_COLUMN_PARAM, "%s", row.szName);
+        ListView_SetItemTextF(m_hScheduleList, nItem, SC_SCHEDULE_COLUMN_DESC, "%s", row.szParam);
         m_mapSchedule.insert(ShScheduleRowMap::value_type(row.dwScheduleIdx, row));
         pMassive->Read(&byMore, 1);
     }

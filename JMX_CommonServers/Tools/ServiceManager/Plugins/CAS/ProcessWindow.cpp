@@ -729,15 +729,16 @@ void CProcessWindow::OnUpdateItemNotify(CMassiveMsg* pMassive)
             memset(&item, 0, sizeof(item));
             ReadItemFields(pMassive, &item, &strReporter, &strTarget, &strAccount,
                            &strStatement, &strGM, &strMemo, &strAnswer, &strChatLog);
-            // BUG(SMCCAS-003): the texts of the item are the format strings of sprintf_s.
-            sprintf_s(item.szReporter, CAS_CHAR_NAME_LEN, strReporter.c_str());
-            sprintf_s(item.szTarget, CAS_CHAR_NAME_LEN, strTarget.c_str());
-            sprintf_s(item.szAccount, CAS_ACCOUNT_LEN, strAccount.c_str());
-            sprintf_s(item.szStatement, CAS_STATEMENT_LEN, strStatement.c_str());
-            sprintf_s(item.szGM, CAS_GM_NAME_LEN, strGM.c_str());
-            sprintf_s(item.szMemo, CAS_MEMO_LEN, strMemo.c_str());
-            sprintf_s(item.szAnswer, CAS_ANSWER_LEN, strAnswer.c_str());
-            sprintf_s(item.szChatLog, CAS_CHAT_LOG_LEN, strChatLog.c_str());
+            // The texts are copied, cut to their fields (the binary takes them as the format
+            // strings of sprintf_s).
+            strncpy_s(item.szReporter, CAS_CHAR_NAME_LEN, strReporter.c_str(), _TRUNCATE);
+            strncpy_s(item.szTarget, CAS_CHAR_NAME_LEN, strTarget.c_str(), _TRUNCATE);
+            strncpy_s(item.szAccount, CAS_ACCOUNT_LEN, strAccount.c_str(), _TRUNCATE);
+            strncpy_s(item.szStatement, CAS_STATEMENT_LEN, strStatement.c_str(), _TRUNCATE);
+            strncpy_s(item.szGM, CAS_GM_NAME_LEN, strGM.c_str(), _TRUNCATE);
+            strncpy_s(item.szMemo, CAS_MEMO_LEN, strMemo.c_str(), _TRUNCATE);
+            strncpy_s(item.szAnswer, CAS_ANSWER_LEN, strAnswer.c_str(), _TRUNCATE);
+            strncpy_s(item.szChatLog, CAS_CHAT_LOG_LEN, strChatLog.c_str(), _TRUNCATE);
             AddRow(&item);
             m_mapItem.insert(std::make_pair(item.dwSerial, item));
             SMLog(SM_LOG_NOTIFY, "A new CasItem[%d] issued!", item.dwSerial);

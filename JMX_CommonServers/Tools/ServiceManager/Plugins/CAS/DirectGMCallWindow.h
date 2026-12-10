@@ -23,7 +23,7 @@ public:
     virtual ~CDirectGMCallWindow();
 
     // 0x10001D30: the dialog (owner: the tab window), its handlers and the shards of the
-    // console in the combo box (as format strings, SMCCAS-001).
+    // console in the combo box (through "%s").
     bool Create(HINSTANCE hInstance, ServerFramework::CWindowBase* pParent);
     // 0x10001FB0: 0x800A {2, string character, DWORD JID or -1}.
     void OnOnlineCharJIDAck(ServerFramework::CMassiveMsg* pMassive);
