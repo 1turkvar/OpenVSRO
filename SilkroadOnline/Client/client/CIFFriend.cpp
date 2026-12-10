@@ -449,7 +449,7 @@ void CIFFriend::RefreshFriends()
         CGWnd::DestroyWnd(it->second);
     m_mapSlotByFriendId.clear();
     m_mapSlotById.clear();
-    // BUG(CL-2161): m_listEmptySlots keeps the destroyed padding rows.
+    m_listEmptySlots.clear();       // the padding rows are destroyed too (the original keeps them)
     m_dwSelectedFriendId = 0;
     PopulateFriends();
 }

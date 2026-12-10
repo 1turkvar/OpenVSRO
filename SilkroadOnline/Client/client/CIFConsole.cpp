@@ -348,8 +348,8 @@ char CIFConsole::OnCreate(int nParam)
         {
             char szLine[256];
             memset(szLine, 0, sizeof(szLine));
-            // BUG(CL-2166): fgets is given 512 for the 256-byte line buffer.
-            fgets(szLine, 512, pFile);
+            // fgets gets the size of the line buffer (the original gives 512 for its 256 bytes).
+            fgets(szLine, sizeof(szLine), pFile);
             MultiToWide(szLine, &m_astrMacros[i]);
         }
         fclose(pFile);
@@ -1372,7 +1372,9 @@ int CIFConsole::QueueTimedFileCommands(LVector<LWString>::Type& vecArgs)
         }
         delete[] pszText;
     }
-    // BUG(CL-2168): the front line is used without an empty check (a missing or empty file).
+    // A missing or empty file runs nothing (the original uses the front of the empty queue).
+    if ( m_dequeTimedCommands.empty() )
+        return 1;
     LWString strLine(m_dequeTimedCommands.front()->strLine);
     strLine = strLine.substr(0, strLine.size() - 1);
     g_pCGInterface->ShowSystemMessageColorFormat(255, COLOR_COMMAND_FILE, 1, L"[CF:%d] - %s",
@@ -2443,8 +2445,10 @@ int CIFConsole::CmdLinerClear(LVector<LWString>::Type& vecArgs)
 {
     if ( vecArgs.size() != 1 )
         return 0;
-    // BUG(CL-2170): the pointer is not cleared; the destructor (or another Liner_Clear) frees it again.
+    // The pointer is cleared (the original keeps it, so the destructor or another Liner_Clear frees
+    // it again).
     delete[] m_pDebugVertices;
+    m_pDebugVertices = NULL;
     m_bDebugGrid = 0;
     return 1;
 }
