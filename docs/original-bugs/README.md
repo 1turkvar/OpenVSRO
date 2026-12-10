@@ -342,13 +342,11 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SMCUD-040](SMCUD-040.md) | SMC SR_UserData | minor | Skill and mastery lists can reuse the previous row's text |
 | [SMCUD-041](SMCUD-041.md) | SMC SR_UserData | minor | Alliance columns use indices continuing from the member list |
 | [SMCUD-050](SMCUD-050.md) | SMC SR_UserData | minor | SR_UserData puts every magic option into every race's option set |
-| [SMCUD-051](SMCUD-051.md) | SMC SR_UserData | minor | SR_UserData does not free its reference records |
 | [SMCUE-002](SMCUE-002.md) | SMC SR_UserEdit | - | Los campos PK truncan el número al ancho de destino |
 | [SMCUE-003](SMCUE-003.md) | SMC SR_UserEdit | - | El apodo original queda desactualizado tras editarlo |
 | [SMCUE-013](SMCUE-013.md) | SMC SR_UserEdit | - | Un mensaje de carga de SR_GameRefData pierde su código de color |
 | [SMCUE-014](SMCUE-014.md) | SMC SR_UserEdit | - | La experiencia de nivel se lee con 32 bits |
 | [SMCUE-015](SMCUE-015.md) | SMC SR_UserEdit | - | Las opciones mágicas por raza no se filtran |
-| [SMCUE-016](SMCUE-016.md) | SMC SR_UserEdit | - | Los registros de referencia no se liberan nunca |
 | [SMCUE-042](SMCUE-042.md) | SMC SR_UserEdit | - | La búsqueda de la clave del cliente la borra si no puede abrirla |
 | [SMCUE-043](SMCUE-043.md) | SMC SR_UserEdit | - | Sin punto elegido, el cambio de posición usa el primero de la lista |
 | [SMCUE-044](SMCUE-044.md) | SMC SR_UserEdit | - | Clear de Occupation deja elegido el nivel 2 |
