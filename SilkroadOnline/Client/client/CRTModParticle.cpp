@@ -519,8 +519,8 @@ BOOL ParticleEntry::InitDirect(const ParticleDescriptor* source, DWORD delay)
     localOffset[1] = source->offsetY;
     localOffset[2] = source->offsetZ;
 
+    // UpdateTransform scales the offset (the original also pre-scales Y here, so Y is scaled twice).
     scale = desc.context->vtbl->GetScale(desc.context);
-    localOffset[1] = scale * localOffset[1];      // BUG(CL-1961): Y pre-scaled, then scaled again in UpdateTransform
     contextMatrix = source->context->vtbl->GetMatrix(source->context);
     registryKey = source->registryKey;
     startStamp = g_GlobalObj.GetOption188();
@@ -586,8 +586,7 @@ BOOL ParticleEntry::InitRuntimeEffect(int selector, const LString* effectName, c
         localOffset[0] = xyz[0];
         localOffset[1] = xyz[1];
         localOffset[2] = xyz[2];
-        // BUG(CL-1961): only the Y offset is scaled by the context scale (and again in UpdateTransform).
-        localOffset[1] = desc.context->vtbl->GetScale(desc.context) * localOffset[1];
+        // UpdateTransform scales the offset (the original also scales Y alone by the context scale).
     }
     else
     {

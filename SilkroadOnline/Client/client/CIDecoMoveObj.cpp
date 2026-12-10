@@ -247,8 +247,9 @@ void CIDecoMoveObj::HandleImpact()
         g_pSoundBody->PlayOneShotSound(*m_pPhase->pSound9C, reinterpret_cast<const Vector3*>(&pAttacker->m_vWorldPos),
                                        kSoundScale);
 
-    // BUG(CL-1965): the test is made on the projectile itself, never a CICUser: the shake always runs.
-    if (!IsExactKindOf(&g_CICUserRuntimeClass))
+    // No shake for the impacts of another player's skill (the original tests the projectile itself, never
+    // a CICUser, so the shake always runs).
+    if (!(pAttacker && pAttacker->IsExactKindOf(&g_CICUserRuntimeClass)))
     {
         for (int i = 0; i < (int)(sizeof(s_aCameraShakes) / sizeof(s_aCameraShakes[0])); ++i)
         {
