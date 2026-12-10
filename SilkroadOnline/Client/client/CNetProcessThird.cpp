@@ -452,7 +452,8 @@ void CNetProcessThird::OnStockQuantityUpdate(CMsgStreamBuffer* pMsg)
                 stock.wQuantity = wQuantity;
         }
     }
-    g_pCGInterface->ToggleNewItemMallWnd(1);
+    if ( g_pCGInterface->GetNewItemMallWnd() )
+        g_pCGInterface->ToggleNewItemMallWnd(1);
 }
 
 // 0x898F80 [0x3209], 0x898FF0 [0x320A] (two copies)

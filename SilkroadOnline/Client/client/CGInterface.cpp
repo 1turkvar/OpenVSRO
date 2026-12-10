@@ -3502,6 +3502,19 @@ void CGInterface::HandleEscape()
         g_NInterfaceResource.GetInterface(NIF_QUEST_RE)->CloseWindow();
         return;
     }
+    if ( CIFWnd* pWnd = m_windows.FindValueByKey(WND_HONOR_RANK, true) )
+    {
+        pWnd->CloseWindow();
+        return;
+    }
+    if ( CIFWnd* pWnd = m_windows.FindValueByKey(CONTROL_QUEST_INFO, true) )
+    {
+        if ( pWnd->IsVisible() )
+        {
+            pWnd->CloseWindow();
+            return;
+        }
+    }
     SetBaseValue(CURSOR_SYSTEM_MENU);
     m_windows.FindValueByKey(WND_SYSTEM_MENU, true)->SetVisible(1);
     OnWndToggled(m_windows.FindValueByKey(WND_SYSTEM_MENU, true));

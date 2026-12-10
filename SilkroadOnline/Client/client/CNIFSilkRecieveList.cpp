@@ -102,7 +102,10 @@ int CNIFSilkRecieveList::OnMouseWheel(int /*nKeys*/, int nDelta, int /*x*/, int 
 // slot 43 (0x7E9BD0): the window itself is not hidden here.
 char CNIFSilkRecieveList::CloseWindow()
 {
-    static_cast<CIFNewItemMall*>(g_pCGInterface->m_windows.FindValueByKey(kItemMallWndId, true))->CloseHistoryWindow();
+    if ( CIFWnd* pMall = g_pCGInterface->m_windows.FindValueByKey(kItemMallWndId, true) )
+        static_cast<CIFNewItemMall*>(pMall)->CloseHistoryWindow();
+    else
+        SetVisible(0);
     return 1;
 }
 

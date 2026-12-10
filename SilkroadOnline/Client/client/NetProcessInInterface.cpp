@@ -1652,9 +1652,10 @@ namespace
                 g_TextStringManager.GetText(LWString(L"UIIT_MSG_FORT_COMMON_DISMISS_COMPLETE"))->c_str());   // 0xDDA6C8
             break;
         case FORTRESS_STRUCT_DESTROYED:
-            // (The original does not check the structure for NULL.)
-            g_GlobalDataManager.FindStructure((BYTE)info.dwFieldB8)->adwValue00[3] = 0;
-            static_cast<CNIFWorldMap*>(g_pCGInterface->GetWorldMapWnd())->OnRegionChanged();
+            if ( SStructNameRecord* pStruct = g_GlobalDataManager.FindStructure((BYTE)info.dwFieldB8) )
+                pStruct->adwValue00[3] = 0;
+            if ( CGWnd* pWorldMapWnd = g_pCGInterface->GetWorldMapWnd() )
+                static_cast<CNIFWorldMap*>(pWorldMapWnd)->OnRegionChanged();
             break;
         case FORTRESS_INTRODUCTION_CHANGED:
             g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(L"UIIT_MSG_GUILD_INTRODUCE_CHANGE"));   // 0xDDA658
@@ -1662,8 +1663,11 @@ namespace
         case FORTRESS_BUFF:
             g_pCGInterface->ShowSystemMessageByType(0,
                 g_TextStringManager.GetText(LWString(L"UIIT_MSG_FORTRESS_BUFF"))->c_str());   // 0xDDA698
-            // (The original does not check the talk panel for NULL here.)
-            static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk()->ShowNpcMenu();
+            if ( CIF_NPCWindow* pNpc = static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow()) )
+            {
+                if ( CIF_NPCTalk* pTalk = pNpc->GetTalk() )
+                    pTalk->ShowNpcMenu();
+            }
             break;
         case FORTRESS_DUNGEON_INFO:
         {
