@@ -603,7 +603,7 @@ WORD CTradeMgr::Exchange(CGObjPC* pPC)
         CTask* pTask = GetSingleton_CMainProcess()->m_apOverlapTask[1];
         if (GetSingleton_CMainProcess()->PostJobToTask(pJob, pTask))
             return 1;
-        // BUG(GS-353): the job that could not be posted is never given back to its pool.
+        pJob->ReturnToPool();                   // the job that could not be posted
     }
     else
     {

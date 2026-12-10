@@ -159,7 +159,7 @@ struct TEMPLE_GATE_WORLDS
     // slot 47 (CheckWorldLayer) with the key when it runs on this server. For A this is skipped
     // when byGateKind is 0 (it cannot be here). Then "[%s] And [%s] Temple gate is now Opened!!"
     // with the code names of both world references at dwLogLevel and the notice to every game
-    // world. See BUG(GS-3094).
+    // world. The notice is released on every early return.
     void OpenGates(BYTE byGateKind, BYTE byNotifyKind, CGameSJ_TempleOfAnubisAndIsisGate* pStates,
                    DWORD dwLogLevel) const;
 };

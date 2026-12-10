@@ -142,11 +142,9 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-310](GS-310.md) | SR_GameServer transactions | minor | The counted unlock log swaps the query type and the lock count |
 | [GS-311](GS-311.md) | SR_GameServer transactions | wrong | The training camp failure of a wait response loses the high byte of the error |
 | [GS-312](GS-312.md) | SR_GameServer transactions | wrong | Game server transactions never time out |
-| [GS-314](GS-314.md) | SR_GameServer stalls | minor | A stall sale whose job cannot be posted leaks the job |
 | [GS-315](GS-315.md) | SR_GameServer stalls | minor | A failed stall sale job is logged as a failed post too |
 | [GS-333](GS-333.md) | SR_GameServer open market | wrong | A partly failed receipt leaves goods marked as received |
 | [GS-350](GS-350.md) | SR_GameServer open market | minor | The open market fee setters leak their copy of the value |
-| [GS-353](GS-353.md) | SR_GameServer trades | minor | A trade whose exchange job cannot be posted leaks the job |
 | [GS-354](GS-354.md) | SR_GameServer trades | minor | A failed exchange job is logged as a failed post too |
 | [GS-370](GS-370.md) | SR_GameServer trades | minor | The pet abuse log of DealIt names the donor twice |
 | [GS-371](GS-371.md) | SR_GameServer trades | wrong | DealIt stops in the middle of a trade and keeps what it moved |
@@ -319,7 +317,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3673](GS-3673.md) | SR_GameServer quest | wrong | kind-9 missions are built but never pushed into m_vecMission |
 | [GS-3674](GS-3674.md) | SR_GameServer quest | minor | the block mission NPC list (LuaInsertMissionNPC) is not emptied after the copy |
 | [GS-3676](GS-3676.md) | SR_GameServer quest | minor | each CBasicQuest constructor re-registers the script functions and leaks the previous quest script data |
-| [GS-3094](GS-3094.md) | SR_GameServer schedule | minor | temple gate opening leaks its notice on every failure path |
 | [GS-3110](GS-3110.md) | SR_GameServer trigger | minor | a trigger bound twice to a game world leaks |
 | [GS-3111](GS-3111.md) | SR_GameServer reference data | minor | a duplicate gacha free parameter entry leaks |
 | [GS-3691](GS-3691.md) | SR_GameServer quest | minor | the general-kill handlers reset the step with an 8-byte value whose high DWORD is unset |

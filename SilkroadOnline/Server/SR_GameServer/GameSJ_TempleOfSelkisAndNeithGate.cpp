@@ -619,11 +619,14 @@ void TEMPLE_GATE_WORLDS::OpenGates(BYTE byGateKind, BYTE byNotifyKind,
     pMsg->SetOpcode(MSG_TEMPLE_WORLD_NOTIFY);
     WORD wKind = 0x0C18;
     pMsg->WriteBytes(&wKind, 2);
-    // BUG(GS-3094): on every early return below the notice is not released.
+    // Every early return below releases the notice (the binary leaks it).
     CGameWorld* pTemplate =
         GetSingleton_CGameWorldMgr()->FindByCodeName(std::string("INS_TEMPLE_DEFAULT", 18));
     if (!pTemplate || !pTemplate->GetRefRow())
+    {
+        g_pBSNet->ReleaseMsg(pMsg);
         return;
+    }
     DWORD dwTemplateWorld = pTemplate->GetID();
     GAME_GATE aGate[4];
     GAME_POINT aTarget[4];
@@ -638,6 +641,7 @@ void TEMPLE_GATE_WORLDS::OpenGates(BYTE byGateKind, BYTE byNotifyKind,
     {
     case 0:
         BSAssertFail();
+        g_pBSNet->ReleaseMsg(pMsg);
         return;
     case 1:
         nKind = GOBJ_SPAWN_TRADER_THIEF;
@@ -658,17 +662,29 @@ void TEMPLE_GATE_WORLDS::OpenGates(BYTE byGateKind, BYTE byNotifyKind,
     DWORD dwKeyA = GameWorld_MakeKey(wWorldA, wLayerA);
     DWORD dwKeyB = GameWorld_MakeKey(wWorldB, wLayerB);
     if (!TempleGate_ReadPair(&aGate[0], &aTarget[0], pRefA, dwTemplateKey, dwKeyA))
+    {
+        g_pBSNet->ReleaseMsg(pMsg);
         return;
+    }
     if (!TempleGate_ReadPair(&aGate[2], &aTarget[2], pRefB, dwTemplateKey, dwKeyB))
+    {
+        g_pBSNet->ReleaseMsg(pMsg);
         return;
+    }
     pMsg->WriteBytes(&byNotifyKind, 1);
     pMsg->WriteBytes(&byGateKind, 1);
     if (pStates)
         pStates->WriteGateStates(pMsg);
     if (!TempleGate_OpenInstance(&aGate[0], dwKeyA, dwTemplateKey, byGateKind != 0))
+    {
+        g_pBSNet->ReleaseMsg(pMsg);
         return;
+    }
     if (!TempleGate_OpenInstance(&aGate[2], dwKeyB, dwTemplateKey, TRUE))
+    {
+        g_pBSNet->ReleaseMsg(pMsg);
         return;
+    }
     LogPrintf(dwLogLevel, "[%s] And [%s] Temple gate is now Opened!!",
               reinterpret_cast<const RefGameWorld*>(pRefA)->WorldCodeName128.c_str(),
               reinterpret_cast<const RefGameWorld*>(pRefB)->WorldCodeName128.c_str());
