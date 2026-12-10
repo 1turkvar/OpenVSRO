@@ -321,9 +321,6 @@ void CIFMagicStateBoard::UpdateChildrenAndOrder()
                         else
                         {
                             dwSpent = dwFrameTime - dwSecond;
-                            // BUG(CL-2145): the time the second timer used up is taken off the frame
-                            // time of every later icon of this update.
-                            dwFrameTime -= dwSecond;
                             dwSecond = 0;
                         }
                     }
@@ -1387,12 +1384,14 @@ void CIFMagicStateBoard::RefreshSkillStateCount(DWORD dwRefItemId, DWORD dwKeyIt
         return;
     const LString strCode = WideToLString(pKeyItem->GetRecord()->strCodeName);
     const LString strName(strCode.c_str());
-    UsedObjectLimit* pStatus = static_cast<UsedObjectLimit*>(pItem->GetExtra()->FindStream(BUFF_STATUS_CODE, strName));
-    if ( !pStatus )
+    sDataStream* pStream = pItem->GetExtra()->FindStream(BUFF_STATUS_CODE, strName);
+    if ( !pStream )
         return;
+    // Only a UsedObjectLimit (UIL / USL / UQL) carries the uses; another stream leaves the count.
+    if ( pStream->m_dw04 != 'UIL1' && pStream->m_dw04 != 'USL1' && pStream->m_dw04 != 'UQL1' )
+        return;
+    UsedObjectLimit* pStatus = static_cast<UsedObjectLimit*>(pStream);
     SkillStateMap::iterator it = m_mapSkillStates.find(dwKeyItemId);
-    // BUG(CL-2148): the count is the byte at +0x2C of the stream: the low byte of a UsedObjectLimit's
-    // second value (the uses), but the iterator proxy of a BUF_CHARACTER_STATUS's vector.
     if ( it != m_mapSkillStates.end() )
         it->second->byCount = (BYTE)pStatus->m_nValue2;
 }
