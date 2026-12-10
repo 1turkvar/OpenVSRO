@@ -329,9 +329,9 @@ void CIFCOSInfo::UpdateHunger()
     int nPercent = 1 - (int)(pGauge->m_fCurrent * -100.0);
     if ( nPercent >= 100 )
         nPercent = 100;
-    // BUG(CL-2179): without a COS the original reads the hunger of a NULL record here.
+    // Without a COS the hunger shows as full (the original reads it from the NULL record).
     m_resource.FindValueByKey(CONTROL_HUNGER_TEXT, true)->SetText(
-        FormatToStaticWString(L"%d%% (%d)", nPercent, pCos->wHunger));
+        FormatToStaticWString(L"%d%% (%d)", nPercent, pCos ? (int)pCos->wHunger : (int)HUNGER_FULL));
 }
 
 // 0x7A30A0
@@ -400,8 +400,10 @@ void CIFCOSInfo::UpdateRemainingLifetime()
     if ( !pCos || pCos->byType != COS_TYPE_ABILITY )
         return;
 
-    // BUG(CL-2179): the summon item is not checked; without it the original reads a NULL item.
+    // Without the summon item the lifetime is left as it is (the original reads a NULL item).
     CSOItem* pItem = g_pCGInterface->GetMainPopup()->GetInventory()->FindItemByCosUniqueId(pCos->dwCosId);
+    if ( !pItem )
+        return;
     const __int64 n64RemainMs = pItem->GetRemainTime();
     wchar_t szText[512];
     if ( n64RemainMs <= 0 )
@@ -469,8 +471,10 @@ void CIFCOSInfo::BuildStatusSlots()
 // 0x7A52A0
 void CIFCOSInfo::UpdateStatusSlots()
 {
-    // BUG(CL-2179): the COS is not checked; without one the original walks the maps of a NULL record.
+    // Nothing without the COS (the original walks the maps of the NULL record).
     SCOSInfo* pCos = FindCos(m_dwCosId);
+    if ( !pCos )
+        return;
     for ( LMap<BYTE, SCosCooldown*>::Type::iterator it = pCos->m_mapCooldown.begin();
           it != pCos->m_mapCooldown.end(); ++it )
     {

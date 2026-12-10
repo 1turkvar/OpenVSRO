@@ -3279,7 +3279,9 @@ int CIFConsole::CmdBattleArena(LVector<LWString>::Type& vecArgs)
         }
         return 1;
     }
-    // BUG(CL-2174): <b> is read even when only three words were given.
+    // <b> is needed for these kinds (the original reads it even when only three words were given).
+    if ( vecArgs.size() < 4 )
+        return 0;
     const BYTE bySecond = (BYTE)_wtol(Arg(vecArgs, 3));
     if ( BeginNetRequest(OPCODE_GM_COMMAND, FALSE) )
     {

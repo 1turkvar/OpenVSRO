@@ -413,9 +413,12 @@ BOOL CIFGNGWCRank::SaveRankSnapshot()
     while ( it != vecRanks.end() )
     {
         SGuildPositionRecord* pRecord = *it;
-        // BUG(CL-2195): a NULL entry is skipped without advancing the iterator (endless loop).
+        // A NULL entry is skipped (the original does not advance the iterator: an endless loop).
         if ( !pRecord )
+        {
+            ++it;
             continue;
+        }
         WideToMulti(pRecord->strName.c_str(), &strName);
         WriteLine(hFile, szLine, sizeof(szLine), "\t %d \t %s ( %d )\r\n",
                   pRecord->byRank, strName.c_str(), pRecord->dwValue);
