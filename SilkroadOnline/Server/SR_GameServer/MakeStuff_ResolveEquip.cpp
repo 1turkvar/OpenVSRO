@@ -90,8 +90,8 @@ inline MakeStuffStacks& GetRondoStacks(CGObjPC* pPC)
     return pPC->m_MakeStuff.vec22;
 }
 
-// BUG(GS-812): the make-stuff objects are freed without a destructor (j__free); the names of
-// CMakeStuff_ResolveMaterial leak.
+// The make-stuff objects are freed without a destructor (j__free; CMakeStuff has no virtual
+// one). CMakeStuff_ResolveEquip, the only object freed here, has no member to destroy.
 inline void FreeMakeStuff(CMakeStuff* pMakeStuff)
 {
     operator delete(pMakeStuff);

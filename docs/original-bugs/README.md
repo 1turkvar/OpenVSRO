@@ -193,16 +193,12 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-734](GS-734.md) | SR_GameServer teleport | wrong | A refused instance world is answered with the error code 1 |
 | [GS-736](GS-736.md) | SR_GameServer teleport | wrong | A spawn teleport checks the last link when none starts an instance world |
 | [GS-750](GS-750.md) | SR_GameServer COS manager | minor | The COSData entry of a cart that despawns with its dead owner is never freed |
-| [GS-752](GS-752.md) | SR_GameServer COS manager | minor | A mercenary whose release fails loses its COSData entry without destroying it |
 | [GS-771](GS-771.md) | SR_GameServer enchant | wrong | The magic stone assimilation always changes magic parameter 0 |
 | [GS-772](GS-772.md) | SR_GameServer enchant | wrong | The magic stone assimilation can pick an attribute index past the item's attributes |
 | [GS-773](GS-773.md) | SR_GameServer enchant | minor | The shield's PDStr / MDInt are logged without their fraction |
 | [GS-774](GS-774.md) | SR_GameServer enchant | wrong | A magic assimilation is refused on an item whose parameters are full |
-| [GS-790](GS-790.md) | SR_GameServer make-stuff | minor | The make-stuff factory frees the enchant objects without their destructors |
 | [GS-792](GS-792.md) | SR_GameServer enchant | wrong | A weapon socket stone fits every item with TypeID4 3 .. 15 |
 | [GS-793](GS-793.md) | SR_GameServer enchant | minor | The socket stone inserter reseeds the global random generator |
-| [GS-810](GS-810.md) | SR_GameServer make-stuff | minor | The alchemy make-stuff objects leak the entry of a refused item |
-| [GS-812](GS-812.md) | SR_GameServer make-stuff | minor | The material resolution object is freed without destroying its names |
 | [GS-813](GS-813.md) | SR_GameServer make-stuff | wrong | The equipment resolution request lets avatar items through |
 | [GS-831](GS-831.md) | SR_GameServer teleport | minor | The relayed teleport also answers 0xB05A {2, 1} after posting 0x7CE6 |
 | [GS-832](GS-832.md) | SR_GameServer stall | minor | A blocked stall visit is answered with 0xB0B1 instead of 0xB0B3 |

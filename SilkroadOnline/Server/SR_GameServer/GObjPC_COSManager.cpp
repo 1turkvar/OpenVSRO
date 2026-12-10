@@ -1580,11 +1580,12 @@ WORD CGObjPC_COSManager::ReleaseMercenaries()
             DWORD dwUnused;
             if (!ReleaseCOS(pData, FALSE, 1, (DWORD)&dwUnused))
             {
-                // BUG(GS-752): the entry is not destroyed on this path; the erase below drops it.
+                // The entry is destroyed here (the binary drops it with the erase below).
                 BSAssertFail();
                 LogPrintf(0x2000001, "Release Mercenary failed!! OwnerCharID[%d] MercenaryDBID[%d]",
                           (DWORD)m_pOwner->GetID64(), dwCOSID);
                 pData->m_pCOS->DetachFromOwner();
+                COSData::Destroy(&pData);
             }
             m_mapCOS.erase(it);
             it = itNext;
