@@ -68,8 +68,7 @@ public:
     // slot 36 (0x47C6E0): a multi-line box scrolls one line step per notch (nDelta > 0: up). 1.
     virtual int OnMouseWheel(int nKeys, int nDelta, int x, int y);
     // slot 47 (0x47C7C0): the text into the buffer and the window (numeric boxes: grouped number and its
-    // colour), caret at the end; a change notifies the parent (2). NULL: 0, or for a numeric box
-    // BUG(CL-1307) a NULL dereference. 1.
+    // colour), caret at the end; a change notifies the parent (2). NULL: 0. 1.
     virtual char SetText(const wchar_t* pszText);
     // slot 48 (0x47CCC0): the edit buffer.
     virtual const wchar_t* GetText();

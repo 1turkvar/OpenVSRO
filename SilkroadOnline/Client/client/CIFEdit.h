@@ -59,8 +59,7 @@ public:
     // ES_PASSWORD; then CIFStatic's.
     virtual void OnWndMessage(const MSG* pMsg);
     // slot 45 (0x635EA0): the text into the buffer and the window (numeric boxes: grouped number and its
-    // colour), caret at the end; a change notifies the parent (2). NULL: 0, or for a numeric box
-    // BUG(CL-1307) a NULL dereference. 1.
+    // colour), caret at the end; a change notifies the parent (2). NULL: 0. 1.
     virtual char SetText(const wchar_t* pszText);
     // slot 46 (0x634DA0, index name GetTextBuffer): the edit buffer.
     virtual const wchar_t* GetText();

@@ -800,7 +800,8 @@ void CNIFEdit::PositionImeCandidateWindow()
 // slot 47 (0x47C7C0)
 char CNIFEdit::SetText(const wchar_t* pszText)
 {
-    if ( !pszText && !HasEditStyle(EDIT_STYLE_NUMERIC) )
+    // NULL gives 0 for every box (the original goes on with it in a numeric box).
+    if ( !pszText )
         return 0;
 
     m_strMultiByte.clear();
@@ -813,7 +814,6 @@ char CNIFEdit::SetText(const wchar_t* pszText)
             ImmReleaseContext(m_hEdit, hImc);
         }
     }
-    // BUG(CL-1307): a NULL text of a numeric box is dereferenced here.
     const bool bChanged = m_wstrText.compare(0, m_wstrText.size(), pszText, wcslen(pszText)) != 0;
     LWString strText(pszText);
     if ( HasEditStyle(EDIT_STYLE_GROUPED) && HasEditStyle(EDIT_STYLE_NUMERIC) && wcslen(pszText) )

@@ -729,7 +729,8 @@ void CIFEdit::PositionImeCandidateWindow()
 // slot 45 (0x635EA0)
 char CIFEdit::SetText(const wchar_t* pszText)
 {
-    if ( !pszText && !HasEditStyle(EDIT_STYLE_NUMERIC) )
+    // NULL gives 0 for every box (the original goes on with it in a numeric box).
+    if ( !pszText )
         return 0;
 
     m_strMultiByte.clear();

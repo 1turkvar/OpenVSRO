@@ -533,9 +533,10 @@ int CPSTitle::ReturnZeroForArgument(void* pArg)
                 if ( EndsWithWideSubstring(strReason.c_str(), L"#") )
                 {
                     // "reason#link#": the link goes to the "[Block Detail]" button.
-                    // BUG(CL-1203): FindWideSubstring returns a byte offset, used here as a character
-                    // index (the split lands at twice the '#' position; past the middle it throws).
-                    int nSplit = FindWideSubstring(strReason.c_str(), L"#");
+                    // FindWideSubstring returns a byte offset: the character index is half of it (the
+                    // original uses the byte offset, so the split lands at twice the '#' position and
+                    // past the middle it throws).
+                    int nSplit = FindWideSubstring(strReason.c_str(), L"#") / (int)sizeof(wchar_t);
                     if ( nSplit != (int)strReason.size() - 1 )
                     {
                         m_strBlockLink = strReason;
@@ -559,11 +560,17 @@ int CPSTitle::ReturnZeroForArgument(void* pArg)
                     {
                         m_pBlockDetailWnd = static_cast<CIFWnd*>(CGWnd::CreateWnd(this, &g_CIFButtonRuntimeClass,
                                                                                   &rcButton, CONTROL_BLOCK_DETAIL, 0));
-                        // BUG(CL-1202): the font record is a local: the button keeps a handle to it after
-                        // it is gone (and its GDI faces are never released).
-                        SNGFont font;
-                        font.CreateFaces(2, 10, WideToLString(GetUiText(L"UIC_STT_FONTNAME")).c_str(), 0, 0, 0);
-                        m_pBlockDetailWnd->SetFontHandle((int)(INT_PTR)&font);
+                        // The font record outlives the button: it is made once and kept (the original
+                        // builds it on the stack, so the button keeps a handle into a dead frame, and
+                        // leaks its GDI faces on every first block message).
+                        static SNGFont s_font;
+                        static bool s_bFontCreated = false;
+                        if ( !s_bFontCreated )
+                        {
+                            s_font.CreateFaces(2, 10, WideToLString(GetUiText(L"UIC_STT_FONTNAME")).c_str(), 0, 0, 0);
+                            s_bFontCreated = true;
+                        }
+                        m_pBlockDetailWnd->SetFontHandle((int)(INT_PTR)&s_font);
                         m_pBlockDetailWnd->SetLayoutValue1(0);
                         m_pBlockDetailWnd->SetText(L"[Block Detail]");
                     }
