@@ -3561,8 +3561,8 @@ BYTE CBasicQuest::IsInSharedParty(IGObj* pPlayer)
 // quest: the index list 0 .. byIndexCount, the scalars (QuestScript::CopyQuestReward), then
 // every _RefQuestRewardItems row: group 0 into the item map (an item already there adds its
 // count; the lookups are find 0x5A2090), groups 1 .. 5 into the group map
-// (QuestScript::LoadRewardGroups' rules; a group above 5 ends the load with 0, the block
-// leaks). Finally the block is added under the key slot 57 makes (AddReward). Without a
+// (QuestScript::LoadRewardGroups' rules; a group above 5 ends the load with 0 and the block is
+// deleted, which the binary leaks). Finally the block is added under the key slot 57 makes (AddReward). Without a
 // reward row: asserted, logged, 0.
 int CBasicQuest::LoadReward(DWORD dwQuestID, BYTE byIndexCount)
 {
@@ -3615,7 +3615,10 @@ int CBasicQuest::LoadReward(DWORD dwQuestID, BYTE byIndexCount)
                 continue;
             }
             if (byGroup > 5)
+            {
+                delete pReward;
                 return 0;
+            }
             sQuestReward::GroupMap::iterator it = pReward->m_mapGroup.find(byGroup);
             if (it == pReward->m_mapGroup.end())
             {
