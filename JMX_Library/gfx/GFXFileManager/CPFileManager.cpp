@@ -1281,6 +1281,9 @@ static const char s_szFilesNotAFile[] =
 // 0x10032A70: "the folder does not exist."
 static const char s_szFilesNoFolder[] =
     "\xC6\xFA\xB4\xF5\xB0\xA1 \xC1\xB8\xC0\xE7 \xC7\xCF\xC1\xF6 \xBE\xCA\xB4\xC2\xB4\xD9.";
+// Not in the original (it shows s_szFilesNoFolder): "an unsupported access mode."
+static const char s_szFilesBadAccess[] =
+    "\xC1\xF6\xBF\xF8 \xC7\xCF\xC1\xF6 \xBE\xCA\xB4\xC2 \xC1\xA2\xB1\xD9 \xB8\xF0\xB5\xE5\xC0\xCC\xB4\xD9.";
 // 0x10032A8C: "the file name is too long."
 static const char s_szFilesNameTooLong[] =
     "\xC6\xC4\xC0\xCF \xC0\xCC\xB8\xA7\xC0\xCC \xB3\xCA\xB9\xAB \xB1\xE6\xB4\xD9.";
@@ -1592,11 +1595,10 @@ BOOL CPFileManager::GetFileName(HANDLE hFile, char* pszOut, DWORD cchOut)
     }
 
     SOpenFile& file = it->second;
-    if (m_bLocked)
+    if (file.pszLockName != NULL)
     {
-        // BUG(GFX-006): the lock state of now, not of the open: a file opened outside this lock
-        // has no valid pszLockName (uninitialised, or a key of an earlier lock cache).
-        strcpy(pszOut, file.pszLockName);
+        // Opened through the lock cache (UnlockDirectory clears the pointer).
+        lstrcpynA(pszOut, file.pszLockName, (int)cchOut);
     }
     else
     {
@@ -1797,9 +1799,8 @@ HANDLE CPFileManager::OpenFile(const std::string& strName, DWORD dwAccess, DWORD
 
     if (dwAccess != GENERIC_WRITE)
     {
-        // BUG(GFX-005): an unknown access mode reports the "folder does not exist" text.
-        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesNoFolder, "false"))
-            MessageBoxA(m_hWnd, s_szFilesNoFolder, s_szFilesNoCaption, 0);
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesBadAccess, "false"))
+            MessageBoxA(m_hWnd, s_szFilesBadAccess, s_szFilesNoCaption, 0);
         return INVALID_HANDLE_VALUE;
     }
     if (!m_bWritable)
@@ -2034,9 +2035,11 @@ BOOL CPFileManager::ImportFile(const char* pszSrcDir, const char* pszDstDir,
 
     if (findHandle.bFound)
     {
-        // BUG(GFX-009): the original returns here without closing hSrc.
         if (!bOverwrite)
+        {
+            ::CloseHandle(hSrc);
             return FALSE;
+        }
 
         BOOL bRemoved = TRUE;
         if (findData.byType == PACK_OBJ_DIRECTORY)
@@ -2217,6 +2220,12 @@ BOOL CPFileManager::UnlockDirectory()
         return FALSE;
     }
 
+    // The files opened through the cache lose their key text with it.
+    for (stdext::hash_map<int, SOpenFile>::iterator it = m_openFiles.begin();
+         it != m_openFiles.end(); ++it)
+    {
+        it->second.pszLockName = NULL;
+    }
     m_bLocked = 0;
     m_lockCache.clear();
     return TRUE;
