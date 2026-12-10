@@ -1430,11 +1430,11 @@ void CIFWorldMap::LoadMapOverlays(DWORD dwMapId)
                 pOverlay->font.AddMaskSlot(CGFontTexture::SLOT_ALL, CGFontTexture::STYLE_BOLD);
             else
                 pOverlay->font.ClearMaskSlot(CGFontTexture::SLOT_ALL, CGFontTexture::STYLE_BOLD);
-            // BUG(CL-2031): the third flag sets the shadow bit again (the italic bit is never set).
+            // The third flag is the italic bit (the original sets the shadow bit again).
             if ( pLocal->abyFlag[2] )
-                pOverlay->font.AddMaskSlot(CGFontTexture::SLOT_ALL, CGFontTexture::STYLE_SHADOW);
+                pOverlay->font.AddMaskSlot(CGFontTexture::SLOT_ALL, CGFontTexture::STYLE_ITALIC);
             else
-                pOverlay->font.ClearMaskSlot(CGFontTexture::SLOT_ALL, CGFontTexture::STYLE_SHADOW);
+                pOverlay->font.ClearMaskSlot(CGFontTexture::SLOT_ALL, CGFontTexture::STYLE_ITALIC);
             pOverlay->strName = pLocal->strNameCode;
 
             // The label, with an arrow before (1) or after (2) it.
