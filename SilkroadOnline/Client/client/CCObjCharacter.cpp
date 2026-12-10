@@ -1188,9 +1188,10 @@ void CCObjCharacter::AddEquipmentSetSlot(BYTE nBit, DWORD dwItemId)
 void CCObjCharacter::RemoveEquipmentSetSlot(BYTE nBit, DWORD dwItemId)
 {
     g_GlobalDataManager.FindSetItemGroup(g_GlobalDataManager.GetItemData(dwItemId)->dwSetId);
-    // BUG(CL-1903): the set is assumed tracked (no end check), and an emptied tracker is erased
-    // without being freed.
+    // A set that is not tracked is left alone; an emptied tracker is freed (as ClearEquipmentSets).
     EquipSetMap::iterator it = m_mapEquipSets.find(g_GlobalDataManager.GetItemData(dwItemId)->dwSetId);
+    if (it == m_mapEquipSets.end())
+        return;
     SEquipSetTrack* pTrack = it->second;
     const DWORD dwBit = 1u << nBit;
     if (pTrack->dwSlotMask & dwBit)
@@ -1199,7 +1200,10 @@ void CCObjCharacter::RemoveEquipmentSetSlot(BYTE nBit, DWORD dwItemId)
         --pTrack->nCount;
     }
     if (!pTrack->dwSlotMask)
+    {
+        free(pTrack);   // allocated with operator new (malloc in this CRT)
         m_mapEquipSets.erase(it);
+    }
 }
 
 // 0xA60080
@@ -1237,8 +1241,10 @@ void CCObjCharacter::RemoveEquipmentSetItem(DWORD dwItemId)
 {
     const SItemRecord* pItem = g_GlobalDataManager.GetItemData(dwItemId);
     g_GlobalDataManager.FindSetItemGroup(pItem->dwSetId);
-    // BUG(CL-1903): as RemoveEquipmentSetSlot (no end check, the emptied tracker leaks).
+    // As RemoveEquipmentSetSlot: an untracked set is left alone, an emptied tracker is freed.
     EquipSetMap::iterator it = m_mapEquipSets.find(g_GlobalDataManager.GetItemData(dwItemId)->dwSetId);
+    if (it == m_mapEquipSets.end())
+        return;
     SEquipSetTrack* pTrack = it->second;
     const DWORD dwBit = 1u << GetEquipSlotFromTypeId(pItem->wTypeBits);
     if (pTrack->dwSlotMask & dwBit)
@@ -1247,7 +1253,10 @@ void CCObjCharacter::RemoveEquipmentSetItem(DWORD dwItemId)
         pTrack->dwSlotMask &= ~dwBit;
     }
     if (!pTrack->dwSlotMask)
+    {
+        free(pTrack);   // allocated with operator new (malloc in this CRT)
         m_mapEquipSets.erase(it);
+    }
 }
 
 // 0xA60220

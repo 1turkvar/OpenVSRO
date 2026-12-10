@@ -346,7 +346,6 @@ int CResourceMgr::AcquireResObject(DWORD dwPackedType, const LString& strKey, vo
 }
 
 // 0xBEBBD0
-// BUG(CL-1905): when the cache no longer holds the object's key, the object is never destroyed.
 int CResourceMgr::ReleaseResObjectRef(IResObject* pResource)
 {
     CResObject* pObject = static_cast<CResObject*>(pResource);
@@ -354,12 +353,20 @@ int CResourceMgr::ReleaseResObjectRef(IResObject* pResource)
     if (nRemaining)
         return nRemaining;
 
+    // The cache entry of the object is dropped and the object destroyed. When its own key does not lead
+    // to it, the entry is looked up by the object (and the object destroyed even without one).
     ResourceCache::iterator it = m_resCache.find(pObject->m_strCacheKey);
-    if (it != m_resCache.end())
+    if (it == m_resCache.end() || it->second != static_cast<void*>(pObject))
     {
-        m_resCache.erase(it);
-        DestroyResObject(pResource);
+        for (it = m_resCache.begin(); it != m_resCache.end(); ++it)
+        {
+            if (it->second == static_cast<void*>(pObject))
+                break;
+        }
     }
+    if (it != m_resCache.end())
+        m_resCache.erase(it);
+    DestroyResObject(pResource);
     return nRemaining;
 }
 

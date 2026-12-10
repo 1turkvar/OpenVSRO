@@ -232,7 +232,8 @@ static IDirect3DTexture9* InitializeWaterBumpTexture(D3DFORMAT /*format*/)
     if ( g_RStateMgr.m_pDevice->CreateTexture(desc.Width, desc.Height, 1, 0, D3DFMT_V8U8, D3DPOOL_MANAGED,
                                               &pBumpTexture, NULL) < 0 )
     {
-        return NULL;    // BUG(CL-1700): the loaded source texture is not released
+        pSource->Release();
+        return NULL;
     }
 
     D3DLOCKED_RECT sourceRect;
