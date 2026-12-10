@@ -1463,9 +1463,9 @@ int CIFConsole::CmdGetCurPosCam(LVector<LWString>::Type& vecArgs)
     if ( !g_pLocalPlayer || vecArgs.size() != 1 )
         return 0;
     const SGFXCamera& camera = g_pMainFrame->m_Camera;
-    wchar_t szText[100];
-    // BUG(CL-2169): the formatted text is longer than the 100-character buffer (swprintf_s fails).
-    swprintf_s(szText, 100, L"Region(rx=%d,rz=%d) Pos(%.2f, %.2f,%.2f) Rot(%.3f, %.3f, %.3f, %.3f) ",
+    // (The original's buffer has 100 characters, too few for the text: swprintf_s fails.)
+    wchar_t szText[256];
+    _snwprintf_s(szText, 256, _TRUNCATE, L"Region(rx=%d,rz=%d) Pos(%.2f, %.2f,%.2f) Rot(%.3f, %.3f, %.3f, %.3f) ",
                LOBYTE(g_pLocalPlayer->m_wRegionId), HIBYTE(g_pLocalPlayer->m_wRegionId),
                camera.vLookAt.x, camera.vLookAt.y, camera.vLookAt.z,
                camera.fPitch, camera.fYaw, camera.fRoll, camera.fDistance);
