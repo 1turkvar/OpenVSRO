@@ -47,11 +47,11 @@ BOOL CClientProcessBase<TDerived, TData>::Initialize(void* pOwner, void* pParam)
     m_aHandler[CLIENT_MSG_FILE_FAILED]      = &CClientProcessBase::OnMsg_1006;
     static_cast<TDerived*>(this)->RegisterOwnHandlers();
     m_pOwner = pOwner;
-    // BUG(CL-0973): TRUE even when timeSetEvent fails.
+    // FALSE when the timer cannot be created.
     m_uTimerID = timeSetEvent(1666, 1000, OnTimerEvent, (DWORD_PTR)pOwner, TIME_PERIODIC);
     m_bIdentified = FALSE;
     m_pMassive = NULL;
-    return TRUE;
+    return m_uTimerID != 0;
 }
 
 template <class TDerived, class TData>
