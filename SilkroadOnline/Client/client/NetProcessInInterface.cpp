@@ -2584,8 +2584,8 @@ void CNetProcessIn::OnControllerFlags(CMsgStreamBuffer* pMsg)
     if ( !g_pLocalPlayer )
         return;
     // The number of the highest set flag bit (1-based; 0 for no flag).
-    // BUG(CL-1936): an arithmetic shift: with bit 63 set the value never reaches 0 (endless loop).
-    __int64 nFlags = (__int64)(((unsigned __int64)dwFlagsHigh << 32) | dwFlagsLow);
+    // A logical shift (the original's arithmetic shift never reaches 0 with bit 63 set).
+    unsigned __int64 nFlags = ((unsigned __int64)dwFlagsHigh << 32) | dwFlagsLow;
     DWORD dwBits = 0;
     while ( nFlags )
     {
@@ -2949,10 +2949,13 @@ void CNetProcessIn::OnJobRanking(CMsgStreamBuffer* pMsg)
         *pMsg >> byJobType;
         *pMsg >> byRanking;
         *pMsg >> byRowCount;
-        // BUG(CL-1938): a job type outside 1 .. 3 has no list (NULL), which the original dereferences.
+        // A job type outside 1 .. 3 has no list (NULL): no rows and no window (the original
+        // dereferences it).
         if ( byRanking == JOB_RANKING_ACTIVE )
         {
             LList<SGInterfaceTextRowA>::Type* pRows = g_pCGInterface->GetTextRowListA(byJobType);
+            if ( !pRows )
+                return;
             pRows->clear();
             for ( int nRow = 0; nRow < byRowCount; ++nRow )
             {
@@ -2969,6 +2972,8 @@ void CNetProcessIn::OnJobRanking(CMsgStreamBuffer* pMsg)
         else if ( byRanking == JOB_RANKING_CONTRIBUTION )
         {
             LList<SGInterfaceTextRowB>::Type* pRows = g_pCGInterface->GetTextRowListB(byJobType);
+            if ( !pRows )
+                return;
             pRows->clear();
             for ( int nRow = 0; nRow < byRowCount; ++nRow )
             {

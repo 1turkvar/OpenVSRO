@@ -939,8 +939,11 @@ void CNetProcessIn::OnEventState(CMsgStreamBuffer* pMsg)
     BYTE byState = 0;
     *pMsg >> dwEventId;
     *pMsg >> byState;
-    // BUG(CL-1937): an event id without an eventdata.txt record is a NULL dereference.
-    g_GlobalDataManager.FindEventData(dwEventId)->dwID = byState;   // the running state
+    // An event id without an eventdata.txt record is ignored (the original writes through NULL).
+    SEventData* pEvent = g_GlobalDataManager.FindEventData(dwEventId);
+    if ( !pEvent )
+        return;
+    pEvent->dwID = byState;   // the running state
     if ( byState == EVENT_STATE_ENDED )
     {
         if ( dwEventId == EVENT_SNOW )
@@ -1379,7 +1382,9 @@ void CNetProcessIn::OnItemUnequipped(CMsgStreamBuffer* pMsg)
     else
         pUser->SetEquipVisual(bySlot, 0, 0);
     pUser->RefreshModel();
-    // BUG(CL-1930): pItem is used here without the NULL test above (an unknown item id crashes).
+    // An unknown item id ends here (the original reads through the NULL record).
+    if ( !pItem )
+        return;
     if ( CItemEffect::GetInstance()->AttachEffect(ITEM_EFFECT_UNEQUIP, pItem->strCodeName, pItem->wTypeBits, pUser) )
         return;
 
