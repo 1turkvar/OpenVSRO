@@ -23,13 +23,10 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [CL-008](CL-008.md) | sro_client CTga | wrong | TGA row order bit and run-length packets crossing a row |
 | [CL-009](CL-009.md) | sro_client CTga | wrong | Save writes 4 * width bytes per row whatever the bit depth |
 | [CL-010](CL-010.md) | sro_client CLDibMem | minor | Create leaks the window DC on its failure paths |
-| [CL-011](CL-011.md) | sro_client CLDibMem | crash | FadeOut with 0 steps divides by zero |
 | [CL-012](CL-012.md) | sro_client CLDibMem | minor | The destructor clears the handles before releasing them |
-| [CL-013](CL-013.md) | sro_client CArrayList | crash | Remove has no range check |
 | [CL-014](CL-014.md) | sro_client CItemReuseDelayManager | minor | The delay rate divides by a zero total time |
 | [CL-0930](CL-0930.md) | sro_client CLDDRAW | minor | ReleaseDirectDraw clears the DirectDraw pointer before releasing it (leak; unreachable) |
 | [CL-0931](CL-0931.md) | sro_client CLDDRAW | minor | Lock passes sizeof(DDSURFACEDESC) as the DDSURFACEDESC2 size (lock fails; unreachable) |
-| [CL-0960](CL-0960.md) | sro_client CMsgStreamBuffer | crash | Data constructor accepts a negative size; copy mode turns it into a huge `memcpy` |
 | [CL-0961](CL-0961.md) | sro_client CMsgStreamBuffer | minor | Data constructor leaves no trailing node on an exact 4096 multiple, unlike WriteBytes |
 | [CL-0962](CL-0962.md) | sro_client CMsgStreamBuffer | minor | Destructor frees the chain but leaves `m_pHead` dangling |
 | [CL-0963](CL-0963.md) | sro_client CMsgStreamBuffer | wrong | ReadBytes signed bound check is bypassed by a negative size or overflow |

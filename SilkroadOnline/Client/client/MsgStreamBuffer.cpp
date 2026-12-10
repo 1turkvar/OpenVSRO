@@ -67,6 +67,8 @@ CMsgStreamBuffer::CMsgStreamBuffer(WORD wMsgID, const void* pData, int nSize, in
     m_wMsgID = wMsgID;
     m_nMode = bCopy ? 0 : 2;
     m_nRead = 0;
+    if (nSize < 0)
+        nSize = 0;                // the original takes a negative size (a huge memcpy)
     m_nWritten = nSize;
 
     SMsgStreamNode* node = AllocNode();
@@ -74,8 +76,7 @@ CMsgStreamBuffer::CMsgStreamBuffer(WORD wMsgID, const void* pData, int nSize, in
     m_pCur = node;
 
     const char* src = static_cast<const char*>(pData);
-    int remaining = nSize;    // BUG(CL-0960): a negative nSize is accepted; in copy mode the memcpy
-                              // size becomes a huge unsigned value.
+    int remaining = nSize;
     for (;;)
     {
         if (bCopy)
