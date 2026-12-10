@@ -816,19 +816,21 @@ CRTNavMesh* CMapLoader::LoadResourceMesh(const std::string* pstrName)
             SetFileAttributesA(szFileName, dwAttributes & ~FILE_ATTRIBUTE_READONLY);
         std::string strDir = szFileName;
         strDir = strDir.substr(0, strDir.rfind('\\') + 1);
-        // BUG(GS-3651): the two failures below return NULL for a mesh that was loaded; the mesh
-        // is neither cached nor given back to its pool.
+        // The two failures below return NULL for a mesh that was loaded; the mesh goes back to
+        // its pool (the binary leaks it).
         if (!MakeDirectoryPath(std::string(strDir.c_str())))
         {
             // "Folder creation failed"
             MessageBoxA(NULL, strDir.c_str(), "\xC6\xFA\xB4\xF5 \xBB\xFD\xBC\xBA \xBD\xC7\xC6\xD0",
                         0);
+            g_poolNavMeshObj.Free(static_cast<CRTNavMeshObj*>(pMesh));
             return NULL;
         }
         if (!CopyFileA(szExisting, szFileName, FALSE))
         {
             // "Copy failed"
             MessageBoxA(NULL, strMeshName.c_str(), "\xBA\xB9\xBB\xE7 \xBD\xC7\xC6\xD0", 0);
+            g_poolNavMeshObj.Free(static_cast<CRTNavMeshObj*>(pMesh));
             return NULL;
         }
         dwAttributes = GetFileAttributesA(szFileName);

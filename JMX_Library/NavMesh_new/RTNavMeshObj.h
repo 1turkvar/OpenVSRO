@@ -313,7 +313,7 @@ public:
     // sub_9BA770 (__fastcall mesh, file manager; path pushed): rewrites the mesh of the file:
     // the header and the first dwKeepSize bytes of the old file are kept, Save writes the mesh
     // behind them, then the header (with the new flags) again at the start. FALSE for no mesh
-    // or when a file does not open (see BUG(GS-3310)).
+    // or when a file does not open.
     static BOOL SaveFile(CRTNavMeshObj* pMesh, IFileManager* pFileManager,
                          const char* pszPath);
     // sub_9B9EF0 (pC in ebx, pB in edi, pA in esi; the builder): the triangle is good: A and B

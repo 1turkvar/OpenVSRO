@@ -1623,7 +1623,7 @@ BOOL CRTNavMeshObj::SaveFile(CRTNavMeshObj* pMesh, IFileManager* pFileManager,
 
     if (!pFileManager->OpenArchive(&arWrite, pszPath, GENERIC_WRITE, 0))
     {
-        // BUG(GS-3310): the kept bytes (pKeep) are not freed on this path.
+        ::operator delete(pKeep);
         return FALSE;
     }
     arWrite.Write(pKeep, header.dwKeepSize);
