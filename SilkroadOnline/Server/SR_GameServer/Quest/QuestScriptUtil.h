@@ -513,7 +513,7 @@ inline BOOL CreatePartyInstance(CBasicQuest* pQuest, IGObj* pLeader, DWORD dwDur
 
 // The pay page (3) of the talk of the item quests (slot 22 of CQNO_EU_EASTEU_1 (inline there),
 // CQNO_CA_WAREHOUSE_3, ...; one copy per quest in the binary, C127): without quest data the log
-// "don`t have QuestData" (BUG(GS-2464): the code name with %d); else pay step 1, saved, slot 65
+// "don`t have QuestData"; else pay step 1, saved, slot 65
 // (pNPC, 1): a failure logs "fail pay quest", a success takes the quest items (the class's own
 // slot 103, TakeQuestItems; a failure logs "fail Delete quest item"). TRUE when slot 65 paid.
 template <class TQuest>
@@ -522,7 +522,7 @@ inline BOOL PayAndTakeItems(TQuest* pQuest, IGObj* pPlayer, IGObj* pNPC)
     sBasicQuestData* pData = GetQuestData<sBasicQuestData>(pPlayer, pQuest->m_dwID);
     if (!pData)
     {
-        g_pEventGameServer->Log(0x2000000, "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+        g_pEventGameServer->Log(0x2000000, "fail pay quest. because don`t have QuestData : %s[%d] - >%s",
                                 pQuest->m_strCodeName.c_str(), pQuest->m_dwID, pPlayer->GetCharName());
         return FALSE;
     }
@@ -543,7 +543,7 @@ inline BOOL PayAndTakeItems(TQuest* pQuest, IGObj* pPlayer, IGObj* pNPC)
 // Event 14 of the catch quests (slot 32, group Q075: CQNO_EU_EASTEU_11_1 / 17_1; one copy per
 // quest in the binary, C127; CQNO_EU_EASTEU_5's also resets the time limit): the BYTE +2 (the
 // fetch countdown) and the catch seconds (+4) counted down. At 0 pszEnd, the COS deleted (a
-// missing one logs "don`t have Catch Mob", BUG(GS-2464) %d), m_w0A 5, the status 1 (1, 1) and
+// missing one logs "don`t have Catch Mob"), m_w0A 5, the status 1 (1, 1) and
 // slot 69; at 10 / 5 seconds psz10 / psz5. Every 10 seconds the time limit is resent. The binary
 // returns a char: 0 without quest data or catch time, else SaveQuestNow's low byte.
 // bClearTimeLimit (CQNO_TQ_FINDTHIEF_2, the CQNO_EU_EASTEU_5 shape): at 0 the time limit is
@@ -570,7 +570,7 @@ inline int CatchTimerTick(CBasicQuest* pQuest, IGObj* pPlayer, const char* pszEn
         if (!pPlayer->SearchHaveCatchMob(pQuest->m_pCatchMonster->m_dwRefObjID))
         {
             g_pEventGameServer->Log(0x2000000,
-                                    "fail pay quest. because don`t have Catch Mob : %d[%d] - >%s",
+                                    "fail pay quest. because don`t have Catch Mob : %s[%d] - >%s",
                                     pQuest->m_strCodeName.c_str(), pQuest->m_dwID,
                                     pPlayer->GetCharName());
         }
@@ -984,9 +984,8 @@ inline int HwanItemTalk(TQuest* pQuest, IGObj* pNPC, int nKind, IGObj* pPlayer,
         sBasicQuestData* pPayData = GetQuestData<sBasicQuestData>(pPlayer, dwID);
         if (!pPayData)
         {
-            // BUG(GS-2464): the code name is formatted with %d (as GS-2463).
             g_pEventGameServer->Log(0x2000000,
-                                    "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                                    "fail pay quest. because don`t have QuestData : %s[%d] - >%s",
                                     pQuest->m_strCodeName.c_str(), dwID, pPlayer->GetCharName());
             break;
         }
@@ -1444,9 +1443,8 @@ inline int TombTalk(CBasicQuest* pQuest, IGObj* pNPC, int nKind, IGObj* pPlayer,
         sBasicQuestData* pPayData = GetQuestData<sBasicQuestData>(pPlayer, dwID);
         if (!pPayData)
         {
-            // BUG(GS-2464): the code name is formatted with %d (as GS-2463).
             g_pEventGameServer->Log(0x2000000,
-                                    "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                                    "fail pay quest. because don`t have QuestData : %s[%d] - >%s",
                                     pQuest->m_strCodeName.c_str(), dwID, pPlayer->GetCharName());
             break;
         }
@@ -1675,9 +1673,8 @@ inline int DialogChainTalk(CBasicQuest* pQuest, IGObj* pNPC, int nEvent, int nKi
         sBasicQuestData* pPayData = GetQuestData<sBasicQuestData>(pPlayer, dwID);
         if (!pPayData)
         {
-            // BUG(GS-2464): the code name is formatted with %d (as GS-2463).
             g_pEventGameServer->Log(0x2000000,
-                                    "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                                    "fail pay quest. because don`t have QuestData : %s[%d] - >%s",
                                     pQuest->m_strCodeName.c_str(), dwID, pPlayer->GetCharName());
         }
         else
@@ -1979,7 +1976,7 @@ inline int InstanceRewardTalk(CBasicQuest* pQuest, IGObj* pNPC, int nKind, IGObj
         else
         {
             g_pEventGameServer->Log(0x2000000,
-                                    "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                                    "fail pay quest. because don`t have QuestData : %s[%d] - >%s",
                                     pQuest->m_strCodeName.c_str(), dwID, pPlayer->GetCharName());
         }
     }
@@ -2054,7 +2051,7 @@ inline int RestartThenEvent05(TQuest* pQuest, IGObj* pObj, int nEvent, int nKind
 // sub_8EC2B0 (C133; slot 32 of CQNO_TQ_BAEKRYOUNG_14 / 16, one body by identical code folding,
 // QNO_TQ_BAEKRYOUNG_16.cpp by address; the slots forward here): event 14 in the quest's world
 // (m_570): the fetch countdown (+2) and the catch seconds (+4) counted down; at 0 the COS is
-// deleted (a missing one logs "don`t have Catch Mob", BUG(GS-2464) %d), the status 1 (1, 1) and
+// deleted (a missing one logs "don`t have Catch Mob"), the status 1 (1, 1) and
 // slot 69. The binary returns a char: 0 without quest data; in another world the world ID word
 // (the high word is the quest data's); the catch time 0: the byte 0; else SaveQuestNow's low
 // byte.
@@ -2079,7 +2076,7 @@ inline int InstanceCatchTick(CBasicQuest* pQuest, IGObj* pPlayer)
         if (!pPlayer->SearchHaveCatchMob(pQuest->m_pCatchMonster->m_dwRefObjID))
         {
             g_pEventGameServer->Log(0x2000000,
-                                    "fail pay quest. because don`t have Catch Mob : %d[%d] - >%s",
+                                    "fail pay quest. because don`t have Catch Mob : %s[%d] - >%s",
                                     pQuest->m_strCodeName.c_str(), pQuest->m_dwID,
                                     pPlayer->GetCharName());
         }

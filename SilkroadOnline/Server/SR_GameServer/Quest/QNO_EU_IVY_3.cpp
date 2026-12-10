@@ -269,9 +269,8 @@ int CQNO_EU_IVY_2::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPla
         sBasicQuestData* pPayData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
         if (!pPayData)
         {
-            // BUG(GS-2464): the code name is formatted with %d (as GS-2463).
             g_pEventGameServer->Log(0x2000000,
-                                    "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                                    "fail pay quest. because don`t have QuestData : %s[%d] - >%s",
                                     m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
         }
         else
@@ -721,18 +720,17 @@ int CQNO_EU_IVY_3::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPla
         sBasicQuestData* pPayData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
         if (!pPayData)
         {
-            // BUG(GS-2464): the code name is formatted with %d (as GS-2463).
             g_pEventGameServer->Log(0x2000000,
-                                    "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                                    "fail pay quest. because don`t have QuestData : %s[%d] - >%s",
                                     m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
             break;
         }
         if (!QuestScript::InquireItem(pPlayer, s_pszIvy3Proof, 2, (DWORD)-1))
         {
-            // BUG(GS-2464): %d for the code name. BUG(GS-3754): the return skips
+            // BUG(GS-3754): the return skips
             // TerminateMenu / UpdateSpots, the menu stays open.
             return g_pEventGameServer->Log(
-                0x2000000, "fail pay quest. because don`t have Catch Mob : %d[%d] - >%s",
+                0x2000000, "fail pay quest. because don`t have Catch Mob : %s[%d] - >%s",
                 m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
         }
         pPayData->m_byPayStep = 1;

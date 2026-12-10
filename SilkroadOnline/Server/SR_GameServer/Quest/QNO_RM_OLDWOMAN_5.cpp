@@ -96,7 +96,7 @@ int QNO_RM_OLDWOMAN_6::OnUpdate::Handle(CGameEventArg* pArg)
     {
         if (!*pSpawned)
         {
-            // BUG(GS-3950): the timer is an 8-byte value with an unwritten high DWORD.
+            // In the binary the timer is an 8-byte value with an unwritten high DWORD.
             QUEST_UPDATE_SPAWN_UNIQUE(QNO_RM_OLDWOMAN_6, "MOB_QT_01_TAHOMET", "TAHOMET",
                 {
                     __int64 nTimer = *pElapsed + 2000;
@@ -475,9 +475,8 @@ int CQNO_RM_OLDWOMAN_6::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj*
             sBasicQuestData* pPayData = (sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData(m_dwID);
             if (!pPayData)
             {
-                // BUG(GS-2464): the code name is formatted with %d (as GS-2463).
                 g_pEventGameServer->Log(0x2000000,
-                                        "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                                        "fail pay quest. because don`t have QuestData : %s[%d] - >%s",
                                         m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
                 break;
             }
@@ -917,9 +916,8 @@ int CQNO_RM_OLDWOMAN_5::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj*
         sBasicQuestData* pPayData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
         if (!pPayData)
         {
-            // BUG(GS-2464): the code name is formatted with %d (as GS-2463).
             g_pEventGameServer->Log(0x2000000,
-                                    "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                                    "fail pay quest. because don`t have QuestData : %s[%d] - >%s",
                                     m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
             break;
         }

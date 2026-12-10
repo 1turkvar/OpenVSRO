@@ -346,9 +346,8 @@ int CQNO_RM_OLDWOMAN_2::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj*
             }
             else
             {
-                // BUG(GS-2464): the code name is formatted with %d (as GS-2463).
                 g_pEventGameServer->Log(0x2000000,
-                                        "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                                        "fail pay quest. because don`t have QuestData : %s[%d] - >%s",
                                         m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
             }
             break;

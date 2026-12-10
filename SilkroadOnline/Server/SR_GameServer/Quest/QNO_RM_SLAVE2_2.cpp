@@ -277,9 +277,8 @@ int CQNO_RM_SLAVE2_2::OnSecondNPCTalk(IGObj* pNPC, int /*nEvent*/, int nKind, IG
                 }
                 else
                 {
-                    // BUG(GS-2464): the code name is formatted with %d (as GS-2463).
                     g_pEventGameServer->Log(
-                        0x2000000, "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                        0x2000000, "fail pay quest. because don`t have QuestData : %s[%d] - >%s",
                         m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
                 }
             }

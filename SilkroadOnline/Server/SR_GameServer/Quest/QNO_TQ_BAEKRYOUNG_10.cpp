@@ -58,7 +58,7 @@ QUEST_ON_ENTER_WORLD_SCRIPT(QNO_TQ_BAEKRYEOUNG_10, (void)0)
 // an assert, the user leaves and 2); the world is closed (slot 30). Then the end check: a user
 // with no achievement count of the quest ends it (0) while its status is 1, else it leaves;
 // when none ended it the world is closed and the handler unlinks itself. 0.
-// BUG(GS-3950): _Step 1 is an 8-byte value with an unwritten high DWORD.
+// In the binary _Step 1 is an 8-byte value with an unwritten high DWORD.
 int QNO_TQ_BAEKRYEOUNG_10::OnUpdate::Handle(CGameEventArg* pArg)
 {
     IGObj* pPlayer = NULL;
@@ -310,9 +310,8 @@ int CQNO_TQ_BAEKRYOUNG_10::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGO
         sBasicQuestData* pPayData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
         if (!pPayData)
         {
-            // BUG(GS-2464): the code name is formatted with %d (as GS-2463).
             g_pEventGameServer->Log(0x2000000,
-                                    "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                                    "fail pay quest. because don`t have QuestData : %s[%d] - >%s",
                                     m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
             break;
         }

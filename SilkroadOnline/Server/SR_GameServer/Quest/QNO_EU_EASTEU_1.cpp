@@ -134,9 +134,8 @@ int CQNO_EU_EASTEU_1::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* p
             sBasicQuestData* pPayData = East1Data(pPlayer, m_dwID);
             if (!pPayData)
             {
-                // BUG(GS-2464): the code name is formatted with %d (as GS-2463).
                 g_pEventGameServer->Log(0x2000000,
-                                        "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                                        "fail pay quest. because don`t have QuestData : %s[%d] - >%s",
                                         m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
             }
             else

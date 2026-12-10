@@ -1510,9 +1510,9 @@ int CBasicQuest::OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer)
             }
             else
             {
-                // BUG(GS-2463): the code name is formatted with %d.
+                // %s for the code name (the binary formats it with %d).
                 g_pEventGameServer->Log(0x2000000,
-                                        "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                                        "fail pay quest. because don`t have QuestData : %s[%d] - >%s",
                                         CodeName(), m_dwID, pPlayer->GetCharName());
             }
             break;
@@ -3575,9 +3575,9 @@ int CBasicQuest::LoadReward(DWORD dwQuestID, BYTE byIndexCount)
     }
     m_byRewardIndexCount = byIndexCount;
     sQuestReward* pReward = new sQuestReward;
-    // BUG(GS-2462): byIndexCount + 1 entries are written; above 7 they run over m_adw00 into
-    // the gold, exp ... (overwritten right after up to index 12).
-    for (int i = 0; i <= byIndexCount; ++i)
+    // At most the 8 entries of m_adw00 are written (the binary writes byIndexCount + 1 and runs
+    // into the gold, exp ... above 7, which the copy right after overwrites up to index 12).
+    for (int i = 0; i <= byIndexCount && i < 8; ++i)
         pReward->m_adw00[i] = (DWORD)i;
     QuestScript::CopyQuestReward(pReward, pRow);
     CReferenceData::RefQuestRewardItemGroupMap* pGroups =

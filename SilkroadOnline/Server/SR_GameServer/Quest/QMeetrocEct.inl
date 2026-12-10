@@ -14,7 +14,7 @@
 // at status 2) the reward window (page 3). Kind 1: the menu closed and the spots. Kind 2,
 // status 4: page 1 (page 2 then) answer 5 prepares and starts the quest with the accept text
 // and saves it when the quest data exists (another answer: the no-reward text); page 2 closes.
-// Kind 2 otherwise: page 2 closes; page 3 pays: without quest data the log (BUG(GS-2464)); no
+// Kind 2 otherwise: page 2 closes; page 3 pays: without quest data the log; no
 // free slot the fail text (page 2); else s_nItemCount single items deleted (the first stack
 // each time; a WORD result other than 1 ends the slot), the pay step 1 saved and the reward
 // (slot 67): fully paid (step 8) the achievement, status 4 again (flags 1, 1), saved, slot 62,
@@ -102,9 +102,8 @@ int CQMeetrocEct<TQuest>::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGOb
     sBasicQuestData* pPayData = (sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData(m_dwID);
     if (!pPayData)
     {
-        // BUG(GS-2464): the code name is formatted with %d (as GS-2463).
         g_pEventGameServer->Log(0x2000000,
-                                "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                                "fail pay quest. because don`t have QuestData : %s[%d] - >%s",
                                 m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
         return 0;   // the binary returns Log's eax (void)
     }

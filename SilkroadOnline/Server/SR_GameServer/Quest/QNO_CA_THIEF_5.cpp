@@ -72,7 +72,7 @@ int CQNO_CA_THIEF_5::SetupConfig()
 // "_05", QNO_CA_THIEF_6_1; the text is stored in m_pszTalkAccept of the shared quest object),
 // prepares and starts the quest with that text, then a closed follow-up quest with quest data
 // goes back to status 5 (saved); page 2 closes. Kind 2 otherwise: page 2 / 20 as kind 1, page
-// 4 pays (step 1, slot 65 with 1; the logs, BUG(GS-2464)), every other page closes (the end
+// 4 pays (step 1, slot 65 with 1; the logs), every other page closes (the end
 // chat after a pay) and updates the spots. The quest data read at the start is not tested
 // (NULL is dereferenced as in the binary). The binary returns void: eax is the last call's
 // result here (0 where it ends on a test).
@@ -199,9 +199,8 @@ int CQNO_CA_THIEF_5::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pP
         }
         else
         {
-            // BUG(GS-2464): the code name is formatted with %d (as GS-2463).
             g_pEventGameServer->Log(0x2000000,
-                                    "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                                    "fail pay quest. because don`t have QuestData : %s[%d] - >%s",
                                     m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
         }
         break;

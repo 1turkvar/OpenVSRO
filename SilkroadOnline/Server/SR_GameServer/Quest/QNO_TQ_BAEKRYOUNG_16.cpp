@@ -268,7 +268,7 @@ void CloseScriptInstanceQuest(IGObj* pPlayer, sBasicQuestData* pData, DWORD dwQu
 //   the handler unlinks itself; another status an assert.
 // Then the end check: a user with no achievement count ends it (0) while its status is 1, else it
 // leaves; when none ended it the world is closed and the handler unlinks itself. 0.
-// BUG(GS-3950): _Step 1 and the COS are 8-byte values with unwritten high DWORDs.
+// In the binary _Step 1 and the COS are 8-byte values with unwritten high DWORDs.
 // A failed thief spawn is skipped; a missing reference row of the COS is a failed spawn (2).
 // BUG(GS-3974): step 2 adds the time to the sweep time instead of setting it (the sweep time
 //   becomes about twice the elapsed time plus 141 s: the first sweep comes late).
@@ -561,7 +561,7 @@ QUEST_ON_SETUP_INSTANCE_TIME_WORLD(QNO_CH_HWAN_1_1)
 // QNO_CH_HWAN_1_1::OnEnterWorld::vf01 (0x8F1C80; C140 porter).
 QUEST_ON_ENTER_WORLD_SOLDIER(QNO_CH_HWAN_1_1, "ARCHER")
 
-// QNO_CH_HWAN_1_1::OnUpdate::vf01 (0x8F1130; C140 porter; GS-3950 / GS-3995).
+// QNO_CH_HWAN_1_1::OnUpdate::vf01 (0x8F1130; C140 porter; GS-3995).
 QUEST_ON_UPDATE_HWAN_SOLDIER(QNO_CH_HWAN_1_1,
     "MOB_QT_CH_SOLDIER_01_1", 22966, 893.0f, 52.0f, 1087.0f, QNO_CH_HWAN_1_1::OnDeadForSoldier_1_1,
     "MOB_QT_CH_SOLDIER_01_2", 22966, 893.0f, 52.0f, 1087.0f, QNO_CH_HWAN_1_1::OnDeadForSoldier_1_1,
@@ -594,7 +594,7 @@ QUEST_ON_LEAVE_WORLD_STEP(QNO_TQ_BAEKRYEOUNG_13)
 // the player) and step 3. Then the end check: a user with no achievement count ends it (0) while
 // its status is 1 or 8, else it leaves; when none ended it the handler unlinks itself (the world
 // is not closed). 0.
-// BUG(GS-3950): _Step 1 is an 8-byte value with an unwritten high DWORD.
+// In the binary _Step 1 is an 8-byte value with an unwritten high DWORD.
 int QNO_TQ_BAEKRYEOUNG_13::OnUpdate::Handle(CGameEventArg* pArg)
 {
     IGObj* pPlayer = NULL;
@@ -690,7 +690,7 @@ QUEST_ON_ENTER_WORLD_SCRIPT(QNO_TQ_BAEKRYOUNG_15,
 // QNO_TQ_BAEKRYOUNG_16 offered (PrepareQuestData 1: RaiseEvent 16, 5, 0, the player) and step 3.
 // Then the end check: a user with no achievement count ends it (0) while its status is 1, else
 // it leaves; when none ended it the handler unlinks itself (the world is not closed). 0.
-// BUG(GS-3950): _Step 1 is an 8-byte value with an unwritten high DWORD.
+// In the binary _Step 1 is an 8-byte value with an unwritten high DWORD.
 int QNO_TQ_BAEKRYOUNG_15::OnUpdate::Handle(CGameEventArg* pArg)
 {
     IGObj* pPlayer = NULL;
@@ -785,7 +785,7 @@ QUEST_ON_ENTER_WORLD_SCRIPT_B14(QNO_TQ_BAEKRYEOUNG_16)
 // Then the end check: a user with no achievement count ends it (0) while its status is 1, else
 // it leaves and the player gets "_42"; when none ended it the world is closed and the handler
 // unlinks itself. 0.
-// BUG(GS-3950): _Step 3 is an 8-byte value with an unwritten high DWORD.
+// In the binary _Step 3 is an 8-byte value with an unwritten high DWORD.
 // A missing reference row of the COS is a failed spawn (2), as in _14.
 // BUG(GS-3974): step 0 adds the time to the sweep time instead of setting it (as _14).
 // BUG(GS-3975): status 3 sends "_42" and the quest event 8 to the player once per user instead
@@ -1229,9 +1229,8 @@ int CQNO_TQ_BAEKRYOUNG_17::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGO
         sBasicQuestData* pPayData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
         if (!pPayData)
         {
-            // BUG(GS-2464): the code name is formatted with %d (as GS-2463).
             g_pEventGameServer->Log(0x2000000,
-                                    "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                                    "fail pay quest. because don`t have QuestData : %s[%d] - >%s",
                                     m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
             break;
         }
@@ -1716,7 +1715,7 @@ int CQNO_TQ_BAEKRYOUNG_13::OnSecondNPCTalk(IGObj* pNPC, int /*nEvent*/, int nKin
     sBasicQuestData* pPay = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
     if (!pPay)
         return g_pEventGameServer->Log(0x2000000,
-                                       "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                                       "fail pay quest. because don`t have QuestData : %s[%d] - >%s",
                                        m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
     pPay->m_byPayStep = 1;
     pPlayer->SaveQuestNow(m_dwID);
@@ -1803,7 +1802,7 @@ int CQNO_TQ_BAEKRYOUNG_15::SetupConfig()
 // quest with the accept text, another answer the no-reward text; page 2 closes and updates
 // the spots. Kind 2 otherwise, by page: 0 (page 2) closes the menu, saves the position as the
 // last teleport position and raises the instance (slot 104); 2 only closes; 3 pays (step 1,
-// slot 65 with 1; the logs as in the item quests, BUG(GS-2464)); 20 "_11" with "_12" (page 30);
+// slot 65 with 1; the logs as in the item quests); 20 "_11" with "_12" (page 30);
 // 30 the reward window "_13" (page 3); 0, 3 and the other pages then close the menu, send
 // COMMON_END after a pay (m_dw48C) and update the spots. The binary returns void: eax is the
 // last call's result here (0 not ready, the page / status values otherwise).
@@ -1888,9 +1887,8 @@ int CQNO_TQ_BAEKRYOUNG_15::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGO
         }
         else
         {
-            // BUG(GS-2464): %d with the code name.
             g_pEventGameServer->Log(0x2000000,
-                                    "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                                    "fail pay quest. because don`t have QuestData : %s[%d] - >%s",
                                     m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
         }
         break;
@@ -2237,7 +2235,7 @@ int QNO_TQ_BAEKRYOUNG_17::OnInstanceInvitaionAnswered::Handle(CGameEventArg* pAr
 // status 1 / 7 gets the time limit cleared (slot 113 with 0, 0, 0), the two values are set again
 // from themselves and the handler unlinks itself. 0. (Step 1 with a kill time: after 60 s
 // OnUpdate moves the party to the next world.)
-// BUG(GS-3950): _Step 1 is passed as an 8-byte value with an unwritten high DWORD.
+// In the binary _Step 1 is passed as an 8-byte value with an unwritten high DWORD.
 #define QUEST_B17_ON_DEAD_STAGE(Name, Mob, Talk, StepObj)                                   \
     int QNO_TQ_BAEKRYOUNG_17::Name::Handle(CGameEventArg* pArg)                             \
     {                                                                                       \
@@ -2288,7 +2286,7 @@ QUEST_B17_ON_DEAD_STAGE(OnDeadForBlackSnake, "MOB_QT_TQ_BLACKSNAKE",
 // cleared (slot 113 with 0, 1, 0) at status 8, then _MobKillTime is 0, _DungeonStage goes on,
 // the time limit is cleared again at status 1 / 7 and the teleport is attached (a failure
 // 9999). Then _EVENT_TIMER is _ElapsedTime + 60 s and the handler unlinks itself. 0.
-// BUG(GS-3950): _Step is passed as an 8-byte value with an unwritten high DWORD.
+// In the binary _Step is passed as an 8-byte value with an unwritten high DWORD.
 // 2 without a killer (as the other handlers).
 // BUG(GS-3992): _DungeonStage goes on and the teleport is attached once per user in the
 // stage's world (GS-3970's shape): without such a user the teleport has no capability.
@@ -2403,7 +2401,7 @@ QUEST_ON_PARTY_STATUS_CHANGED(QNO_TQ_BAEKRYOUNG_17, QUEST_PARTY_LEAVE_BAN)
 // event 4) that holds a new OnPartyStatusChanged (kind 1, event 22), an OnAfterActivated (kind
 // 1, event 23) and an OnEventZoneEntered (kind 1, event 25); the handler unlinks itself. 0 after
 // the layer set-up, else 2.
-// BUG(GS-3950): the nine layer values are 8-byte values with unwritten high DWORDs.
+// In the binary the nine layer values are 8-byte values with unwritten high DWORDs.
 int QNO_TQ_BAEKRYOUNG_17::OnEnterWorld::Handle(CGameEventArg* pArg)
 {
     int nResult = 2;
@@ -2515,7 +2513,7 @@ int QNO_TQ_BAEKRYOUNG_17::OnSetupQuest::Handle(CGameEventArg* pArg)
 // Step 3 (the white snake dead) at _EVENT_TIMER: every user leaves and clears the state 13, the
 //   world is closed.
 // Then from step 1 on the end check of QUEST_ON_UPDATE_TQ (the unique's "_09" / "_12" / "_15").
-// BUG(GS-3950): _TOMBGENERAL is passed as an 8-byte value with an unwritten high DWORD.
+// In the binary _TOMBGENERAL is passed as an 8-byte value with an unwritten high DWORD.
 // BUG(GS-3993): the end check keeps its "all dead" flag in _MobKillTime (GS-3972): with the black
 //   or white snake alive a party that was all dead makes step 1 take the flag for a kill: after
 //   60 s the party goes to the next world (from the third world the table is read past its end,

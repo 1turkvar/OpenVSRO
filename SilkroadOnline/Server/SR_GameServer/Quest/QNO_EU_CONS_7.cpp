@@ -149,8 +149,7 @@ int CQNO_EU_CONS_7::OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer
         sBasicQuestData* pPay = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
         if (!pPay)
         {
-            // BUG(GS-2464): the code name is passed for the %d.
-            g_pEventGameServer->Log(0x2000000, "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+            g_pEventGameServer->Log(0x2000000, "fail pay quest. because don`t have QuestData : %s[%d] - >%s",
                                     m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
             break;
         }

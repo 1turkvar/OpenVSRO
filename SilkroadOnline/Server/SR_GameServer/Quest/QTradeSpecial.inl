@@ -148,7 +148,7 @@ int CQTradeSpecial<TQuest>::UpdateSpots(IGObj* pPlayer, IGObj* pNPC)
 // a free inventory slot first, else "_11") gives the mission items (1), prepares the quest
 // data and starts it with the accept text; another answer the no-reward text; page 2 closes
 // and updates the spots. Kind 2 otherwise: page 3 pays (step 1, slot 65 with 1; the logs as in
-// the item quests, BUG(GS-2464)); then the menu closes, COMMON_END after a pay (m_dw48C) and the
+// the item quests); then the menu closes, COMMON_END after a pay (m_dw48C) and the
 // spots. The binary returns int: eax is the last call's result (the status / kind / page
 // values it leaves otherwise, with comments).
 template <class TQuest>
@@ -259,9 +259,8 @@ int CQTradeSpecial<TQuest>::TalkFirstNPC(IGObj* pPlayer, IGObj* pNPC, int nKind)
         }
         else
         {
-            // BUG(GS-2464): %d with the code name.
             g_pEventGameServer->Log(0x2000000,
-                                    "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                                    "fail pay quest. because don`t have QuestData : %s[%d] - >%s",
                                     m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
         }
     }

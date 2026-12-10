@@ -203,10 +203,9 @@ int CQSP_ALL_POTION_3::RaiseEvent(DWORD dwArg1, DWORD dwEvent, DWORD dwKind, DWO
                 if (!pPlayer->UseQuestByCompositeItem(m_dwID))
                 {
                     BSAssertFail();
-                    // BUG(GS-2458): the code name (a string) is formatted with %d (both logs).
                     g_pEventGameServer->Log(
                         0x2000000,
-                        "fail UseQuestByCompositeItem. because don`t have QuestData : %d[%d] - >%s",
+                        "fail UseQuestByCompositeItem. because don`t have QuestData : %s[%d] - >%s",
                         m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
                 }
                 if (pPlayer->GetQuestAchievementCount(m_dwID) == 2)
@@ -219,7 +218,7 @@ int CQSP_ALL_POTION_3::RaiseEvent(DWORD dwArg1, DWORD dwEvent, DWORD dwKind, DWO
             else
             {
                 g_pEventGameServer->Log(
-                    0x2000000, "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                    0x2000000, "fail pay quest. because don`t have QuestData : %s[%d] - >%s",
                     m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
             }
             pCtx->m_dwPage = 20;
