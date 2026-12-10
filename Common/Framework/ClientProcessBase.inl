@@ -182,7 +182,6 @@ void CClientProcessBase<TDerived, TData>::ReadMassiveString(ServerFramework::CMa
     pMassive->Read(&(*pstr)[0], wLen);
 }
 
-// BUG(LD-020): a peer datagram with a wrong pair value is dropped without being released.
 template <class TDerived, class TData>
 void CClientProcessBase<TDerived, TData>::Dispatch(CMsg* pMsg,
                                                    ServerFramework::CMassiveMsg* pMassive)
@@ -217,7 +216,13 @@ void CClientProcessBase<TDerived, TData>::Dispatch(CMsg* pMsg,
             pMassive->Read(&wPairValue, 2);
         }
         if (GetPeerPairValue(bySlot, g_pClientNetData->m_bySelfSlot) != wPairValue)
+        {
+            if (pMsg)
+                g_pBSNet->ReleaseMsg(pMsg);
+            else if (pMassive)
+                pMassive->Free();
             return;
+        }
     }
 
     (static_cast<TDerived*>(this)->*pfnHandler)(pMsg, pMassive);
@@ -230,14 +235,16 @@ void CClientProcessBase<TDerived, TData>::Dispatch(CMsg* pMsg,
     }
 }
 
-// BUG(LD-026): in queue mode a massive message is lost; pMsg (NULL) is queued instead.
 template <class TDerived, class TData>
 void CClientProcessBase<TDerived, TData>::OnUnhandledMsg(CMsg* pMsg,
                                                          ServerFramework::CMassiveMsg* pMassive)
 {
     if (g_pClientNetData->m_bUseMsgQueue)
     {
-        g_pClientNetData->m_RecvQueue.Push(pMsg);
+        if (pMsg)
+            g_pClientNetData->m_RecvQueue.Push(pMsg);
+        else if (pMassive)
+            pMassive->Free();
         return;
     }
     if (pMsg)

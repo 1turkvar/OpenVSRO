@@ -12,9 +12,17 @@ CPeerTable::~CPeerTable()
     Clear();
 }
 
-// BUG(LD-003): the entries still in the slots are not returned to the pool.
 void CPeerTable::Clear()
 {
+    for (PeerSlotVector::iterator it = m_vecSlots.begin(); it != m_vecSlots.end(); ++it)
+    {
+        PEER_ENTRY* pEntry = *it;
+        if (!pEntry)
+            continue;
+        pEntry->Reset();
+        m_Pool.m_FreeQue.Push(pEntry);
+        --m_Pool.m_nInUse;
+    }
     m_nSlots = 0;
     m_w14 = 0;
     m_nUsed = 0;
