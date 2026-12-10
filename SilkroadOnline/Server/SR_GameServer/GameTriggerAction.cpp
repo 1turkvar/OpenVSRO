@@ -351,11 +351,10 @@ void CGameTrigger::Clear()
 // sub_67EB20 (chunk 111; checked iterators in the binary)
 void CGameTrigger::ReleaseTriggers(std::map<DWORD, CGameTrigger*>* pMap)
 {
-    // BUG(GS-3412): the triggers are only cleared, never deleted: every trigger of a layer
-    // (operator new 0x198 in LoadTriggers) leaks when the layer is reset, re-initialised or
-    // destroyed.
+    // The binary only clears the triggers (operator new 0x198 in LoadTriggers) and leaks them;
+    // the destructor runs the same Clear.
     for (std::map<DWORD, CGameTrigger*>::iterator it = pMap->begin(); it != pMap->end(); ++it)
-        it->second->Clear();
+        delete it->second;
     pMap->clear();
 }
 

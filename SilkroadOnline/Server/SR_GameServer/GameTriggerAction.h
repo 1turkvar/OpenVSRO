@@ -569,8 +569,8 @@ public:
     // IsRepeat 0. Unlike Reset nothing is checked.
     void Clear();                                                           // 0x67E670
     // sub_67EB20 (map in eax; CGameWorldLayer::vf05, NoOp_13, the trigger map's destructor
-    // sub_5F2590, chunk 111): every trigger of the map is cleared (Clear; a NULL entry would
-    // crash), then the map is emptied. See BUG(GS-3412).
+    // sub_5F2590, chunk 111): every trigger of the map is cleared and deleted (the binary only
+    // runs Clear and leaks the trigger), then the map is emptied.
     static void ReleaseTriggers(std::map<DWORD, CGameTrigger*>* pMap);      // 0x67EB20
     // NoOp_13 (0x67EB00, map in eax; CGameWorldLayer::vf04, sub_5F2530, chunk 111):
     // ReleaseTriggers when the map is not empty. 1.

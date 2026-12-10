@@ -268,7 +268,8 @@ public:
     // CGameTriggerCondition_MONSTER_RARITY_KILL::vf04 (0x691B30): the release to the pool.
     virtual void Release();                                                 // 4
     // CGameTriggerCondition_MONSTER_RARITY_KILL::vf05 (0x690CD0, chunk 111): the base's set-up
-    // twice (BUG(GS-3413)), then NUM_INPUT as the rarity (missing / not INT32: asserted, 0).
+    // (once; twice in the binary), then NUM_INPUT as the rarity (missing / not INT32: asserted,
+    // 0).
     virtual int Init(const RefTriggerCondition* pRef, CGameTrigger* pTrigger); // 5
     void ResetForPool() { Clear(); }
 
@@ -305,7 +306,7 @@ public:
     // CGameTriggerCondition_MONSTER_LEVEL_KILL::vf04 (0x691B80): the release to the pool.
     virtual void Release();                                                 // 4
     // CGameTriggerCondition_MONSTER_LEVEL_KILL::vf05 (0x690F90, chunk 111): the base's set-up
-    // twice (BUG(GS-3413)), then SIGN_SELECT and NUM_INPUT.
+    // (once; twice in the binary), then SIGN_SELECT and NUM_INPUT.
     virtual int Init(const RefTriggerCondition* pRef, CGameTrigger* pTrigger); // 5
     void ResetForPool() { Clear(); }
 

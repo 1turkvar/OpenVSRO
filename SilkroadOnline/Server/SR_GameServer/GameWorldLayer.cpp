@@ -152,7 +152,7 @@ CGameWorldLayer::CGameWorldLayer()
 
 // sub_5F2820: no body; the members in reverse order. The wrapped maps run their clears: the
 // variables back to their pool (sub_5EB210: ReleaseAll), the triggers cleared (sub_5F2590:
-// CGameTrigger::ReleaseTriggers, see BUG(GS-3412)), the event map emptied (sub_5F2480).
+// CGameTrigger::ReleaseTriggers), the event map emptied (sub_5F2480).
 CGameWorldLayer::~CGameWorldLayer()
 {
     CGameTriggerVariable::ReleaseAll(&m_mapTriggerVariable);
@@ -191,8 +191,8 @@ int CGameWorldLayer::Init(DWORD dwWorldID, DWORD dwInstanceID, WORD wLayerID, co
 }
 
 // CGameWorldLayer::vf05: the layer ID and +0x14 0, the objects and the layer data emptied, the
-// actors reset, the event map emptied, the triggers cleared (unconditionally; see
-// BUG(GS-3412)) and the variables back to their pool. The event handlers and the hive slots
+// actors reset, the event map emptied, the triggers cleared and deleted (unconditionally) and
+// the variables back to their pool. The event handlers and the hive slots
 // stay.
 void CGameWorldLayer::ResetForPool()
 {

@@ -744,9 +744,8 @@ int CGameTriggerCondition_MONSTER_HIVE_KILL::Init(const RefTriggerCondition* pRe
 int CGameTriggerCondition_MONSTER_RARITY_KILL::Init(const RefTriggerCondition* pRef,
                                                    CGameTrigger* pTrigger)
 {
-    // BUG(GS-3413): the base's set-up runs twice (the first result is ignored); the second
-    // LoadParams finds every name in the map already and leaks its parameter copies.
-    CGameTriggerCondition::Init(pRef, pTrigger);
+    // The binary runs the base's set-up twice (the first result ignored); the second LoadParams
+    // found every name in the map already and leaked its parameter copies.
     if (!CGameTriggerCondition::Init(pRef, pTrigger))
         return 0;
     CGameTriggerParam* pRarity = m_mapParam[std::string("NUM_INPUT", 9)];
@@ -765,8 +764,7 @@ int CGameTriggerCondition_MONSTER_RARITY_KILL::Init(const RefTriggerCondition* p
 int CGameTriggerCondition_MONSTER_LEVEL_KILL::Init(const RefTriggerCondition* pRef,
                                                   CGameTrigger* pTrigger)
 {
-    // BUG(GS-3413): as MONSTER_RARITY_KILL, the base's set-up runs twice.
-    CGameTriggerCondition::Init(pRef, pTrigger);
+    // As MONSTER_RARITY_KILL, the base's set-up runs once (twice in the binary).
     if (!CGameTriggerCondition::Init(pRef, pTrigger))
         return 0;
     CGameTriggerParam* pSign = m_mapParam[std::string("SIGN_SELECT", 0xB)];
