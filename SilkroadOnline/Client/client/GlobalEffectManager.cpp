@@ -521,7 +521,8 @@ static void FinalizeSkillEffectTables()
             SSkillEffectPhaseTable* pTable = pDef->apPhaseTables[nPhase];
             if ( !pTable )
                 continue;
-            // BUG(CL-2005): the default group (pTable->pDefaultGroup) is not visited.
+            // The default group (pTable->pDefaultGroup) is not visited: nothing reads it, and its entries
+            // would take the last-entry marks from the indexed groups.
             for ( LVector<SSkillEffectPhaseGroup*>::Type::iterator itGroup = pTable->vecGroups.begin();
                   itGroup != pTable->vecGroups.end(); ++itGroup )
             {
@@ -1718,12 +1719,12 @@ void CGlobalEffectManager::ClearSkillEffectTables()
             SSkillEffectPhaseTable* pTable = pDef->apPhaseTables[nPhase];
             if ( !pTable )
                 continue;
-            // BUG(CL-2005): the default group (pTable->pDefaultGroup) is not visited.
             for ( LVector<SSkillEffectPhaseGroup*>::Type::iterator itGroup = pTable->vecGroups.begin();
                   itGroup != pTable->vecGroups.end(); ++itGroup )
             {
                 delete *itGroup;
             }
+            delete pTable->pDefaultGroup;
             delete pTable;
             pDef->apPhaseTables[nPhase] = NULL;
         }
