@@ -293,8 +293,8 @@ bool CIFGhaCha::UpdateSelectedReward()
 // 0x7478C0
 bool CIFGhaCha::CanDrop(CGWnd* pSource, CGWnd* pTarget)
 {
-    // BUG(CL-2165): only the first page of inventory slots (32) is checked, through checked at().
-    for ( unsigned int i = 0; i < INVENTORY_SLOTS_PER_PAGE; ++i )
+    // Every inventory slot (the original checks only the first page of 32).
+    for ( unsigned int i = 0; i < m_vecInventorySlots.size(); ++i )
     {
         if ( pSource == m_vecInventorySlots.at(i) && pTarget != m_pCoinSlot )
             return false;
@@ -391,10 +391,8 @@ void CIFGhaCha::RefreshRewardList()
     LMap<DWORD, LList<SGhachaItemEntry>::Type>::Type& mapNpcItems = g_GlobalDataManager.m_mapGhachaNpcItems;
     LMap<DWORD, LList<SGhachaItemEntry>::Type>::Type::iterator itNpc = mapNpcItems.find(m_dwNpcRefObjId);
 
-    // BUG(CL-2165): the reward items are forgotten here without being deleted (ResetRewardSlots
-    // below finds the pointers already cleared), so every refresh leaks them.
-    for ( int i = 0; i < REWARD_SLOT_COUNT; ++i )
-        m_apRewardItems[i] = NULL;
+    // The shown reward items stay until ResetRewardSlots below deletes them (the original cleared the
+    // pointers here first and leaked the items).
     m_vecRewards.clear();
 
     if ( itNpc != mapNpcItems.end() )

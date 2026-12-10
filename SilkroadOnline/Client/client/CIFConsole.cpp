@@ -1221,7 +1221,10 @@ int CIFConsole::LoadHexByteResourceFile(const LString& strPath, WORD* pwOpcode, 
             if ( strToken.compare(0, 2, "0X", 2) == 0 || strToken.substr(0, 2) == "0x" )
                 strToken = strToken.substr(2, strToken.size() - 2);
             if ( !ParseHexString(strToken, &dwValue) )
-                return 0;   // BUG(CL-2167): pszText leaks on the malformed-file returns.
+            {
+                delete[] pszText;
+                return 0;
+            }
             *pwOpcode = (WORD)dwValue;
             bOpcode = false;
         }
@@ -1236,7 +1239,10 @@ int CIFConsole::LoadHexByteResourceFile(const LString& strPath, WORD* pwOpcode, 
             if ( !strToken.size() )
                 continue;
             if ( strToken.size() != 2 || !ParseHexString(strToken, &dwValue) )
+            {
+                delete[] pszText;
                 return 0;
+            }
             const BYTE byValue = (BYTE)dwValue;
             pMsg->WriteBytes(&byValue, 1);
         }
@@ -3200,7 +3206,7 @@ int CIFConsole::CmdEventCardOn(LVector<LWString>::Type& vecArgs)
         return 0;
     }
     pGate->RefreshTexts();
-    // BUG(CL-2172): the text buffer is not freed on success.
+    delete[] pszText;
     return 1;
 }
 
