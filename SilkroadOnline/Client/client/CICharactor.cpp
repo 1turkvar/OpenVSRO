@@ -2745,9 +2745,10 @@ void CICharactor::UpdateStateEffect(int bShow)
         m_byQuestMarkState = pQuest->byState;
         CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
         pDeco->StartSkillActionById(0, this, GetStateEffectId(pQuest->byState), 1, 0, 0);
-        // BUG(CL-1019): a decoration that started no effect is neither adopted nor deleted.
         if (!pDeco->m_listEffects.empty())
             AddAttachedEntity(pDeco);
+        else
+            CIDecoSkill::DestroyObject(pDeco);
     }
     else if (m_byQuestMarkState != kQuestMarkNone)
     {

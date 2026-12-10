@@ -2037,7 +2037,7 @@ void CGame::LoadStartupOptions()
                 nValue = 1;
             m_mapDefineValues[strToken] = nValue;
         }
-        // BUG(CL-1049): pszText is never released.
+        free(pszText);   // operator new is malloc in this CRT
     }
 
     // The first process; a CPSMission start forces the windowed layout and mode 1.
