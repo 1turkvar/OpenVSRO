@@ -44,8 +44,7 @@ BYTE* CTga::Create(int nWidth, int nHeight)
     return m_pData;
 }
 
-// 0xBB96B0. BUG(CL-007): the old pixels are not released (Release is only called when the
-// allocation fails), so loading into a filled image leaks them. BUG(CL-008): the row order
+// 0xBB96B0. BUG(CL-008): the row order
 // tests descriptor bit 0x10 (right-to-left) instead of 0x20 (top-to-bottom), and a run-length
 // packet that crosses the end of a row goes on writing behind it (behind the buffer for the first
 // row of a bottom-up image); every other bit depth than 24 is read as 32-bit runs.
@@ -67,6 +66,7 @@ BOOL CTga::Load(LPCSTR pszFileName)
     if (hdr.byIdLength)
         SetFilePointer(hFile, hdr.byIdLength, NULL, FILE_CURRENT);
 
+    Release();   // the pixels of a previous load
     m_nBitCount = hdr.byBitCount;
     m_nPitch = hdr.wWidth * (m_nBitCount / 8);
     m_nWidth = hdr.wWidth;
@@ -489,7 +489,7 @@ BOOL CTga::ConvertTo32()
 
 // 0xBBA720. The archive's inline constructor, reads (CJArchiveFm::ReadValue), Skip (out-of-line
 // 0x43CE10) and destructor (inline at the early returns, 0x425D70 after the failed allocation).
-// BUG(CL-007) / BUG(CL-008) as in Load. The version check's result is not used.
+// BUG(CL-008) as in Load. The version check's result is not used.
 BOOL CTga::LoadFromArchive(const char* pszName, IFileManager* pFileManager)
 {
     pFileManager->CheckVersion(GFXDLL_INTERFACE_VERSION);
@@ -504,6 +504,7 @@ BOOL CTga::LoadFromArchive(const char* pszName, IFileManager* pFileManager)
     if (hdr.byIdLength)
         ar.Skip(hdr.byIdLength);
 
+    Release();   // the pixels of a previous load
     m_nBitCount = hdr.byBitCount;
     m_nHeight = hdr.wHeight;
     m_nWidth = hdr.wWidth;
