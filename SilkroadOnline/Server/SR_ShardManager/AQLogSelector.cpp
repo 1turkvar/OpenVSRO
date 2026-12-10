@@ -64,6 +64,23 @@ bool AQ_LogSelector::ReadRequest(CMsg* pMsg, DWORD dwRelayID)
         m_byResult = AQ_RESULT_INJECTION;
         return false;
     }
+    // The serial goes into the statement without quotes: one that is not a number (digits after
+    // an optional minus) is refused like a malformed request (the original takes any text).
+    if (m_byLogType == AQ_LOG_ITEM_SERIAL)
+    {
+        const char* psz = m_strFilterText.c_str();
+        if (*psz == '-')
+            ++psz;
+        for (; *psz; ++psz)
+        {
+            if (*psz < '0' || *psz > '9')
+            {
+                LogPrintf(0x1000000, "Log Request Message is invalid!!");
+                m_byResult = AQ_RESULT_INJECTION;
+                return false;
+            }
+        }
+    }
     BuildDescription();
     return true;
 }
