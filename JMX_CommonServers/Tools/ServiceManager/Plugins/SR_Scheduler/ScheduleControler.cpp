@@ -460,9 +460,9 @@ LRESULT CScheduleControler::OnAdd(WPARAM /*wParam*/, LPARAM /*lParam*/)
     int nMinutes = atol(GetItemText(IDC_SC_DURATION_MIN).c_str());
     int nSeconds = atol(GetItemText(IDC_SC_DURATION_SEC).c_str());
     row.nDuration = ((nDays * 24 + nHours) * 60 + nMinutes) * 60 + nSeconds;
-    // BUG(SMCSH-006): the texts are copied without a limit (256 and 2000 bytes).
-    strcpy(row.szName, GetItemText(IDC_SC_PARAM).c_str());
-    strcpy(row.szParam, GetItemText(IDC_SC_DESC).c_str());
+    // The texts are cut to their fields (the binary copies them without a limit).
+    strncpy_s(row.szName, sizeof(row.szName), GetItemText(IDC_SC_PARAM).c_str(), _TRUNCATE);
+    strncpy_s(row.szParam, sizeof(row.szParam), GetItemText(IDC_SC_DESC).c_str(), _TRUNCATE);
     if (!m_bModify)
     {
         if (row.Validate() == 1)

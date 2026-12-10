@@ -335,8 +335,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SMCSEC-004](SMCSEC-004.md) | SMC Security | wrong | Security's password change clears the account's name and organization |
 | [SMCSH-001](SMCSH-001.md) | SMC SR_Scheduler | minor | The 2010 tab window of SR_Scheduler creates a new memory DC and bitmap on every layout |
 | [SMCSH-002](SMCSH-002.md) | SMC SR_Scheduler | wrong | SR_Scheduler passes one argument too many to the text of a "Somedays" schedule |
-| [SMCSH-003](SMCSH-003.md) | SMC SR_Scheduler | crash | SR_Scheduler returns the weekday value itself as the name of an unknown weekday |
-| [SMCSH-006](SMCSH-006.md) | SMC SR_Scheduler | crash | SR_Scheduler copies the "Param" and "Desc" texts of a new schedule without a size limit |
 | [SMCSH-007](SMCSH-007.md) | SMC SR_Scheduler | minor | SR_Scheduler clears the schedule log row, which holds std::string members, with memset |
 | [SMCSH-008](SMCSH-008.md) | SMC SR_Scheduler | minor | SR_Scheduler sets the text of control 10 instead of the day box of the duration |
 | [SMCSH-009](SMCSH-009.md) | SMC SR_Scheduler | minor | SR_Scheduler does not enable "Query" again when the log answer reports a failure |
@@ -347,7 +345,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SMCUD-004](SMCUD-004.md) | SMC SR_UserData | - | Lectura de una sola palabra de 64 bits en inventarios |
 | [SMCUD-011](SMCUD-011.md) | SMC SR_UserData | minor | closing the USER page's copy menu copies the user ID |
 | [SMCUD-013](SMCUD-013.md) | SMC SR_UserData | minor | the USER page copies the rows of earlier queries |
-| [SMCUD-014](SMCUD-014.md) | SMC SR_UserData | crash | Dispatch accepts an opcode outside the handler table |
 | [SMCUD-024](SMCUD-024.md) | SMC SR_UserData | minor | ITEM and GUILD ITEM add list columns again on each response |
 | [SMCUD-025](SMCUD-025.md) | SMC SR_UserData | uninit-read | Bind options copy uses an uninitialized column count |
 | [SMCUD-033](SMCUD-033.md) | SMC SR_UserData | minor | The PET page shows only the low 32 bits of the pet's experience |
@@ -378,14 +375,10 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SMCUE-063](SMCUE-063.md) | SMC SR_UserEdit | - | Mensaje de gremio en Char Stat. |
 | [SMCUE-064](SMCUE-064.md) | SMC SR_UserEdit | - | Validación de Char Stat. |
 | [SMCUE-065](SMCUE-065.md) | SMC SR_UserEdit | - | Descripción de reducción de durabilidad |
-| [SMCUL-001](SMCUL-001.md) | SMC SR_UserLog | - | La lista vacía de divisiones interrumpe la creación |
 | [SMCUL-002](SMCUL-002.md) | SMC SR_UserLog | - | Crear el plugin informa éxito aunque falle la ventana |
 | [SMCUL-003](SMCUL-003.md) | SMC SR_UserLog | - | Cash Log intenta desactivar otro control al repetir una página |
-| [SMCUP-001](SMCUP-001.md) | SMC SR_UserPunishment | crash | SR_UserPunishment reads the punishment type name without checking the type |
-| [SMCUP-003](SMCUP-003.md) | SMC SR_UserPunishment | crash | SR_UserPunishment copies the selected accounts even when none is selected |
 | [SMCUP-004](SMCUP-004.md) | SMC SR_UserPunishment | minor (leak) | SR_UserPunishment leaks a mail template on a parsing error |
 | [SMCUP-005](SMCUP-005.md) | SMC SR_UserPunishment | wrong | SR_UserPunishment scans past the end of the mail text after a shortening replacement |
 | [SMCUP-006](SMCUP-006.md) | SMC SR_UserPunishment | minor (leak, dead code) | SR_UserPunishment leaks a punishment template on an unreadable CSV line |
 | [SMCUP-008](SMCUP-008.md) | SMC SR_UserPunishment | minor | SR_UserPunishment checks the serial number of a new punishment against 1 |
 | [SMCUP-009](SMCUP-009.md) | SMC SR_UserPunishment | wrong | SR_UserPunishment puts the begin time of a punishment into the end time picker |
-| [SMCUP-010](SMCUP-010.md) | SMC SR_UserPunishment | crash | SR_UserPunishment looks up the texts of a failed punishment job without checking the codes |

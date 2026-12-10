@@ -561,9 +561,11 @@ void CPunishmentWindow::OnPunishmentJobAck(CMsg* pMsg, CMassiveMsg* /*pMassive*/
     }
     BYTE byError;
     *pMsg >> byError;
-    // BUG(SMCUP-010): the job and the error are not checked against the table.
-    SMLog(SM_LOG_NOTIFY, "punishment job[^2%s^0] is failed : ^2%s", s_aszJobText[byJob],
-          s_aszJobText[1 + byError]);
+    // A job or an error outside the table shows an empty text (the binary reads past it).
+    const size_t nTexts = sizeof(s_aszJobText) / sizeof(s_aszJobText[0]);
+    SMLog(SM_LOG_NOTIFY, "punishment job[^2%s^0] is failed : ^2%s",
+          byJob < nTexts ? s_aszJobText[byJob] : "",
+          1 + (size_t)byError < nTexts ? s_aszJobText[1 + byError] : "");
     if (byJob == UP_PUNISHMENT_JOB_REGISTER)
         SetState(UP_STATE_REGISTER_FAILED);
     else if (byJob == UP_PUNISHMENT_JOB_UPDATE)

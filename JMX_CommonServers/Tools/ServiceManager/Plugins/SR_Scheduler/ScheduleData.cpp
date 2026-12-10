@@ -101,8 +101,8 @@ const char* Schedule_GetDayOfWeekName(int nDayOfWeek)
     case 6: return "Friday";
     case 7: return "Saturday";
     }
-    // BUG(SMCSH-003): the switch value itself comes back as the text.
-    return (const char*)(INT_PTR)(nDayOfWeek - 1);
+    // An empty text for another value (the binary returns the switch value itself).
+    return "";
 }
 
 // 0x10001D00
