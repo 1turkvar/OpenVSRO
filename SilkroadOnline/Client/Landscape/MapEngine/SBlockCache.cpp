@@ -300,8 +300,8 @@ void SBlockCache::BuildTerrainLayer(int nLayer)
                     if ( itObject->wValue <= rand() % 100 || !itObject->pModel )
                         continue;
 
-                    // BUG(CL-1074): the original leaves the rest of the fade (and +0x51) uninitialised;
-                    // the rewrite zeroes the record.
+                    // The record is zeroed first (the original leaves the rest of the fade, and +0x51,
+                    // uninitialised).
                     SBlockDetailEntry entry;
                     memset(&entry, 0, sizeof(entry));
                     entry.pModel = itObject->pModel;

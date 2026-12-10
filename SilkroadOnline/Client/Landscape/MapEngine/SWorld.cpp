@@ -2761,9 +2761,9 @@ void SWorld::RenderVisibleObjects()
                     Vector3 vPlace = { pDungeon->vWorldPosition.x, pDungeon->vWorldPosition.y, pDungeon->vWorldPosition.z };
                     pDungeonBlock->SetPosition(&vPlace);
                     pDungeonBlock->QueueRenderObjects();
-                    // BUG(CL-1075): the fog the dungeon model keeps is this loop's stack copy; the
-                    // renderer draws the model after the loop.
-                    FogParameter fog;
+                    // The fog the dungeon model keeps lives on: the renderer draws the model after the
+                    // loop (the original hands it this loop's stack copy).
+                    static FogParameter fog;
                     fog.dwColor = m_dwFogColor;
                     fog.fNear = m_fFogStart;
                     fog.fFar = m_fFogEnd;

@@ -1085,8 +1085,10 @@ void CObjRendererVS::RenderStaticMeshes()
 void CObjRendererVS::RenderLightmapPass(const D3DXMATRIX* pWorld, BOOL bSingleObject)
 {
     UNREFERENCED_PARAMETER(pWorld);
-    // BUG(CL-1081): the shader is unbound but m_nCurrentShaderKey still names it.
+    // The shader is unbound and its key forgotten (the original keeps the key, so the next pass of
+    // the same permutation binds nothing).
     g_RStateMgr.SetVertexShader(NULL);
+    m_nCurrentShaderKey = NO_SHADER;
     g_RStateMgr.SetFVF(D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX2);
     SetSoftwareVertexProcessing(FALSE);
     DWORD dwFlags = 0;
@@ -1430,8 +1432,9 @@ void CObjRendererVS::RenderDynamicMeshPass(BOOL bSingleObject)
 void CObjRendererVS::RenderLightmappedMeshesFixedFunction()
 {
     CCompoundObj* pObject = static_cast<CCompoundObj*>(m_pCurrentObject);
-    // BUG(CL-1081): the shader is unbound but m_nCurrentShaderKey still names it.
+    // The shader is unbound and its key forgotten, as in RenderLightmapPass.
     g_RStateMgr.SetVertexShader(NULL);
+    m_nCurrentShaderKey = NO_SHADER;
     g_RStateMgr.SetFVF(D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX2);
     SetSoftwareVertexProcessing(FALSE);
     BeginLightmapStages();

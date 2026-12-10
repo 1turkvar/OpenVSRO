@@ -350,8 +350,8 @@ void CIFMessageBox::UpdateChildrenAndOrder()
         if ( m_pMaximumEdit && m_pMaximumEdit->GetClampToMax()
              && m_nMaximumQuantity > m_pMaximumEdit->GetMaxNumber() )
         {
-            // BUG(CL-1401): the limit is cut to its low 32 bits (cdq of the low dword).
-            m_nMaximumQuantity = (int)m_pMaximumEdit->GetMaxNumber();
+            // The whole 64-bit limit (the original cuts it to its low 32 bits, cdq of the low dword).
+            m_nMaximumQuantity = m_pMaximumEdit->GetMaxNumber();
         }
 
         switch ( m_nTotalMode )   // inlined getter 0x63BD20
@@ -2543,9 +2543,9 @@ void CIFMessageBox::SetMessageType(int nType)
             swprintf_s(szBuffer, 256, L"%s", m_awstrRowTexts[nRow].c_str());
             m_apRowName[nRow]->SetText(szBuffer);
             m_apRowName[nRow]->SetVisible(1);
-            // BUG(CL-1404): the original passes the 64-bit price to "%d %s" (two dwords: the
-            // currency text is read from the price's high dword).
-            swprintf_s(szBuffer, 256, L"%d %s", (int)m_anRowPrice[nRow], UIText(L"UIIT_STT_ROLL_OF_CLOTH"));
+            // The 64-bit price, then the currency (the original passes the 64-bit price to "%d %s",
+            // so the currency text is read from the price's high dword).
+            swprintf_s(szBuffer, 256, L"%I64d %s", m_anRowPrice[nRow], UIText(L"UIIT_STT_ROLL_OF_CLOTH"));
             m_apRowValue[nRow]->SetText(szBuffer);
             m_apRowValue[nRow]->SetVisible(1);
         }
