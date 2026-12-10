@@ -241,9 +241,19 @@ void CICScriptObjManager::RemoveObjectByKey(int nId, int bImmediate)
     }
     else
     {
-        // BUG(CL-1021): the decoration is NULL while the entity manager is locked.
+        // While the entity manager is locked there is no fade-out and the object goes the deferred
+        // way (the original writes through the NULL entity).
         CIEntity* pDisappear = g_pEntityManager->CreateEntity(&g_CIDecoDisappearRuntimeClass, NULL);
-        static_cast<CIDecoDisappear*>(pDisappear)->SetFadeFromFull(dwEntityId, kRemoveFadeSeconds);
+        if (pDisappear)
+        {
+            static_cast<CIDecoDisappear*>(pDisappear)->SetFadeFromFull(dwEntityId, kRemoveFadeSeconds);
+        }
+        else
+        {
+            CIEntity* pEntity = g_pEntityManager->FindEntity(dwEntityId);
+            if (pEntity)
+                g_pEntityManager->DeferEntityRemoval(pEntity);
+        }
     }
     m_mapObj.erase(it);
 }

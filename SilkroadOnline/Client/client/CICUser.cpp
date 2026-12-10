@@ -1186,8 +1186,9 @@ void CICUser::SetGuildByName(const LWString* pName, DWORD dwGuildId, DWORD dwCre
     g_guildManager.UpdateGuildEmblems(pName, dwGuildId, dwCrestRevision, dwUnionId,
                                      dwUnionCrestRevision);
     m_strGuildName.assign(*pName);
-    // BUG(CL-1023): the record is not null-checked for the local character.
-    if (IsExactKindOf(&g_CICPlayerRuntimeClass))
+    // The label of the local character's guild (none without a record; the original does not
+    // test it).
+    if (m_pGuild && IsExactKindOf(&g_CICPlayerRuntimeClass))
         m_pGuild->pNameLabel->SetAllColorSlots(kPlayerGuildLabelColor);
     if (m_pGuild && pOldGuild != m_pGuild)
     {

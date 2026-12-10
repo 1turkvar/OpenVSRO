@@ -135,9 +135,10 @@ void CIEventRuntimeObj::UpdateVisualState()
                 // The old model is not released (the object has none yet).
                 m_pAnimation = new CCObjAnimation();
                 LoadModelWithFallback(&strModelPath, 1);
-                // BUG(CL-1021): the decoration is NULL while the entity manager is locked.
+                // No fade-in while the entity manager is locked (the original writes through NULL).
                 CIEntity* pAppear = g_pEntityManager->CreateEntity(&g_CIDecoAppearRuntimeClass, NULL);
-                static_cast<CIDecoAppear*>(pAppear)->SetFadeFromZero(m_dwEntityId, kSpawnFadeSeconds);
+                if (pAppear)
+                    static_cast<CIDecoAppear*>(pAppear)->SetFadeFromZero(m_dwEntityId, kSpawnFadeSeconds);
                 m_wRegionId = m_wSpawnRegionId;
                 m_vLocalPos = m_vSpawnPos;
                 SetAngle(m_fSpawnAngle);
