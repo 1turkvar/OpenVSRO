@@ -206,12 +206,15 @@ int CIDPHawk::OnAnimationEvent(int nEvent, int nParam2, int /*nParam3*/)
                 result.byFlags     = 1;
                 result.nDamage     = m_wDamage & 0x7FFF;
                 result.pRef        = NULL;
-                // BUG(CL-1964): the damage effect is used without checking its allocation.
+                // No damage effect when its allocation fails (the original uses the NULL).
                 void* pBlock = MemCacheAlloc(sizeof(CIDecoDamageEffect));
                 CIDecoDamageEffect* pDamage = pBlock ? new (pBlock) CIDecoDamageEffect() : NULL;
-                pDamage->InitializeDamageEffects(NULL, this, pTarget, m_pLauncher->m_pEffectDef->afterimage.pFile,
-                                                 &result, nSkillId, 0, 1, NULL);
-                pTarget->AddAttachedEntity(pDamage);
+                if (pDamage)
+                {
+                    pDamage->InitializeDamageEffects(NULL, this, pTarget, m_pLauncher->m_pEffectDef->afterimage.pFile,
+                                                     &result, nSkillId, 0, 1, NULL);
+                    pTarget->AddAttachedEntity(pDamage);
+                }
                 // result's destructor releases its (empty) health-update reference.
             }
             else

@@ -2291,8 +2291,8 @@ void CNetProcessIn::ApplyItemMove(CMsgStreamBuffer* pMsg, SItemOperation* pOp, B
                 item.SetQuantity(item.GetOverlapCount() - nQuantity);
             pCos->SetInventorySlotByIndex(byCosSlot, &item);
             CIFCOS* pCosWnd = static_cast<CIFCOS*>(InterfaceWindow(CONTROL_COS));
-            // BUG(CL-1957): the original reads the inventory page of the COS window before it checks
-            // that the window exists (a NULL window crashes here).
+            // The inventory page is read only when the COS window exists (the original reads it
+            // first, so a NULL window crashes).
             CIFCOSInventory* pCosInventory = pCosWnd ? pCosWnd->GetInventoryWnd() : NULL;
             DWORD dwShownId = 0;
             if ( pCosWnd && *pCosWnd->GetCosId(&dwShownId) == pCos->dwCosId && pCosInventory )

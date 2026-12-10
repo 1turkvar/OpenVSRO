@@ -5544,7 +5544,7 @@ void CNetProcessIn::OnChatMessage(CMsgStreamBuffer* pMsg)
         MultiToWide(strMessage.c_str(), &strWideText);
         strWideText.assign(*g_TextStringManager.GetText(strWideText), 0, LWString::npos);
         // A player's text-key line is shown as an "all" line.
-        // BUG(CL-1952): the original asks a missing speaker (unknown GID) too, through a NULL pointer.
+        // Only a speaker in sight is asked (the original asks a missing one too, through NULL).
         if ( pSpeaker && pSpeaker->IsKindOf(&g_CICUserRuntimeClass) )
             byChatType = CHAT_ALL;
         break;

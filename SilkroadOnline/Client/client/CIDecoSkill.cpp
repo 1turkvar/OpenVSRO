@@ -2024,7 +2024,7 @@ void CIDecoSkill::ApplySkillResults(LVector<SSkillResult>::Type* pResults)
             continue;
         SSkillResult* pResult = &(*pResults)[nIndex];
 
-        // BUG(CL-1971): the damage effect is used without checking its allocation.
+        // No damage effect when its allocation fails (the original uses the NULL).
         void* pBlock = MemCacheAlloc(sizeof(CIDecoDamageEffect));
         CIDecoDamageEffect* pDamage = pBlock ? new (pBlock) CIDecoDamageEffect() : NULL;
 
@@ -2043,9 +2043,12 @@ void CIDecoSkill::ApplySkillResults(LVector<SSkillResult>::Type* pResults)
             pEffectFile = pCasterDef ? pCasterDef->afterimage.pFile : NULL;
             nSoundMode  = 0;
         }
-        pDamage->InitializeDamageEffects(pCasterDef, m_pCaster, pVictim, pEffectFile, pResult, nEffectId, nSoundMode, 1,
-                                         NULL);
-        pVictim->AddAttachedEntity(pDamage);
+        if (pDamage)
+        {
+            pDamage->InitializeDamageEffects(pCasterDef, m_pCaster, pVictim, pEffectFile, pResult, nEffectId,
+                                             nSoundMode, 1, NULL);
+            pVictim->AddAttachedEntity(pDamage);
+        }
         if (pResult->byKilled)
         {
             pVictim->TryEnterState(CHAR_STATE_DEAD, 0);

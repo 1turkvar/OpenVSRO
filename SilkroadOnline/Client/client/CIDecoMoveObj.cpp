@@ -222,16 +222,19 @@ void CIDecoMoveObj::ApplyHitEffects(SSkillResult* pHit)
     CIObject* pAttacker = static_cast<CIObject*>(g_pEntityManager->FindEntity(m_dwAttackerId));
     if (pVictim && pAttacker)
     {
-        // BUG(CL-1964): the damage effect is used without checking its allocation.
+        // No damage effect when its allocation fails (the original uses the NULL).
         void* pBlock = MemCacheAlloc(sizeof(CIDecoDamageEffect));
         CIDecoDamageEffect* pDamage = pBlock ? new (pBlock) CIDecoDamageEffect() : NULL;
 
         const bool bAtProjectile = m_dwMainTargetId == pVictim->m_dwEntityId || m_pPhase->byType == TYPE_MULTI_TARGET;
         const int bCharacterHitEffect = m_pSkillDef ? m_pSkillDef->bColumnFA != 0 : 1;
         const D3DXVECTOR3* pvEffectPos = bAtProjectile ? &m_vWorldPos : &pVictim->m_vWorldPos;
-        pDamage->InitializeDamageEffects(NULL, pAttacker, pVictim, m_pHitEffectFile, pHit, m_nHitEffectId, 0,
-                                         bCharacterHitEffect, pvEffectPos);
-        pVictim->AddAttachedEntity(pDamage);
+        if (pDamage)
+        {
+            pDamage->InitializeDamageEffects(NULL, pAttacker, pVictim, m_pHitEffectFile, pHit, m_nHitEffectId, 0,
+                                             bCharacterHitEffect, pvEffectPos);
+            pVictim->AddAttachedEntity(pDamage);
+        }
     }
     pHit->ReleaseHealthUpdate();
 }
