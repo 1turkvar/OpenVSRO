@@ -2772,10 +2772,11 @@ CMagicOptionData* CGlobalDataManager::FindMagicOption(DWORD dwId)
     return it != m_mapMagicOption.end() ? it->second : NULL;
 }
 
-// 0x938120. BUG(CL-1605): FindMagicOption's NULL is dereferenced.
+// 0x938120. NULL for an unknown id (the original dereferences FindMagicOption's NULL).
 SMagicOptionRecord* CGlobalDataManager::GetMagicOptionRecord(DWORD dwId)
 {
-    return FindMagicOption(dwId)->GetData();
+    CMagicOptionData* pOption = FindMagicOption(dwId);
+    return pOption ? pOption->GetData() : NULL;
 }
 
 // 0x926A20

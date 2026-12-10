@@ -4500,6 +4500,8 @@ namespace
         {
             const SMagicOptGroupRecord* pGroup = *it;   // (0x97AF60 returns the node value itself)
             SMagicOptionRecord* pOption = g_GlobalDataManager.GetMagicOptionRecord(pGroup->dwValue24);
+            if ( !pOption )
+                continue;                       // an unknown magic option
             SMagicOptionRecord* pLevelled = g_GlobalDataManager.FindMagicOptionByNameAndLevel(
                 pOption->strMOptName128, pGroup->dwValue28);
             const SMagicAttributeText* pText = FindAvatarAttributeDescription(pLevelled->strMOptName128);

@@ -3582,9 +3582,11 @@ void SWorld::GatherTerrainTriangles(D3DXVECTOR3 vCenter, float fRadius, SDecalOb
                 DWORD dwCellKey = MakeBlockKey(nX / 16, nZ / 16);
                 SBlockCacheHandle cellHandle = { 0, NULL };
                 SBlockCache* pBlock = cellHandle.Acquire((dwCellKey >> 8) & 0xFFF, dwCellKey >> 20);
-                if ( pBlock )
+                // A cell that does not fit the mesh's 256 vertices / 768 indices is left out (the
+                // original writes past them).
+                if ( pBlock && pMesh->nVertexCount + 4 <= SDecalObj2::kMaxVertices
+                     && 3 * (pMesh->nTriangleCount + 2) <= SDecalObj2::kMaxIndices )
                 {
-                    // BUG(CL-1702): no check against the mesh's 256 vertices / 768 indices.
                     const UINT nFirst = pMesh->nVertexCount;
                     pMesh->nVertexCount += 4;
                     const UINT nTriangle = pMesh->nTriangleCount;
@@ -3636,9 +3638,11 @@ void SWorld::GatherShadowSlotTriangles(float fX, float fY, float fZ, float fRadi
                 DWORD dwCellKey = MakeBlockKey(nX / 16, nZ / 16);
                 SBlockCacheHandle cellHandle = { 0, NULL };
                 SBlockCache* pBlock = cellHandle.Acquire((dwCellKey >> 8) & 0xFFF, dwCellKey >> 20);
-                if ( pBlock )
+                // The cells of a block the batch list has no room for are left out.
+                SShadowTriangleBatch* pBatch =
+                    pBlock ? s_shadowBatches.FindOrAppend(dwCellKey, &pBlock->vPosition) : NULL;
+                if ( pBatch )
                 {
-                    SShadowTriangleBatch* pBatch = s_shadowBatches.FindOrAppend(dwCellKey, &pBlock->vPosition);
                     SDecalVertex aQuad[4];
                     GetTerrainCellQuad(pBlock, nCellX, nCellZ, aQuad);
 
@@ -3702,9 +3706,11 @@ void SWorld::GatherProjectedTriangles(float fX, float fY, float fZ, float fSize,
                 DWORD dwCellKey = MakeBlockKey(nX / 16, nZ / 16);
                 SBlockCacheHandle cellHandle = { 0, NULL };
                 SBlockCache* pBlock = cellHandle.Acquire((dwCellKey >> 8) & 0xFFF, dwCellKey >> 20);
-                if ( pBlock )
+                // The cells of a block the batch list has no room for are left out.
+                SShadowTriangleBatch* pBatch =
+                    pBlock ? s_shadowBatches.FindOrAppend(dwCellKey, &pBlock->vPosition) : NULL;
+                if ( pBatch )
                 {
-                    SShadowTriangleBatch* pBatch = s_shadowBatches.FindOrAppend(dwCellKey, &pBlock->vPosition);
                     SDecalVertex aQuad[4];
                     GetTerrainCellQuad(pBlock, nCellX, nCellZ, aQuad);
                     for ( int i = 0; i < 4; ++i )

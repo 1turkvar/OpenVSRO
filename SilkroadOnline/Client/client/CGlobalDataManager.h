@@ -223,8 +223,7 @@ public:
     // --- the item option finders (CSOItem / CSOPackageItem) ---
     // 0x9380C0 (index FindMagicOptionByByteKey): the magic option dwId (map +0x458); NULL if none.
     CMagicOptionData*          FindMagicOption(DWORD dwId);                        // 0x9380C0
-    // 0x938120 (index GetRecordById): the record of the magic option dwId. BUG(CL-1605): an unknown
-    // id is dereferenced.
+    // 0x938120 (index GetRecordById): the record of the magic option dwId; NULL if none.
     SMagicOptionRecord*        GetMagicOptionRecord(DWORD dwId);                   // 0x938120
     // 0x926A20: the record of the magic option strName (a linear search of +0x458); NULL if none.
     SMagicOptionRecord*        FindMagicOptionByName(const LWString& strName);     // 0x926A20
