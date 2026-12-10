@@ -32,6 +32,21 @@ static std::string CertifyUserKeySql()
     return strSql;
 }
 
+// The account ID and the typed password of a "#$" account go into the SQL text with their
+// quotes doubled (the original puts the ID in as it is; the quotes the login handler replaces
+// with spaces can still follow a lead byte).
+static std::string EscapeSqlQuotes(const std::string& str)
+{
+    std::string strOut;
+    for (std::string::size_type i = 0; i < str.size(); ++i)
+    {
+        if (str[i] == '\'')
+            strOut += '\'';
+        strOut += str[i];
+    }
+    return strOut;
+}
+
 // Result rows of the certification procedures.
 #pragma pack(push, 1)
 
@@ -104,7 +119,8 @@ static int CertifyWithRow7(int nSession, sCertifyParam* pParam, const char* pszF
     InitQuery(&query, g_pGatewayDBSession, &row, sizeof(row), nSession);
     CMD5 md5;
     md5.Compute(pParam->str24.c_str());
-    if (query.ExecuteFormat(pszFormat, pParam->strID.c_str(), md5.GetHexDigest()) < 0)
+    if (query.ExecuteFormat(pszFormat, EscapeSqlQuotes(pParam->strID).c_str(),
+                            md5.GetHexDigest()) < 0)
         return CERTIFY_RESULT_ERROR;
     if (row.byResult == 0)
     {
@@ -127,8 +143,8 @@ static int CertifyWithRow15(int nSession, sCertifyParam* pParam)
     InitQuery(&query, g_pGatewayDBSession, &row, sizeof(row), nSession);
     CMD5 md5;
     md5.Compute(pParam->str24.c_str());
-    if (query.ExecuteFormat("exec _CertifyTB_User '%s','%s'", pParam->strID.c_str(),
-                            md5.GetHexDigest()) < 0)
+    if (query.ExecuteFormat("exec _CertifyTB_User '%s','%s'",
+                            EscapeSqlQuotes(pParam->strID).c_str(), md5.GetHexDigest()) < 0)
     {
         return CERTIFY_RESULT_ERROR;
     }
@@ -183,7 +199,7 @@ int __cdecl Certify_CertifyUserWithKey(int nSession, sCertifyParam* pParam)
     InitQuery(&query, g_pAccountDBSession, &row, sizeof(row), nSession);
     CMD5 md5;
     md5.Compute(pParam->str24.c_str());
-    if (query.ExecuteFormat(CertifyUserKeySql().c_str(), pParam->strID.c_str(),
+    if (query.ExecuteFormat(CertifyUserKeySql().c_str(), EscapeSqlQuotes(pParam->strID).c_str(),
                             md5.GetHexDigest()) < 0)
         return CERTIFY_RESULT_ERROR;
     if (!row.dwJID)
@@ -203,7 +219,7 @@ int __cdecl DB_CertifyUser(int nSession, sCertifyParam* pParam)
     InitQuery(&query, g_pAccountDBSession, &row, sizeof(row), nSession);
     CMD5 md5;
     md5.Compute(pParam->str24.c_str());
-    if (query.ExecuteFormat(CertifyUserKeySql().c_str(), pParam->strID.c_str(),
+    if (query.ExecuteFormat(CertifyUserKeySql().c_str(), EscapeSqlQuotes(pParam->strID).c_str(),
                             md5.GetHexDigest()) < 0)
         return CERTIFY_RESULT_ERROR;
     if (!row.dwJID)
@@ -372,19 +388,6 @@ int Certify_YahooAgeCheck(const char* pszID, sCertifyFreeParam* pFree)
     return CERTIFY_RESULT_OK;
 }
 
-// The typed password of a "#$" account goes into the SQL text with its quotes doubled.
-static std::string EscapeSqlQuotes(const std::string& str)
-{
-    std::string strOut;
-    for (std::string::size_type i = 0; i < str.size(); ++i)
-    {
-        if (str[i] == '\'')
-            strOut += '\'';
-        strOut += str[i];
-    }
-    return strOut;
-}
-
 int __cdecl Certify_YahooKoreaUDB(int nSession, sCertifyParam* pParam)
 {
     CERTIFY_RESULT_ROW row;
@@ -392,7 +395,8 @@ int __cdecl Certify_YahooKoreaUDB(int nSession, sCertifyParam* pParam)
     if (strstr(pParam->strID.c_str(), "#$"))
     {
         InitQuery(&query, g_pAccountDBSession, &row, sizeof(row), nSession);
-        if (query.ExecuteFormat("exec _CertifyUser_SU '%s','%s'", pParam->strID.c_str(),
+        if (query.ExecuteFormat("exec _CertifyUser_SU '%s','%s'",
+                                EscapeSqlQuotes(pParam->strID).c_str(),
                                 EscapeSqlQuotes(pParam->str24).c_str()) < 0)
         {
             return CERTIFY_RESULT_ERROR;
@@ -421,7 +425,8 @@ int __cdecl Certify_YahooKoreaUDB(int nSession, sCertifyParam* pParam)
             return CERTIFY_RESULT_ERROR;
         }
         InitQuery(&query, g_pAccountDBSession, &row, sizeof(row), nSession);
-        if (query.ExecuteFormat("exec _CertifyUser '%s'", pParam->strID.c_str()) < 0)
+        if (query.ExecuteFormat("exec _CertifyUser '%s'",
+                                EscapeSqlQuotes(pParam->strID).c_str()) < 0)
         {
             LogPrintf(0x2000001, "_CertifyUser Query Failed (%s)", query.m_szQuery);
             return CERTIFY_RESULT_ERROR;
@@ -456,7 +461,8 @@ int __cdecl Certify_YahooKoreaUDB(int nSession, sCertifyParam* pParam)
     }
 
     InitQuery(&query, g_pGatewayDBSession, &pParam->b40, 2, nSession);
-    if (query.ExecuteFormat("exec _GetUserSecurityGroup '%s'", pParam->strID.c_str()) < 0)
+    if (query.ExecuteFormat("exec _GetUserSecurityGroup '%s'",
+                            EscapeSqlQuotes(pParam->strID).c_str()) < 0)
     {
         pParam->b40 = 3;
         pParam->b41 = 3;
@@ -510,7 +516,8 @@ int __cdecl Certify_JoymaxCGI(int nSession, sCertifyParam* pParam)
     CERTIFY_TB_ROW row;
     CDBQuery query;
     InitQuery(&query, g_pGatewayDBSession, &row, sizeof(row), nSession);
-    if (query.ExecuteFormat("exec _CertifyTB_User_Portal '%s'", pParam->strID.c_str()) < 0)
+    if (query.ExecuteFormat("exec _CertifyTB_User_Portal '%s'",
+                            EscapeSqlQuotes(pParam->strID).c_str()) < 0)
     {
         LogPrintf(0x2000000, "_CertifyTB_User : Error : %d", 1267);
         return CERTIFY_RESULT_ERROR;
