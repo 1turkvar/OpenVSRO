@@ -7,7 +7,7 @@
 
 // 0x011114B0: the scratch buffer ov_read decodes into before the PCM is copied into the locked buffer
 // (at most 512 bytes per call).
-static char s_abDecodeBuffer[512];
+static char s_abDecodeBuffer[8192];
 
 // 0xBB77F0
 COggStreamDecoder::COggStreamDecoder(HWND hWnd, IDirectSound8* pDirectSound)
@@ -84,7 +84,7 @@ int COggStreamDecoder::Open(CJArchiveFm* pArchive, SOggStream* pStream)
 
     DSBUFFERDESC& desc = pStream->desc;
     desc.dwSize  = sizeof(DSBUFFERDESC);
-    desc.dwFlags = DSBCAPS_GETCURRENTPOSITION2 | DSBCAPS_CTRLVOLUME | DSBCAPS_CTRLPAN | DSBCAPS_CTRLFREQUENCY;
+    desc.dwFlags = DSBCAPS_GETCURRENTPOSITION2 | DSBCAPS_CTRLVOLUME | DSBCAPS_CTRLPAN | DSBCAPS_CTRLFREQUENCY | DSBCAPS_GLOBALFOCUS;
     DWORD dwTotalBytes = wfx.nBlockAlign * (DWORD)ov_pcm_total(&pStream->vf, -1);
     desc.dwBufferBytes   = dwTotalBytes;
     pStream->dwTotalBytes = dwTotalBytes;

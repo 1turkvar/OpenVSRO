@@ -2578,6 +2578,7 @@ CLIENT = files(r"""
     Common\Framework\MassiveMsg.cpp
     Common\Framework\PeerTable.cpp
     SilkroadOnline\Client\client\COggStreamDecoder.cpp
+    SilkroadOnline\Client\client\CModernAudioStream.cpp
     SilkroadOnline\Client\client\CStreamingMusicPlayer.cpp
     JMX_Library\BSLib\CrashReport.cpp           # not in the original (crash reporting)
 """)

@@ -18,13 +18,22 @@ CDxSound::CDxSound()
 {
     // m_pose: its constructor (0xBF7A40) seeds the basis.
     m_pDirectSound = NULL;
+    m_dw94 = 0;
+    m_dw98 = 0;
+    ZeroMemory(m_reserved9C, sizeof(m_reserved9C));
+    m_fDistanceMin = 1.0f;
+    m_fDistanceMax = 100.0f;
 }
 
 // 0xBF7C20.
 CDxSound::~CDxSound()
 {
     Release();
-    CoUninitialize();   // quirk: unconditional, but CoInitialize only runs inside Create (unbalanced)
+    if (m_reserved9C[0])
+    {
+        CoUninitialize();
+        m_reserved9C[0] = 0;
+    }
     // m_listener destroys itself (member); the base dtor restores the IDxSound vftable afterwards.
 }
 
@@ -44,7 +53,12 @@ BOOL CDxSound::Create(HWND hWnd, DWORD dwCoopLevel, int nRateCode,
                       WORD wBitsPerSample, WORD wChannels, float fDistanceFactor)
 {
     Release();
-    CoInitialize(NULL);
+    if (!m_reserved9C[0])
+    {
+        HRESULT hrCom = CoInitialize(NULL);
+        if (SUCCEEDED(hrCom))
+            m_reserved9C[0] = 1;
+    }
 
     if (DirectSoundCreate8(NULL, &m_pDirectSound, NULL))
     {
@@ -61,7 +75,10 @@ BOOL CDxSound::Create(HWND hWnd, DWORD dwCoopLevel, int nRateCode,
         SetPrimaryBufferFormat(nRateCode, wBitsPerSample, wChannels);   // result ignored
 
     if (!m_listener.Create(this))
-        return FALSE;   // quirk: DirectSound object left created (freed only by Release/dtor)
+    {
+        Release();
+        return FALSE;
+    }
 
     HRESULT hr = DS_OK;
     if (m_listener.m_p3DListener)
