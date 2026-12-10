@@ -265,7 +265,6 @@ int CPSQuickStart::ReturnZeroForArgument(void* pArg)
         }
         else if ( byAction == CHARACTER_LIST )
         {
-            // BUG(CL-2041): the entries are never deleted (only the vector is freed).
             LVector<SCharacterListEntry*>::Type vecCharacters;
             vecCharacters.clear();
             BYTE byCount = 0;
@@ -300,6 +299,8 @@ int CPSQuickStart::ReturnZeroForArgument(void* pArg)
                 msg.WriteWideString(strName.c_str());
                 SendNetMessage(&msg);
             }
+            for ( int i = 0; i < nCount; ++i )
+                delete vecCharacters.at(i);
             AdjustInputLockCount(1);
         }
         AdjustInputLockCount(0);

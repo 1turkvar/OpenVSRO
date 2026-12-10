@@ -56,12 +56,12 @@ CCharacterDependentData::CCharacterDependentData()
     memset(m_abyReserved259, 0, sizeof(m_abyReserved259));
 }
 
-// 0x99BAF0: empties the party list and the camp value map first (the values of that map leak,
-// BUG(CL-2011)), runs ClearPartyMembers, then the members destroy themselves.
+// 0x99BAF0: empties the party list and the camp value map (its values freed) first, runs
+// ClearPartyMembers, then the members destroy themselves.
 CCharacterDependentData::~CCharacterDependentData()
 {
     m_party.listMembers.clear();
-    m_mapCampValues.clear();
+    ClearTrainingCampValueMap();
     ClearPartyMembers();
 }
 
@@ -1225,9 +1225,11 @@ bool CCharacterDependentData::SetReferenceFlags(DWORD dwKey, DWORD nWordIndex, D
 
 // --- training camp ----------------------------------------------------------------------------------
 
-// 0x98B1C0: BUG(CL-2011): empties the value map without freeing the values.
+// 0x98B1C0: empties the value map and frees the values.
 void CCharacterDependentData::ClearTrainingCampValueMap()
 {
+    for (LMap<DWORD, STrainingCampValue*>::Type::iterator it = m_mapCampValues.begin(); it != m_mapCampValues.end(); ++it)
+        delete it->second;
     m_mapCampValues.clear();
 }
 
@@ -1413,12 +1415,15 @@ bool CCharacterDependentData::SetTrainingCampMemberValue(DWORD dwKey, DWORD dwVa
     return true;
 }
 
-// 0x997D30: BUG(CL-2011): erases the entry without freeing its value.
+// 0x997D30: erases the entry and frees its value.
 void CCharacterDependentData::EraseTrainingCampValue(DWORD dwKey)
 {
     LMap<DWORD, STrainingCampValue*>::Type::iterator it = m_mapCampValues.find(dwKey);
     if (it != m_mapCampValues.end())
+    {
+        delete it->second;
         m_mapCampValues.erase(it);
+    }
 }
 
 // 0x997DB0

@@ -6781,14 +6781,14 @@ LList<CSOItem*>::Type CGInterface::GetTransientItemList()
 // 0x78D900
 void CGInterface::AddTransientEffect(BYTE byIndex, const CSOItem* pItem, WORD wQuantity)
 {
+    // With byIndex 0xFF no buy-back copy is kept (the original made one and leaked it).
+    if ( byIndex == kTransientNoList )
+        return;
     SBuybackItem* pEntry = new SBuybackItem;   // operator new(0x1E0) + the CSOItem constructor 0x8BEF90
     *static_cast<CSOItem*>(pEntry) = *pItem;   // 0x579DA0
     pEntry->wQuantity = wQuantity;
     pEntry->dwParam1 = 0;
     pEntry->dwParam2 = 0;
-    // BUG(CL-1978): with byIndex 0xFF the copy is kept nowhere (leaked).
-    if ( byIndex == kTransientNoList )
-        return;
     if ( m_listTransientItems.size() >= TRANSIENT_ITEM_MAX )
     {
         delete m_listTransientItems.front();   // ~CSOItem + free
