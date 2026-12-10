@@ -124,9 +124,11 @@ void CIEventRuntimeObj::UpdateVisualState()
         g_setActiveEventZones.insert(m_dwZoneId);
 
         // BUG(CL-1020): the zone table is keyed by a BYTE, so only the low byte of the zone id is
-        // looked up. BUG(CL-2206): the record is dereferenced without a NULL check.
+        // looked up. An unknown zone has no model, fade or placement (the original reads through the
+        // NULL record).
         SEventZoneRecord* pZone = g_GlobalDataManager.FindEventZone((BYTE)m_dwZoneId);
-        CCharacterData* pCharacter = g_GlobalDataManager.FindCharacterDataByCodeName(pZone->astrText50[0]);
+        CCharacterData* pCharacter =
+            pZone ? g_GlobalDataManager.FindCharacterDataByCodeName(pZone->astrText50[0]) : NULL;
         if (pCharacter)
         {
             LString strModelPath(pCharacter->GetRecord()->strModelFile);
