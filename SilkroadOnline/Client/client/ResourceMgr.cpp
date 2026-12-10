@@ -543,8 +543,6 @@ void ExtractDirectory(const LString& strPath, LString& strOut)
 // resource attach it (+0x10C) / update (+0x6C). The resource's +8 virtual returns its own ObjGeneralInfo
 // (packedType, name, and the two trailing dwords, same layout), so the fields copy across directly and the
 // name copies through the real string assignment. The local's destructor frees the name on every path.
-// BUG(CL-0969): on the +0xA4 initialisation failure the created compound leaks - only the temporary string
-// is freed and 0 is returned (00BEC416..00BEC436). The later +0x10C failure releases correctly.
 void* CResourceMgr::CreateCompoundFromResource(void* pResource, int nOption)
 {
     // The original inlines the ObjGeneralInfo constructor (vptr, empty name, packedType 0x2FFFF, both
@@ -570,7 +568,10 @@ void* CResourceMgr::CreateCompoundFromResource(void* pResource, int nOption)
 
     CCompoundObj* pCompound = CreateCompoundByPackedType(dwType);
     if (!pCompound->ApplyGeneralInfo(&og))
-        return 0;                   // the compound leaks - BUG(CL-0969)
+    {
+        DestroyCompound(pCompound);
+        return 0;
+    }
     if (pSource)
     {
         if (!pCompound->AddResource(reinterpret_cast<CResObject*>(pSource), nOption, 0))

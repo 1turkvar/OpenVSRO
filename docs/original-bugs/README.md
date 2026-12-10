@@ -28,7 +28,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [CL-0964](CL-0964.md) | sro_client CMsgStreamBuffer | minor | WriteBytes ignores a negative size silently and never bounds W |
 | [CL-0965](CL-0965.md) | sro_client CMsgStreamBuffer | minor | WriteBytes allocates a spare empty node when a write fills exactly 4096 bytes |
 | [CL-0967](CL-0967.md) | sro_client CClientMsg | minor | ReleaseMessageStream returns an uninitialized value for a null stream |
-| [CL-0968](CL-0968.md) | sro_client CClientMsg | minor | Destructor drains the receive list only; streams left in the send list leak |
 | [DB-005](DB-005.md) | Database | wrong | Delete by key executes only the WHERE clause |
 | [DL-002](DL-002.md) | DownloadServer | wrong | `USER_LIMIT` counts every engine session, server connections included |
 | [FM-001](FM-001.md) | FarmManager (2007 framework) | wrong | A refused second cord session is still treated as established; patch data dropped and handshake replies sent to the closed session |
@@ -292,9 +291,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3992](GS-3992.md) | SR_GameServer quest | wrong | QNO_TQ_BAEKRYOUNG_17 OnDeadForWhiteSnake counts the dungeon stage and attaches the teleport once per user |
 | [GS-3993](GS-3993.md) | SR_GameServer quest | wrong | QNO_TQ_BAEKRYOUNG_17 OnUpdate takes the all-dead flag for a kill and moves the party on |
 | [GS-3995](GS-3995.md) | SR_GameServer quest | wrong | The Hwan soldier OnUpdate end check stops at the first user that keeps the instance |
-| [CL-0969](CL-0969.md) | sro_client CResourceMgr | leak | CreateCompoundFromResource leaks the compound when +0xA4 init fails |
 | [CL-0973](CL-0973.md) | sro_client CClientProcess | wrong | Initialize reports success even when the timer fails |
-| [CL-0979](CL-0979.md) | sro_client CRTModSet | leak | CreateAndAttachModifier leaks the modifier when the list-node allocation throws |
 | [CL-0981](CL-0981.md) | sro_client CGEffSoundBody | uninit-read | SetMasterVolume/StopMusic return an uninitialized value on the no-op path |
 | [CL-0982](CL-0982.md) | sro_client CGWnd | hang / uninit-read | DispatchEnabledPhases recurses forever on a bare CGWnd and returns uninitialized on the disabled path |
 | [CL-0984](CL-0984.md) | sro_client CLinkedScroll | uninit-read | SetScrollBar returns an uninitialized value when the current and new bars are both null |
