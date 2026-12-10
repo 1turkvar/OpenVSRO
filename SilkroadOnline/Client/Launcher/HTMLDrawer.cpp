@@ -296,8 +296,8 @@ void CHTMLDrawer::DrawAtoms(CDC* pDC, int nLine, CObArray* pAtoms, COLORREF crHo
 {
     CFont* pFont = NULL;
     CFont* pOldFont = NULL;
-    // BUG(LD-146): set by the first atom drawn, but restored also when none was.
-    COLORREF crOld;
+    // Set by the first atom drawn.
+    COLORREF crOld = 0;
     pDC->SetBkMode(TRANSPARENT);
 
     RECT rcLine;
@@ -341,10 +341,12 @@ void CHTMLDrawer::DrawAtoms(CDC* pDC, int nLine, CObArray* pAtoms, COLORREF crHo
                           DT_SINGLELINE | DT_NOPREFIX);
     }
 
-    pDC->SelectObject(pOldFont);
-    pDC->SetTextColor(crOld);
     if (pFont)
+    {
+        pDC->SelectObject(pOldFont);
+        pDC->SetTextColor(crOld);
         delete pFont;
+    }
 }
 
 void CHTMLDrawer::Draw(CDC* pDC, int nLine, COLORREF crHover, bool bUnderline)

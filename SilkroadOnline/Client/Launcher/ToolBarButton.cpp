@@ -141,12 +141,12 @@ int CToolBarButton::OnCreate(LPCREATESTRUCT lpCreateStruct)
     return 0;
 }
 
-// BUG(LD-164): the underlined font is never deleted.
 void CToolBarButton::OnClose()
 {
     DeleteMemDC(m_dcBack);
     DeleteMemDC(m_dcBg);
     DeleteObject(m_hFont);
+    DeleteObject(m_hFontHover);
     CButton::OnClose();
 }
 

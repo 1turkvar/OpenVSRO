@@ -101,7 +101,8 @@ HINSTANCE CArticleWindow::OpenUrl(LPCSTR pszUrl, int nShowCmd)
         *pszArg = 0;
     else
         pszArg = szKey + lstrlenA(szKey) - 1;
-    // BUG(LD-142): the URL is appended to the 520-byte buffer without a length check.
+    if (lstrlenA(szKey) + 1 + lstrlenA(pszUrl) >= (int)sizeof(szKey))
+        return hResult;
     lstrcatA(pszArg, " ");
     lstrcatA(pszArg, pszUrl);
     return (HINSTANCE)(UINT_PTR)WinExec(szKey, nShowCmd);
