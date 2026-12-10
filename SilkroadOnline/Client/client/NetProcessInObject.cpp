@@ -446,7 +446,7 @@ void CNetProcessIn::SpawnObject(CMsgStreamBuffer* pMsg, int bSingle)
         const STypeID type(wType);
         if ( type.GetTID1() != 5 || type.GetTID2() != 2 )
         {
-            // BUG(CL-1926): the original goes on with the bSingle flag as the object pointer.
+            // No object (the original goes on with the bSingle flag as the object pointer).
             return;
         }
         pObject = CIGIDObject::CreateGidObjectOfClass(&g_CISkillObjRuntimeClass, REFOBJ_SKILL_OBJECT);
@@ -457,7 +457,7 @@ void CNetProcessIn::SpawnObject(CMsgStreamBuffer* pMsg, int bSingle)
         WORD wType = 0;
         *pMsg >> dwUnused;
         *pMsg >> wType;
-        // BUG(CL-1926): as above, the original goes on with the bSingle flag as the object pointer.
+        // No object, as above.
         return;
     }
     else

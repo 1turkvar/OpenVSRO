@@ -1312,8 +1312,9 @@ void CCObjCharacter::ApplyEquipmentSetModels(BOOL bEquip, DWORD dwItemId)
                 if (!m_slots[nSlot].dwItemId)
                     continue;
                 SItemRecord* pPiece = g_GlobalDataManager.GetItemData(m_slots[nSlot].dwItemId);
-                // BUG(CL-1904): a piece without model files also takes this branch and reads file [1].
-                if (pPiece && pPiece->m_vecAssocFileObj.size() != 1)
+                // A piece with two or more model files takes file [1] (the original lets a piece
+                // without model files in too and reads its file [1]).
+                if (pPiece && pPiece->m_vecAssocFileObj.size() > 1)
                 {
                     pPiece->strModelFile = *pPiece->m_vecAssocFileObj.at(1);
                     RemoveEquipVisual(m_slots[nSlot].dwVisualId, 1);

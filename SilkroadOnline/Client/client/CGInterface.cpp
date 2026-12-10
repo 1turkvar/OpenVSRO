@@ -2851,8 +2851,12 @@ void CGInterface::ToggleApprenticeShipHonorRankWnd(BYTE bOpen)
         g_pCGInterface->OnWndToggled(pWnd);
         return;
     }
-    // BUG(CL-1914): closing without the window open dereferences NULL (as the other three below).
-    m_windows.FindValueByKey(WND_HONOR_RANK, true)->SetVisible(0);
+    // Closing a window that is not open does nothing (the original dereferences NULL here and in
+    // the three toggles below).
+    CIFWnd* pOpen = m_windows.FindValueByKey(WND_HONOR_RANK, true);
+    if ( !pOpen )
+        return;
+    pOpen->SetVisible(0);
     PlayCloseSound();
     DestroySection(this, "ApprenticeShipHonorRankWnd");
 }
@@ -2870,7 +2874,10 @@ void CGInterface::ShowApprenticeshipJudge(BYTE bOpen)
         OnWndToggled(m_windows.FindValueByKey(WND_APPRENTICESHIP_JUDGE, true));
         return;
     }
-    m_windows.FindValueByKey(WND_APPRENTICESHIP_JUDGE, true)->SetVisible(0);   // BUG(CL-1914)
+    CIFWnd* pOpen = m_windows.FindValueByKey(WND_APPRENTICESHIP_JUDGE, true);
+    if ( !pOpen )
+        return;
+    pOpen->SetVisible(0);
     PlayCloseSound();
     DestroySection(this, "ApprenticeShipJudge");
 }
@@ -2889,7 +2896,10 @@ void CGInterface::ToggleCompositeItemWnd(BYTE bOpen, int nArg)
         g_pCGInterface->OnWndToggled(m_windows.FindValueByKey(WND_COMPOSITE_ITEM, true));
         return;
     }
-    m_windows.FindValueByKey(WND_COMPOSITE_ITEM, true)->SetVisible(0);   // BUG(CL-1914)
+    CIFWnd* pOpen = m_windows.FindValueByKey(WND_COMPOSITE_ITEM, true);
+    if ( !pOpen )
+        return;
+    pOpen->SetVisible(0);
     PlayCloseSound();
     DestroySection(this, "CompositeItem");
 }
@@ -2907,7 +2917,10 @@ void CGInterface::ToggleGrantMagicAttributeWnd(BYTE bOpen)
         g_pCGInterface->OnWndToggled(m_windows.FindValueByKey(WND_GRANT_MAGIC_ATTRIBUTE, true));
         return;
     }
-    m_windows.FindValueByKey(WND_GRANT_MAGIC_ATTRIBUTE, true)->SetVisible(0);   // BUG(CL-1914)
+    CIFWnd* pOpen = m_windows.FindValueByKey(WND_GRANT_MAGIC_ATTRIBUTE, true);
+    if ( !pOpen )
+        return;
+    pOpen->SetVisible(0);
     PlayCloseSound();
     DestroySection(this, "GrantMagicAttribute");
 }
@@ -5547,7 +5560,8 @@ namespace
 
     // The parameters "1" .. "dwCount" of the open message box of type nMsgType into adwParams (the rest
     // stay -1).
-    // BUG(CL-1916): the original writes all dwCount parameters into its fixed stack array.
+    // At most dwCapacity parameters are read (the original writes all dwCount of them into its fixed
+    // stack array).
     void ReadMessageBoxParams(CGInterface* pInterface, int nMsgType, DWORD dwCount, DWORD* adwParams,
                               DWORD dwCapacity)
     {

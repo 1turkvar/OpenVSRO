@@ -583,8 +583,14 @@ BOOL CGScript::LoadPackFile(wchar_t** ppszText, DWORD* pnChars, const LString& s
             __debugbreak();
         return FALSE;
     }
-    // UTF-16LE: the byte-order mark, then the text; the last character becomes the terminator.
+    // UTF-16LE: the byte-order mark, then the text; the last character becomes the terminator. A
+    // file of less than two bytes fails (the original writes the terminator before the buffer).
     const DWORD nChars = pFileManager->GetFileSize(hFile, NULL) >> 1;
+    if ( !nChars )
+    {
+        pFileManager->Close(hFile);
+        return FALSE;
+    }
     wchar_t* pszText = new wchar_t[nChars];
     *ppszText = pszText;
     pszText[nChars - 1] = 0;
@@ -638,8 +644,10 @@ BOOL CGScript::ParseStatement(CStringLineReaderW* pReader, CStringProcessW* pLin
 // 0x52CC00
 BOOL CGScript::ParseLoopBlock(CStringLineReaderW* pReader, LVector<SScriptLoopVar>::Type* pVars)
 {
-    // BUG(CL-1918): the end of the text (no line) is not checked here.
+    // The end of the text (no line) fails the block (the original reads through NULL).
     CStringProcessW* pLine = pReader->NextNonEmptyLine();
+    if ( !pLine )
+        return FALSE;
     const wchar_t* pszLine = pLine->m_pszLine;
     if ( !wcsncmp(pszLine, kBlockBegin, 1) )
     {
@@ -680,12 +688,12 @@ void CGScript::ParseLoopHeader(CStringProcessW* pLine, LVector<SScriptLoopVar>::
 // 0x528690
 void CGScript::ReadLoopBody(CStringLineReaderW* pReader, LVector<LWString>::Type* pBody)
 {
-    // BUG(CL-1918): a body without its "}" line reads past the end of the text.
-    const wchar_t* pszLine = pReader->NextNonEmptyLine()->m_pszLine;
-    while ( wcsncmp(pszLine, kBlockEnd, 1) )
+    // A body without its "}" line ends with the text (the original reads past it).
+    CStringProcessW* pLine = pReader->NextNonEmptyLine();
+    while ( pLine && wcsncmp(pLine->m_pszLine, kBlockEnd, 1) )
     {
-        pBody->push_back(LWString(pszLine));
-        pszLine = pReader->NextNonEmptyLine()->m_pszLine;
+        pBody->push_back(LWString(pLine->m_pszLine));
+        pLine = pReader->NextNonEmptyLine();
     }
 }
 
@@ -807,6 +815,8 @@ BOOL CGScript::ParseCommand(CStringProcessW* pSource)
     }
     CScriptCommandBase* pCommand = NULL;
     (this->*pfnParse)(&pCommand, &line, &separators);
+    if ( !pCommand )
+        return FALSE;   // the handler made no command (the original writes through the unset pointer)
 
     LWString strProcess(kProcessPrefix, wcslen(kProcessPrefix));
     strProcess.append(strToken, 0, LWString::npos);
@@ -883,6 +893,8 @@ BOOL CGScript::ExpandExpressions(CStringProcessW* pLine, LWString* pstrOut)
         const int nWanted = _wtol(strValue.c_str());
 
         LList<SPartyMember>::Type& members = g_charDependentData.GetParty()->listMembers;
+        if ( members.empty() )
+            break;                      // no member to name (the original dereferences the list end)
         LList<SPartyMember>::Type::iterator it = members.begin();
         int nIndex = 0;
         for ( ; it != members.end(); ++it )
@@ -891,13 +903,13 @@ BOOL CGScript::ExpandExpressions(CStringProcessW* pLine, LWString* pstrOut)
                 break;
             ++nIndex;
         }
-        if ( nIndex != nWanted )
+        if ( nIndex != nWanted || it == members.end() )
         {
-            // Past the last member: the last one.
+            // Past the last member (n equal to the member count too; the original dereferences the
+            // list end there): the last one.
             DebugLog(kPartyIndexClamped);
             --it;
         }
-        // BUG(CL-1919): n equal to the member count dereferences the list's end (checked-iterator abort).
         const LWString& strName = it->strName;
         wcscpy_s(&szLine[nMark], kExpandBufferChars - nMark, strName.c_str());
         wcscpy_s(&szLine[nMark + strName.size()], kExpandBufferChars - strName.size() - nMark,
@@ -2161,7 +2173,7 @@ void CGScript::Parse_S_TextBoxAniAdd(CScriptCommandBase** ppCommand, CStringProc
         return;
     const double dStartSeconds = _wtof(strArg.c_str());
     const DWORD dwStartMs = (DWORD)(__int64)(dStartSeconds * 1000.0);
-    // BUG(CL-1921): without the token no command is made and *ppCommand stays unset for ParseCommand.
+    // Without the token no command is made (ParseCommand fails the line).
     if ( !ReadArgument(pLine, pSeparators, strArg) )
         return;
     SC_TextBoxAniAdd* pCommand = new SC_TextBoxAniAdd;
@@ -4697,9 +4709,14 @@ BOOL CGScript::LoadUtf16TextFile(wchar_t** ppszText, DWORD* pnChars, const LStri
         CloseHandle(hFile);
         return FALSE;
     }
-    // UTF-16LE: the byte-order mark, then the text; the last character becomes the terminator.
-    // BUG(CL-1925): a one-byte file gives nChars 0 and the terminator lands before the buffer.
+    // UTF-16LE: the byte-order mark, then the text; the last character becomes the terminator. A
+    // one-byte file fails like an empty one (the original writes the terminator before the buffer).
     const DWORD nChars = dwFileSize >> 1;
+    if ( !nChars )
+    {
+        CloseHandle(hFile);
+        return FALSE;
+    }
     wchar_t* pszText = new wchar_t[nChars];
     *ppszText = pszText;
     pszText[nChars - 1] = 0;
