@@ -156,14 +156,18 @@ WORD CBuyBackList::BuyBack(CGObjPC* pPC, CMsg* pMsg)
     m_vecItems.erase(m_vecItems.begin() + byIndex);
 
     AQ_StorageUpdater* pJob = AQ_StorageUpdater::Alloc();
-    if (pJob->Init(&updater) && GameDBJob_Post(pJob, 1))
+    // Only a job that fails its Init goes back to the pool here: GameDBJob_Post gives a job it
+    // cannot post back itself (the original returns it a second time).
+    BOOL bInit = pJob->Init(&updater);
+    if (bInit && GameDBJob_Post(pJob, 1))
     {
         GetSingleton_CLogBuilder()->LogStorageUpdate(&updater);
         return 1;
     }
     updater.m_byOperation = 0xFF;
     pInventory->RemoveItemByUpdate(&updater, 1);
-    pJob->ReturnToPool();
+    if (!bInit)
+        pJob->ReturnToPool();
     return 0x1811;
 }
 

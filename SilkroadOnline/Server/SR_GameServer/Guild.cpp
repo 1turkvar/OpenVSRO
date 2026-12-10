@@ -3955,9 +3955,10 @@ WORD CGuildManager::RequestMasterElection(CGObjPC* pPC)
         return 0x4C33;
     AQ_GuildQuery* pJob = AQ_GuildQuery::Alloc();                       // sub_441900
     pJob->InitElectionCheck((CGuildMemberGS*)pGuild, pPC->GetJID());
+    // GameDBJob_Post gives a job it cannot post back to its pool itself (the original returns
+    // it a second time).
     if (GameDBJob_Post(pJob, 0))
         return 1;
-    pJob->ReturnToPool();
     return 2;
 }
 

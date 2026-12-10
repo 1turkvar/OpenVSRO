@@ -9161,7 +9161,10 @@ int CGObjPC::AddItem_EXT(int nArg1, const char* pszCodeName, int nCount, DWORD* 
     pStorage->SetItem(bySlot, pItem);
 
     AQ_StorageUpdater* pJob = AQ_StorageUpdater::Alloc();
-    if (pJob->Init(&update) && GameDBJob_Post(pJob, 1))
+    // Only a job that fails its Init goes back to the pool here: GameDBJob_Post gives a job it
+    // cannot post back itself (the original returns it a second time).
+    BOOL bInit = pJob->Init(&update);
+    if (bInit && GameDBJob_Post(pJob, 1))
     {
         GetSingleton_CLogBuilder()->LogStorageUpdate(&update);
         return (int)pJob;
@@ -9169,7 +9172,7 @@ int CGObjPC::AddItem_EXT(int nArg1, const char* pszCodeName, int nCount, DWORD* 
     update.m_byOperation = 0xFF;
     pStorage->RemoveItemByUpdate(&update, 1);
     *pwResult = 0x1811;
-    if (pJob)
+    if (!bInit)
         pJob->ReturnToPool();
     return 0;
 }
@@ -9310,10 +9313,11 @@ int CGObjPC::DelItem_EXT(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwArg4,
         }
     }
 
+    // GameDBJob_Post gives a job it cannot post back to its pool itself (the original returns
+    // it a second time).
     if (*pwResult == 1 && pJob && !GameDBJob_Post(pJob, 1))
     {
         *pwResult = 0x1811;
-        pJob->ReturnToPool();
         pJob = NULL;
     }
     if (*pwResult != 1)
