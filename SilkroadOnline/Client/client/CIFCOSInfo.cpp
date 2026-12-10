@@ -508,10 +508,8 @@ bool CIFCOSInfo::CloseMessageBox()
         m_pMsgBox = NULL;
         return true;
     }
-    // BUG(CL-2177): a simple message box has the control id 10000 + its box id, never 1001, so the
-    // confirmation box is never closed here and m_pMsgBox keeps pointing at it.
-    if ( nId != CONTROL_RENAME_CONFIRM )
-        return false;
+    // Any other box is the confirmation, a simple message box (control id 10000 + its box id; the
+    // original tests 1001, never matches and keeps pointing at the box).
     g_pCGInterface->CloseSimpleMsgBox(m_pMsgBox->m_dwPayloadWndId);
     m_pMsgBox = NULL;
     return true;

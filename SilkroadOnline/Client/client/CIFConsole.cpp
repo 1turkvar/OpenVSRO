@@ -2558,16 +2558,20 @@ int CIFConsole::SpawnMobAtPlayer(const LWString& strName)
         return 0;
     g_mapConsoleScriptObjects.insert(LHashMap<LWString, int>::Type::value_type(strName, nKey));
     const LWString strCodeName(L"MOB_CH_MANGNYANG");
-    // BUG(CL-2171): the yaw (already radians) is converted from degrees again.
+    // The yaw is in radians already (the original converts it from degrees again), and a failed set-up
+    // ends here (the original still sets up the removed object).
     const bool bFailed = pObject->SetupScriptCharacter(strCodeName, g_pLocalPlayer->m_wRegionId,
                                                       &g_pLocalPlayer->m_vLocalPos,
-                                                      g_pLocalPlayer->m_fYaw * 0.017453292f, 1.0f) == 0;
+                                                      g_pLocalPlayer->m_fYaw, 1.0f) == 0;
     if ( bFailed )
     {
-        // BUG(CL-2171): the object is removed, then still set up below.
         LHashMap<LWString, int>::Type::iterator it = g_mapConsoleScriptObjects.find(strName);
         if ( it != g_mapConsoleScriptObjects.end() )
+        {
             g_ICScriptObjManager.RemoveObjectByKey(it->second, 0);
+            g_mapConsoleScriptObjects.erase(it);
+        }
+        return 1;
     }
     pObject->m_movement.SetTargetHeading(g_pLocalPlayer->m_fYaw);
     pObject->m_movement.SetHeadingImmediate(g_pLocalPlayer->m_fYaw);
