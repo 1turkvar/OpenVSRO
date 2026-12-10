@@ -89,6 +89,8 @@ void CGuildMemberNickWindow::Destroy()
 void CGuildMemberNickWindow::OnQueryReply(CMassiveMsg& message)
 {
     ListView_DeleteAllItems(m_members);
+    // La copia de filas se vac�a con la lista (el binario la conserva y suma las filas nuevas).
+    m_nicknames.clear();
     BYTE hasRow = 0;
     message >> hasRow;
     while (hasRow)
@@ -98,7 +100,6 @@ void CGuildMemberNickWindow::OnQueryReply(CMassiveMsg& message)
         const int row = static_cast<int>(ListView_AppendItemText(m_members, "", 0));
         ListView_SetItemTextF(m_members, row, 0, "%s", member.charName);
         ListView_SetItemTextF(m_members, row, 1, "%s", member.nickName);
-        // BUG(SMCUE-051): las filas se añaden a las de consultas anteriores (no se vacía el mapa).
         m_nicknames.insert(MemberNickMap::value_type(member.charName, member.nickName));
         message >> hasRow;
     }

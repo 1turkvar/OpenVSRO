@@ -132,7 +132,9 @@ bool CMainWindow::OnMsg(CMsg* message, CMassiveMsg* massive)
 {
     if (message)
     {
-        // BUG(SMCUE-062): el opcode 0xFFFF lee fuera de la tabla.
+        // El opcode 0xFFFF se rechaza (el binario lee fuera de la tabla), aquí y abajo.
+        if (message->GetOpcode() >= _countof(m_msgHandlers))
+            return false;
         PFN_USEREDIT_MSG_HANDLER handler = m_msgHandlers[message->GetOpcode()];
         if (!handler)
             return false;
@@ -141,6 +143,8 @@ bool CMainWindow::OnMsg(CMsg* message, CMassiveMsg* massive)
     }
     if (massive)
     {
+        if (massive->GetOpcode() >= _countof(m_msgHandlers))
+            return false;
         PFN_USEREDIT_MSG_HANDLER handler = m_msgHandlers[massive->GetOpcode()];
         if (!handler)
             return false;
@@ -152,7 +156,9 @@ bool CMainWindow::OnMsg(CMsg* message, CMassiveMsg* massive)
 // 0x10001720: respuesta 0xB411 (JID de la cuenta) para Char Name.
 void CMainWindow::OnAccountReply(CMsg* message, CMassiveMsg*)
 {
-    // BUG(SMCUE-062): un CMassiveMsg 0xB411 llega aquí con message NULL.
+    // Un CMassiveMsg 0xB411 se ignora (el binario lee el message NULL).
+    if (!message)
+        return;
     m_charNameChange.OnAccountReply(*message);
 }
 
@@ -210,7 +216,9 @@ static void LogEditError(BYTE error)
 // 0x100018A0: respuesta 0x8007 de los editores del gestor de shard.
 void CMainWindow::OnEditReply(CMsg*, CMassiveMsg* massive)
 {
-    // BUG(SMCUE-062): un CMsg 0x8007 llega aquí con massive NULL.
+    // Un CMsg 0x8007 se ignora (el binario lee el massive NULL).
+    if (!massive)
+        return;
     CMassiveMsg& message = *massive;
     BYTE status;
     message >> status;

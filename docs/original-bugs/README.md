@@ -322,11 +322,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [CL-0985](CL-0985.md) | sro_client CBufRender | robustness/leak | BeginRendering/EndRendering ignore graphics failures and never roll back |
 | [CL-0987](CL-0987.md) | sro_client CPartyRegDataMgr | minor | Destructor leaks the pooled CPartyRegData registration values (only ClearRegistrations deletes them) |
 | [SMC-003](SMC-003.md) | SMC smc.exe | low | a plugin whose name ends in "d" loses that letter |
-| [SMCCAS-002](SMCCAS-002.md) | SMC CAS | wrong | CAS puts the terminator of a full-length text one byte after its field |
 | [SMCCAS-004](SMCCAS-004.md) | SMC CAS | minor | CAS leaks the massive message of "Confirm" when it gives up |
-| [SMCCAS-005](SMCCAS-005.md) | SMC CAS | wrong | CAS never clears the form of the GM who dropped a CAS item |
-| [SMCCAS-006](SMCCAS-006.md) | SMC CAS | wrong | CAS shows the GM name of a GM statistics row without a terminator |
-| [SMCCAS-007](SMCCAS-007.md) | SMC CAS | wrong | CAS shows the texts of an earlier search for an item found again |
 | [SMCCAS-008](SMCCAS-008.md) | SMC CAS | wrong | CAS opens a direct GM call on the shard selected when the answer arrives |
 | [SMCMP-001](SMCMP-001.md) | SMC ModulePatch | - | La ventana devuelve `false` tras crearse |
 | [SMCNT-001](SMCNT-001.md) | SMC Notice | minor (leak) | Notice frees only the article of the selected row when it empties the list |
@@ -361,17 +357,14 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SMCUE-014](SMCUE-014.md) | SMC SR_UserEdit | - | La experiencia de nivel se lee con 32 bits |
 | [SMCUE-015](SMCUE-015.md) | SMC SR_UserEdit | - | Las opciones mágicas por raza no se filtran |
 | [SMCUE-016](SMCUE-016.md) | SMC SR_UserEdit | - | Los registros de referencia no se liberan nunca |
-| [SMCUE-017](SMCUE-017.md) | SMC SR_UserEdit | - | Una fila de texto incompleta hereda valores de la anterior |
 | [SMCUE-042](SMCUE-042.md) | SMC SR_UserEdit | - | La búsqueda de la clave del cliente la borra si no puede abrirla |
 | [SMCUE-043](SMCUE-043.md) | SMC SR_UserEdit | - | Sin punto elegido, el cambio de posición usa el primero de la lista |
 | [SMCUE-044](SMCUE-044.md) | SMC SR_UserEdit | - | Clear de Occupation deja elegido el nivel 2 |
 | [SMCUE-045](SMCUE-045.md) | SMC SR_UserEdit | - | El error de Occupation dice "Character PK Data" |
 | [SMCUE-046](SMCUE-046.md) | SMC SR_UserEdit | - | Tras cambiar un gremio, el SP original queda desactualizado |
 | [SMCUE-047](SMCUE-047.md) | SMC SR_UserEdit | - | gmwpfort.dat se abre para escritura |
-| [SMCUE-051](SMCUE-051.md) | SMC SR_UserEdit | - | Las páginas de miembros no vacían su copia de filas al consultar |
 | [SMCUE-052](SMCUE-052.md) | SMC SR_UserEdit | - | Textos equivocados en la página TrainingCamp |
 | [SMCUE-053](SMCUE-053.md) | SMC SR_UserEdit | - | El diálogo de HonorPoint acepta valores inválidos |
-| [SMCUE-062](SMCUE-062.md) | SMC SR_UserEdit | - | La tabla de mensajes del plugin mezcla CMsg y CMassiveMsg y no cubre 0xFFFF |
 | [SMCUE-063](SMCUE-063.md) | SMC SR_UserEdit | - | Mensaje de gremio en Char Stat. |
 | [SMCUE-064](SMCUE-064.md) | SMC SR_UserEdit | - | Validación de Char Stat. |
 | [SMCUE-065](SMCUE-065.md) | SMC SR_UserEdit | - | Descripción de reducción de durabilidad |

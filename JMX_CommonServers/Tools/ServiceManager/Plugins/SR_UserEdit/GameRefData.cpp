@@ -210,12 +210,14 @@ bool CGameRefData::LoadTextData(const char* pszFile)
         SMLog(SM_LOG_WARNING, "Text RefData file %s missing!", pszFile);
         return false;
     }
-    // BUG(SMCUE-017): los dos textos no se vacían entre filas; a una fila sin la columna 1 o sin
-    // la 8 se le queda el valor de la fila anterior.
+    // Los dos textos se vacían en cada fila (en el binario una fila sin la columna 1 o sin la 8
+    // se queda con el valor de la fila anterior).
     std::string astrColumn[2];
     for (CLineParser::ColumnMap* pColumns = parser.ReadLine(); pColumns;
          pColumns = parser.ReadLine())
     {
+        astrColumn[0].clear();
+        astrColumn[1].clear();
         CLineParser::ColumnMap::iterator it = pColumns->find(nKeyColumn);
         if (it != pColumns->end())
             astrColumn[0] = it->second;

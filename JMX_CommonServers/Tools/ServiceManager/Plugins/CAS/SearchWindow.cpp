@@ -233,9 +233,9 @@ void CSearchWindow::ShowItem(DWORD dwSerial)
 // 0x10010B60
 void CSearchWindow::OnSearchAck(CMassiveMsg* pMassive)
 {
-    // BUG(SMCCAS-007): the list is emptied, not the map, and the map keeps the first item of a
-    // serial: a click on an item found again shows the texts of the earlier search.
+    // The map is emptied with the list (the binary keeps the earlier search's items).
     SendMessageA(m_hList, LVM_DELETEALLITEMS, 0, 0);
+    m_mapItem.clear();
     std::string strReporter;
     std::string strTarget;
     std::string strAccount;

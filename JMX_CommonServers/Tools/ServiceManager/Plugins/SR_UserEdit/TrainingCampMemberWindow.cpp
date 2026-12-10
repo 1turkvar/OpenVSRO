@@ -107,13 +107,14 @@ void CTrainingCampMemberWindow::AddMemberRow(const TrainingCampMemberRow& member
 void CTrainingCampMemberWindow::OnQueryReply(CMassiveMsg& message)
 {
     ListView_DeleteAllItems(m_members);
+    // La copia de filas se vac�a con la lista (el binario la conserva y suma las filas nuevas).
+    m_rows.clear();
     BYTE hasRow = 0;
     message >> hasRow;
     while (hasRow)
     {
         TrainingCampMemberRow member;
         message >> member;
-        // BUG(SMCUE-051): las filas se añaden a las de consultas anteriores (no se vacía el mapa).
         AddMemberRow(member);
         message >> hasRow;
     }

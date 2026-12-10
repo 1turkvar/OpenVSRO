@@ -193,9 +193,9 @@ void CGMCallSearchWindow::ShowChatLog(DWORD dwSerial)
 // 0x100082C0: a row that does not fit in memory ends the list.
 void CGMCallSearchWindow::OnSearchAck(CMassiveMsg* pMassive)
 {
-    // BUG(SMCCAS-007): the list is emptied, not the map, and the map keeps the first chat of a
-    // serial: a click on a chat found again shows the chat of the earlier search.
+    // The map is emptied with the list (the binary keeps the earlier search's chats).
     SendMessageA(m_hList, LVM_DELETEALLITEMS, 0, 0);
+    m_mapRow.clear();
     std::string strGM;
     std::string strCharName;
     std::string strChatLog;

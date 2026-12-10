@@ -56,20 +56,16 @@ enum
     PR_MENU_ITEM = 1,
 };
 
-// 0x1000CC30: the text into the field: at most cchMax characters, then the terminator.
-// BUG(SMCCAS-002): a text of cchMax characters or more puts its terminator one byte after the
-// field (the first byte of the next field: the state after the statement, the "user deleted"
-// flag after the answer, and one byte after the item after the chat log).
+// 0x1000CC30: the text into the field: at most cchMax - 1 characters, then the terminator (the
+// binary copies cchMax characters and puts the terminator one byte after the field).
 static void CopyItemText(char* pszDest, const std::string& strSrc, unsigned int cchMax)
 {
     const char* pszSrc = strSrc.c_str();
     char* p = pszDest;
-    while (*pszSrc)
+    while (*pszSrc && cchMax > 1)
     {
         --cchMax;
         *p++ = *pszSrc++;
-        if (!cchMax)
-            break;
     }
     *p = 0;
 }
@@ -617,7 +613,7 @@ static void ReadItemFields(CMassiveMsg* pMassive, CAS_ITEM* pItem, std::string* 
     ReadMassiveString(pMassive, *pstrChatLog);
 }
 
-// The item on the stack with the byte after it that SMCCAS-002 may write.
+// The item on the stack with the byte after it (the binary's CopyItemText could write there).
 struct CAS_ITEM_BUFFER
 {
     CAS_ITEM    item;
@@ -813,13 +809,14 @@ void CProcessWindow::OnUpdateItemNotify(CMassiveMsg* pMassive)
             {
                 CAS_ITEM& item = it->second;
                 item.byStatus = CAS_STATUS_ISSUED;
+                // The GM name is compared before it is cleared (the binary compares the cleared
+                // name, so the form of the GM who dropped the item is never cleared).
+                BOOL bOwnItem = !strcmp(g_pSMSetting->szUserID, item.szGM);
                 strcpy_s(item.szMemo, CAS_MEMO_LEN, strMemo.c_str());
                 memset(item.szGM, 0, sizeof(item.szGM));
                 memset(&item.timeCharge, 0, sizeof(item.timeCharge));
                 UpdateRow(&item);
-                // BUG(SMCCAS-005): the GM name was cleared just above: the form of the GM who
-                // dropped the item is never cleared (only with an empty user ID).
-                if (!strcmp(g_pSMSetting->szUserID, item.szGM))
+                if (bOwnItem)
                     ClearForm();
                 SMLog(SM_LOG_NOTIFY, "GM[%s] dropped charge of CasItem[%d]!", strGM.c_str(),
                       dwSerial);
