@@ -172,13 +172,10 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-553](GS-553.md) | SR_GameServer objects | minor | CanBorrow (slot 51) tests the flag bit 0x8 that the reference loader never sets |
 | [GS-570](GS-570.md) | SR_GameServer event handlers | minor | The first read of every written game event argument asserts (cursor tested before the rewind) |
 | [GS-590](GS-590.md) | SR_GameServer NPCs | wrong | Chat by proxy sends the BYTE arguments (kinds 4 / 5) as kind 3, a WORD |
-| [GS-591](GS-591.md) | SR_GameServer NPCs | minor | Chat by proxy leaks the filled message on an unknown argument kind |
 | [GS-592](GS-592.md) | SR_GameServer NPCs | minor | The gacha log names the win reward's item after a lose |
 | [GS-611](GS-611.md) | SR_GameServer reference data | minor | The gacha codes "LOSE" and "WIN" are tested as prefixes |
-| [GS-630](GS-630.md) | SR_GameServer COS | minor | A turn / stop command of a COS the queue refused is never released |
 | [GS-631](GS-631.md) | SR_GameServer COS | wrong | A pet may give a picked item to a dead or far-away party member |
 | [GS-671](GS-671.md) | SR_GameServer player | wrong | The camp buff list of the world entry counts other slots than its count |
-| [GS-672](GS-672.md) | SR_GameServer player | minor | A failed inventory expansion leaks its database job |
 | [GS-674](GS-674.md) | SR_GameServer player | wrong | Taking off a weapon swaps the base values of the parameters 35 and 36 |
 | [GS-675](GS-675.md) | SR_GameServer player | wrong | An overflowing skill point gain sets the skill points to 0 |
 | [GS-691](GS-691.md) | SR_GameServer player | minor | The level-up loop compares the row offset with 0x1B6, never reached |
@@ -191,8 +188,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-698](GS-698.md) | SR_GameServer player | minor | The expand storage logs pass a 64-bit ID for a %d |
 | [GS-711](GS-711.md) | SR_GameServer player | minor | AddItem_EXT logs the character name as a format string |
 | [GS-712](GS-712.md) | SR_GameServer player | wrong | AddItem_EXT for a pet stacks the items in the player's inventory |
-| [GS-714](GS-714.md) | SR_GameServer player | minor | Returning rented capsules takes messages it never gives back |
-| [GS-715](GS-715.md) | SR_GameServer player | minor | A mutated item job that cannot be posted is lost |
 | [GS-732](GS-732.md) | SR_GameServer tokens | wrong | A token search that finds nothing keeps the stacks of the last search |
 | [GS-733](GS-733.md) | SR_GameServer teleport | wrong | The cart distance of a teleport can come from an unset vector |
 | [GS-734](GS-734.md) | SR_GameServer teleport | wrong | A refused instance world is answered with the error code 1 |
@@ -215,7 +210,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-834](GS-834.md) | SR_GameServer guild | minor | Guild disband answers its first 3 refusals with the kick answer 0xB0F4 |
 | [GS-850](GS-850.md) | SR_GameServer training camp | minor | Camp request 0xB471 answers the refusals of its check with 0xB470 |
 | [GS-851](GS-851.md) | SR_GameServer training camp | minor | The camp leave refusal 0x6821 is answered with 0xB473 |
-| [GS-853](GS-853.md) | SR_GameServer GM command | minor | GM KillMob on an unknown or non-monster target leaks the answer packet and returns without a log |
 | [GS-854](GS-854.md) | SR_GameServer GM command | minor | The GM Invisible / Invincible log names the mode twice |
 | [GS-870](GS-870.md) | SR_GameServer event daemon | minor | ED_Job frees its actions through a base without a virtual destructor; EDA_ShowMsg texts leak |
 | [GS-872](GS-872.md) | SR_GameServer event daemon | minor | EDA_SpawnGObj writes the field at +0x270 as a BYTE but reads it as a DWORD |

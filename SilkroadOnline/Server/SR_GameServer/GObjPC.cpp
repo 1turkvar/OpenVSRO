@@ -3294,9 +3294,12 @@ WORD CGObjPC::ExpandInventory(DWORD dwArg1, DWORD dwArg2)
             return 0x18FE;
     }
     AQ_StorageExpander* pJob = AQ_StorageExpander::Alloc();
-    // BUG(GS-672): a job that fails its Init is not given back to the pool.
+    // A job that fails its Init goes back to the pool (the binary keeps it).
     if (!pJob->Init(this, nAmount, nKind))
+    {
+        pJob->ReturnToPool();
         return 2;
+    }
     return (WORD)(2 - (GameDBJob_Post(pJob, 1) != 0));
 }
 
@@ -3308,9 +3311,12 @@ WORD CGObjPC::ExpandInventory2(DWORD dwArg1)
     if (m_Inventory.m_nCapacity + nAmount > 112)
         return 2;
     AQ_StorageExpander* pJob = AQ_StorageExpander::Alloc();
-    // BUG(GS-672): as in slot 173.
+    // As in slot 173.
     if (!pJob->Init(this, nAmount, 0))
+    {
+        pJob->ReturnToPool();
         return 2;
+    }
     return (WORD)(2 - (GameDBJob_Post(pJob, 1) != 0));
 }
 
@@ -9613,9 +9619,12 @@ BOOL CGObjPC::SaveMutatedItem(BYTE bySlot, BYTE byFlags, DWORD dw28, WORD w50, D
 
     AQ_MutatedItem* pJob = AQ_MutatedItem::Alloc();
     pJob->Init(byFlags, GetJID(), bySlot, pRecord, dw28, w50, dw54);
-    // BUG(GS-715): the job is not released when the post fails.
+    // The job that could not be posted goes back to its pool (the binary keeps it).
     if (!GameDBJob_Post(pJob, 1))
+    {
+        pJob->ReturnToPool();
         return FALSE;
+    }
     SendItemChange(NULL, bySlot, byFlags, 0, 0);
     return TRUE;
 }
@@ -9731,9 +9740,7 @@ BOOL CGObjPC::Sub4ED910()
         if (!g_pGameReferenceData)
             BSAssertFail();
         CRefDropData::InitItemOptions(pRecord, &mutation);
-        // BUG(GS-714): a message of the network engine is taken for every capsule and never
-        // used or released.
-        g_pBSNet->AllocMsg(FALSE);
+        // The binary takes a message of the network engine here that it never uses or releases.
 
         BYTE byFlags = 0x27;
         if (!pRecord->m_pRefObj)

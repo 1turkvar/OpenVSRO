@@ -898,10 +898,14 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
         // GM.
         DWORD dwGameID = pMsg->ReadForwardOnly<DWORD>();
         CGObj* pObj = CGame::FindObjectByID(dwGameID);
-        // BUG(GS-853): an unknown object or one that is not a monster leaves the handler
-        // without releasing the answer packet.
+        // An unknown object or one that is not a monster leaves the handler; the answer packet is
+        // released (the binary leaks it).
         if (!pObj || !pObj->IsMonster())
+        {
+            if (pAck)
+                g_pBSNet->ReleaseMsg(pAck);
             return;
+        }
         CGObjChar* pMob = (CGObjChar*)pObj;
         WriteResult(pAck, 1, wCommand);
         std::string strCodeName(pMob->GetCodeName() ? pMob->GetCodeName() : "Unknown");
