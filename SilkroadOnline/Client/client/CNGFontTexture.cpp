@@ -250,9 +250,8 @@ void CNGFontTexture::SelectState(int nState)
         dwStyle = m_adwMaskSlot[(BYTE)nState];
         break;
     default:
-        // BUG(CL-2008): an unknown state compares the argument itself with the current style.
-        dwStyle = (BYTE)nState;
-        break;
+        // An unknown state changes nothing (the original takes the state number as the style).
+        return;
     }
     if ( m_nStyle != dwStyle )
     {

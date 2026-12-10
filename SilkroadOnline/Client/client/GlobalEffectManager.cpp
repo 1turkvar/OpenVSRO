@@ -423,10 +423,13 @@ static void ReleaseHitCountResources()
     if ( !g_ppCommonIconTextures )
         return;
     // The blocks came from operator new, which is malloc in this CRT; the original frees them with
-    // free. BUG(CL-2000): the three pointers keep their freed values.
+    // free (and leaves the three pointers set).
     free(g_pHitMarkTextures);
     free(g_paHitDigitTextures);
     free(g_ppCommonIconTextures);
+    g_pHitMarkTextures = NULL;
+    g_paHitDigitTextures = NULL;
+    g_ppCommonIconTextures = NULL;
 
     for ( int i = 0; i < kCommonIconCount; ++i )
         ReleaseCachedTextureByName(s_astrCommonIconNames[i]);
@@ -668,8 +671,9 @@ static void ReadCharacterEffectRecord(CStringProcessW** ppLine)
     (*ppLine)->ReadToken(&strToken, &separators, true, false);
     if ( strToken == L"none" )
     {
-        // pHitEffectFile2 is left as operator new returned it.
+        // (The original leaves pHitEffectFile2 as operator new returned it.)
         pData->pHitEffectFile = NULL;
+        pData->pHitEffectFile2 = NULL;
     }
     else
     {
@@ -687,8 +691,7 @@ static void ReadCharacterEffectRecord(CStringProcessW** ppLine)
         wcscat_s(szPath, 512, strToken.c_str());
         wcscat_s(szPath, 512, L".efp");
         pData->pHitEffectFile2 = InternName(WideToLString(szPath).c_str());
-        // BUG(CL-2001): checks the first hit effect file again instead of the second.
-        CheckFileExistsOrReportError(pData->pHitEffectFile->c_str(), 2, NULL);
+        CheckFileExistsOrReportError(pData->pHitEffectFile2->c_str(), 2, NULL);
     }
 
     (*ppLine)->ReadToken(&strToken, &separators, true, false);
@@ -1312,8 +1315,9 @@ static void ReadSkillObjectEffectRecord(CStringProcessW** ppLine)
     SSkillEffectPhaseTable*& pTable = pDef->apPhaseTables[entry.byAniType];
     if ( !pTable )
         pTable = new SSkillEffectPhaseTable();
-    // BUG(CL-2006): group -1 is byte 0xFF here, so the group vector grows to 256 NULL entries.
-    while ( pTable->vecGroups.size() <= entry.byGroupIndex )
+    // Only a group of its own grows the group vector (the original grows it to 256 entries for group
+    // -1, byte 0xFF).
+    while ( nGroup >= 0 && pTable->vecGroups.size() <= entry.byGroupIndex )
         pTable->vecGroups.push_back(NULL);
     SSkillEffectPhaseGroup* pGroup;
     if ( nGroup < 0 )
