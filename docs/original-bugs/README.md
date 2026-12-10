@@ -142,10 +142,8 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-382](GS-382.md) | SR_GameServer log builder | minor | The item log serial of some operations is the BOOL of IsTeleportGate |
 | [GS-394](GS-394.md) | SR_GameServer movers | wrong | The destination mover compares angles without wrapping them |
 | [GS-410](GS-410.md) | SR_GameServer skill objects | wrong | An area buff target in a far region keeps the buff |
-| [GS-412](GS-412.md) | SR_GameServer items | minor | The item log text prints the 64-bit parameters with "%i64d" |
 | [GS-430](GS-430.md) | SR_GameServer items | minor | The silk pet rent time of the summoner item drops the seconds |
 | [GS-450](GS-450.md) | SR_GameServer expendable items | minor | The potion recovery queues an HP potion at full HP, an MP potion only below the maximum |
-| [GS-452](GS-452.md) | SR_GameServer expendable items | minor | The siege summon monster failure log passes a std::string object to "%s" |
 | [GS-471](GS-471.md) | SR_GameServer reference data | wrong | The value list lookup checks the wrong index (last entry never returned, index 0 throws) |
 | [GS-473](GS-473.md) | SR_GameServer expendable items | wrong | The BFI1 notice reads a byte past the data stream |
 | [GS-490](GS-490.md) | SR_GameServer characters | wrong | Slot 316 returns inside the bit 1 block, so the position notice of a player is never sent |
@@ -155,7 +153,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-514](GS-514.md) | SR_GameServer character messages | wrong | The move answer compares the direction with the destination position |
 | [GS-515](GS-515.md) | SR_GameServer character messages | wrong | The alliance chat text is not cut to 128 characters |
 | [GS-516](GS-516.md) | SR_GameServer character messages | wrong | "@ResetQuestData" only calls the GM check; nothing is reset |
-| [GS-530](GS-530.md) | SR_GameServer storage | crash | The over-size log of CGStorage::Init reads the slot list without a NULL test |
 | [GS-550](GS-550.md) | SR_GameServer storage | wrong | FindItemByDBID returns the last item of the range when nothing matches |
 | [GS-553](GS-553.md) | SR_GameServer objects | minor | CanBorrow (slot 51) tests the flag bit 0x8 that the reference loader never sets |
 | [GS-570](GS-570.md) | SR_GameServer event handlers | minor | The first read of every written game event argument asserts (cursor tested before the rewind) |
@@ -173,8 +170,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-695](GS-695.md) | SR_GameServer player | wrong | A changed nick name is not added to the name map |
 | [GS-696](GS-696.md) | SR_GameServer player | wrong | The WORD of a package result is compared with two 32-bit codes |
 | [GS-697](GS-697.md) | SR_GameServer player | wrong | The out-of-stock error of a package purchase is cut to a byte |
-| [GS-698](GS-698.md) | SR_GameServer player | minor | The expand storage logs pass a 64-bit ID for a %d |
-| [GS-711](GS-711.md) | SR_GameServer player | minor | AddItem_EXT logs the character name as a format string |
 | [GS-712](GS-712.md) | SR_GameServer player | wrong | AddItem_EXT for a pet stacks the items in the player's inventory |
 | [GS-732](GS-732.md) | SR_GameServer tokens | wrong | A token search that finds nothing keeps the stacks of the last search |
 | [GS-733](GS-733.md) | SR_GameServer teleport | wrong | The cart distance of a teleport can come from an unset vector |
@@ -194,7 +189,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-834](GS-834.md) | SR_GameServer guild | minor | Guild disband answers its first 3 refusals with the kick answer 0xB0F4 |
 | [GS-850](GS-850.md) | SR_GameServer training camp | minor | Camp request 0xB471 answers the refusals of its check with 0xB470 |
 | [GS-851](GS-851.md) | SR_GameServer training camp | minor | The camp leave refusal 0x6821 is answered with 0xB473 |
-| [GS-854](GS-854.md) | SR_GameServer GM command | minor | The GM Invisible / Invincible log names the mode twice |
 | [GS-872](GS-872.md) | SR_GameServer event daemon | minor | EDA_SpawnGObj writes the field at +0x270 as a BYTE but reads it as a DWORD |
 | [GS-873](GS-873.md) | SR_GameServer storage | wrong | The cart range check of a specialty pick-up measures a zero vector and never fails |
 | [GS-874](GS-874.md) | SR_GameServer storage | wrong | A dead or other-world party member can stay the receiver of a shared pick-up when last in the rotation |

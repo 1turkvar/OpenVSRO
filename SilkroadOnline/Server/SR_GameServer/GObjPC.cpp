@@ -1289,20 +1289,20 @@ QUERY_RESULT OnStorageExpanded(CGObjPC* pPC, AQ_Base* pBase)
     }
     else
     {
-        // BUG(GS-698): the 64-bit ID takes two arguments, so the name is never printed.
+        // The CharID as a DWORD (the binary passes the 64-bit ID, so the name is never printed).
         LogPrintf(0x2000001,
                   "Expand Unknow Storage!! Check DB table whether expanded!! "
                   "GSTORAGE_TYPE[%d]CharDBID[%d]Name[%s]",
-                  nKind, pPC->GetID64(), pPC->GetCharName());
+                  nKind, (DWORD)pPC->GetID64(), pPC->GetCharName());
         return QUERY_FAILED;
     }
     if (pStorage && pStorage->IsValid() && !pStorage->SetSize(bySize))
     {
-        // BUG(GS-698): as above.
+        // As above.
         LogPrintf(0x2000001,
                   "Expand Storage Failed!! GSTORAGE_TYPE[%d]CharDBID[%d] Name[%s] "
                   "ExpandSize[%d]",
-                  nKind, pPC->GetID64(), pPC->GetCharName(), (int)bySize);
+                  nKind, (DWORD)pPC->GetID64(), pPC->GetCharName(), (int)bySize);
         return QUERY_FAILED;
     }
     CMsg* pMsg = pPC->AllocMsgForPeer(0x3092);
@@ -8966,8 +8966,10 @@ int CGObjPC::AddItem_EXT(int nArg1, const char* pszCodeName, int nCount, DWORD* 
         if (!pBindingOptions)
         {
             *pwResult = 2;
-            // BUG(GS-711): the character name is the format string of the log line.
-            LogPrintf(0x2000001, GetCharName());
+            // A fixed format with the set and the name (the binary passes the character name as
+            // the format string).
+            LogPrintf(0x2000001, "AddItem_EXT: no binding option set %s [%s]", pszBindingOptions,
+                      GetCharName());
             return 0;
         }
     }

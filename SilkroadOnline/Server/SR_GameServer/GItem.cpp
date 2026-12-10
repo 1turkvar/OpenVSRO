@@ -576,8 +576,8 @@ void CGItem::GetText(BYTE byKind, std::string* pstrText)
             strDetail.append(szText, strlen(szText));
             for (int i = 2; i < byNum; ++i)
             {
-                // BUG(GS-412): "%i64d" is %i followed by "64d"; the high DWORD is not printed.
-                StringCchPrintfA(szText, 0x800, ",%i64d", GetRecord()->MagParam[i]);
+                // ",%I64d" (the binary's "%i64d" is %i followed by "64d", without the high DWORD).
+                StringCchPrintfA(szText, 0x800, ",%I64d", GetRecord()->MagParam[i]);
                 strDetail.append(szText, strlen(szText));
             }
         }

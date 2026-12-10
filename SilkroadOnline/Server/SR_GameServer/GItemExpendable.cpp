@@ -1817,16 +1817,12 @@ void CGItemExpendable::SummonSiegeMonster(WORD* pwResult)
                                                     byRarity, 0, 0, 0.0f, 1))
     {
         BSAssertFail();
-        // BUG(GS-452): the code name goes to "%s" as the std::string object itself (0x1C
-        // bytes by value): the format reads its first DWORD, not the text.
-        struct STRING_COPY
-        {
-            DWORD adw[7];
-        } codeName;
-        memcpy(&codeName, pMonster + 0x10, sizeof(codeName));
+        // The text of the code name for "%s" (the binary passes the std::string object itself,
+        // 0x1C bytes by value, and the format reads its first DWORD).
         LogPrintf(0x2000001,
                   "Failed to SpawnNPC. It's Siege Summon Monster. RefObjID : %d, CodeName : %s",
-                  *(const DWORD*)(pMonster + 8), codeName);
+                  *(const DWORD*)(pMonster + 8),
+                  ((const std::string*)(pMonster + 0x10))->c_str());
         *pwResult = 5;
         return;
     }

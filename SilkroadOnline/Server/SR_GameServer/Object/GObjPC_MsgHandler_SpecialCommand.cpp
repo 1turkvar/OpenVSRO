@@ -287,8 +287,11 @@ void GMSetBodyMode(CGObjPC* pPC, CMsg* pAck, WORD wCommand, char* pszLog, const 
         pPC->SetBodyMode(byMode, 0xFF, 0.0f, 0);
         pPC->m_COSManager.SetBodyModeAll(byMode);
         WriteResult(pAck, 1, wCommand);
-        // BUG(GS-854): the log names the mode twice ("Invisible: To Invisible").
-        if (GMFormat(pszLog, *pcchLog, "%s: To %s", strMode.c_str(), strMode.c_str()))
+        // The log names the previous mode first (the binary names the new mode twice,
+        // "Invisible: To Invisible").
+        const char* pszFrom = byCurrent == 3 ? "Invincible"
+                            : byCurrent == 4 ? "Invisible" : "Normal";
+        if (GMFormat(pszLog, *pcchLog, "%s: To %s", pszFrom, strMode.c_str()))
             BSAssertFail();
     }
 }
