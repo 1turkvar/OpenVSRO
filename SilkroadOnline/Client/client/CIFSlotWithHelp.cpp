@@ -405,8 +405,8 @@ void CIFSlotWithHelp::OnTimer(DWORD dwTimerId)
     case TIMER_SKILL_LINK:
     {
         SSkillUsage* pRunning = g_pCGInterface->m_pSkillRunTime->FindSkill(GetHelpTargetId());
-        // BUG(CL-2114): the original tests the skill's parameter block (skill + 4), never NULL, so an
-        // unknown skill id that is not running reads the 'lnks' pointer of a NULL skill.
+        // An unknown skill that is not running leaves the number (the original tests the skill's
+        // parameter block, skill + 4, never NULL, and reads the 'lnks' pointer of the NULL skill).
         CSkillData* pSkill = g_GlobalDataManager.FindSkillDataOnDemand(GetHelpTargetId());
         if ( pRunning )
             SetShownNumber((int)(pRunning->nMaxCount - pRunning->nCount));
@@ -1802,8 +1802,7 @@ void CIFSlotWithHelp::RefreshSlotTexture()
     }
     if ( g_GlobalDataManager.IsItemOptSkill(GetHelpTargetId()) )
     {
-        // BUG(CL-2116): the original reads the icon of the NULL skill of an unknown id here; the
-        // port leaves the icon unchanged.
+        // A missing skill leaves the icon unchanged (the original reads the icon of the NULL skill).
         if ( pSkill )
             SetPrimaryTextureName(LString(pSkill->GetRecord()->strUIIconFile), 0, 0);
         return;

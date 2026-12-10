@@ -3221,8 +3221,7 @@ CLevelData* CGlobalDataManager::FindLevelData(BYTE byLevel)
 SLevelRecord* CGlobalDataManager::GetLevelData(BYTE byLevel)
 {
     CLevelData* pLevel = FindLevelData(byLevel);
-    // BUG(CL-2115): the original calls GetData on the NULL of an unknown level (a pointer to
-    // address 8); the port returns NULL.
+    // NULL for an unknown level (the original calls GetData on the NULL, a pointer to address 8).
     if (pLevel == NULL)
         return NULL;
     return pLevel->GetData();
