@@ -257,14 +257,13 @@ CDisplayWindow::CDisplayWindow()
     m_abCharDrawOption[5] = 0;
     m_abCharDrawOption[6] = 0;
     m_abCharDrawOption[7] = 1;
-    // BUG(GS-1092): a value goes to the next free slot, not to its own: a missing key moves
-    // the values after it one option forward.
-    int nIndex = 0;
+    // Each value goes to its own option (the binary writes it to the next free slot, so a
+    // missing key moves the values after it one option forward).
     for (int i = 0; i < 8; ++i)
     {
         const char* pszValue = GameConfig_GetValue(s_apszCharDrawOption[i]);
         if (pszValue)
-            m_abCharDrawOption[nIndex++] = atol(pszValue) == 1;
+            m_abCharDrawOption[i] = atol(pszValue) == 1;
     }
     m_ab1D4[0] = 0;
     m_ab1D4[1] = 0;
@@ -302,7 +301,13 @@ bool CDisplayWindow::Destroy()
     m_mapDrawer.clear();
     m_listCommand.clear();
     m_mapCommand.clear();
-    // BUG(GS-1095): the effects are dropped without going back to their pool.
+    // The effects go back to their pool (the binary drops them).
+    for (std::list<sDisplayEffect*>::iterator it = m_listEffect.begin();
+         it != m_listEffect.end(); ++it)
+    {
+        sDisplayEffect* pEffect = *it;
+        sDisplayEffect::Delete(&pEffect);
+    }
     m_listEffect.clear();
     // The release of the lock leaves 0 in eax.
     return false;
@@ -325,10 +330,9 @@ BYTE CDisplayWindow::Create(HINSTANCE hInstance, HWND hParent)
     // The wheel goes to the focus window: the handler is a global one.
     ServerFramework::WindowHandlerMap_Insert(
         this, WM_MOUSEWHEEL, static_cast<PFN_WINDOW_HANDLER>(&CDisplayWindow::OnMouseWheel));
-    // BUG(GS-1096): a global WM_KEYDOWN handler that answers 0: the message loop dispatches no
-    // WM_KEYDOWN to any window of the process (keys without a character do nothing).
-    ServerFramework::WindowHandlerMap_Insert(
-        this, WM_KEYDOWN, static_cast<PFN_WINDOW_HANDLER>(&CDisplayWindow::OnReturn0));
+    // The WM_KEYDOWN handler that answers 0 is the window's own. The binary registers it as a
+    // global one, so the message loop dispatches no WM_KEYDOWN to any window of the process.
+    InsertMsgHandler(WM_KEYDOWN, &CDisplayWindow::OnReturn0);
     InsertMsgHandler(WM_LBUTTONDOWN, &CDisplayWindow::OnLButtonDown);
     InsertMsgHandler(WM_LBUTTONUP, &CDisplayWindow::OnLButtonUp);
     InsertMsgHandler(WM_MOUSEMOVE, &CDisplayWindow::OnMouseMove);
@@ -342,11 +346,11 @@ BYTE CDisplayWindow::Create(HINSTANCE hInstance, HWND hParent)
     int cy = GetSystemMetrics(SM_CYSCREEN);
     int cx = GetSystemMetrics(SM_CXSCREEN);
     m_hBitmap = CreateCompatibleBitmap(hDC, cx, cy);
+    // The font size is read before the DC is released (the binary reads it afterwards).
+    int nHeight = MulDiv(9, GetDeviceCaps(hDC, LOGPIXELSY), 72);
     ReleaseDC(m_hWnd, hDC);
     m_nWidth = rc.right - rc.left;
     m_nHeight = rc.bottom - rc.top;
-    // BUG(GS-1091): the font size is read from the DC released above.
-    int nHeight = MulDiv(9, GetDeviceCaps(hDC, LOGPIXELSY), 72);
     HFONT hFont = CreateFontA(-nHeight, 0, 0, 0, 0, 0, 0, 0, DEFAULT_CHARSET, 0, 0, 0, 0,
                               "arial");
     m_CommandLine.Create(hInstance, m_hWnd);
@@ -1044,12 +1048,12 @@ void CDisplayWindow::DrawAI(DISPLAY_DRAWER* pDrawer)
 
         std::vector<DWORD>& vecNear = pTactics->m_vec80;
         DWORD dwNear = vecNear.size();
-        std::vector<DWORD>::iterator itNear = vecNear.begin();
-        // BUG(GS-1093): the iterator never moves: every line goes to the first monster.
-        // A DWORD counter (the original's BYTE never ends the loop past 255 monsters).
+        // Each line goes to its own monster (the binary never moves its iterator and draws every
+        // line to the first one). A DWORD counter (the original's BYTE never ends the loop past
+        // 255 monsters).
         for (DWORD dwI = 0; dwI < dwNear; ++dwI)
         {
-            CGObjChar* pNear = CGame::FindObjectByID(*itNear);
+            CGObjChar* pNear = CGame::FindObjectByID(vecNear[dwI]);
             if (!pNear)
                 continue;
             GOBJ_PLACE placeNear = pNear->GetPlace();
@@ -1088,8 +1092,8 @@ void CDisplayWindow::DrawEffects(DWORD dwElapsed)
         pEffect->m_fRise = (float)(pEffect->m_fRise + fStep);
         if (pt.x <= m_nWidth && pt.x + 1 >= 0 && y <= m_nHeight && y + 1 >= 0)
         {
-            // BUG(GS-1090): the text is passed as the format.
-            ServerFramework::Gdi_TextOutColoredf(m_hMemDC, pt.x, y, TA_CENTER | TA_TOP,
+            // The text goes through "%s" (the binary passes it as the format).
+            ServerFramework::Gdi_TextOutColoredf(m_hMemDC, pt.x, y, TA_CENTER | TA_TOP, "%s",
                                                  pEffect->m_strText.c_str());
         }
     }
