@@ -3244,8 +3244,8 @@ CICharactor* CGScript::SetupScriptCharacterView(DWORD dwRefObjId, const WORD* pw
     const LWString strName(g_TextStringManager.GetText(pRecord->strNameStrID)->c_str());
     pCharactor->SetScale(fScale);
     pCharactor->m_dwUnknown464 |= kNoIdleFlag;                                 // inline 0x9C7A90
-    // BUG(CL-1029): the model keeps the CCharacterData object, not its record.
-    pCharactor->m_pAnimation->m_pResData = reinterpret_cast<SObjectDefinition*>(pData);
+    // The model keeps the record (the original stores the CCharacterData object itself).
+    pCharactor->m_pAnimation->m_pResData = pData->GetRecord();
     pCharactor->ResetReferenceData();
     pCharactor->SetScale(fScale);
     pCharactor->GetCompoundObj()->Update(kCharacterViewFadeMs, 1, 0.0f);

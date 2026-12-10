@@ -1794,7 +1794,10 @@ void CICharactor::DrawStatusBars()
         {
             CCOSDataMgr* pCosData = g_pLocalPlayer->GetCosDataMgr();
             SCOSInfo* pCos = pCosData->FindCos(m_dwGID);
-            // BUG(CL-1017): without the COS record the bar is filled with an uninitialised value.
+            // Without the COS record no bar is drawn (the original fills it with an uninitialised
+            // value).
+            if (!pCos)
+                return;
             fPrimary = 0.0f;
             if (pCos)
             {

@@ -218,8 +218,8 @@ int CICScriptObj::InitializeScriptCharacter(CCharacterData* pData, WORD wRegion,
     m_byUnknown770 = 0;                         // inline 0x9C7B10
     SetScale(fScale);
     UpdateModelHeight();                        // slot 28
-    // BUG(CL-1029): the model keeps the CCharacterData object, not its record.
-    m_pAnimation->m_pResData = reinterpret_cast<SObjectDefinition*>(pData);
+    // The model keeps the record (the original stores the CCharacterData object itself).
+    m_pAnimation->m_pResData = pData->GetRecord();
     CICharactor::ApplySpawnPosition();          // called directly (not CICUser's slot 27)
     // The model is asserted before its update; without one the result is 0 (the original updates
     // first).
