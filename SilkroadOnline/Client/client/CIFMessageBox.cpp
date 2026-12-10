@@ -107,13 +107,13 @@ namespace
     const char* const s_szGoldIcon         = "interface\\minipopup\\mini_gold_icon.ddj";
     const char* const s_szNoImage          = "";   // 0xE16204 (an empty name: no texture)
 
-    // The layout sections of SwitchBoxType, by LAYOUT_* (index 0 unused). The make-item-cancel layout
-    // is removed as "MsgBoxMakeItem" (BUG(CL-1400)).
+    // The layout sections of SwitchBoxType, by LAYOUT_* (index 0 unused). (The original removes the
+    // make-item-cancel layout as "MsgBoxMakeItem".)
     const char* const s_aszLayoutSection[] =
     {
         NULL, "MsgBoxINIF", "MsgBoxStore", "MsgBoxStoreMoney", "MsgBoxInsertMsg", "MsgBoxDivideCount",
         "MsgBoxStoreConfirm", "MsgBoxInsertCouponNumber", "MentorMatchRegister", "MsgBoxSimple",
-        "MsgBoxTaxModify", "MsgBoxTaxLevy", "MsgBoxMakeItem", "MsgBoxMakeItem",
+        "MsgBoxTaxModify", "MsgBoxTaxLevy", "MsgBoxMakeItem", "MsgBoxMakeItemCancel",
     };
 
     const wchar_t s_emptyWide[] = L"";     // word_E17460
@@ -1105,7 +1105,7 @@ void CIFMessageBox::SetContext(SUIEventInfo info)
 void CIFMessageBox::SwitchBoxType(BYTE byLayout)
 {
     if ( m_byLayout >= LAYOUT_INFORMATION && m_byLayout <= LAYOUT_MAKE_ITEM_CANCEL )
-        m_resource.DestroyControlsFromLayout(LString(s_aszLayoutSection[m_byLayout]));   // BUG(CL-1400)
+        m_resource.DestroyControlsFromLayout(LString(s_aszLayoutSection[m_byLayout]));
 
     ResetDialogState();
     m_byLayout = byLayout;
@@ -1897,7 +1897,7 @@ void CIFMessageBox::SetupMessageBox(int nType, DWORD dwParam)
         m_pButtonOk->MoveTo(pos.x + 98, pos.y + 114);
         m_pButtonCancel->MoveTo(pos.x + 186, pos.y + 114);
         m_pButtonOk->SetText(UIText(L"UIIT_STT_ACCEPT"));
-        m_pButtonThird->SetText(UIText(L"UIIT_STT_REFUSE"));   // BUG(CL-1402): the hidden third button
+        m_pButtonCancel->SetText(UIText(L"UIIT_STT_REFUSE"));   // the original sets the hidden third button
         m_pButtonThird->SetVisible(0);
         StartAutoCloseTimer();
         return;
@@ -2094,9 +2094,9 @@ void CIFMessageBox::ConfigureTextDialog(LWString strText, LWString strTitleKey, 
     }
     SIZE size;
     GetSize(&size);
-    // BUG(CL-1403): the button row is placed at the box height, without the box's y position.
+    // The button row in screen coordinates (the original leaves out the box's y position).
     PlaceTextDialogButtons(m_pButtonOk, m_pButtonCancel, byListButtons, pos.x, size.cx,
-                           size.cy - TEXT_DIALOG_BUTTON_Y);
+                           pos.y + size.cy - TEXT_DIALOG_BUTTON_Y);
 }
 
 // --- input box --------------------------------------------------------------------------------------
