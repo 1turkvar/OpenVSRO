@@ -3229,8 +3229,7 @@ int CIFConsole::CmdCheckEventGuideID(LVector<LWString>::Type& vecArgs)
     char szText[260];
     memset(szText, 0, sizeof(szText));
     const int nId = _wtol(Arg(vecArgs, 1));
-    // BUG(CL-2173): a 32-bit shift (sign-extended) tests the 64-bit mask.
-    const ULONGLONG qwBit = (ULONGLONG)(__int64)(1 << ((nId - 50001) & 31));
+    const ULONGLONG qwBit = (ULONGLONG)1 << ((nId - 50001) & 63);
     if ( qwBit & g_GlobalDataManager.GetShownGuideMask() )
         sprintf_s(szText, 260, "[ %d ] EventGuideID is already action", nId);
     else
@@ -3249,8 +3248,7 @@ int CIFConsole::CmdSearchEventGuideID(LVector<LWString>::Type& vecArgs)
     memset(szText, 0, sizeof(szText));
     for ( unsigned int i = 0; i < 64; ++i )
     {
-        // BUG(CL-2173): the 32-bit shift repeats bits 0..31 for i >= 32.
-        const ULONGLONG qwBit = (ULONGLONG)(__int64)(1 << (i & 31));
+        const ULONGLONG qwBit = (ULONGLONG)1 << i;
         if ( qwBit & g_GlobalDataManager.GetShownGuideMask() )
         {
             sprintf_s(szText, 260, "EventGuideID [ %d ]", i + 50001);

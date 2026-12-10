@@ -587,10 +587,11 @@ void CIFGhaCha::ShowDrawResult(BYTE byResult)
 {
     UpdatePlayButton();
     CSOItem* pItem = GetInventory()->GetItemAt(m_pCoinSlot->GetSourceSlot());
-    // BUG(CL-2164): without the coin item (or below without exactly two result parameters) the
-    // function returns before s_bDrawing is cleared, and the window stays locked.
     if ( !pItem )
+    {
+        s_bDrawing = 0;
         return;
+    }
 
     // The coin slot shows the inventory item again.
     m_pCoinSlot->SetPrimaryTextureName(pItem->GetRefObjData()->strAssocFileIcon, 0, 0);
@@ -602,7 +603,10 @@ void CIFGhaCha::ShowDrawResult(BYTE byResult)
         m_bWon = 1;
         CSOItem::MagicParamMap* pParams = pItem->GetMagicParams();
         if ( pParams->size() != 2 )
+        {
+            s_bDrawing = 0;
             return;
+        }
         const DWORD dwRewardRefId = pParams->find(0)->second;
         const DWORD dwCount       = pParams->find(1)->second;
         const LWString* pName = g_TextStringManager.GetText(

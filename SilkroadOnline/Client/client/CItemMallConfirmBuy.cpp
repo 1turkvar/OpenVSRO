@@ -340,10 +340,7 @@ void CItemMallConfirmBuy::LayoutPriceRows()
             CGWnd::CreateWnd(this, &g_CIFItemMallConfirmSlotRuntimeClass, &rcRow, CONTROL_ROW_FIRST + nRow, 0));
         m_allPrice[nKind] = m_pPackageItem->GetPackage()->GetPaymentData().allPrice[nKind];
         if ( nKind == 0 && pTalk )
-        {
-            // BUG(CL-2160): the discounted gold price keeps only its low 32 bits (as the new dialog).
-            m_allPrice[0] = (DWORD)pTalk->GetDiscountedPrice(m_allPrice[0], true);
-        }
+            m_allPrice[0] = pTalk->GetDiscountedPrice(m_allPrice[0], true);
         if ( nKind < PRICE_KIND_SILK_POINT )
             pRow->SetRow(nKind, (__int64)m_wQuantity * m_allPrice[nKind]);
         else
