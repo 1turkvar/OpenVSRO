@@ -287,6 +287,7 @@ void CTextureLoadingManager::ProcessTextureWorkBatch()
     {
         IDirect3DDevice9* pDev = GetDevice();
         STextureLoadRequest req;
+        STextureLoadRequest reqNow;
         for (std::set<CTextureRuntime*>::iterator itl = setLoads.begin(); itl != setLoads.end(); ++itl)
         {
             CTextureRuntime* pRT = *itl;
@@ -296,10 +297,19 @@ void CTextureLoadingManager::ProcessTextureWorkBatch()
                 if (tex)
                 {
                     EnterCriticalSection(&m_csRegistry);
-                    if (m_setRegistry.find(pRT) == m_setRegistry.end())
+                    BOOL bSameRequest = FALSE;
+                    if (m_setRegistry.find(pRT) != m_setRegistry.end() && pRT->IsLoading())
                     {
-                        // BUG(CL-0997): address reuse (ABA) between the snapshot and this re-check can
-                        // publish a texture to a different runtime allocated at pRT's old address.
+                        // A runtime registered at pRT's old address meanwhile (or a new request of
+                        // the same runtime) gets the texture only when it asks for the same file.
+                        pRT->SnapshotLoadRequest(&reqNow);
+                        bSameRequest = reqNow.pFileManager == req.pFileManager
+                                    && reqNow.dwOffset == req.dwOffset
+                                    && reqNow.bFlag == req.bFlag
+                                    && reqNow.strPath == req.strPath;
+                    }
+                    if (!bSameRequest)
+                    {
                         LeaveCriticalSection(&m_csRegistry);
                         tex->Release();
                     }
