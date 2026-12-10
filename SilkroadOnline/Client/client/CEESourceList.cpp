@@ -51,6 +51,11 @@ SEESourceRecord* CEESourceList::AddSource(const char* name, BYTE byOption)
 {
     SEESourceRecord* pRecord = new SEESourceRecord(m_pGlobalData);
     pRecord->BindName(name);
+    if (!pRecord->m_pType)
+    {
+        delete pRecord;     // an unknown command name is not added
+        return NULL;
+    }
     pRecord->SetOption(byOption);
 
     if (pRecord->m_pType->m_bUnique)
@@ -74,6 +79,11 @@ SEESourceRecord* CEESourceList::AddSourceWithRange(const char* name, BYTE byOpti
 {
     SEESourceRecord* pRecord = new SEESourceRecord(m_pGlobalData);
     pRecord->BindName(name);
+    if (!pRecord->m_pType)
+    {
+        delete pRecord;     // an unknown command name is not added
+        return NULL;
+    }
     pRecord->SetOption(byOption);
     pRecord->m_byRangeMode = byRangeMode;
     pRecord->m_fStart = fStart;
@@ -103,7 +113,7 @@ void CEESourceList::CopySourcesTo(CEESourceList* pDest)
         SEESourceRecord* pRecord = *it;
         SEESourceRecord* pCopy = pDest->AddSourceWithRange(pRecord->m_pType->m_name.c_str(),
             pRecord->m_byOption, pRecord->m_byRangeMode, pRecord->m_fStart, pRecord->m_fStep, pRecord->m_fEnd);
-        if (pRecord->m_pParam)
+        if (pCopy && pRecord->m_pParam)
             pRecord->m_pParam->CopyTo(pCopy->m_pParam);
     }
     pDest->RebuildCommands();

@@ -29,9 +29,11 @@ void SEESourceRecord::BindName(const char* name)
         m_pParam = NULL;
     }
 
-    // BUG(CL-2046): an unknown name leaves m_pType NULL and is dereferenced right away.
+    // An unknown name leaves the record unbound (m_pType NULL; the original dereferences it).
     m_pType = m_pRegistry->FindCommandType(LString(name));
     m_byOption = 0;
+    if (!m_pType)
+        return;
     LString parameterType(m_pType->m_parameterType);
     if (!parameterType.empty())
     {

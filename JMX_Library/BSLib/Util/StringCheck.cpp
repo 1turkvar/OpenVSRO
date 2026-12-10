@@ -1042,10 +1042,10 @@ BOOL CStringCheck::ParseWords(const wchar_t* psz, CWordList* pList)
     memset(szWord, 0, sizeof(szWord));
     if (psz)
     {
-        // BUG(CL-2042): a word of 1024 characters or more overruns szWord (the servers' copy
-        // is bounded).
+        // At most 1023 characters of the word are kept, as in the servers' copy (the original
+        // overruns szWord with a longer word).
         wchar_t* pszOut = szWord;
-        while (*psz != L' ' && *psz)
+        while (*psz != L' ' && *psz && pszOut < szWord + 0x3FF)
             *pszOut++ = *psz++;
     }
     pList->m_listWord.push_back(LWString(szWord, wcslen(szWord)));
