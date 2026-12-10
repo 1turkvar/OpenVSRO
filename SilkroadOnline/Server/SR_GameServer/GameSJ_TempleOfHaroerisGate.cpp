@@ -252,8 +252,9 @@ void CGameSJ_TempleOfHaroerisGate::OpenGates()
         if (pWorld->IsOnThisServer() == 1)
             pWorld->CheckWorldLayer((const WORD*)&dwKey);
     }
-    // The world object is not checked again here (NULL crashes in GetLayer).
-    CGameWorldLayer* pLayer = pInstance->m_pWorld->GetLayer(wLayer);
+    // Without a world object there is no layer (the binary does not check it again and crashes in
+    // GetLayer).
+    CGameWorldLayer* pLayer = pWorld ? pWorld->GetLayer(wLayer) : NULL;
     if (pLayer)
     {
         CTriggeredActorMgr* pMgr = &pLayer->m_ActorMgr;
