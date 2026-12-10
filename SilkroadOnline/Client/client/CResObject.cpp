@@ -1162,8 +1162,7 @@ BOOL CResObject::BuildRenderIndexBuffers(MeshBatchVector& vecMeshBatches, MeshBa
                 CIBStatic<unsigned short>* pLightmapIB = g_poolIBStaticWord.New();
                 if (!pLightmapIB->Create(&nLightmapIndices, 0))
                 {
-                    // BUG(CL-1909): the original leaks the buffer that failed to create (never stored nor
-                    // returned to its pool); the port returns it.
+                    // The buffer that failed to create goes back to its pool.
                     g_poolIBStaticWord.Delete(pLightmapIB);
                     ReleaseRenderBuffers(1);
                     return 0;
@@ -1187,7 +1186,7 @@ BOOL CResObject::BuildRenderIndexBuffers(MeshBatchVector& vecMeshBatches, MeshBa
         CIBStatic<unsigned short>* pIndexBuffer = g_poolIBStaticWord.New();
         if (!pIndexBuffer->Create(&nIndices, nCreateMode))
         {
-            g_poolIBStaticWord.Delete(pIndexBuffer);   // BUG(CL-1909): leaked by the original
+            g_poolIBStaticWord.Delete(pIndexBuffer);
             ReleaseRenderBuffers(1);
             return 0;
         }

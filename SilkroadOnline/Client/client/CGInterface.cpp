@@ -525,7 +525,8 @@ CGInterface::~CGInterface()
         MemCacheFree(m_pTargetingObject);
         m_pTargetingObject = NULL;
     }
-    // BUG(CL-1911): the auto-potion settings (+0x6FC, operator new 0x3C) are never deleted.
+    delete m_pAutoPotion;
+    m_pAutoPotion = NULL;
 
     for ( LList<CSOItem*>::Type::iterator it = m_listTransientItems.begin();
           it != m_listTransientItems.end(); ++it )

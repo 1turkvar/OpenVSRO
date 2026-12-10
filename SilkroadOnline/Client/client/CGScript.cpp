@@ -823,9 +823,9 @@ BOOL CGScript::ParseCommand(CStringProcessW* pSource)
     const PFN_SCRIPT_PROCESS pfnProcess = FindScriptFunction(strProcess).pfnProcess;
     if ( !pfnProcess )
     {
-        // BUG(CL-1917): the parsed command is leaked, and the message names the token instead of
-        // "Process_<token>".
+        // (The message names the token, not "Process_<token>".)
         ReportScriptError(this, (strToken + kNotFound).c_str());
+        delete pCommand;
         return FALSE;
     }
     pCommand->m_pfnProcess = pfnProcess;

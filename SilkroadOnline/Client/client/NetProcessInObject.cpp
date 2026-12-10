@@ -1059,7 +1059,7 @@ SCameraData* CNetProcessIn::LoadCameraData(NavPlace place)
             linePlace.y = static_cast<float>(ReadTokenDouble(pLine, &strToken, &separators));
             linePlace.z = static_cast<float>(ReadTokenDouble(pLine, &strToken, &separators));
             ReadTokenDouble(pLine, &strToken, &separators);                  // the radius (not used)
-            // BUG(CL-1927): a second default line, or a matching line after it, leaks the earlier preset.
+            delete pCamera;   // the preset of an earlier default line
             pCamera = new SCameraData();
             ReadCameraColumns(pLine, &strToken, &separators, pCamera);
             continue;
@@ -1074,6 +1074,7 @@ SCameraData* CNetProcessIn::LoadCameraData(NavPlace place)
         float fRadius = static_cast<float>(ReadTokenDouble(pLine, &strToken, &separators));
         if ( fRadius < ComputeRegionDistance3D(&place, &linePlace, NULL) )
             continue;
+        delete pCamera;   // the default preset read before
         pCamera = new SCameraData();
         ReadCameraColumns(pLine, &strToken, &separators, pCamera);
         break;
