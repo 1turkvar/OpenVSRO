@@ -586,10 +586,9 @@ void CNIFOption::RefreshGraphicsRows()
 
 // The resolution combo selects the row whose display mode has the current configuration's resolution;
 // the row, or -1 when none matches (LoadGraphicsSettings 0x5FE330 also takes it as the applied row).
-// BUG(CL-2023): the original walks m_listDisplayModes (every looked-up mode, duplicates included) and
-// reads the row's item data without testing GetItemData: past the last row it compares the previous
-// row's (or, without rows, an uninitialised) pointer, and with no matching row its checked list
-// iterator runs past the end.
+// The walk ends with the rows (the original walks m_listDisplayModes, every looked-up mode with
+// duplicates, and reads the row's item data without testing GetItemData: past the last row it
+// compares the previous row's, or an uninitialised, pointer).
 int CNIFOption::SelectConfigResolution()
 {
     const SDisplayConfig& config = GetCurrentConfig();
@@ -598,8 +597,11 @@ int CNIFOption::SelectConfigResolution()
     for ( LList<D3DDISPLAYMODE*>::Type::iterator it = m_listDisplayModes.begin(); it != m_listDisplayModes.end();
           ++it, ++nRow )
     {
-        m_listCtrl.GetItemData(nRow, &dwModeData);
+        if ( !m_listCtrl.GetItemData(nRow, &dwModeData) )
+            break;
         const D3DDISPLAYMODE* pMode = reinterpret_cast<const D3DDISPLAYMODE*>(dwModeData);
+        if ( !pMode )
+            continue;
         if ( config.nScreenWidth == (int)pMode->Width && config.nScreenHeight == (int)pMode->Height )
         {
             m_pResolutionCombo->SetSelection(nRow);
