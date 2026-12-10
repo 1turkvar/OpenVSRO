@@ -833,7 +833,9 @@ void CIFWnd::SeekAnimationTime(DWORD dwTime)
     StopAnimationTimers();
     DWORD dwFrameTime = m_animSettings.dwFrameTime;
     DWORD dwCycle = dwFrameTime * m_animSettings.byFrameCount;
-    // BUG(CL-1037): a zero frame time or frame count divides by zero here.
+    // An animation without frames or frame time does not move (the original divides by zero).
+    if ( !dwCycle )
+        return;
     DWORD dwPos = m_animSettings.bDelayInCycle ? dwTime % (dwCycle + m_animSettings.dwRestartDelay)
                                                : dwTime % dwCycle;
     if ( dwPos >= dwCycle )

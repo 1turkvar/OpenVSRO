@@ -601,9 +601,8 @@ int CGEffSoundBody::LoadSoundTables()
     return 1;
 }
 
-// slot 9 0xA72A70
-// BUG(CL-1053): for an object that is not a character an unknown "<name>_obj" only returns 0 in dev
-// mode; otherwise the not-found iterator is dereferenced (checked-iterator failure).
+// slot 9 0xA72A70. For an object that is not a character an unknown "<name>_obj" returns 0 (the
+// original returns only in dev mode and otherwise calls through the not-found iterator).
 int CGEffSoundBody::PlayDispatchedSound(const wchar_t* pszName, CIGIDObject* pObject, int nParam)
 {
     LWString strName(pszName);
@@ -632,9 +631,9 @@ int CGEffSoundBody::PlayDispatchedSound(const wchar_t* pszName, CIGIDObject* pOb
     wchar_t szObjectName[32];
     swprintf_s(szObjectName, 32, L"%s_obj", pszName);
     LHashMap<LWString, const SSoundDispatchEntry*>::Type::iterator it = m_dispatchEntries.find(LWString(szObjectName));
-    if ( it == m_dispatchEntries.end() && g_bDevMode )
+    if ( it == m_dispatchEntries.end() )
     {
-        if ( g_pCGInterface )
+        if ( g_bDevMode && g_pCGInterface )
             g_pCGInterface->ShowSystemMessageColorFormat(kDevMessageChannel, kDevMessageColor, 1,
                                          L"Not Found Snd Play Handle(%s)", pszName);
         return 0;

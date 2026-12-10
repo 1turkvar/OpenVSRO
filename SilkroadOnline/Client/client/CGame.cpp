@@ -1840,12 +1840,13 @@ void CGame::LoadStartupOptions()
     vecDivisions.clear();
 
     // gateport.txt: the gateway port as text.
-    char szGatewayPort[8] = { 0 };   // BUG(CL-1048): eight characters leave no terminator
+    char szGatewayPort[8] = { 0 };
     HANDLE hPort = m_pMediaFM->Open("gateport.txt", GENERIC_READ, 0);
     if ( hPort != INVALID_HANDLE_VALUE )
     {
+        // At most seven characters, so the text keeps its terminator (the original reads eight).
         DWORD dwRead;
-        m_pMediaFM->Read(hPort, szGatewayPort, sizeof(szGatewayPort), &dwRead);
+        m_pMediaFM->Read(hPort, szGatewayPort, sizeof(szGatewayPort) - 1, &dwRead);
         m_pMediaFM->Close(hPort);
         if ( strlen(szGatewayPort) )
             m_settings.wGatewayPort = (WORD)atol(szGatewayPort);
