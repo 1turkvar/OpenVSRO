@@ -969,6 +969,7 @@ void CIFWorldMap::LoadDestinationMarkers()
     for ( LList<SMapMarker*>::Type::iterator it = m_listDestinationMarkers.begin(); it != m_listDestinationMarkers.end(); ++it )
     {
         SMapMarker* pMarker = *it;
+        pMarker->strTexture.assign("interface\\worldmap\\map\\xy_returnicon.ddj");
         pMarker->pTexNormal = AcquireCachedTextureByName(LString(pMarker->strTexture.c_str()));
         pMarker->apTexAlt[0] = AcquireCachedTextureByName(MakeVariantName(pMarker->strTexture, "_focus"));
         pMarker->apTexAlt[1] = AcquireCachedTextureByName(MakeVariantName(pMarker->strTexture, "_press"));
@@ -1561,17 +1562,19 @@ void CIFWorldMap::SetDestinationMode(int nMode, int nBoxType)
         SelectMap(MAP_MODE_WORLD, 0);
         if ( m_nSizeMode == SIZE_SMALL )
             ToggleMapSize();
-        m_pWnd7->SetVisible(0);
-        m_pWorldButton->SetVisible(0);
-        m_resource.FindValueByKey(CONTROL_AUTO_MOVE, true)->SetVisible(0);
+        if ( m_pWnd7 ) m_pWnd7->SetVisible(0);
+        if ( m_pWorldButton ) m_pWorldButton->SetVisible(0);
+        if ( CIFWnd* pAuto = m_resource.FindValueByKey(CONTROL_AUTO_MOVE, true) )
+            pAuto->SetVisible(0);
         CenterOnPlayer();
         AddTimer(TIMER_DESTINATION, kMarkerFrameIntervalMs);
         return;
     }
-    m_resource.FindValueByKey(CONTROL_AUTO_MOVE, true)->SetVisible(1);
-    m_pWnd7->SetVisible(1);
-    m_pWorldButton->SetVisible(1);
-    m_pDestinationPopup->SetVisible(0);
+    if ( CIFWnd* pAuto = m_resource.FindValueByKey(CONTROL_AUTO_MOVE, true) )
+        pAuto->SetVisible(1);
+    if ( m_pWnd7 ) m_pWnd7->SetVisible(1);
+    if ( m_pWorldButton ) m_pWorldButton->SetVisible(1);
+    if ( m_pDestinationPopup ) m_pDestinationPopup->SetVisible(0);
     KillTimer(TIMER_DESTINATION);
 }
 

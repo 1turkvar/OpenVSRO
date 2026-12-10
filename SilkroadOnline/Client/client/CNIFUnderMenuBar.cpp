@@ -1,4 +1,5 @@
 #include "CNIFUnderMenuBar.h"
+#include "CUIWindowSwitch.h"
 #include "ClientOptions.h"                      // CLIENT_HOTKEY_COUNT
 #include "CIFCOSManager.h"
 #include "CIFAction.h"
@@ -244,9 +245,36 @@ char CNIFUnderMenuBar::OnDestroy()
     return 1;
 }
 
+int CNIFUnderMenuBar::DispatchEnabledPhases()
+{
+    if ( CUIWindowSwitch::Instance().bOldUnderBar )
+        return 0;
+    return CNIFWnd::DispatchEnabledPhases();
+}
+
+int CNIFUnderMenuBar::OnPhaseMiddle()
+{
+    if ( CUIWindowSwitch::Instance().bOldUnderBar )
+        return 0;
+    return CNIFWnd::OnPhaseMiddle();
+}
+
+int CNIFUnderMenuBar::SetVisible(unsigned char bVisible)
+{
+    if ( CUIWindowSwitch::Instance().bOldUnderBar )
+        bVisible = 0;
+    return CNIFWnd::SetVisible(bVisible);
+}
+
 // slot 12 (0x60B440)
 void CNIFUnderMenuBar::UpdateChildrenAndOrder()
 {
+    if ( CUIWindowSwitch::Instance().bOldUnderBar )
+    {
+        if ( IsVisible() )
+            SetVisible(0);
+        return;
+    }
     if ( !g_pLocalPlayer )
         return;
     CNIFWnd::UpdateChildrenAndOrder();
@@ -455,6 +483,11 @@ int CNIFUnderMenuBar::OnBindControls(const int* /*pInfo*/, const void* /*pArgume
     InitializeButtonTooltips();
     UpdateHotkeyLabels();
     ResizeMenuToFitText();
+    if ( CUIWindowSwitch::Instance().bOldUnderBar )
+    {
+        SetVisible(0);
+        m_byPhaseGate = 0;
+    }
     return 0;
 }
 

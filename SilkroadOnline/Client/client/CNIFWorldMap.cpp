@@ -1637,7 +1637,8 @@ void CNIFWorldMap::ShowOverlayTooltip(LWString strTextKey, RECT rcTarget)
 // 0x616870
 void CNIFWorldMap::UpdateAutoMoveControls()
 {
-    m_pFloorSelector->SetVisible(0);
+    if ( m_pFloorSelector )
+        m_pFloorSelector->SetVisible(0);
     if ( !m_bDestinationMode && m_bAutoMoveSuspended && m_bAutoMovePending )
     {
         m_bAutoMovePending = 0;
@@ -1646,37 +1647,48 @@ void CNIFWorldMap::UpdateAutoMoveControls()
     const char* pszPicture;
     if ( m_bAutoMovePending )
     {
-        m_pAutoMoveButton->SetTooltipText(g_TextStringManager.GetText(L"UIIT_STT_WORLDMAP_AUTO_MOVE"));
-        m_pAutoMoveButton->AddStyle(STYLE_TOOLTIP);
-        if ( m_nMapMode == MAP_MODE_DUNGEON && m_pDungeonInfo )
+        if ( m_pAutoMoveButton )
+        {
+            m_pAutoMoveButton->SetTooltipText(g_TextStringManager.GetText(L"UIIT_STT_WORLDMAP_AUTO_MOVE"));
+            m_pAutoMoveButton->AddStyle(STYLE_TOOLTIP);
+        }
+        if ( m_nMapMode == MAP_MODE_DUNGEON && m_pDungeonInfo && m_pFloorSelector )
             m_pFloorSelector->SetVisible(m_pDungeonInfo->GetData()->byFloor > 1);
         pszPicture = "interface\\worldmap\\wmap_button_automatic.ddj";
     }
     else
     {
-        m_pAutoMoveButton->SetTooltipText(g_TextStringManager.GetText(L"UIIT_STT_WORLDMAP_MANUAL_MOVE"));
-        m_pAutoMoveButton->AddStyle(STYLE_TOOLTIP);
+        if ( m_pAutoMoveButton )
+        {
+            m_pAutoMoveButton->SetTooltipText(g_TextStringManager.GetText(L"UIIT_STT_WORLDMAP_MANUAL_MOVE"));
+            m_pAutoMoveButton->AddStyle(STYLE_TOOLTIP);
+        }
         if ( m_nMapMode == MAP_MODE_LOCAL )
         {
-            m_pWorldButton->SetVisible(1);
+            if ( m_pWorldButton )
+                m_pWorldButton->SetVisible(1);
         }
         else if ( m_nMapMode == MAP_MODE_DUNGEON )
         {
             if ( m_nSizeMode == SIZE_LARGE )
             {
-                m_pWorldButton->SetVisible(1);
-                if ( m_pDungeonInfo )
+                if ( m_pWorldButton )
+                    m_pWorldButton->SetVisible(1);
+                if ( m_pDungeonInfo && m_pFloorSelector )
                     m_pFloorSelector->SetVisible(m_pDungeonInfo->GetData()->byFloor > 1);
             }
             else
             {
-                m_pWorldButton->SetVisible(0);
-                m_pFloorSelector->SetVisible(0);
+                if ( m_pWorldButton )
+                    m_pWorldButton->SetVisible(0);
+                if ( m_pFloorSelector )
+                    m_pFloorSelector->SetVisible(0);
             }
         }
         pszPicture = "interface\\worldmap\\wmap_button_passivity.ddj";
     }
-    m_pAutoMoveButton->SetPrimaryTextureName(LString(pszPicture), 0, 0);
+    if ( m_pAutoMoveButton )
+        m_pAutoMoveButton->SetPrimaryTextureName(LString(pszPicture), 0, 0);
     if ( m_dwMapId > kLocalMapIdLast && m_dwMapId < (DWORD)DUNGEON_MAP_ID_FIRST )
         m_pWorldButton->SetVisible(0);
 }

@@ -28,6 +28,8 @@
 #include "CNIFConfirmReputation.h"      // the shrine reputation window (0x300C)
 #include "Data/CCharacterData.h"       // SCharacterRecord::strNameStrID
 #include "CNIFUnderMenuBar.h"           // the shortcut slots (0xB04C)
+#include "CIFUnderBar.h"
+#include "CUIWindowSwitch.h"
 #include "CIFSlotWithHelp.h"            // the hovered item slot
 #include "CGWnd.h"                      // CGWnd::s_pHoverWindow / CreateWnd
 #include "CGEffSoundBody.h"             // g_pSoundBody
@@ -48,6 +50,9 @@
 #include "SItemOperation.h"             // the item move answer (0xB034)
 #include "CDropItemManager.h"           // g_DropItemManager
 #include "CIFNewItemMall.h"
+#include "CIFItemMall.h"
+#include "CIFItemMallShop.h"
+#include "CUIWindowSwitch.h"
 #include "CIFSpecialtyDeal.h"
 #include "CSOPackageItem.h"
 #include "CMallItemData.h"
@@ -1460,8 +1465,8 @@ void CNetProcessIn::OnItemUseResult(CMsgStreamBuffer* pMsg)
         itemEmpty.m_bValid = 0;
         itemEmpty.SetQuantity(0);
         pInventory->RefreshSlot(nSlot, &itemEmpty);
-        static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR))
-            ->RefreshItemShortcuts(nSlot, dwRefItemId, 1);
+        if ( CNIFUnderMenuBar* pBar = static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR)) )
+            pBar->RefreshItemShortcuts(nSlot, dwRefItemId, 1);
     }
 }
 
@@ -1619,7 +1624,13 @@ namespace
     void RemapShortcuts(CNIFUnderMenuBar* pUnderBar, BYTE byOldKind, BYTE byOldSlot, BYTE byNewKind, BYTE byNewSlot,
                         char bUseNewSlot)
     {
-        pUnderBar->RemapShortcutReferences(byOldKind, byOldSlot, byNewKind, byNewSlot, bUseNewSlot);
+        if ( CUIWindowSwitch::Instance().bOldUnderBar )
+        {
+            if ( CIFUnderBar* pOldBar = static_cast<CIFUnderBar*>(g_pCGInterface->GetChildById(12)) )
+                pOldBar->RemapQuickSlots(byOldKind, byOldSlot, byNewKind, byNewSlot, bUseNewSlot);
+        }
+        else if ( pUnderBar )
+            pUnderBar->RemapShortcutReferences(byOldKind, byOldSlot, byNewKind, byNewSlot, bUseNewSlot);
     }
 
     // The word event window takes the letter item (by its code name) in / out.
@@ -2416,6 +2427,53 @@ void CNetProcessIn::ApplyItemMove(CMsgStreamBuffer* pMsg, SItemOperation* pOp, B
     case SItemOperation::AREA_ITEM_MALL:
     {
         // A mall purchase: the mall window is opened for the time of the update when it is closed.
+        if ( CUIWindowSwitch::Instance().bOldItemMall )
+        {
+            CIFItemMall* pOldMall = g_pCGInterface->GetOldItemMallWnd();
+            bool bOpenedHere = false;
+            if ( !pOldMall || !pOldMall->IsVisible() )
+            {
+                g_pCGInterface->ToggleNewItemMallWnd(1);
+                pOldMall = g_pCGInterface->GetOldItemMallWnd();
+                bOpenedHere = true;
+            }
+            if ( byTo == SItemOperation::AREA_INVENTORY )
+            {
+                const BYTE byInvSlot = (BYTE)(op.bySlotTo - EQUIPMENT_SLOT_COUNT);
+                DWORD dwShopId = 0;
+                if ( CRefShopdata* pShop = g_GlobalDataManager.GetGroupShopByIndex(0, op.by014) )
+                    dwShopId = pShop->GetData()->nID;
+                CMallItemData* pMallItem = NULL;
+                if ( pOldMall )
+                {
+                    if ( CIFItemMallShop* pShopWnd = static_cast<CIFItemMallShop*>(pOldMall->FindCategoryWindow(dwShopId)) )
+                        pMallItem = pShopWnd->FindShopItem(op.by002, op.bySlotFrom);
+                }
+                if ( !pMallItem && !BSAssertDialog(ASSERT_LINE_MALL_ITEM_MOVE, kInnerSourceFile, kShopIsNull) )
+                    __debugbreak();
+                CSOPackageItem* pPackage = pMallItem->GetPackageItem();
+                CSOItem* pItem = pPackage->GetItems()->at(nIndex);
+                pItem->ReadRentInfo(pMsg);
+                if ( STypeID(pItem->GetRefObjData()->wTypeBits).IsTypeId_3_1_14() )
+                    pItem->SetState(0);
+                ApplyPackageScrapCounts(pPackage, pItem, nQuantity, true);
+                pItem->SetDurability(pItem->GetStats()->nDurability);
+                pItem->SetRefItemId(pItem->GetRefItemId());
+                pInventory->RefreshSlot(byInvSlot, pItem);
+                if ( pOldMall && pOldMall->m_bPurchasing )
+                {
+                    pOldMall->RemovePurchaseAndContinue(pPackage->GetPackage()->GetData()->nID, 1);
+                    pOldMall->RemovePreviewItem(pItem, 1);
+                }
+                if ( pOldMall )
+                    pOldMall->ReleasePendingPurchase();
+                PlayEquipSound(pItem);
+            }
+            if ( bOpenedHere )
+                g_pCGInterface->ToggleNewItemMallWnd(0);
+            return;
+        }
+
         CIFNewItemMall* pMall = static_cast<CIFNewItemMall*>(g_pCGInterface->GetNewItemMallWnd());
         bool bOpenedHere = false;
         if ( !pMall )
@@ -2565,8 +2623,15 @@ void CNetProcessIn::OnItemMoveResult(CMsgStreamBuffer* pMsg)
         WORD wError = 0;
         *pMsg >> wError;
         g_pCGInterface->ShowSystemMessage(1, wError, kSystemMessageColor, 0, 1);
-        if ( g_pCGInterface->GetNewItemMallWnd() )
+        if ( CUIWindowSwitch::Instance().bOldItemMall )
+        {
+            if ( CIFItemMall* pOldMall = g_pCGInterface->GetOldItemMallWnd() )
+                pOldMall->EndPendingTransaction(1);
+        }
+        else if ( g_pCGInterface->GetNewItemMallWnd() )
+        {
             static_cast<CIFNewItemMall*>(g_pCGInterface->GetNewItemMallWnd())->EndPendingTransaction(1);
+        }
         if ( CIFWnd* pDeal = g_pCGInterface->m_windows.FindValueByKey(CONTROL_SPECIALTY_DEAL, true) )   // inline 0x7998B0
             static_cast<CIFSpecialtyDeal*>(pDeal)->CloseDeal();
         BSDebugOutput(kItemBuyFailed);
@@ -2586,11 +2651,23 @@ void CNetProcessIn::ApplyPackagePurchase(CMsgStreamBuffer* pMsg, SItemOperation&
     }
     else if ( op.byOperation == ITEM_OP_MALL_BUY )
     {
-        CIFNewItemMall* pMall = static_cast<CIFNewItemMall*>(g_pCGInterface->GetNewItemMallWnd());
         DWORD dwShopId = 0;
         if ( CRefShopdata* pShop = g_GlobalDataManager.GetGroupShopByIndex(0, op.by014) )
             dwShopId = pShop->GetData()->nID;
-        CMallItemData* pMallItem = pMall->m_pShopSlot->FindMallItem(dwShopId, op.by002, op.bySlotFrom);
+        CMallItemData* pMallItem = NULL;
+        if ( CUIWindowSwitch::Instance().bOldItemMall )
+        {
+            if ( CIFItemMall* pOldMall = g_pCGInterface->GetOldItemMallWnd() )
+            {
+                if ( CIFItemMallShop* pShopWnd = static_cast<CIFItemMallShop*>(pOldMall->FindCategoryWindow(dwShopId)) )
+                    pMallItem = pShopWnd->FindShopItem(op.by002, op.bySlotFrom);
+            }
+        }
+        else
+        {
+            CIFNewItemMall* pMall = static_cast<CIFNewItemMall*>(g_pCGInterface->GetNewItemMallWnd());
+            pMallItem = pMall->m_pShopSlot->FindMallItem(dwShopId, op.by002, op.bySlotFrom);
+        }
         if ( !pMallItem && !BSAssertDialog(ASSERT_LINE_MALL_ITEM, kInnerSourceFile, kShopIsNull) )
             __debugbreak();
         pPackage = pMallItem->GetPackageItem();

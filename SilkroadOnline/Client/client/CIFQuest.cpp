@@ -1,4 +1,6 @@
 #include "CIFQuest.h"
+#include "CUIWindowSwitch.h"
+#include "SQuest.h"
 #include "CIFQuestSlot.h"
 #include "CIFQuestSlotMain.h"
 #include "CIFQuestSlotSub.h"
@@ -113,10 +115,31 @@ int CIFQuest::SetVisible(unsigned char bVisible)
     const int nResult = CIFWnd::SetVisible(bVisible);
     if ( bVisible )
     {
+        if ( CUIWindowSwitch::Instance().bOldQuest )
+            RefreshQuestList();
         for ( QuestSlotMap::iterator it = m_mapSlotsByQuest.begin(); it != m_mapSlotsByQuest.end(); ++it )
             it->second->UpdateDifficultyIcon();
     }
     return nResult;
+}
+
+void CIFQuest::RefreshQuestList()
+{
+    if ( !m_pList || !g_pLocalPlayer || !g_pLocalPlayer->GetQuestManager() )
+        return;
+
+    const DWORD dwPrevSelected = m_dwSelectedQuestId;
+    ClearRows();
+    CQuestManager::QuestList& listQuests = g_pLocalPlayer->GetQuestManager()->GetQuestList();
+    for ( CQuestManager::QuestList::iterator it = listQuests.begin(); it != listQuests.end(); ++it )
+    {
+        SQuest* pQuest = *it;
+        if ( pQuest )
+            AddQuest(pQuest->m_questId, pQuest);
+    }
+    FillEmptyRows();
+    if ( dwPrevSelected && m_mapSlotsByQuest.find(dwPrevSelected) != m_mapSlotsByQuest.end() )
+        SelectQuest(dwPrevSelected);
 }
 
 // 0x6DBEF0

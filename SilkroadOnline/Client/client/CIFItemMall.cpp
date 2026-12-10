@@ -23,6 +23,7 @@
 #include "CD3DApplication.h"                    // g_fBackBufferWidth / g_fBackBufferHeight
 #include "CRStateMgr.h"                         // g_RStateMgr
 #include "CTextStringManager.h"                 // g_TextStringManager
+#include "StringConvert.h"                      // WideToLString
 #include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "IObjRenderer.h"
 #include "ICompoundObj.h"
@@ -447,7 +448,8 @@ char CIFItemMall::CloseWindow()
     if ( m_dwPendingPurchase )
         return 0;
     g_pCGInterface->ClearPendingActions();
-    return CIFWnd::CloseWindow();
+    g_pCGInterface->ToggleNewItemMallWnd(0);
+    return 1;
 }
 
 // 0x7BD650 (message 0x809)
@@ -575,12 +577,17 @@ void CIFItemMall::SelectCategory(BYTE nCategory)
         m_pEventPopup->SetVisible(1);
         m_bShowEventFirst = 1;
         break;
-    default:
-        // A shop tab (and CATEGORY_SILK_RECEIVE) shows the silk receive list beside it.
+    case CATEGORY_SILK_RECEIVE:
         m_pFeaturedPage->SetVisible(0);
         m_pEventPopup->SetVisible(0);
         m_pSilkBuyList->SetVisible(0);
         m_pSilkReceiveList->SetVisible(1);
+        break;
+    default:
+        m_pFeaturedPage->SetVisible(0);
+        m_pEventPopup->SetVisible(0);
+        m_pSilkBuyList->SetVisible(0);
+        m_pSilkReceiveList->SetVisible(0);
         break;
     }
     for ( int i = 0; i < CATEGORY_COUNT; ++i )
@@ -676,6 +683,14 @@ void CIFItemMall::EndPendingTransaction(int nResult)
         KillTimer(TIMER_PURCHASE);
 }
 
+void CIFItemMall::ReleasePendingPurchase()
+{
+    if ( !m_bPurchasing || (int)--m_dwPendingPurchase <= 0 )
+        m_dwPendingPurchase = 0;
+    if ( HasTimer(TIMER_PURCHASE) )
+        KillTimer(TIMER_PURCHASE);
+}
+
 // 0x7BFBD0
 void CIFItemMall::BeginPurchase()
 {
@@ -714,8 +729,10 @@ void CIFItemMall::BeginPurchase()
         llPointPrice = llPrice;
         m_llRemainingPoints = llPoints - llPrice;
     }
+    const SRefPackageItemData* pPackage = pItem->GetPackageItem()->GetPackage()->GetData();
+    const LString strItemCode(WideToLString(pPackage->strCodeName).c_str());
     if ( !g_pCGInterface->SendBuyItemMallItem(kMallKindItemMall, pKey->dwShopId, pKey->byTab, pKey->bySlot,
-                                              llPrice, 1, 0, llPointPrice, LString("")) )
+                                              llPrice, 1, 0, llPointPrice, strItemCode) )
         EndPendingTransaction(1);
 }
 
@@ -750,8 +767,10 @@ void CIFItemMall::RemovePurchaseAndContinue(int nPackageId, char bContinue)
         llPointPrice = llPrice;
         m_llRemainingPoints -= llPrice;
     }
+    const SRefPackageItemData* pPackage = pItem->GetPackageItem()->GetPackage()->GetData();
+    const LString strItemCode(WideToLString(pPackage->strCodeName).c_str());
     if ( !g_pCGInterface->SendBuyItemMallItem(kMallKindItemMall, pKey->dwShopId, pKey->byTab, pKey->bySlot,
-                                              llPrice, 1, 0, llPointPrice, LString("")) )
+                                              llPrice, 1, 0, llPointPrice, strItemCode) )
         EndPendingTransaction(1);
 }
 

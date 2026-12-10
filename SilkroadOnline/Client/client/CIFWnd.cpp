@@ -28,6 +28,7 @@
 SGWndRuntimeClass g_CIFWndRuntimeClass("CIFWnd", CIFWnd::CreateObject, CIFWnd::DestroyObject,
                                        &g_CGWndRuntimeClass, sizeof(CIFWnd), 1000);
 extern SGWndRuntimeClass g_CNIFEnchantWndRuntimeClass;     // 0x00EE82D4  CNIFEnchantWnd
+extern SGWndRuntimeClass g_CIFAlchemyBoxRuntimeClass;      // 0x00EEB5F0  CIFAlchemyBox
 extern SGWndRuntimeClass g_CIFNewItemMallRuntimeClass;     // 0x00EEC5E8  CIFNewItemMall
 
 // 0xD9E6CC: the CIFWnd message map {base map 0xE08E2C (CObjChild's), entries 0xEB6A68}: command
@@ -461,7 +462,7 @@ char CIFWnd::CloseWindow()
         g_pCGInterface->ToggleNpcTradeWnd(0, 0);
         return 0;
     }
-    if ( IsExactKindOf(&g_CNIFEnchantWndRuntimeClass) )
+    if ( IsExactKindOf(&g_CNIFEnchantWndRuntimeClass) || IsExactKindOf(&g_CIFAlchemyBoxRuntimeClass) )
     {
         g_pCGInterface->ToggleEnchantWnd(0);
         return 1;

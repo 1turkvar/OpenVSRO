@@ -2474,6 +2474,7 @@ CLIENT = files(r"""
     SilkroadOnline\Client\client\CNIFTextBox.cpp
     SilkroadOnline\Client\client\CGIGInterface.cpp
     SilkroadOnline\Client\client\CGInterface.cpp
+    SilkroadOnline\Client\client\CUIWindowSwitch.cpp
     SilkroadOnline\Client\client\CGScript.cpp
     SilkroadOnline\Client\client\CEScript.cpp
     SilkroadOnline\Client\client\SScriptCameraShake.cpp

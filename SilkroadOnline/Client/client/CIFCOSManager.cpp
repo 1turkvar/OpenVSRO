@@ -461,5 +461,6 @@ void CIFCOSManager::RemoveCOS(DWORD dwCosId)
     ClearCOSInterfaces();
     SetVisible(0);
     pCosData->m_dwCurrentCosId = 0;   // inline 0x99DE30
-    static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR))->RefreshSkillShortcuts();
+    if ( CNIFUnderMenuBar* pBar = static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR)) )
+        pBar->RefreshSkillShortcuts();
 }

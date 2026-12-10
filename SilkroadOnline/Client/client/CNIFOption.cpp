@@ -336,7 +336,8 @@ void CNIFOption::ResetCurrentTab()
 // the summoned COS's command window follow the bindings.
 static void RefreshHotkeyCaptions()
 {
-    g_pCGInterface->GetUnderMenuBar()->UpdateHotkeyLabels();
+    if ( CNIFUnderMenuBar* pBar = g_pCGInterface->GetUnderMenuBar() )
+        pBar->UpdateHotkeyLabels();
     g_pCGInterface->GetMainPopup()->GetActionWnd()->RefreshActionCaptions();
     // (The original looks the command window up twice.)
     const DWORD dwCosId = g_pLocalPlayer->GetCosDataMgr()->m_dwCurrentCosId;   // 0x99DE40 (inline)

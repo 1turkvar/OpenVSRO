@@ -1548,8 +1548,8 @@ void CNetProcessIn::OnCharacterStateRefresh(CMsgStreamBuffer* pMsg)
             CIGIDObject::GetGidObjectChecked(dwGID, kSourceFile, ASSERT_LINE_STATE_MOTION));
         pCharactor->GetDisplayCharacter()->SetMotionMode(byValue);
         g_pCGInterface->GetMainPopup()->GetActionWnd()->SetActionIcon(byValue);
-        static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR))
-            ->UpdateActionShortcutIcons(byValue);
+        if ( CNIFUnderMenuBar* pBar = static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR)) )
+            pBar->UpdateActionShortcutIcons(byValue);
         break;
     }
     case STATE_REFRESH_VISIBILITY:

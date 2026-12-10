@@ -212,6 +212,8 @@ public:
     // 0x696F10: the destination mode (nMode 1: the world overview centred on the player, the controls
     // hidden, the destination box nBoxType waits); otherwise back to normal.
     void SetDestinationMode(int nMode, int nBoxType);
+    BYTE  IsDestinationMode() const       { return m_bDestinationMode; }
+    DWORD GetDestinationSelection() const { return m_dwDestinationSelection; }
     // 0x697000: the map at the player's position becomes the current one (the first update).
     void InitializeCurrentMap();
     // 0x6984B0: the region of the player changed: on a fortress map the structure markers follow

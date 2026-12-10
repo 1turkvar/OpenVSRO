@@ -125,6 +125,11 @@ public:
     // 0x726650 (message map): stop the processing.
     void OnStopClicked();
 
+    // Server compound packet callbacks (used when Old Alchemy is active).
+    void OnCompoundDone(int nQuantity);
+    void OnCompoundCancelled();
+    void OnCompoundFailed();
+
 private:
     // (inlined in DefaultReject) every slot entry empty.
     void ResetSlotEntries();

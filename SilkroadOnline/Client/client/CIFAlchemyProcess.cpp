@@ -890,3 +890,54 @@ char CIFAlchemyProcess::DefaultReject(CGWnd* pSourceWnd, int /*arg2*/, int /*nDe
         MoveIntoSlot(pTarget, pSource);
     return 1;
 }
+
+void CIFAlchemyProcess::OnCompoundDone(int nQuantity)
+{
+    m_bRequestPending = 0;
+    RefreshItemSlots();
+    if ( m_nMode != MODE_EQUIPMENT )
+    {
+        UpdateProcessableCount();
+        UpdatePageText(0);
+    }
+    if ( m_pEffect )
+    {
+        m_pEffect->SetBlendMode(1);
+        m_pEffect->SetDecorationTexture(LString(s_szEffectPrepare));
+        m_pEffect->SetDecorationProgress(0);
+        m_pEffect->SetVisible(1);
+        AddTimer(TIMER_EFFECT, 50);
+    }
+    g_pSoundBody->PlayUiSound(L"snd_elixir_use");
+    if ( nQuantity <= 0 || m_nMode == MODE_EQUIPMENT || m_dwSent <= (DWORD)nQuantity )
+    {
+        m_bProcessing = 0;
+        if ( m_nMode == MODE_DISSOLVE )
+            SetQuantityControlsVisible(1);
+    }
+}
+
+void CIFAlchemyProcess::OnCompoundCancelled()
+{
+    m_bRequestPending = 0;
+    m_bProcessing = 0;
+    KillTimer(TIMER_EFFECT);
+    if ( m_pEffect )
+    {
+        m_pEffect->SetDecorationProgress(0);
+        m_pEffect->SetVisible(0);
+    }
+    RefreshItemSlots();
+    if ( m_nMode != MODE_EQUIPMENT )
+    {
+        UpdateProcessableCount();
+        UpdatePageText(0);
+    }
+    if ( m_nMode == MODE_DISSOLVE )
+        SetQuantityControlsVisible(1);
+}
+
+void CIFAlchemyProcess::OnCompoundFailed()
+{
+    OnCompoundCancelled();
+}

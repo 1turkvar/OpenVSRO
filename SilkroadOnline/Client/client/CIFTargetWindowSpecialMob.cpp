@@ -1,4 +1,5 @@
 #include "CIFTargetWindowSpecialMob.h"
+#include "CUIWindowSwitch.h"
 #include "CIFGauge.h"
 #include "CGFontTexture.h"
 #include "CICMonster.h"                         // m_byRarity / m_byMarker
@@ -185,6 +186,12 @@ void CIFTargetWindowSpecialMob::SetTargetObject(DWORD dwTargetId)
     swprintf_s(szLevel, 16, L"Lv %d", pRecord->dwExt1C0);
     m_resource.FindValueByKey(CONTROL_LEVEL, true)->SetText(szLevel);
     m_pRarityLabel->SetText(strRarity.c_str());
+    if ( CUIWindowSwitch::Instance().bOldTarget )
+    {
+        const BYTE byShowRarity = (pMonster->m_byRarity != 0) ? 1 : 0;
+        pRarityIcon->SetVisible(byShowRarity);
+        m_pRarityLabel->SetVisible(byShowRarity);
+    }
     SetVisible(1);
 }
 

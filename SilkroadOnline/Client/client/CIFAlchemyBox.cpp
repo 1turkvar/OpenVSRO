@@ -1,5 +1,6 @@
 #include "CIFAlchemyBox.h"
 #include "CIFSelectableArea.h"
+#include "CIFStatic.h"
 #include "CIFAlchemyProcess.h"
 #include "CIFAlchemyReinforce.h"
 #include "CGInterface.h"                        // g_pCGInterface
@@ -119,6 +120,12 @@ char CIFAlchemyBox::SetText(const wchar_t* pszText)
 // slot 10 (0x722770)
 char CIFAlchemyBox::OnCreate(int /*nParam*/)
 {
+    RECT rcHeader = { 0, 0, 376, 148 };
+    CIFWnd* pHeaderBg = static_cast<CIFWnd*>(
+        CGWnd::CreateWnd(this, &g_CIFStaticRuntimeClass, &rcHeader, 99, 0));
+    if ( pHeaderBg )
+        pHeaderBg->SetPrimaryTextureName(LString(s_szWindowPicture), 0, 0);
+
     m_resource.SetResourceNameAndHash(s_szAlchemyBoxLayout);
     m_resource.CreateControlsFromLayout(LString("Create"), this);
     m_pReinforce = static_cast<CIFAlchemyReinforce*>(m_resource.FindValueByKey(CONTROL_REINFORCE, true));
@@ -129,8 +136,8 @@ char CIFAlchemyBox::OnCreate(int /*nParam*/)
 
     for ( int i = 0; i < TAB_COUNT; ++i )
     {
-        RECT rcMargins = { 26, 8, 0, 0 };
-        RECT rcTab = { 86 * i + 18, 49, 80, 24 };   // {x, y, cx, cy}
+        RECT rcMargins = { 24, 6, 4, 0 };
+        RECT rcTab = { 122 * i + 18, 49, 116, 24 };   // {x, y, cx, cy}
         m_ppTabs[i] = static_cast<CIFSelectableArea*>(
             CGWnd::CreateWnd(this, &g_CIFSelectableAreaRuntimeClass, &rcTab, CONTROL_TAB + i, 0));
         RECT rcLamp = { 0, 0, 20, 24 };
@@ -155,6 +162,8 @@ char CIFAlchemyBox::OnCreate(int /*nParam*/)
     m_ppTabLamps[TAB_REINFORCE]->SetSelected(0);
 
     m_pTitle    = m_resource.FindValueByKey(CONTROL_TITLE, true);
+    if ( m_pTitle )
+        m_pTitle->SetText(g_TextStringManager.GetText(L"UIIT_CTL_WK_ALCHEMY")->c_str());
     m_pControl1 = m_resource.FindValueByKey(CONTROL_1, true);
     m_pControl2 = m_resource.FindValueByKey(CONTROL_2, true);
     SelectTab(TAB_MATERIAL_PROCESSING);
@@ -174,7 +183,6 @@ int CIFAlchemyBox::SetVisible(unsigned char bVisible)
 // 0x7224D0
 void CIFAlchemyBox::SelectTab(BYTE byTab)
 {
-    SetPrimaryTextureName(LString(s_szWindowPicture), 0, 0);
     bool bSameTab = (m_byTab == byTab);
     if ( !bSameTab )
         m_byTab = byTab;

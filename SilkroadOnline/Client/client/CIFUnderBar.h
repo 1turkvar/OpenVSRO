@@ -5,6 +5,8 @@
 
 class CIFSlotWithHelp;
 class CIFStatic;
+class CIFGauge;
+struct IDirect3DTexture9;
 struct SGWndRuntimeClass;
 
 // CIFUnderBar (RTTI .?AVCIFUnderBar@@; source IFUnderBar.cpp): the old quick bar at the bottom of the
@@ -112,6 +114,8 @@ public:
     // to (byNewKind, byNewSlot) (or are cleared when byNewKind is 0) and the ones on the new place move
     // to the old one (bUseNewSlot: their source is the new slot).
     void RemapQuickSlots(BYTE byOldKind, BYTE byOldSlot, BYTE byNewKind, BYTE byNewSlot, char bUseNewSlot);
+    // 0x68CEC0: send quick-bar slot byIndex to the server (request 0x7158).
+    void SaveQuickSlot(BYTE byIndex);
 
 private:
     // 0x68C870: flash the activation effect over the shown slot nPageSlot (0 .. 9).
@@ -119,8 +123,6 @@ private:
     // 0x68CB90: use quick-bar slot nIndex by its kind (equipment skill, item, skill, action, COS
     // command).
     void ActivateQuickSlot(int nIndex);
-    // 0x68CEC0: send quick-bar slot byIndex to the server (request 0x7158).
-    void SaveQuickSlot(BYTE byIndex);
 
     enum
     {
@@ -128,9 +130,19 @@ private:
     };
 
 public:
-    DWORD               m_adwReserved36C[8];    // +0x36C no reader in the live code
-    CIFStatic*          m_pPageLabel;           // +0x38C "F%d"
-    DWORD               m_adwReserved390[4];    // +0x390
+    IDirect3DTexture9*  m_pExpBarTex;           // +0x36C interface\underbar\ub_exp_bar.ddj
+    DWORD               m_dwReserved370;        // +0x370
+    DWORD               m_dwReserved374;        // +0x374
+    CIFGauge*           m_pSkillExpGauge;       // +0x378 control 16 (GDR_GAUGE_SP)
+    CIFStatic*          m_pExpText;             // +0x37C control 18 (GDR_STATIC_EXP)
+    CIFStatic*          m_pSkillPointText;      // +0x380 control 15 (GDR_STATIC_SP)
+    DWORD               m_dwReserved384;        // +0x384
+    CIFWnd*             m_pNextPageBtn;         // +0x388 control 13
+    CIFStatic*          m_pPageLabel;           // +0x38C control 11 ("F%d")
+    CIFWnd*             m_pMainMenuBtn;         // +0x390 control 4
+    CIFWnd*             m_pCommunityBtn;        // +0x394 control 5
+    CIFWnd*             m_pOptionBtn;           // +0x398 control 6
+    CIFWnd*             m_pItemMallBtn;         // +0x39C control 7
     CIFWnd*             m_pActivationEffect;    // +0x3A0
     int                 m_nPage;                // +0x3A4 the quick-bar page (ctor 0)
     BYTE                m_byReserved3A8;        // +0x3A8 0 (ctor)

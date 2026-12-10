@@ -1,10 +1,18 @@
 #include "CIFUnderBar.h"
+#include "CControler.h"
+#include "CIFButton.h"
+#include "CUIWindowSwitch.h"
+#include <string.h>
 #include "CIFCOSManager.h"
 #include "CIFMainPopup.h"
 #include "CIFEquipment.h"
 #include "CIFInventory.h"
 #include "CIFSlotWithHelp.h"
 #include "CIFStatic.h"
+#include "CIFGauge.h"
+#include "CTextureCache.h"
+#include "IFDrawHelpers.h"
+#include "Data/LevelData.h"
 #include "CGame.h"                              // g_Game, BeginNetRequest / SendNetMessage
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager
@@ -62,17 +70,33 @@ namespace
     {
         return static_cast<CIFEquipment*>(g_pCGInterface->GetMainPopup()->GetEquipment());
     }
+
 }
 
 // 0x68C420
 CIFUnderBar::CIFUnderBar()   // : CIFWnd() (0x654520)
-    : m_nPage(0),
+    : m_pExpBarTex(NULL),
+      m_dwReserved370(0),
+      m_dwReserved374(0),
+      m_pSkillExpGauge(NULL),
+      m_pExpText(NULL),
+      m_pSkillPointText(NULL),
+      m_dwReserved384(0),
+      m_pNextPageBtn(NULL),
+      m_pPageLabel(NULL),
+      m_pMainMenuBtn(NULL),
+      m_pCommunityBtn(NULL),
+      m_pOptionBtn(NULL),
+      m_pItemMallBtn(NULL),
+      m_pActivationEffect(NULL),
+      m_nPage(0),
       m_byReserved3A8(0),
       m_dwReserved3AC(0),
       m_byReserved3B0(0),
       m_bClearOnDragEnd(1),
       m_pScratchSlot(NULL)
 {
+    memset(m_apSlots, 0, sizeof(m_apSlots));
 }
 
 // 0x68C480 (scalar deleting 0x68CAD0): ~CIFWnd (0x653720).
@@ -119,25 +143,235 @@ void* CIFUnderBar::GetSharedDispatchMetadata()
 }
 
 // slot 10 (0x68D540): AL is the deletion request's return value.
-char CIFUnderBar::OnCreate(int /*nParam*/)
+char CIFUnderBar::OnCreate(int nParam)
 {
-    return (char)CGWnd::ScheduleWindowDelete(this);
+    if ( !CUIWindowSwitch::Instance().bOldUnderBar )
+        return (char)CGWnd::ScheduleWindowDelete(this);
+
+    CIFWnd::OnCreate(nParam);
+    m_resource.SetResourceNameAndHash("resinfo\\ifunderbar.txt");
+    m_resource.CreateControlsFromLayout(LString("Create"), this);
+    m_resource.CreateControlsFromLayout(LString("AdditionalQuickSlot"), this);
+    m_resource.CreateControlsFromLayout(LString("QuickSlotNumber"), this);
+
+    CIFWnd* pExpCtrl = m_resource.FindValueByKey(18, false);
+    if ( pExpCtrl && pExpCtrl->IsKindOf(&g_CIFStaticRuntimeClass) )
+        m_pExpText = static_cast<CIFStatic*>(pExpCtrl);
+    CIFWnd* pSpGaugeCtrl = m_resource.FindValueByKey(16, false);
+    if ( pSpGaugeCtrl && pSpGaugeCtrl->IsKindOf(&g_CIFGaugeRuntimeClass) )
+        m_pSkillExpGauge = static_cast<CIFGauge*>(pSpGaugeCtrl);
+    CIFWnd* pSpTextCtrl = m_resource.FindValueByKey(15, false);
+    if ( pSpTextCtrl && pSpTextCtrl->IsKindOf(&g_CIFStaticRuntimeClass) )
+        m_pSkillPointText = static_cast<CIFStatic*>(pSpTextCtrl);
+    m_pNextPageBtn  = m_resource.FindValueByKey(13, false);
+    m_pMainMenuBtn  = m_resource.FindValueByKey(4, false);
+    m_pCommunityBtn = m_resource.FindValueByKey(5, false);
+    m_pOptionBtn    = m_resource.FindValueByKey(6, false);
+    m_pItemMallBtn  = m_resource.FindValueByKey(7, false);
+    m_pExpBarTex    = AcquireCachedTextureByName(LString("interface\\underbar\\ub_exp_bar.ddj"));
+
+    CIFWnd* pPageCtrl = m_resource.FindValueByKey(57, false);
+    if ( !pPageCtrl || !pPageCtrl->IsKindOf(&g_CIFStaticRuntimeClass) )
+        pPageCtrl = m_resource.FindValueByKey(11, false);
+    if ( pPageCtrl && pPageCtrl->IsKindOf(&g_CIFStaticRuntimeClass) )
+        m_pPageLabel = static_cast<CIFStatic*>(pPageCtrl);
+
+    m_pActivationEffect = m_resource.FindValueByKey(103, false);
+    if ( m_pActivationEffect )
+    {
+        m_pActivationEffect->SetVisible(0);
+        m_pActivationEffect->RequestHeadReorder();
+    }
+
+    CIFWnd* pSlot0 = m_resource.FindValueByKey(19, false);
+    if ( pSlot0 && pSlot0->IsKindOf(&g_CIFSlotWithHelpRuntimeClass) )
+    {
+        m_apSlots[0] = static_cast<CIFSlotWithHelp*>(pSlot0);
+        m_apSlots[0]->m_nSourceIndex = 0;
+        m_apSlots[0]->SetSlotKind(CIFSlotWithHelp::SLOT_KIND_QUICKBAR);
+        m_apSlots[0]->SetFlag64(1);
+    }
+    for ( int nIndex = 1; nIndex <= SLOTS_PER_PAGE; ++nIndex )
+    {
+        CIFWnd* pSlot = m_resource.FindValueByKey(40 + nIndex - 1, false);
+        if ( pSlot && pSlot->IsKindOf(&g_CIFSlotWithHelpRuntimeClass) )
+        {
+            m_apSlots[nIndex] = static_cast<CIFSlotWithHelp*>(pSlot);
+            m_apSlots[nIndex]->m_nSourceIndex = nIndex;
+            m_apSlots[nIndex]->SetSlotKind(CIFSlotWithHelp::SLOT_KIND_QUICKBAR);
+            m_apSlots[nIndex]->SetFlag64(1);
+        }
+    }
+    int nLayoutSlot = 1;
+    for ( int nIndex = SLOTS_PER_PAGE + 1; nIndex < QUICKSLOT_COUNT; ++nIndex )
+    {
+        if ( m_apSlots[nLayoutSlot] )
+        {
+            RECT rcSlot = { 0, 0, 32, 32 };
+            POINT pt;
+            m_apSlots[nLayoutSlot]->GetPosition(&pt);
+            CGWnd* pCreated = CGWnd::CreateWnd(this, &g_CIFSlotWithHelpRuntimeClass, &rcSlot, 1000 + nIndex, 0);
+            if ( pCreated && pCreated->IsKindOf(&g_CIFSlotWithHelpRuntimeClass) )
+            {
+                m_apSlots[nIndex] = static_cast<CIFSlotWithHelp*>(pCreated);
+                m_apSlots[nIndex]->MoveTo(pt.x, pt.y);
+                m_apSlots[nIndex]->m_nSourceIndex = nIndex;
+                m_apSlots[nIndex]->SetSlotKind(CIFSlotWithHelp::SLOT_KIND_QUICKBAR);
+                m_apSlots[nIndex]->SetFlag64(1);
+                m_apSlots[nIndex]->SetVisible(0);
+                m_apSlots[nIndex]->RequestHeadReorder();
+            }
+        }
+        if ( ++nLayoutSlot > SLOTS_PER_PAGE )
+            nLayoutSlot = 1;
+    }
+    void* pScratchBlock = MemCacheAlloc(sizeof(CIFSlotWithHelp));
+    m_pScratchSlot = pScratchBlock ? new (pScratchBlock) CIFSlotWithHelp() : NULL;
+    if ( m_pScratchSlot )
+    {
+        m_pScratchSlot->OnCreate(0);
+        m_pScratchSlot->SetSlotKind(CIFSlotWithHelp::SLOT_KIND_QUICKBAR);
+    }
+    LockChildList(1);
+    for ( LList<CGWndBase*>::Type::iterator it = m_children.begin(); it != m_children.end(); ++it )
+    {
+        CGWndBase* pChildBase = *it;
+        if ( !pChildBase || !pChildBase->m_nActive )
+            continue;
+        CIFWnd* pChild = static_cast<CIFWnd*>(pChildBase);
+        if ( pChild->IsKindOf(&g_CIFSlotWithHelpRuntimeClass) )
+        {
+            CIFSlotWithHelp* pSlotChild = static_cast<CIFSlotWithHelp*>(pChild);
+            if ( pSlotChild->m_nSourceIndex < 0 )
+            {
+                pSlotChild->SetVisible(0);
+                pSlotChild->m_bConsumeMouse = 0;
+                pSlotChild->SetFlag64(0);
+            }
+        }
+        else if ( !pChild->IsKindOf(&g_CIFButtonRuntimeClass) )
+        {
+            pChild->m_bConsumeMouse = 0;
+        }
+    }
+    UnlockChildList(1);
+    SetQuickSlotPage(0);
+    return 1;
 }
 
 // slot 11 (0x68D570)
 char CIFUnderBar::OnDestroy()
 {
+    if ( m_pScratchSlot )
+    {
+        m_pScratchSlot->~CIFSlotWithHelp();
+        MemCacheFree(m_pScratchSlot);
+        m_pScratchSlot = NULL;
+    }
+    if ( m_pExpBarTex )
+    {
+        ReleaseCachedTextureByName(LString("interface\\underbar\\ub_exp_bar.ddj"));
+        m_pExpBarTex = NULL;
+    }
     return 1;
 }
 
 // slot 12 (0x68C5F0)
 void CIFUnderBar::UpdateChildrenAndOrder()
 {
+    if ( !CUIWindowSwitch::Instance().bOldUnderBar )
+        return;
+    CIFWnd::UpdateChildrenAndOrder();
+    if ( !g_pLocalPlayer )
+        return;
+
+    const SLevelRecord* pLevel = g_GlobalDataManager.GetLevelData(g_pLocalPlayer->m_byLevel);
+    if ( pLevel && pLevel->nExp_C > 0 )
+    {
+        float fPercent = (float)((double)(__int64)g_pLocalPlayer->m_qwExpOffset * 100.0 / (double)pLevel->nExp_C);
+        if ( fPercent >= 99.99f )
+            fPercent = 99.99f;
+        else if ( fPercent < 0.0f )
+            fPercent = 0.0f;
+        if ( m_pExpText )
+            m_pExpText->SetTextFormatted(L"%.2f %%", (double)fPercent);
+    }
+    if ( m_pSkillExpGauge )
+        m_pSkillExpGauge->m_fTarget = (float)((double)g_pLocalPlayer->m_dwSkillExpOffset / 400.0);
+    if ( m_pSkillPointText )
+        m_pSkillPointText->SetTextFormatted(L"%d", g_pLocalPlayer->m_dwSkillPoints);
 }
 
 // slot 13 (0x68D980): EAX is left as it was in the original.
 int CIFUnderBar::DispatchEnabledPhases()
 {
+    if ( !CUIWindowSwitch::Instance().bOldUnderBar )
+        return 0;
+    if ( !g_pLocalPlayer )
+        return 0;
+
+    CIFWnd::DispatchEnabledPhases();
+
+    const SLevelRecord* pLevel = g_GlobalDataManager.GetLevelData(g_pLocalPlayer->m_byLevel);
+    if ( m_pExpBarTex && pLevel && pLevel->nExp_C > 0 )
+    {
+        double dRatio = (double)(__int64)g_pLocalPlayer->m_qwExpOffset / (double)pLevel->nExp_C;
+        if ( dRatio < 0.0 )
+            dRatio = 0.0;
+        else if ( dRatio > 1.0 )
+            dRatio = 1.0;
+
+        int nFullBars = (int)(dRatio * 10.0);
+        if ( nFullBars > 9 )
+            nFullBars = 9;
+
+        RECT rc;
+        GetRect(&rc);
+
+        g_RStateMgr.SetFVF(IFDraw::IF_FVF);
+        g_RStateMgr.SetTexture(0, m_pExpBarTex);
+        RestoreTextureAlphaModes();
+
+        const float fBaseX = (float)(rc.left + 18) - 0.5f;
+        const float fTop   = (float)(rc.top + 27) - 0.5f;
+        const float fBot   = fTop + 20.0f;
+
+        for ( int i = 0; i < nFullBars; ++i )
+        {
+            const float fLeft  = fBaseX + (float)(i * 20);
+            const float fRight = fLeft + 20.0f;
+            SIFVertex aVerts[4] =
+            {
+                { fLeft,  fTop, 1.0f, 0.1f, 0.0f, 0.0f },
+                { fRight, fTop, 1.0f, 0.1f, 1.0f, 0.0f },
+                { fRight, fBot, 1.0f, 0.1f, 1.0f, 1.0f },
+                { fLeft,  fBot, 1.0f, 0.1f, 0.0f, 1.0f },
+            };
+            IFDraw::DrawQuadFan(aVerts);
+        }
+
+        if ( nFullBars < 10 )
+        {
+            float fFrac = (float)(dRatio * 10.0 - (double)nFullBars);
+            if ( fFrac < 0.0f )
+                fFrac = 0.0f;
+            else if ( fFrac > 1.0f )
+                fFrac = 1.0f;
+            if ( fFrac > 0.0f )
+            {
+                const float fLeft  = fBaseX + (float)(nFullBars * 20);
+                const float fRight = fLeft + fFrac * 20.0f;
+                SIFVertex aVerts[4] =
+                {
+                    { fLeft,  fTop, 1.0f, 0.1f, 0.0f,  0.0f },
+                    { fRight, fTop, 1.0f, 0.1f, fFrac, 0.0f },
+                    { fRight, fBot, 1.0f, 0.1f, fFrac, 1.0f },
+                    { fLeft,  fBot, 1.0f, 0.1f, 0.0f,  1.0f },
+                };
+                IFDraw::DrawQuadFan(aVerts);
+            }
+        }
+    }
     return 0;
 }
 
@@ -148,8 +382,10 @@ void CIFUnderBar::OnWndMessage(const MSG* pMsg)
 }
 
 // slot 23 (0x68C850): EAX is left as it was in the original.
-int CIFUnderBar::SetVisible(unsigned char /*bVisible*/)
+int CIFUnderBar::SetVisible(unsigned char bVisible)
 {
+    if ( CUIWindowSwitch::Instance().bOldUnderBar )
+        return CIFWnd::SetVisible(bVisible);
     return 0;
 }
 
@@ -162,13 +398,20 @@ void CIFUnderBar::SetQuickSlotPage(int nPage)
         m_nPage = 0;
     else
         m_nPage = nPage;
-    m_pPageLabel->SetTextFormatted(L"F%d", m_nPage + 1);
+    if ( m_pPageLabel )
+        m_pPageLabel->SetTextFormatted(L"F%d", m_nPage + 1);
     // (Slots 1 .. 40 are hidden; slots 41 .. 50 are never shown.)
     for ( int nIndex = 1; nIndex <= 40; ++nIndex )
-        m_apSlots[nIndex]->SetVisible(0);
+    {
+        if ( m_apSlots[nIndex] )
+            m_apSlots[nIndex]->SetVisible(0);
+    }
     const int nFirst = SLOTS_PER_PAGE * m_nPage + 1;
     for ( int nIndex = nFirst; nIndex < nFirst + SLOTS_PER_PAGE; ++nIndex )
-        m_apSlots[nIndex]->SetVisible(1);
+    {
+        if ( m_apSlots[nIndex] )
+            m_apSlots[nIndex]->SetVisible(1);
+    }
 }
 
 // 0x68C600
@@ -177,6 +420,8 @@ int CIFUnderBar::SetQuickSlotData(BYTE byIndex, BYTE bySubKind, DWORD dwData)
     if ( byIndex >= QUICKSLOT_COUNT )
         return 0;
     CIFSlotWithHelp* pSlot = m_apSlots[byIndex];
+    if ( !pSlot )
+        return 0;
     pSlot->SetSubKind(bySubKind);
     switch ( bySubKind )
     {
@@ -188,6 +433,7 @@ int CIFUnderBar::SetQuickSlotData(BYTE byIndex, BYTE bySubKind, DWORD dwData)
     case CIFSlotWithHelp::SLOT_KIND_RENT_ITEM:
         pSlot->SetKindAndTarget(bySubKind, dwData);
         break;
+    case CIFSlotWithHelp::SLOT_KIND_SKILL:
     case CIFSlotWithHelp::SLOT_KIND_SKILL_2:
         if ( g_GlobalDataManager.GetSkillData(dwData) )
             pSlot->SetKindAndTarget(bySubKind, dwData);
@@ -206,6 +452,7 @@ int CIFUnderBar::SetQuickSlotData(BYTE byIndex, BYTE bySubKind, DWORD dwData)
     default:
         return 0;
     }
+    SetQuickSlotPage(m_nPage);
     return 1;
 }
 
@@ -237,6 +484,8 @@ void CIFUnderBar::ApplyPendingQuickSlots()
 // 0x68C870
 void CIFUnderBar::ShowQuickSlotHighlight(int nPageSlot)
 {
+    if ( !m_pActivationEffect || !m_apSlots[nPageSlot + 1] )
+        return;
     POINT pt;
     m_apSlots[nPageSlot + 1]->GetPosition(&pt);
     pt.x -= 4;
@@ -263,7 +512,7 @@ bool CIFUnderBar::CanUseQuickSlotItem(int nIndex)
 {
     CIFInventory* pInventory = GetInventoryWnd();
     CIFSlotWithHelp* pSlot = m_apSlots[nIndex];
-    if ( pSlot->m_primaryTextureName.empty() || pSlot->GetSubKind() != CIFSlotWithHelp::SLOT_KIND_REUSE_ITEM
+    if ( !pSlot || pSlot->m_primaryTextureName.empty() || pSlot->GetSubKind() != CIFSlotWithHelp::SLOT_KIND_REUSE_ITEM
       || !pSlot->GetSlotObject() )
         return false;
     CSOItem* pItem = pInventory->GetItemAt(pSlot->GetSourceSlot());
@@ -276,7 +525,7 @@ void CIFUnderBar::ActivateQuickSlot(int nIndex)
     CIFInventory* pInventory = GetInventoryWnd();
     CIFEquipment* pEquipment = GetEquipmentWnd();
     CIFSlotWithHelp* pSlot = m_apSlots[nIndex];
-    if ( pSlot->m_primaryTextureName.empty() )
+    if ( !pSlot || pSlot->m_primaryTextureName.empty() )
         return;
 
     switch ( pSlot->GetSubKind() )
@@ -363,16 +612,18 @@ void CIFUnderBar::ActivatePageQuickSlot(int nIndex)
 // 0x68CEC0: a skill slot of kind 25 is not handled (the save error assert).
 void CIFUnderBar::SaveQuickSlot(BYTE byIndex)
 {
-    if ( byIndex >= QUICKSLOT_COUNT
-      && !BSAssertDialog(1004, kUnderBarSourceFile, "byIndexSot < MAX_QUICKSLOT") )
-        __debugbreak();
+    if ( byIndex >= QUICKSLOT_COUNT )
+        return;
     CIFSlotWithHelp* pSlot = m_apSlots[byIndex];
+    if ( !pSlot )
+        return;
     const BYTE bySubKind = (BYTE)pSlot->GetSubKind();
     DWORD dwData = 0;
     switch ( bySubKind )
     {
     case 0:
         break;
+    case CIFSlotWithHelp::SLOT_KIND_SKILL:
     case CIFSlotWithHelp::SLOT_KIND_COS_COMMAND:
     case CIFSlotWithHelp::SLOT_KIND_SKILL_2:
         dwData = pSlot->GetHelpTargetId();
@@ -441,7 +692,7 @@ void CIFUnderBar::UpdateSkillQuickSlots(DWORD dwSkillId, char bLevelUp)
             for ( int i = 0; i < QUICKSLOT_COUNT; ++i )
             {
                 CIFSlotWithHelp* pSlot = m_apSlots[i];
-                if ( pSlot->GetSubKind() == CIFSlotWithHelp::SLOT_KIND_SKILL_2 && pSlot->GetHelpTargetId() == dwPreviousId )
+                if ( pSlot && pSlot->GetSubKind() == CIFSlotWithHelp::SLOT_KIND_SKILL_2 && pSlot->GetHelpTargetId() == dwPreviousId )
                 {
                     pSlot->SetHelpTarget(dwSkillId);
                     pSlot->SetPrimaryTextureName(pSkill->strUIIconFile, 0, 0);
@@ -456,7 +707,7 @@ void CIFUnderBar::UpdateSkillQuickSlots(DWORD dwSkillId, char bLevelUp)
         for ( int i = 0; i < QUICKSLOT_COUNT; ++i )
         {
             CIFSlotWithHelp* pSlot = m_apSlots[i];
-            if ( pSlot->GetSubKind() != CIFSlotWithHelp::SLOT_KIND_SKILL_2 )
+            if ( !pSlot || pSlot->GetSubKind() != CIFSlotWithHelp::SLOT_KIND_SKILL_2 )
                 continue;
             const SSkillRecord* pShown = g_GlobalDataManager.GetSkillData(pSlot->GetHelpTargetId());
             if ( pSkill->dwID == pShown->dwID )
@@ -507,7 +758,7 @@ void CIFUnderBar::UpdateItemQuickSlots(int nInventorySlot, DWORD dwRefItemId, ch
     for ( int i = 0; i < QUICKSLOT_COUNT; ++i )
     {
         CIFSlotWithHelp* pSlot = m_apSlots[i];
-        if ( pSlot->GetSubKind() != CIFSlotWithHelp::SLOT_KIND_REUSE_ITEM || pSlot->GetSourceSlot() != nInventorySlot
+        if ( !pSlot || pSlot->GetSubKind() != CIFSlotWithHelp::SLOT_KIND_REUSE_ITEM || pSlot->GetSourceSlot() != nInventorySlot
           || !pSlot->GetSlotObject() )
             continue;
         if ( nFound == -1 )
@@ -545,8 +796,11 @@ void CIFUnderBar::SetStatusText(int nMode)
         strTooltip = *g_TextStringManager.GetText(L"UIIT_MSG_VIETNAM_MRSYSTEM_TOOLTIP_50");
     else if ( nMode == 2 )
         strTooltip = *g_TextStringManager.GetText(L"UIIT_MSG_VIETNAM_MRSYSTEM_TOOLTIP_0");
-    m_resource.FindValueByKey(CONTROL_MODE_ICON, true)->SetTooltipText(&strTooltip);
-    m_resource.FindValueByKey(CONTROL_MODE_ICON, true)->AddStyle(CIFWnd::STYLE_TOOLTIP);
+    if ( CIFWnd* pModeIcon = m_resource.FindValueByKey(CONTROL_MODE_ICON, false) )
+    {
+        pModeIcon->SetTooltipText(&strTooltip);
+        pModeIcon->AddStyle(CIFWnd::STYLE_TOOLTIP);
+    }
 }
 
 // 0x68D990
@@ -567,7 +821,7 @@ void CIFUnderBar::RemapQuickSlots(BYTE byOldKind, BYTE byOldSlot, BYTE byNewKind
     for ( int i = 0; i < QUICKSLOT_COUNT; ++i )
     {
         CIFSlotWithHelp* pSlot = m_apSlots[i];
-        if ( (BYTE)pSlot->GetSubKind() != byNewKind )
+        if ( !pSlot || (BYTE)pSlot->GetSubKind() != byNewKind )
             continue;
         if ( byNewKind == CIFSlotWithHelp::SLOT_KIND_RENT_ITEM )
         {
@@ -585,7 +839,7 @@ void CIFUnderBar::RemapQuickSlots(BYTE byOldKind, BYTE byOldSlot, BYTE byNewKind
     for ( int i = 0; i < QUICKSLOT_COUNT; ++i )
     {
         CIFSlotWithHelp* pSlot = m_apSlots[i];
-        if ( (BYTE)pSlot->GetSubKind() != byOldKind || (BYTE)pSlot->GetSourceSlot() != byOldSlot )
+        if ( !pSlot || (BYTE)pSlot->GetSubKind() != byOldKind || (BYTE)pSlot->GetSourceSlot() != byOldSlot )
             continue;
         if ( byNewKind )
         {
@@ -621,6 +875,8 @@ void CIFUnderBar::RemapQuickSlots(BYTE byOldKind, BYTE byOldSlot, BYTE byNewKind
         const BYTE byIndex = dqOnNewPlace.front();
         dqOnNewPlace.pop_front();
         CIFSlotWithHelp* pSlot = m_apSlots[byIndex];
+        if ( !pSlot )
+            continue;
         pSlot->SetSubKind(byOldKind);
         pSlot->SetSourceSlot(byOldSlot);
         const BYTE bySourceSlot = bUseNewSlot ? byNewSlot : byOldSlot;
@@ -647,6 +903,27 @@ char CIFUnderBar::DefaultReject(CGWnd* pSource, int nTarget, int /*nDepth*/)
 {
     CIFSlotWithHelp* pFrom = static_cast<CIFSlotWithHelp*>(pSource);
     CIFSlotWithHelp* pTo = reinterpret_cast<CIFSlotWithHelp*>(nTarget);
+    if ( !pTo && g_pControler )
+    {
+        const int nMouseX = g_pControler->m_nMouseX;
+        const int nMouseY = g_pControler->m_nMouseY;
+        if ( m_apSlots[0] && m_apSlots[0]->IsVisible() && m_apSlots[0]->HitTestPoint(nMouseX, nMouseY) )
+        {
+            pTo = m_apSlots[0];
+        }
+        else
+        {
+            const int nFirst = SLOTS_PER_PAGE * m_nPage + 1;
+            for ( int nIndex = nFirst; nIndex < nFirst + SLOTS_PER_PAGE; ++nIndex )
+            {
+                if ( m_apSlots[nIndex] && m_apSlots[nIndex]->IsVisible() && m_apSlots[nIndex]->HitTestPoint(nMouseX, nMouseY) )
+                {
+                    pTo = m_apSlots[nIndex];
+                    break;
+                }
+            }
+        }
+    }
     m_bClearOnDragEnd = 0;
     if ( !pTo || pFrom == pTo )
         return 1;
@@ -656,6 +933,8 @@ char CIFUnderBar::DefaultReject(CGWnd* pSource, int nTarget, int /*nDepth*/)
     {
     case CIFSlotWithHelp::SLOT_KIND_QUICKBAR:
         // Two quick-bar slots swap through the scratch slot.
+        if ( !m_pScratchSlot )
+            break;
         m_bClearOnDragEnd = 0;
         m_pScratchSlot->SetUnderbarSlotItem(pTo);
         pTo->SetUnderbarSlotItem(pFrom);
@@ -669,13 +948,15 @@ char CIFUnderBar::DefaultReject(CGWnd* pSource, int nTarget, int /*nDepth*/)
         break;
 
     case CIFSlotWithHelp::SLOT_KIND_SKILL:
-        // A skill of the skill window (not saved).
-        pTo->SetSlotObject(pFrom->GetSlotObject());
+        // A skill of the skill window.
+        pTo->SetSlotObject(NULL);
         pTo->SetPrimaryTextureName(pFrom->m_primaryTextureName, 0, 0);
         pTo->SetHelpTarget(pFrom->GetHelpTargetId());
         pTo->SetSlotWindowKind(pFrom->GetSlotWindowKind());
         pTo->SetSubKind(CIFSlotWithHelp::SLOT_KIND_SKILL);
         pTo->SetSourceSlot(pFrom->GetSourceIndex());
+        pTo->ShowTooltip();
+        SaveQuickSlot((BYTE)pTo->m_nSourceIndex);
         break;
 
     case CIFSlotWithHelp::SLOT_KIND_COS_COMMAND:
@@ -708,7 +989,7 @@ char CIFUnderBar::DefaultReject(CGWnd* pSource, int nTarget, int /*nDepth*/)
                 pTo->SetSlotObject(NULL);
                 pTo->SetTooltipText(&pFrom->m_wstrTooltip);   // 0x652DC0 (inline)
             }
-            else if ( dwKind == CIFSlotWithHelp::SLOT_KIND_SKILL_2 )
+            else if ( dwKind == CIFSlotWithHelp::SLOT_KIND_SKILL || dwKind == CIFSlotWithHelp::SLOT_KIND_SKILL_2 )
             {
                 pTo->SetSlotObject(NULL);
             }

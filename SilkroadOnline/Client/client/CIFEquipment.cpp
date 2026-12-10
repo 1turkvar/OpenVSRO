@@ -93,7 +93,7 @@ namespace
 
     const DWORD STYLE_TOOLTIP_HOVER = 0x80;
     const int   BUTTON_FLAG_REPEAT  = 0x20;   // the rotate buttons fire while held
-    const float ROTATE_SPEED        = 0.0015f;
+    const float ROTATE_SPEED        = 0.0025f;
     const int   MSG_TYPE_ERROR      = 5;
     const int   CONTROL_PLAYER_MINI_INFO = 11;   // CGInterface child: CIFPlayerMiniInfo
 
@@ -219,13 +219,20 @@ char CIFEquipment::OnCreate(int /*nParam*/)
     m_resource.SetResourceNameAndHash(s_szLayout);
     m_resource.CreateControlsFromLayout(LString("Create"), this);
 
-    // Controls 4 and 5 are drawn by DispatchEnabledPhases over the preview.
-    m_resource.FindValueByKey(CONTROL_4, true)->m_byPhaseGate = 0;   // inline setter 0xB9DAD0
-    m_resource.FindValueByKey(CONTROL_5, true)->m_byPhaseGate = 0;
+    // Controls 4 and 5 are drawn by DispatchEnabledPhases over the preview; do not let them swallow clicks.
+    CIFWnd* pCtrl4 = m_resource.FindValueByKey(CONTROL_4, true);
+    CIFWnd* pCtrl5 = m_resource.FindValueByKey(CONTROL_5, true);
+    pCtrl4->m_byPhaseGate = 0;   // inline setter 0xB9DAD0
+    pCtrl5->m_byPhaseGate = 0;
+    pCtrl4->m_bConsumeMouse = 0;
+    pCtrl5->m_bConsumeMouse = 0;
 
     m_pRotateLeftButton  = m_resource.FindValueByKey(CONTROL_ROTATE_LEFT, true);
     m_pRotateRightButton = m_resource.FindValueByKey(CONTROL_ROTATE_RIGHT, true);
     m_pRotateResetButton = m_resource.FindValueByKey(CONTROL_ROTATE_RESET, true);
+    m_pRotateLeftButton->RequestTailReorder();
+    m_pRotateRightButton->RequestTailReorder();
+    m_pRotateResetButton->RequestTailReorder();
 
     LWString strTooltip;
     m_pAvatarViewButton = m_resource.FindValueByKey(CONTROL_AVATAR_VIEW, true);
@@ -236,6 +243,8 @@ char CIFEquipment::OnCreate(int /*nParam*/)
     strTooltip.assign(*g_TextStringManager.GetText(L"UIIT_STT_AVATAR_VIEW_EQUIPSLOT"), 0, LWString::npos);
     m_pEquipViewButton->SetTooltipText(&strTooltip);
     m_pEquipViewButton->AddStyle(STYLE_TOOLTIP_HOVER);
+    m_pAvatarViewButton->RequestTailReorder();
+    m_pEquipViewButton->RequestTailReorder();
     static_cast<CIFButton*>(m_pRotateLeftButton)->AddButtonFlags(BUTTON_FLAG_REPEAT);
     static_cast<CIFButton*>(m_pRotateRightButton)->AddButtonFlags(BUTTON_FLAG_REPEAT);
 
@@ -305,6 +314,7 @@ char CIFEquipment::OnDestroy()
 // slot 12 (0x6AB6B0)
 void CIFEquipment::UpdateChildrenAndOrder()
 {
+    CIFWnd::UpdateChildrenAndOrder();
     if ( IsVisible() )
         m_preview.SetAnimationBlendTime(1, 0.0f);
 }
@@ -551,14 +561,16 @@ char CIFEquipment::DefaultReject(CGWnd* pSource, int /*arg2*/, int /*nDepth*/)
 // 0x6AB920 (control 10)
 void CIFEquipment::OnRotateLeft()
 {
-    m_fPreviewYaw = m_fPreviewYaw - (float)g_dwElapsedTime * ROTATE_SPEED;
+    const DWORD dwElapsed = g_dwElapsedTime > 25 ? g_dwElapsedTime : 25;
+    m_fPreviewYaw = m_fPreviewYaw - (float)dwElapsed * ROTATE_SPEED;
     m_preview.SetModelYaw(m_fPreviewYaw);
 }
 
 // 0x6AB960 (control 11)
 void CIFEquipment::OnRotateRight()
 {
-    m_fPreviewYaw = (float)g_dwElapsedTime * ROTATE_SPEED + m_fPreviewYaw;
+    const DWORD dwElapsed = g_dwElapsedTime > 25 ? g_dwElapsedTime : 25;
+    m_fPreviewYaw = (float)dwElapsed * ROTATE_SPEED + m_fPreviewYaw;
     m_preview.SetModelYaw(m_fPreviewYaw);
 }
 

@@ -19,6 +19,8 @@
 #include "CTextureCache.h"                      // Acquire / ReleaseCachedTextureByName
 #include "CIFHelperBubbleWindow.h"              // SetTipText
 #include "CNIFUnderMenuBar.h"
+#include "CIFUnderBar.h"
+#include "CUIWindowSwitch.h"
 #include "CGInterface.h"                        // g_pCGInterface: the two tooltip bubbles, the delay managers, GetMainPopup
 #include "ItemReuseDelayManager.h"              // CItemReuseDelayManager
 #include "SkillCoolTimeManager.h"               // CSkillCoolTimeManager
@@ -84,7 +86,9 @@
 #include "WStringFormat.h"               // FormatWString (0x653A20)
 #include "CImitationObj.h"                      // the fortress structure previews (UseItem)
 #include "CEntityManager.h"                     // g_pEntityManager->CreateEntity
-#include "CNIFWorldMap.h"                       // the world map's markers (UseItem)
+#include "CIFWorldMap.h"
+#include "CNIFWorldMap.h"
+#include "CUIWindowSwitch.h"                       // the world map's markers (UseItem)
 #include "SEventZoneRecord.h"                   // the fortress zones (UseItem)
 #include "CIFStore.h"                            // the old item store (OnSlotAction, kind 15)
 #include "CIFExchange.h"                         // the exchange locks (OnSlotAction)
@@ -93,6 +97,7 @@
 #include "CIFCOSInventory.h"
 #include "CIFGhaCha.h"                           // IsDrawing
 #include "CNIFSocketWnd.h"                       // the socket page (OnSlotAction)
+#include "CUIWindowSwitch.h"
 #include "Data/SpecialItemSet.h"                  // GetSpecialItemSet (the quick sale)
 #include "SMagicAttributeText.h"                // Find / FormatAvatarAttributeDescription
 #include "SGuildMember.h"               // the guild roles of a fortress item
@@ -2689,7 +2694,15 @@ char CIFSlotWithHelp::OnRightClick()
     switch ( GetSlotKind() )
     {
     case SLOT_KIND_QUICKBAR:
-        g_pCGInterface->GetUnderMenuBar()->ActivateShortcut(GetSourceIndex());
+        if ( CUIWindowSwitch::Instance().bOldUnderBar )
+        {
+            if ( CIFUnderBar* pOldBar = static_cast<CIFUnderBar*>(g_pCGInterface->GetChildById(12)) )
+                pOldBar->ActivatePageQuickSlot(GetSourceIndex());
+        }
+        else if ( CNIFUnderMenuBar* pBar = g_pCGInterface->GetUnderMenuBar() )
+        {
+            pBar->ActivateShortcut(GetSourceIndex());
+        }
         return 0;
     case SLOT_KIND_SKILL:
         if ( HasNoIcon() )
@@ -2937,7 +2950,7 @@ char CIFSlotWithHelp::UseItem()
             PostClientError(ERROR_FORT_NOT_IN_WAR);
             return 0;
         }
-        CNIFWorldMap* pWorldMap = static_cast<CNIFWorldMap*>(g_pCGInterface->GetWorldMapWnd());
+        CGWnd* pWorldMapWnd = g_pCGInterface->GetWorldMapWnd();
         const float fRadius = (float)(int)pRecord->adwExt234[8];      // the manual's build radius
         LList<SEventZoneRecord*>::Type listZones;
         if ( pRecord->strCodeName == L"ITEM_FORT_MANUAL_BATTLECAMP" )
@@ -2953,7 +2966,12 @@ char CIFSlotWithHelp::UseItem()
                 PostClientError(ERROR_FORT_RESTRICTED);
                 return 0;
             }
-            if ( !g_GlobalDataManager.CollectNearbyHeadquarters(&listZones, &pWorldMap->m_listAnimatedMarkers, fRadius) )
+            LList<SMapMarker*>::Type* pAnimMarkers = pWorldMapWnd
+                ? (CUIWindowSwitch::Instance().bOldWorldMap
+                    ? &static_cast<CIFWorldMap*>(pWorldMapWnd)->m_listAnimatedMarkers
+                    : &static_cast<CNIFWorldMap*>(pWorldMapWnd)->m_listAnimatedMarkers)
+                : NULL;
+            if ( !pAnimMarkers || !g_GlobalDataManager.CollectNearbyHeadquarters(&listZones, pAnimMarkers, fRadius) )
             {
                 PostClientError(ERROR_FORT_NO_PLACE);
                 return 0;
@@ -2983,7 +3001,12 @@ char CIFSlotWithHelp::UseItem()
                 PostClientError(ERROR_FORT_RESTRICTED);
                 return 0;
             }
-            if ( !g_GlobalDataManager.CollectNearbyBarricades(&listZones, &pWorldMap->m_listAnimatedMarkers, fRadius) )
+            LList<SMapMarker*>::Type* pAnimMarkers = pWorldMapWnd
+                ? (CUIWindowSwitch::Instance().bOldWorldMap
+                    ? &static_cast<CIFWorldMap*>(pWorldMapWnd)->m_listAnimatedMarkers
+                    : &static_cast<CNIFWorldMap*>(pWorldMapWnd)->m_listAnimatedMarkers)
+                : NULL;
+            if ( !pAnimMarkers || !g_GlobalDataManager.CollectNearbyBarricades(&listZones, pAnimMarkers, fRadius) )
             {
                 PostClientError(ERROR_FORT_NO_PLACE);
                 return 0;
@@ -3832,10 +3855,13 @@ void CIFSlotWithHelp::AppendEquipmentHelp(CIFHelperBubbleWindow* pBubble)
     CIFHelperBubbleWindow* pBubble2 = GetSecondBubble();
     pBubble2->ResetBubble();
     pBubble2->m_pTextBox->SetExtentAlias(200, 1);
-    if ( CSOItem::IsHighRarity(pRecord) )
-        AppendEquipmentSetHelp(pBubble2);
-    if ( GetSlotObject()->HasMagicOptions() )
-        AppendSocketHelp(pBubble2);
+    if ( !CUIWindowSwitch::Instance().bOldTooltip )
+    {
+        if ( CSOItem::IsHighRarity(pRecord) )
+            AppendEquipmentSetHelp(pBubble2);
+        if ( GetSlotObject()->HasMagicOptions() )
+            AppendSocketHelp(pBubble2);
+    }
 }
 
 // --- the equipment builders (armor, shield, accessory, weapon, job suit) --------------------------
@@ -3873,7 +3899,9 @@ void CIFSlotWithHelp::AppendGearHelp(CIFHelperBubbleWindow* pBubble, bool bArmor
     const LWString strBlank(kBlankLine);
     if ( AppendItemName(pBubble) )
         pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
-    AppendItemRarity(pBubble);
+    const bool bOld = CUIWindowSwitch::Instance().bOldTooltip;
+    if ( !bOld )
+        AppendItemRarity(pBubble);
     wchar_t szLine[256];
     AppendItemTypeLine(pBubble, szLine);
     if ( bArmor )
@@ -3886,14 +3914,24 @@ void CIFSlotWithHelp::AppendGearHelp(CIFHelperBubbleWindow* pBubble, bool bArmor
         pBubble->AddTextLine(LWString(szLine), 0, kItemTypeLineColor, 0, 1);
     }
     AppendEquipmentClass(pBubble);
+    if ( bOld )
+        AppendMagicOptionCapacity(pBubble);
     pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
     if ( AppendItemDescription(pBubble) )
         pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
     AppendEquipmentStats(pBubble);
     AppendItemRequirements(pBubble);
-    AppendMagicOptionCapacity(pBubble);
-    AppendMagicOptions(pBubble);
-    AppendSocketReinforcementStatus(pBubble);
+    if ( bOld )
+    {
+        AppendItemRarity(pBubble);
+        AppendMagicOptions(pBubble);
+    }
+    else
+    {
+        AppendMagicOptionCapacity(pBubble);
+        AppendMagicOptions(pBubble);
+        AppendSocketReinforcementStatus(pBubble);
+    }
     AppendItemPriceInfo(pBubble);
 }
 
@@ -5574,6 +5612,8 @@ namespace
     const int   WND_GACHA                = 140;   // CIFGhaCha
     const int   WND_GUILD_STORAGE        = 145;   // the guild storage (CIFStorageRoom)
     const int   WND_ENCHANT              = 168;   // g_NInterfaceResource: CNIFEnchantWnd
+    const int   SLOT_KIND_OLD_ALCHEMY    = 110;   // CIFAlchemyProcess slots
+    const int   SLOT_KIND_OLD_REINFORCE  = 112;   // CIFAlchemyReinforce slots
     const int   PANEL_INVENTORY          = 70;    // the inventory panel of the main popup
     const int   AREA_STORE               = 15;
     const int   AREA_STORAGE             = 19;
@@ -5970,6 +6010,13 @@ int CIFSlotWithHelp::StubReturnZero29(int nFlags, int x, int y)
             if ( pAlchemy->m_bBusy == 1 )
                 return 1;
             pAlchemy->OnItemUpdated(this);
+            ClearSlot();
+            SetAlpha(255);
+            return 1;
+        }
+        case SLOT_KIND_OLD_ALCHEMY:
+        case SLOT_KIND_OLD_REINFORCE:
+        {
             ClearSlot();
             SetAlpha(255);
             return 1;

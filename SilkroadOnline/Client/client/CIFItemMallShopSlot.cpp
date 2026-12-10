@@ -10,6 +10,7 @@
 #include "CGInterface.h"                        // g_pCGInterface (the windows, the queued actions, the buy)
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager (GetItemData)
 #include "CTextStringManager.h"                 // g_TextStringManager
+#include "StringConvert.h"                      // WideToLString
 #include "CMallItemData.h"
 #include "CSOPackageItem.h"
 #include "TypeID.h"                             // STypeID
@@ -62,7 +63,7 @@ namespace
     // 0x799600 (inlined window 50): the old item mall.
     CIFItemMall* ItemMall()
     {
-        return static_cast<CIFItemMall*>(g_pCGInterface->m_windows.FindValueByKey(WND_ITEM_MALL, true));
+        return g_pCGInterface->GetOldItemMallWnd();
     }
 }
 
@@ -320,7 +321,7 @@ void CIFItemMallShopSlot::OnActionButtonClicked()
 // 0x7CF8E0
 void CIFItemMallShopSlot::OnActionButton(BYTE nAction)
 {
-    if ( ItemMall()->m_dwPendingPurchase )
+    if ( !ItemMall() || ItemMall()->m_dwPendingPurchase )
         return;
     switch ( nAction )
     {
@@ -443,8 +444,10 @@ int CIFItemMallShopSlot::OnMessageBoxResult(int /*nParam*/, int nAnswer)
             pMall->TryLockPendingId((DWORD)pBox->m_nQuantity);
             BSDebugOutput(s_szBuyLog, (int)m_pItem->m_shopItemRef->GetItem()->GetRefItemId(),
                           (int)pBox->m_nQuantity);
+            const SRefPackageItemData* pPackage = m_pPackageItem->GetPackage()->GetData();
+            const LString strItemCode(WideToLString(pPackage->strCodeName).c_str());
             if ( !g_pCGInterface->SendBuyItemMallItem(kMallKindBuy, pKey->dwShopId, pKey->byTab, pKey->bySlot,
-                                                      (__int64)nPrice, 1, 0, 0, LString(s_szNoPicture)) )
+                                                      (__int64)nPrice, 1, 0, 0, strItemCode) )
             {
                 pMall->EndPendingTransaction(1);
                 pMall->CreateConfirmationWindow();

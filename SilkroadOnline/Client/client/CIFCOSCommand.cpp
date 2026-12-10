@@ -1,6 +1,8 @@
 #include "CIFCOSCommand.h"
 #include "CIFSlotWithHelp.h"                    // the command icons, g_CIFSlotWithHelpRuntimeClass
 #include "CNIFUnderMenuBar.h"                   // the bar is laid out from it; its skill shortcuts
+#include "CIFUnderBar.h"
+#include "CUIWindowSwitch.h"
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CMessageBoxManager.h"
 #include "CIFMessageBox.h"                      // MSGBOX_COS_CLEAN
@@ -44,6 +46,7 @@ namespace
     const char* const s_szSectionCreate = "Create";
     const char* const s_szFrameEnd      = "interface\\animal\\am_ctrl_window_end.ddj";
     const char* const s_szFrameMiddle   = "interface\\animal\\am_ctrl_window_middle.ddj";
+    const char* const s_szFrameFront    = "interface\\animal\\am_ctrl_window_front.ddj";
     const char* const s_szToggleClose   = "interface\\animal\\am_ctrl_close.ddj";
     const char* const s_szToggleOpen    = "interface\\animal\\am_ctrl_open.ddj";
 
@@ -86,8 +89,10 @@ namespace
     const int   ICON_SIZE               = 28;
     const int   ICON_Y                  = 5;
     const int   BAR_RIGHT_OFFSET        = 653;      // from the under menu bar's left
+    const int   BAR_RIGHT_OFFSET_OLD    = 653;      // v150: 0x28d from CIFUnderBar left
     const int   BAR_CELL_STEP           = 31;
     const int   BAR_Y_OFFSET            = -28;
+    const int   BAR_Y_OFFSET_OLD        = -34;      // v150: -0x22 from CIFUnderBar top
 
     SCOSInfo* FindCos(DWORD dwCosId)
     {
@@ -487,7 +492,8 @@ void CIFCOSCommand::RefreshCommandButtons(BYTE byCommand)
             button.pSlot->SetPrimaryTextureName(LString(pszIcon), 0, 0);
         const LWString strTooltip = GetCommandTooltip(m_dwCosId, button.byCommand);
         button.pSlot->SetTooltipText(&strTooltip);
-        g_pCGInterface->GetUnderMenuBar()->RefreshMatchingSkillShortcuts(byCommand);
+        if ( CNIFUnderMenuBar* pBar = g_pCGInterface->GetUnderMenuBar() )
+            pBar->RefreshMatchingSkillShortcuts(byCommand);
         if ( byCommand )
             return;
     }
@@ -507,12 +513,23 @@ void CIFCOSCommand::RefreshCommandTooltips()
 // 0x7A20A0
 void CIFCOSCommand::ArrangeCommandButtons()
 {
-    POINT ptBar;
-    g_pCGInterface->GetUnderMenuBar()->GetPosition(&ptBar);
-    int x = ptBar.x - BAR_CELL_STEP * (int)m_mapButtons.size() + BAR_RIGHT_OFFSET;
-    const int y = ptBar.y + BAR_Y_OFFSET;
-    m_resource.FindValueByKey(CONTROL_TOGGLE, true)->SetVisible(0);
-    m_resource.FindValueByKey(CONTROL_BAR_END, true)->SetVisible(0);
+    POINT ptBar = { 0, 0 };
+    if ( CUIWindowSwitch::Instance().bOldUnderBar )
+    {
+        if ( CGWnd* pOldBar = g_pCGInterface->GetChildById(12) )
+            pOldBar->GetPosition(&ptBar);
+    }
+    else if ( CNIFUnderMenuBar* pBar = g_pCGInterface->GetUnderMenuBar() )
+    {
+        pBar->GetPosition(&ptBar);
+    }
+    const bool bOldCos = CUIWindowSwitch::Instance().bOldCos;
+    const int nRightOffset = bOldCos ? BAR_RIGHT_OFFSET_OLD : BAR_RIGHT_OFFSET;
+    const int nYOffset = CUIWindowSwitch::Instance().bOldUnderBar ? BAR_Y_OFFSET_OLD : BAR_Y_OFFSET;
+    int x = ptBar.x - BAR_CELL_STEP * (int)m_mapButtons.size() + nRightOffset;
+    const int y = ptBar.y + nYOffset;
+    m_resource.FindValueByKey(CONTROL_TOGGLE, true)->SetVisible(bOldCos ? 1 : 0);
+    m_resource.FindValueByKey(CONTROL_BAR_END, true)->SetVisible(bOldCos ? 1 : 0);
 
     for ( LMap<BYTE, SCommandButton>::Type::iterator it = m_mapButtons.begin(); it != m_mapButtons.end(); ++it )
     {
@@ -562,9 +579,17 @@ void CIFCOSCommand::SetCommandBarVisible(BYTE bVisible)
 {
     m_bBarVisible = bVisible;
     SetCommandsExpanded(bVisible);
+    if ( CUIWindowSwitch::Instance().bOldCos )
+    {
+        m_resource.FindValueByKey(CONTROL_TOGGLE, true)->SetVisible(bVisible);
+        m_resource.FindValueByKey(CONTROL_BAR_END, true)->SetVisible(bVisible);
+    }
     SetVisible(m_bBarVisible);
     if ( m_bBarVisible )
-        g_pCGInterface->GetUnderMenuBar()->RefreshSkillShortcuts();
+    {
+        if ( CNIFUnderMenuBar* pBar = g_pCGInterface->GetUnderMenuBar() )
+            pBar->RefreshSkillShortcuts();
+    }
 }
 
 // 0x7A25C0
@@ -589,11 +614,12 @@ void CIFCOSCommand::AddCommandButton(BYTE byIndex, BYTE byCommand, BYTE byPart)
     }
     else if ( byPart == PART_MIDDLE || byPart == PART_MIDDLE_WIDE )
     {
-        rcFrame.right = (byPart == PART_MIDDLE) ? 32 : 34;
+        const bool bOldFront = (byPart == PART_MIDDLE_WIDE) && CUIWindowSwitch::Instance().bOldCos;
+        rcFrame.right = bOldFront ? 44 : ((byPart == PART_MIDDLE) ? 32 : 34);
         rcFrame.bottom = CELL_CY;
         rcIcon.left = 2;
         rcIcon.top = ICON_Y;
-        strFrame = s_szFrameMiddle;
+        strFrame = bOldFront ? s_szFrameFront : s_szFrameMiddle;
     }
 
     CIFWnd* pFrame = static_cast<CIFWnd*>(

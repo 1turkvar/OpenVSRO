@@ -1487,7 +1487,8 @@ void CNetProcessThird::OnFatigueTime(CMsgStreamBuffer* pMsg)
             g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_HALF, 0, 0, 0, 1, 0);
         break;
     }
-    static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR))->UpdateModeTooltip(nMode);
+    if ( CNIFUnderMenuBar* pBar = static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR)) )
+        pBar->UpdateModeTooltip(nMode);
 }
 
 // 0x89C940 (stdcall): the extended battle arena notices of 0x34D2 (kind 0xFF): join / cancel results,

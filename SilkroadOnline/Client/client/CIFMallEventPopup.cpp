@@ -143,7 +143,7 @@ void CIFMallEventPopup::ApplyEventRecord(const SMallNotifyRecord* pRecord)
 // 0x7D0F70
 void CIFMallEventPopup::OnOpenEventPopup()
 {
-    CIFItemMall* pMall = static_cast<CIFItemMall*>(g_pCGInterface->m_windows.FindValueByKey(WND_ITEM_MALL, true));
+    CIFItemMall* pMall = g_pCGInterface->GetOldItemMallWnd();
     if ( pMall )
         pMall->SelectCategory(CIFItemMall::CATEGORY_FEATURED);
 }

@@ -3,6 +3,8 @@
 #include "CIFExtQuickSlotOption.h"
 #include "CIFSlotWithHelp.h"
 #include "CNIFUnderMenuBar.h"                   // GetSlot: the linked quick slots
+#include "CIFUnderBar.h"
+#include "CUIWindowSwitch.h"
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CGFXMainFrame.h"                      // g_pMainFrame (the program directory)
 #include "SDisplayConfig.h"
@@ -246,6 +248,24 @@ void CIFExtQuickSlot::ClearLinkedSlotTextures()
 }
 
 // 0x65EF70
+namespace
+{
+    CIFSlotWithHelp* GetLinkedQuickSlot(CNIFUnderMenuBar* pUnderMenuBar, int nSlotIndex)
+    {
+        if ( !CUIWindowSwitch::Instance().bOldUnderBar && pUnderMenuBar )
+            return pUnderMenuBar->GetSlot(nSlotIndex);
+        if ( CUIWindowSwitch::Instance().bOldUnderBar )
+        {
+            if ( CIFUnderBar* pOldBar = static_cast<CIFUnderBar*>(g_pCGInterface->GetChildById(12)) )
+            {
+                if ( nSlotIndex >= 0 && nSlotIndex < CIFUnderBar::QUICKSLOT_COUNT )
+                    return pOldBar->m_apSlots[nSlotIndex];
+            }
+        }
+        return NULL;
+    }
+}
+
 void CIFExtQuickSlot::RebuildSlotLayout()
 {
     // The layout the options ask for (anything but 0 / 1 in the flags falls back to the first).
@@ -267,7 +287,7 @@ void CIFExtQuickSlot::RebuildSlotLayout()
     {
         for ( int nCell = 0; nCell < CELL_COUNT; ++nCell )
             static_cast<CIFExtQuickSlotSlot*>(m_resource.FindValueByKey(CONTROL_CELL + nCell, true))
-                ->SetLinkedSlot(m_pUnderMenuBar->GetSlot(FIRST_LINKED_QUICKSLOT + nCell));
+                ->SetLinkedSlot(GetLinkedQuickSlot(m_pUnderMenuBar, FIRST_LINKED_QUICKSLOT + nCell));
         return;
     }
 
@@ -286,7 +306,7 @@ void CIFExtQuickSlot::RebuildSlotLayout()
     {
         CIFExtQuickSlotSlot* pCell =
             static_cast<CIFExtQuickSlotSlot*>(m_resource.FindValueByKey(CONTROL_CELL + nCell, true));
-        pCell->SetLinkedSlot(m_pUnderMenuBar->GetSlot(FIRST_LINKED_QUICKSLOT + nCell));
+        pCell->SetLinkedSlot(GetLinkedQuickSlot(m_pUnderMenuBar, FIRST_LINKED_QUICKSLOT + nCell));
         const int nOffset = CELL_PITCH * nCell;
         switch ( m_byLayout )
         {

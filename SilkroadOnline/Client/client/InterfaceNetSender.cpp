@@ -16,7 +16,9 @@
 #include "CIFDelayGaugeBoard.h"
 #include "CNIFHostileGuild.h"
 #include "CNIFFriendWnd.h"                      // the friend request state
-#include "CNIFWorldMap.h"                       // the world map destination (reverse return)
+#include "CIFWorldMap.h"
+#include "CNIFWorldMap.h"
+#include "CUIWindowSwitch.h"                       // the world map destination (reverse return)
 #include "CIFStorageRoom.h"                     // the guild storage window
 #include "SPartyMatchRegistration.h"
 #include "SMentorRegPacket.h"
@@ -1147,9 +1149,14 @@ void CInterfaceNetSender::SendReverseReturn(DWORD dwSlot, DWORD dwArg, BYTE byMo
         msg << byMode;
         if ( byMode == REVERSE_RETURN_WORLD_MAP )
         {
-            CNIFWorldMap* pWorldMap = static_cast<CNIFWorldMap*>(g_pCGInterface->GetWorldMapWnd());
-            if ( pWorldMap->GetDestinationSelection() )
-                msg << pWorldMap->GetDestinationSelection();
+            if ( CGWnd* pWorldMapWnd = g_pCGInterface->GetWorldMapWnd() )
+            {
+                DWORD dwDestination = CUIWindowSwitch::Instance().bOldWorldMap
+                    ? static_cast<CIFWorldMap*>(pWorldMapWnd)->GetDestinationSelection()
+                    : static_cast<CNIFWorldMap*>(pWorldMapWnd)->GetDestinationSelection();
+                if ( dwDestination )
+                    msg << dwDestination;
+            }
         }
     }
     Send(msg);

@@ -102,6 +102,12 @@ public:
     // 0x72E4D0: the reinforcement request with the inventory slots of the loaded items.
     void SendReinforcementRequest();
 
+    // Server reinforcement / elixir packet callbacks (used when Old Alchemy is active).
+    void PlayFailEffect();
+    void OnReinforceResult(BYTE bySlot, BYTE byFlags, int nPrevDurability, int nPrevOptLevel);
+    void OnReinforceCancelled();
+    void OnReinforceAnswerFailed();
+
 private:
     // (inlined in DefaultReject) the dropped inventory slot pSource shown in the pane slot pTarget.
     void MoveIntoSlot(CIFSlotWithHelp* pTarget, CIFSlotWithHelp* pSource);

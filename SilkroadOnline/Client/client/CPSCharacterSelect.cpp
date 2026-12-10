@@ -1,6 +1,7 @@
 #include "NavMesh_new/RegionManagerBody.h"   // (winsock2.h before windows.h, as the other window users)
 #include "CPSCharacterSelect.h"
 #include "CPSCharacterSelect_SCharacterInfo.h"
+#include "CUIWindowSwitch.h"
 #include <new>                                  // placement new
 #include <stdio.h>                              // swprintf_s / sprintf_s
 #include <string.h>                             // strcpy_s / strcat_s / wcscpy_s
@@ -213,6 +214,44 @@ namespace
     const float kSlowFadeSeconds    = 5.0f;
     const DWORD kBlackOverlay       = 0xFF000000;
     const WORD  kSelectRegionId     = 0x6951;
+    const WORD  kSelectRegionIdOld  = 0x5fbc;   // ECSRO 0x589970: China Wharf
+
+    // ECSRO 0x589970 (China Wharf 0x5fbc): idol placement (x=380.42041, y=7.7325058, z=206.40971, yaw=-1.400564).
+    const D3DXVECTOR3 kIdolPosOld(380.42041f, 7.7325058f, 206.40971f);
+    const float       kIdolYawOld = -1.400564f;
+
+    // China Wharf camera keys and slot endpoints (from SRO_ClientLib/PSCharacterSelect.cpp, region 0x5fbc).
+    const CPSCharacterSelect::SCameraKey s_aRowCameraKeysOld[2] =
+    {
+        { 0.0f, D3DXVECTOR3(486.626f, 10.390f, 224.418f), { 0.099f, 0.753f, 0.000f, 80.000f } },
+        { 5.0f, D3DXVECTOR3(502.171f,  8.125f, 241.010f), { 0.099f, 0.753f, 0.000f, 80.000f } },
+    };
+    const CPSCharacterSelect::SCameraKey s_aRaceCameraKeysOld[4] =
+    {
+        {  0.0f, D3DXVECTOR3(502.171f,  8.125f, 241.010f), { 0.099f, 0.753f, 0.000f, 80.000f } },
+        {  5.0f, D3DXVECTOR3(504.531f,  8.125f, 235.514f), { 0.099f, 1.165f, 0.000f, 80.000f } },
+        { 10.0f, D3DXVECTOR3(478.134f, 10.767f, 231.172f), { 0.099f, 1.333f, 0.000f, 80.000f } },
+        { 15.0f, D3DXVECTOR3(376.720f,  7.733f, 204.310f), { 0.800f, 0.809f, 0.000f,  6.700f } },
+    };
+    const CPSCharacterSelect::SSlotPlacement s_slotFirstOld = { D3DXVECTOR3(460.835f, 0.626f, 233.131f), -0.955f };
+    const CPSCharacterSelect::SSlotPlacement s_slotLastOld  = { D3DXVECTOR3(490.574f, 0.986f, 194.903f), -0.828f };
+
+    const CPSCharacterSelect::SCameraKey* ActiveRowCameraKeys()
+    {
+        return CUIWindowSwitch::Instance().bOldLogin ? s_aRowCameraKeysOld : CPSCharacterSelect::s_aRowCameraKeys;
+    }
+    const CPSCharacterSelect::SCameraKey* ActiveRaceCameraKeys()
+    {
+        return CUIWindowSwitch::Instance().bOldLogin ? s_aRaceCameraKeysOld : CPSCharacterSelect::s_aRaceCameraKeys;
+    }
+    const CPSCharacterSelect::SSlotPlacement& ActiveSlotFirst()
+    {
+        return CUIWindowSwitch::Instance().bOldLogin ? s_slotFirstOld : CPSCharacterSelect::s_slotFirst;
+    }
+    const CPSCharacterSelect::SSlotPlacement& ActiveSlotLast()
+    {
+        return CUIWindowSwitch::Instance().bOldLogin ? s_slotLastOld : CPSCharacterSelect::s_slotLast;
+    }
     const DWORD kDeleteWaitMinutes  = 10080;   // seven days
 
     const wchar_t* GetUiText(const wchar_t* pszKey)
@@ -579,9 +618,10 @@ void CPSCharacterSelect::ResetSelectionView()
     pBack->MoveToAlias(ptBack.x, ptBack.y);
     FindControl(CONTROL_RACE_CANCEL_BUTTON)->SetVisible(0);
 
+    const SCameraKey* pRowKeys = ActiveRowCameraKeys();
     m_pCamera->Reset();
     for ( int i = 0; i < 2; ++i )
-        m_pCamera->AddKey((float)i + (float)i, s_aRowCameraKeys[i].vPosition, s_aRowCameraKeys[i].afTrack);
+        m_pCamera->AddKey((float)i + (float)i, pRowKeys[i].vPosition, pRowKeys[i].afTrack);
     ApplyCameraToMainFrame();
     m_pCamera->duration = 2.0f;
     m_nState = STATE_INTRO;
@@ -609,9 +649,10 @@ void CPSCharacterSelect::ClearCharacterLists()
 void CPSCharacterSelect::LeaveToTitle()
 {
     FindControl(CONTROL_BLACK_FADE)->SetFadeMode(0, 255, kFadeSeconds, 0.0f, 1);
+    const SCameraKey* pRowKeys = ActiveRowCameraKeys();
     m_pCamera->Reset();
     for ( int i = 1; i > -1; --i )
-        m_pCamera->AddKey((float)i + (float)i, s_aRowCameraKeys[1 - i].vPosition, s_aRowCameraKeys[1 - i].afTrack);
+        m_pCamera->AddKey((float)i + (float)i, pRowKeys[1 - i].vPosition, pRowKeys[1 - i].afTrack);
     ApplyCameraToMainFrame();
     m_pCamera->duration = 2.0f;
     m_nState = STATE_LEAVE;
@@ -707,31 +748,34 @@ void CPSCharacterSelect::SetSelectedCharacter(BYTE bEnter)
     }
     else
     {
+        const bool bOldLoginDist = CUIWindowSwitch::Instance().bOldLogin;
         const SSlotPlacement& slot = s_vecSlotPlacements.at(s_bySelectedCharacter);
         vPosition = slot.vPosition;
         afTargetTrack[0] = 0.0f;
         afTargetTrack[1] = 0.3925f - slot.fYaw;
         afTargetTrack[2] = 0.0f;
-        afTargetTrack[3] = 8.0f;
+        afTargetTrack[3] = bOldLoginDist ? 22.0f : 8.0f;
         vPosition.x += 2.0f;
         vPosition.z += 2.0f;
     }
     // The height of the eye point follows the body (and whether it kneels waiting for deletion).
     SCharacterInfo* pInfo = GetSelectedCharacter();
+    const bool bOldLogin = CUIWindowSwitch::Instance().bOldLogin;
+    const double dBaseOffset = bOldLogin ? 0.0 : 28.77917289733887;
     double dHeight;
     if ( pInfo->m_pAnim->GetResourceInfoFlags() )
     {
         if ( pInfo->m_entry.bDeleting )
-            dHeight = pInfo->GetBodyScale() * 8.5 - 30.0;
+            dHeight = pInfo->GetBodyScale() * 8.5 - (bOldLogin ? 0.0 : 30.0);
         else
-            dHeight = pInfo->GetBodyScale() * 15.0 - 28.77917289733887;
+            dHeight = pInfo->GetBodyScale() * (bOldLogin ? 11.5 : 15.0) - dBaseOffset;
     }
     else
     {
         if ( pInfo->m_entry.bDeleting )
-            dHeight = pInfo->GetBodyScale() * 9.0 - 29.0;
+            dHeight = pInfo->GetBodyScale() * 9.0 - (bOldLogin ? 0.0 : 29.0);
         else
-            dHeight = pInfo->GetBodyScale() * 16.0 - 28.77917289733887;
+            dHeight = pInfo->GetBodyScale() * (bOldLogin ? 12.0 : 16.0) - dBaseOffset;
     }
     vPosition.y = (float)dHeight;
     float fSeconds = (float)(2.0 / (double)(2 - bEnter));
@@ -772,8 +816,9 @@ void CPSCharacterSelect::ReturnToRow()
     // flags and body scale without using the results.
     s_vecSlotPlacements.at(s_bySelectedCharacter);
     GetSelectedCharacter();
+    const SCameraKey* pRowKeys = ActiveRowCameraKeys();
     m_pCamera->AddKey(0.0f, vPosition, afTrack);
-    m_pCamera->AddKey(2.0f, s_aRowCameraKeys[1].vPosition, s_aRowCameraKeys[1].afTrack);
+    m_pCamera->AddKey(2.0f, pRowKeys[1].vPosition, pRowKeys[1].afTrack);
     m_pCamera->duration = 2.0f;
     m_nState = STATE_UNFOCUS;
     AdjustInputLockCount(1);
@@ -794,17 +839,19 @@ void CPSCharacterSelect::BeginRaceSelection()
 
     s_nHoveredRace = 1;
     m_nState = STATE_RACE_CONFIRM;
+    const SCameraKey* pRowKeys = ActiveRowCameraKeys();
+    const SCameraKey* pRaceKeys = ActiveRaceCameraKeys();
     // The row path backwards, at once replaced by the path to the idols below.
     m_pCamera->Reset();
     for ( int i = 1; i > -1; --i )
-        m_pCamera->AddKey((float)i + (float)i, s_aRowCameraKeys[1 - i].vPosition, s_aRowCameraKeys[1 - i].afTrack);
+        m_pCamera->AddKey((float)i + (float)i, pRowKeys[1 - i].vPosition, pRowKeys[1 - i].afTrack);
     ApplyCameraToMainFrame();
     m_pCamera->duration = 2.0f;
     FindControl(CONTROL_BLACK_FADE);   // looked up, not used
 
     m_pCamera->Reset();
     for ( int i = 0; i < 4; ++i )
-        m_pCamera->AddKey((float)((double)i * 5.0 / 3.0), s_aRaceCameraKeys[i].vPosition, s_aRaceCameraKeys[i].afTrack);
+        m_pCamera->AddKey((float)((double)i * 5.0 / 3.0), pRaceKeys[i].vPosition, pRaceKeys[i].afTrack);
     ApplyCameraToMainFrame();
     m_pCamera->duration = 5.0f;
     m_nState = STATE_RACE_INTRO;
@@ -823,10 +870,11 @@ void CPSCharacterSelect::CancelRaceSelection()
     FadeControl(m_apRaceWnd[0], 0, kFadeSeconds, 1);
     FadeControl(m_apRaceWnd[1], 0, kFadeSeconds, 1);
 
+    const SCameraKey* pRaceKeys = ActiveRaceCameraKeys();
     m_pCamera->Reset();
     for ( int i = 3; i > -1; --i )
-        m_pCamera->AddKey((float)((double)i * 5.0 / 3.0), s_aRaceCameraKeys[3 - i].vPosition,
-                          s_aRaceCameraKeys[3 - i].afTrack);
+        m_pCamera->AddKey((float)((double)i * 5.0 / 3.0), pRaceKeys[3 - i].vPosition,
+                          pRaceKeys[3 - i].afTrack);
     ApplyCameraToMainFrame();
     m_pCamera->duration = 5.0f;
     m_nState = STATE_RACE_CANCEL;
@@ -847,10 +895,16 @@ void CPSCharacterSelect::ConfirmRaceSelection()
     FadeControl(m_apRaceWnd[0], 0, kFadeSeconds, 1);
     FadeControl(m_apRaceWnd[1], 0, kFadeSeconds, 1);
 
-    const SCameraKey& lastKey = s_aRaceCameraKeys[3];
-    float afTrack[4] = { lastKey.afTrack[0], lastKey.afTrack[1], lastKey.afTrack[2], 30.0f };
+    const SCameraKey& lastKey = ActiveRaceCameraKeys()[3];
+    float afTrack[4] = { lastKey.afTrack[0], lastKey.afTrack[1], lastKey.afTrack[2], lastKey.afTrack[3] };
     D3DXVECTOR3 vIdol;
-    if ( s_nChosenRace == 0 )
+    if ( CUIWindowSwitch::Instance().bOldLogin )
+    {
+        if ( s_nChosenRace != 0 && s_nChosenRace != 1 )
+            return;
+        vIdol = kIdolPosOld;
+    }
+    else if ( s_nChosenRace == 0 )
         vIdol = D3DXVECTOR3(168.5f, -34.9f, 639.1f);   // Europe
     else if ( s_nChosenRace == 1 )
         vIdol = D3DXVECTOR3(165.8f, -35.1f, 636.7f);   // China
@@ -1284,18 +1338,20 @@ void CPSCharacterSelect::CancelRename()
 void CPSCharacterSelect::BuildSlotLayout(int nCount)
 {
     s_vecSlotPlacements.clear();
+    const SSlotPlacement& slotFirst = ActiveSlotFirst();
+    const SSlotPlacement& slotLast  = ActiveSlotLast();
     int nFullPages = nCount / CHARACTERS_PER_PAGE;
     int nPages = nFullPages + 1;
     for ( int nPage = 0; nPage < nPages; ++nPage )
     {
-        SSlotPlacement slot = s_slotFirst;
+        SSlotPlacement slot = slotFirst;
         if ( nPage < nFullPages )
         {
             // Four characters between the two ends.
-            float fStepX   = (s_slotLast.vPosition.x - s_slotFirst.vPosition.x) / 5.0f;
-            float fStepY   = (s_slotLast.vPosition.y - s_slotFirst.vPosition.y) / 5.0f;
-            float fStepZ   = (s_slotLast.vPosition.z - s_slotFirst.vPosition.z) / 5.0f;
-            float fStepYaw = (s_slotLast.fYaw - s_slotFirst.fYaw) / 5.0f;
+            float fStepX   = (slotLast.vPosition.x - slotFirst.vPosition.x) / 5.0f;
+            float fStepY   = (slotLast.vPosition.y - slotFirst.vPosition.y) / 5.0f;
+            float fStepZ   = (slotLast.vPosition.z - slotFirst.vPosition.z) / 5.0f;
+            float fStepYaw = (slotLast.fYaw - slotFirst.fYaw) / 5.0f;
             for ( int i = 0; i < CHARACTERS_PER_PAGE; ++i )
             {
                 slot.vPosition.x += fStepX;
@@ -1310,10 +1366,10 @@ void CPSCharacterSelect::BuildSlotLayout(int nCount)
             // The rest spread over the same distance (the height keeps the step of four).
             int nRest = nCount % CHARACTERS_PER_PAGE;
             float fParts = (float)(nRest + 1);
-            float fStepX   = (s_slotLast.vPosition.x - s_slotFirst.vPosition.x) / fParts;
-            float fStepY   = (s_slotLast.vPosition.y - s_slotFirst.vPosition.y) / 5.0f;
-            float fStepZ   = (s_slotLast.vPosition.z - s_slotFirst.vPosition.z) / fParts;
-            float fStepYaw = (s_slotLast.fYaw - s_slotFirst.fYaw) / fParts;
+            float fStepX   = (slotLast.vPosition.x - slotFirst.vPosition.x) / fParts;
+            float fStepY   = (slotLast.vPosition.y - slotFirst.vPosition.y) / 5.0f;
+            float fStepZ   = (slotLast.vPosition.z - slotFirst.vPosition.z) / fParts;
+            float fStepYaw = (slotLast.fYaw - slotFirst.fYaw) / fParts;
             for ( int i = 0; i < nRest; ++i )
             {
                 slot.vPosition.x += fStepX;
@@ -1433,17 +1489,19 @@ char CPSCharacterSelect::OnCreate(int nParam)
     FindControl(CONTROL_LOADING_GAUGE)->SetVisible(0);
 
     // The world region behind the screen.
+    const bool bOldLogin = CUIWindowSwitch::Instance().bOldLogin;
+    const WORD wRegionId = bOldLogin ? kSelectRegionIdOld : kSelectRegionId;
     g_GlobalObj.SetOption1B4(1);   // 0xBBDA70
-    g_World.SetCurrentRegion(kSelectRegionId);
+    g_World.SetCurrentRegion(wRegionId);
     D3DXVECTOR3 vRegionCentre(920.0f, 0.0f, 920.0f);
-    g_World.PrepareRegionArea(kSelectRegionId, &vRegionCentre);
+    g_World.PrepareRegionArea(wRegionId, &vRegionCentre);
 
     // The box the characters stand on, the idols.
     LString strBox("res\\interface\\box.bsr");
     m_box.LoadAnimationByName(&strBox, 1);
-    D3DXVECTOR3 vBox(155.0f, -20.0f, 652.0f);
+    D3DXVECTOR3 vBox = bOldLogin ? D3DXVECTOR3(0.0f, -10000.0f, 0.0f) : D3DXVECTOR3(155.0f, -20.0f, 652.0f);
     m_box.SetModelPosition(&vBox);
-    m_box.SetModelYaw(3.0f);
+    m_box.SetModelYaw(bOldLogin ? kIdolYawOld : 3.0f);
     m_box.PlayDefaultAnimation(0, 0, 0, 0, 1.0f, 1.0f);
     static const char* const s_apszIdols[IDOL_COUNT] =
     {
@@ -1453,11 +1511,16 @@ char CPSCharacterSelect::OnCreate(int nParam)
     };
     const D3DXVECTOR3 avIdol[IDOL_COUNT] =
     {
-        D3DXVECTOR3(157.0f, -20.0f, 654.4f),
-        D3DXVECTOR3(156.2f, -20.0f, 651.6f),
-        D3DXVECTOR3(155.6f, -20.0f, 651.6f),
+        bOldLogin ? kIdolPosOld : D3DXVECTOR3(157.0f, -20.0f, 654.4f),
+        bOldLogin ? kIdolPosOld : D3DXVECTOR3(156.2f, -20.0f, 651.6f),
+        bOldLogin ? kIdolPosOld : D3DXVECTOR3(155.6f, -20.0f, 651.6f),
     };
-    const float afIdolYaw[IDOL_COUNT] = { 3.31f, 3.03f, 3.0f };
+    const float afIdolYaw[IDOL_COUNT] =
+    {
+        bOldLogin ? kIdolYawOld : 3.31f,
+        bOldLogin ? kIdolYawOld : 3.03f,
+        bOldLogin ? kIdolYawOld : 3.0f,
+    };
     for ( int i = 0; i < IDOL_COUNT; ++i )
     {
         LString strIdol(s_apszIdols[i]);

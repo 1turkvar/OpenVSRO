@@ -33,6 +33,7 @@ class CSkillRunTimeManager;    // unported
 class CAutoPotion;             // AutoPotion.h
 class CBattleArenaMgr;         // unported
 class CNIFWnd;
+class CIFItemMall;
 class CIFMainPopup;
 class CNIFUnderMenuBar;
 class CIFMessageBox;
@@ -96,6 +97,7 @@ public:
     CIFWnd*           GetWnd304();                          // 0x7997D0
     CIFWnd*           GetCosManagerWnd();                   // 0x799360 (id 39, CIFCOSManager)
     CIFWnd*           GetNewItemMallWnd();                  // 0x7995E0 (id 167)
+    CIFItemMall*      GetOldItemMallWnd();                  // old item mall (child 167 or id 50)
     CIFWnd*           GetExtQuickSlotWnd();                 // 0x799840 (id 133, CIFExtQuickSlot)
     CGWnd*            GetAlarmGuideManager();               // 0x799900
     CGWnd*            GetWorldMapWnd();                     // 0x799920

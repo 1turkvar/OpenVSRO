@@ -1,4 +1,5 @@
 #include "CIFMainPopup.h"
+#include "CUIWindowSwitch.h"
 #include "CIFAction.h"
 #include "CIFInventory.h"
 #include "CIFEquipment.h"
@@ -157,14 +158,15 @@ char CIFMainPopup::OnCreate(int nParam)
     SetTabTooltip(m_pQuestTab, strTooltip, L"UIIT_STT_TOGGLE_QUEST");
     SetTabTooltip(m_pShortKeyTab, strTooltip, L"UIIT_CTL_TC_SHORTKEY_L");
 
-    m_pInventoryTab->SetVisible(0);
-    m_pSkillTab->SetVisible(0);
-    m_pActionTab->SetVisible(0);
-    m_pPartyTab->SetVisible(0);
-    m_pPlayerInfoTab->SetVisible(0);
-    m_pQuestTab->SetVisible(0);
-    m_pShortKeyTab->SetVisible(0);
-    m_resource.FindValueByKey(CONTROL_4, true)->SetVisible(0);
+    const unsigned char bShowTabs = CUIWindowSwitch::Instance().bOldMainPopupTabs ? 1 : 0;
+    m_pInventoryTab->SetVisible(bShowTabs);
+    m_pSkillTab->SetVisible(bShowTabs);
+    m_pActionTab->SetVisible(bShowTabs);
+    m_pPartyTab->SetVisible(bShowTabs);
+    m_pPlayerInfoTab->SetVisible(bShowTabs);
+    m_pQuestTab->SetVisible(bShowTabs);
+    m_pShortKeyTab->SetVisible(bShowTabs);
+    m_resource.FindValueByKey(CONTROL_4, true)->SetVisible(bShowTabs);
     m_pInventory->RequestTailReorder();
     return 1;
 }

@@ -44,6 +44,9 @@ public:
     virtual char OnDestroy();
     // slot 12 (0x60B440): CNIFWnd's update, then (shown, with a local player) the experience display.
     virtual void UpdateChildrenAndOrder();
+    virtual int DispatchEnabledPhases();
+    virtual int OnPhaseMiddle();
+    virtual int SetVisible(unsigned char bVisible);
     // slot 26 (0x60C1B0): a quick-bar slot dragged off the bar (nParam: the slot) is cleared and saved,
     // unless a drop on the bar (DefaultReject) cleared the flag first.
     virtual void OnDragEnd(int nParam);

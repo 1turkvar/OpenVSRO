@@ -82,12 +82,17 @@
 #include "CNInterfaceResource.h"        // g_NInterfaceResource
 #include "CNIFEnchantWnd.h"              // the alchemy window (NIF 168)
 #include "CNIFAlchemyWnd.h"              // its alchemy pane
+#include "CIFAlchemyBox.h"               // legacy alchemy window (WND_OLD_ALCHEMY = 37)
+#include "CIFAlchemyProcess.h"
+#include "CIFAlchemyReinforce.h"
+#include "CUIWindowSwitch.h"
 #include "CNIFSocketWnd.h"
 #include "CCOSDataMgr.h"
 #include "CDropItemManager.h"             // g_DropItemManager
 #include "EngineCommon/MemPoolManager.h" // MemCacheAlloc / MemCacheFree
 #include <new>                          // placement new
 #include "CNIFUnderMenuBar.h"
+#include "CIFUnderBar.h"
 #include "CNIFEventWord.h"
 #include "CIFVerticalScroll.h"
 #include "CIFSkill.h"
@@ -100,7 +105,9 @@
 #include "SHostileGuildWar.h"
 #include "SGuildWarDef.h"
 #include "SStructNameRecord.h"
+#include "CIFWorldMap.h"
 #include "CNIFWorldMap.h"
+#include "CUIWindowSwitch.h"
 #include "Data/CCharacterData.h"
 #include "CIFPartyMatchReqJoin.h"
 #include "SQuestStateRecord.h"
@@ -1585,7 +1592,7 @@ namespace
             }
             swprintf_s(szText, 256, g_TextStringManager.GetText(pszKey)->c_str(), strText.c_str());
             strText = szText;
-            static_cast<CNIFWorldMap*>(g_pCGInterface->GetWorldMapWnd())->OnRegionChanged();
+            if ( CGWnd* pWorldMapWnd = g_pCGInterface->GetWorldMapWnd() ) { if ( CUIWindowSwitch::Instance().bOldWorldMap ) static_cast<CIFWorldMap*>(pWorldMapWnd)->OnRegionChanged(); else static_cast<CNIFWorldMap*>(pWorldMapWnd)->OnRegionChanged(); }
             g_pCGInterface->ShowSystemMessageByType(0, strText.c_str());
             g_pCGInterface->ShowNotificationIfNonEmpty(&strText);
             break;
@@ -1602,7 +1609,7 @@ namespace
                 g_pCGInterface->ShowSystemMessageByType(0, strText.c_str());
                 g_pCGInterface->ShowNotificationIfNonEmpty(&strText);
             }
-            static_cast<CNIFWorldMap*>(g_pCGInterface->GetWorldMapWnd())->OnRegionChanged();
+            if ( CGWnd* pWorldMapWnd = g_pCGInterface->GetWorldMapWnd() ) { if ( CUIWindowSwitch::Instance().bOldWorldMap ) static_cast<CIFWorldMap*>(pWorldMapWnd)->OnRegionChanged(); else static_cast<CNIFWorldMap*>(pWorldMapWnd)->OnRegionChanged(); }
             if ( g_pCGInterface->GetWnd301() )
             {
                 static_cast<CIFFortressMap*>(g_pCGInterface->GetWnd301())->RefreshWorldMap();
@@ -1654,7 +1661,7 @@ namespace
         case FORTRESS_STRUCT_DESTROYED:
             // (The original does not check the structure for NULL.)
             g_GlobalDataManager.FindStructure((BYTE)info.dwFieldB8)->adwValue00[3] = 0;
-            static_cast<CNIFWorldMap*>(g_pCGInterface->GetWorldMapWnd())->OnRegionChanged();
+            if ( CGWnd* pWorldMapWnd = g_pCGInterface->GetWorldMapWnd() ) { if ( CUIWindowSwitch::Instance().bOldWorldMap ) static_cast<CIFWorldMap*>(pWorldMapWnd)->OnRegionChanged(); else static_cast<CNIFWorldMap*>(pWorldMapWnd)->OnRegionChanged(); }
             break;
         case FORTRESS_INTRODUCTION_CHANGED:
             g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(L"UIIT_MSG_GUILD_INTRODUCE_CHANGE"));   // 0xDDA658
@@ -4143,8 +4150,8 @@ void CNetProcessIn::OnItemChanged(CMsgStreamBuffer* pMsg)
             pInventory->FlashSlot2(nInventorySlot);
             if ( pGhaCha )
                 pGhaCha->FlashInventorySlot(nInventorySlot);
-            static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR))
-                ->RefreshItemShortcuts(nInventorySlot, dwRefItemId, 0);
+            if ( CNIFUnderMenuBar* pBar = static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR)) )
+                pBar->RefreshItemShortcuts(nInventorySlot, dwRefItemId, 0);
         }
         else
         {
@@ -4243,8 +4250,8 @@ void CNetProcessIn::OnItemChanged(CMsgStreamBuffer* pMsg)
         {
             pInventory->ApplySlotStateAt(nInventorySlot, byState);
             item = *pInventory->GetItemAt(nInventorySlot);
-            static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR))
-                ->RefreshShortcutsForSkill(nInventorySlot);
+            if ( CNIFUnderMenuBar* pBar = static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR)) )
+                pBar->RefreshShortcutsForSkill(nInventorySlot);
         }
     }
     if ( byMask & ITEM_CHANGE_REMAIN_TIME )
@@ -4278,7 +4285,13 @@ void CNetProcessIn::OnSkillLearned(CMsgStreamBuffer* pMsg)
             __debugbreak();
         g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.LearnSkill(dwSkillId);
         g_pCGInterface->RefreshHudAfterAction();
-        g_pCGInterface->GetUnderMenuBar()->UpdateSkillShortcuts(dwSkillId, 1);     // inline 0x778840
+        if ( CUIWindowSwitch::Instance().bOldUnderBar )
+        {
+            if ( CIFUnderBar* pOldBar = static_cast<CIFUnderBar*>(g_pCGInterface->GetChildById(12)) )
+                pOldBar->UpdateSkillQuickSlots(dwSkillId, 1);
+        }
+        else if ( CNIFUnderMenuBar* pBar = g_pCGInterface->GetUnderMenuBar() )
+            pBar->UpdateSkillShortcuts(dwSkillId, 1);     // inline 0x778840
     }
     else if ( byResult == 2 )
     {
@@ -4332,7 +4345,13 @@ void CNetProcessIn::OnSkillWithdrawn(CMsgStreamBuffer* pMsg)
         else
             g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.ReplaceSkill(dwLearnedSkillId, dwSkillId);
         g_pCGInterface->RefreshHudAfterAction();
-        g_pCGInterface->GetUnderMenuBar()->UpdateSkillShortcuts(dwSkillId, 0);     // inline 0x778840
+        if ( CUIWindowSwitch::Instance().bOldUnderBar )
+        {
+            if ( CIFUnderBar* pOldBar = static_cast<CIFUnderBar*>(g_pCGInterface->GetChildById(12)) )
+                pOldBar->UpdateSkillQuickSlots(dwSkillId, 0);
+        }
+        else if ( CNIFUnderMenuBar* pBar = g_pCGInterface->GetUnderMenuBar() )
+            pBar->UpdateSkillShortcuts(dwSkillId, 0);     // inline 0x778840
     }
     else if ( byResult == 2 )
     {
@@ -4494,6 +4513,7 @@ namespace
     const int   SYSMSG_FORMAT_OWN       = 1;        // CGInterface::ShowSystemMessageFormat
     const int   SYSMSG_FORMAT_PARTY     = 4;
     const DWORD NIF_ENCHANT             = 168;      // g_NInterfaceResource: CNIFEnchantWnd
+    const int   WND_OLD_ALCHEMY         = 37;       // CGInterface child: CIFAlchemyBox
     const int   INVENTORY_SLOT_BASE     = 13;       // the packets count the 13 equipment slots first
     const BYTE  ALCHEMY_CANCELLED       = 1;        // the alchemy answers' kind byte
     const BYTE  ALCHEMY_DONE            = 2;
@@ -4520,11 +4540,26 @@ namespace
         return pEnchant ? pEnchant->m_pTabWnd : NULL;
     }
 
-    // The reinforcement result goes to the alchemy pane when it exists, else to the system messages.
+    CIFAlchemyBox* OldAlchemyBox()
+    {
+        if ( !CUIWindowSwitch::Instance().bOldEnchant || !g_pCGInterface )
+            return NULL;
+        CGWnd* pWnd = g_pCGInterface->GetChildById(WND_OLD_ALCHEMY);
+        return (pWnd && pWnd->IsVisible()) ? static_cast<CIFAlchemyBox*>(pWnd) : NULL;
+    }
+
+    // The reinforcement result goes to the active alchemy pane when it exists, else to the system messages.
     void ReportReinforceResult(CNIFAlchemyWnd* pPane, BYTE bySlot, BYTE byFlags, int nPrevDurability, int nPrevOptLevel)
     {
         if ( pPane )
             pPane->OnAlchemyResult(bySlot, byFlags, nPrevDurability, nPrevOptLevel);   // 0x59EB20
+        else if ( CIFAlchemyBox* pOldBox = OldAlchemyBox() )
+        {
+            if ( pOldBox->m_pReinforce )
+                pOldBox->m_pReinforce->OnReinforceResult(bySlot, byFlags, nPrevDurability, nPrevOptLevel);
+            else
+                CNIFEnchantWnd::ShowReinforceResult(bySlot, byFlags, nPrevDurability, nPrevOptLevel);
+        }
         else
             CNIFEnchantWnd::ShowReinforceResult(bySlot, byFlags, nPrevDurability, nPrevOptLevel);    // 0x592650
     }
@@ -4534,6 +4569,11 @@ namespace
     {
         if ( pPane )
             pPane->CancelAlchemyProgress();                                                       // 0x59C5D0
+        else if ( CIFAlchemyBox* pOldBox = OldAlchemyBox() )
+        {
+            if ( pOldBox->m_pReinforce )
+                pOldBox->m_pReinforce->OnReinforceCancelled();
+        }
         g_pCGInterface->ShowSystemMessageByType(MESSAGE_TYPE_ERROR,
             g_TextStringManager.GetText(L"UIIT_MSG_ALCHEMY_CANCELED_COMPOUND")->c_str());
     }
@@ -4606,6 +4646,7 @@ void CNetProcessIn::OnAlchemyCompoundAnswer(CMsgStreamBuffer* pMsg)
     BYTE byResult = 0;
     *pMsg >> byResult;
     CNIFEnchantWnd* pEnchant = EnchantWnd();
+    CIFAlchemyBox* pOldBox = pEnchant ? NULL : OldAlchemyBox();
     if ( byResult == 1 )
     {
         DWORD dwQuantity = 0;
@@ -4620,6 +4661,13 @@ void CNetProcessIn::OnAlchemyCompoundAnswer(CMsgStreamBuffer* pMsg)
                 if ( CNIFAlchemyWnd* pPane = pEnchant->m_pTabWnd )
                     pPane->OnOperationResult();                                     // 0x59D350
             }
+            else if ( pOldBox )
+            {
+                g_pCGInterface->ShowSystemMessageByType(MESSAGE_TYPE_ERROR,
+                    g_TextStringManager.GetText(L"UIIT_MSG_ALCHEMY_CANCELED_COMPOUND")->c_str());
+                if ( pOldBox->m_pProcess )
+                    pOldBox->m_pProcess->OnCompoundCancelled();
+            }
             return;
         }
         if ( byKind == ALCHEMY_DONE )
@@ -4632,6 +4680,10 @@ void CNetProcessIn::OnAlchemyCompoundAnswer(CMsgStreamBuffer* pMsg)
             if ( CNIFAlchemyWnd* pPane = pEnchant->m_pTabWnd )
                 pPane->OnAlchemyStart(CNIFAlchemyWnd::RESULT_STARTED, (int)dwQuantity);   // 0x59C680
         }
+        else if ( pOldBox && pOldBox->m_pProcess )
+        {
+            pOldBox->m_pProcess->OnCompoundDone((int)dwQuantity);
+        }
     }
     else if ( byResult == 2 )
     {
@@ -4641,6 +4693,10 @@ void CNetProcessIn::OnAlchemyCompoundAnswer(CMsgStreamBuffer* pMsg)
         {
             if ( CNIFAlchemyWnd* pPane = pEnchant->m_pTabWnd )
                 pPane->OnAlchemyStart(CNIFAlchemyWnd::RESULT_FAILED, 0);
+        }
+        else if ( pOldBox && pOldBox->m_pProcess )
+        {
+            pOldBox->m_pProcess->OnCompoundFailed();
         }
         g_pCGInterface->ShowSystemMessage(SYSMSG_ALCHEMY_COMPOUND, wError, kSystemMessageColor, 0, 1);
     }
@@ -4652,6 +4708,7 @@ void CNetProcessIn::OnAlchemyReinforceAnswer(CMsgStreamBuffer* pMsg)
     BYTE byResult = 0;
     *pMsg >> byResult;
     CNIFEnchantWnd* pEnchant = EnchantWnd();
+    CIFAlchemyBox* pOldBox = pEnchant ? NULL : OldAlchemyBox();
     if ( byResult == 1 )
     {
         if ( pEnchant )
@@ -4668,6 +4725,10 @@ void CNetProcessIn::OnAlchemyReinforceAnswer(CMsgStreamBuffer* pMsg)
         {
             if ( CNIFAlchemyWnd* pPane = pEnchant->m_pTabWnd )
                 pPane->OnAlchemyStart(CNIFAlchemyWnd::RESULT_FAILED, 0);
+        }
+        else if ( pOldBox && pOldBox->m_pReinforce )
+        {
+            pOldBox->m_pReinforce->OnReinforceAnswerFailed();
         }
         g_pCGInterface->ShowSystemMessage(SYSMSG_ALCHEMY_COMPOUND, wError, kSystemMessageColor, 0, 1);
     }
@@ -4765,6 +4826,21 @@ void CNetProcessIn::OnElixirResult(CMsgStreamBuffer* pMsg)
                         MemCacheFree(pItem);
                     }
                 }
+                else if ( CIFAlchemyBox* pOldBox = OldAlchemyBox() )
+                {
+                    if ( pOldBox->m_pReinforce )
+                        pOldBox->m_pReinforce->OnReinforceResult(bySlotIndex, REINFORCE_SUCCESS, 0, 0);
+                    else
+                        CNIFEnchantWnd::ShowReinforceResult(bySlotIndex, REINFORCE_SUCCESS, 0, 0);
+                    CNIFAlchemyWnd::s_reinforceItem = CIFAlchemyReinforce::s_TargetSnapshot;
+                    CNIFAlchemyWnd::s_strReinforceParam = CIFAlchemyReinforce::s_strStoneOptionName;
+                    CNIFEnchantWnd::ShowItemStatChangeMessages(pItem);
+                    if ( pItem )
+                    {
+                        pItem->~CSOItem();
+                        MemCacheFree(pItem);
+                    }
+                }
                 else
                 {
                     CNIFEnchantWnd::ShowReinforceResult(bySlotIndex, REINFORCE_SUCCESS, 0, 0);
@@ -4797,6 +4873,14 @@ void CNetProcessIn::OnElixirResult(CMsgStreamBuffer* pMsg)
         {
             if ( pPane )
                 pPane->OnAlchemyResult(0, REINFORCE_ERROR, 0, 0);
+            else if ( CIFAlchemyBox* pOldBox = OldAlchemyBox() )
+            {
+                if ( pOldBox->m_pReinforce )
+                    pOldBox->m_pReinforce->OnReinforceResult(0, REINFORCE_ERROR, 0, 0);
+                else
+                    g_pCGInterface->ShowSystemMessageByType(MESSAGE_TYPE_ERROR,
+                        g_TextStringManager.GetText(L"UIIT_MSG_REINFORCERR_FAIL")->c_str());
+            }
             else
                 g_pCGInterface->ShowSystemMessageByType(MESSAGE_TYPE_ERROR,
                     g_TextStringManager.GetText(L"UIIT_MSG_REINFORCERR_FAIL")->c_str());
@@ -4804,6 +4888,11 @@ void CNetProcessIn::OnElixirResult(CMsgStreamBuffer* pMsg)
         }
         if ( pPane )
             pPane->PlayFailEffect();                                                                // 0x593350
+        else if ( CIFAlchemyBox* pOldBox = OldAlchemyBox() )
+        {
+            if ( pOldBox->m_pReinforce )
+                pOldBox->m_pReinforce->PlayFailEffect();
+        }
         g_pCGInterface->ShowSystemMessage(SYSMSG_ALCHEMY, wError, kSystemMessageColor, 0, 1);
     }
 }
@@ -5656,8 +5745,8 @@ void CNetProcessIn::OnExchangeCompleted(CMsgStreamBuffer* /*pMsg*/)
             empty.m_bValid = 0;
             pInventory->RefreshSlot(nSlot, &empty);
         }
-        static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR))
-            ->RefreshItemShortcuts(nSlot, pGiven->GetRefItemId(), 0);
+        if ( CNIFUnderMenuBar* pBar = static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR)) )
+            pBar->RefreshItemShortcuts(nSlot, pGiven->GetRefItemId(), 0);
         pEventWord->RemoveLetterByCodeName(pGiven->GetRefObjData()->strCodeName);
     }
 

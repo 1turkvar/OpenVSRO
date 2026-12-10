@@ -12,6 +12,7 @@
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager (the stock quantities)
 #include "CInterfaceNetSender.h"            // g_InterfaceNetSender (the mall purchase)
 #include "CTextStringManager.h"                 // g_TextStringManager
+#include "StringConvert.h"                      // WideToLString
 #include "CMallItemData.h"
 #include "CSOItem.h"
 #include "CSOPackageItem.h"
@@ -80,7 +81,7 @@ namespace
     // 0x799600 (inlined window 50): the old item mall.
     CIFItemMall* ItemMall()
     {
-        return static_cast<CIFItemMall*>(g_pCGInterface->m_windows.FindValueByKey(WND_ITEM_MALL, true));
+        return g_pCGInterface->GetOldItemMallWnd();
     }
 
     // A stackable ETC item (TID1 3, TID2 3) without a plus count: bought by the stack.
@@ -406,20 +407,28 @@ void CItemMallConfirmBuy::OnBuy()
             OnCancel();
             return;
         }
-        ItemMall()->TryLockPendingId(wQuantity);
-        if ( (int)ItemMall()->m_dwPendingPurchase <= 0 )
+        CIFItemMall* pOldMall = ItemMall();
+        if ( !pOldMall )
+        {
+            OnCancel();
+            return;
+        }
+        pOldMall->TryLockPendingId(wQuantity);
+        if ( (int)pOldMall->m_dwPendingPurchase <= 0 )
         {
             if ( !BSAssertDialog(ASSERT_LINE_DEALING, s_szSourceFile, "ItemMallDealing[%d] <= 0",
-                                 ItemMall()->m_dwPendingPurchase) )
+                                 pOldMall->m_dwPendingPurchase) )
                 __debugbreak();
             return;
         }
         CIFItemMallShopSlot* pTile = static_cast<CIFItemMallShopSlot*>(GetParent());
         const SMallItemSlotKey* pKey = pTile->m_pItem->GetSlotKey();
+        const SRefPackageItemData* pPackage = m_pPackageItem->GetPackage()->GetData();
+        const LString strItemCode(WideToLString(pPackage->strCodeName).c_str());
         g_pCGInterface->SetItemMovePending(1);
-        g_InterfaceNetSender.SendItemMallPurchase(m_pPackageItem->GetPackage()->GetData()->nID,
+        g_InterfaceNetSender.SendItemMallPurchase(pPackage->nID,
                                                   (WORD)pKey->dwShopId, pKey->byTab, pKey->bySlot, m_wQuantity, 0,
-                                                  m_allPrice[PRICE_KIND_SILK_POINT], LString(""));
+                                                  m_allPrice[PRICE_KIND_SILK_POINT], strItemCode);
         OnCancel();
         return;
     }

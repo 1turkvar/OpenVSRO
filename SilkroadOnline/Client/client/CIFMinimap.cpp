@@ -11,6 +11,9 @@
 #include "CICUser.h"
 #include "CIGIDObject.h"                        // GetGidObject / GetGidObjectByName
 #include "CNIFQuest.h"                          // CNIFQuest::s_dwSelectedQuestId
+#include "CIFMainPopup.h"                       // GetQuestWnd
+#include "CIFQuest.h"                           // GetSelectedQuestId
+#include "CUIWindowSwitch.h"
 #include "CQuestManager.h"
 #include "SQuest.h"
 #include "CSkillRunTimeManager.h"
@@ -762,9 +765,12 @@ int CIFMinimap::DispatchEnabledPhases()
     }
 
     // --- the NPCs of the quest selected last ---
-    if ( CNIFQuest::s_dwSelectedQuestId )
+    DWORD dwSelectedQuestId = CNIFQuest::s_dwSelectedQuestId;
+    if ( CUIWindowSwitch::Instance().bOldQuest && g_pCGInterface && g_pCGInterface->GetMainPopup() )
+        dwSelectedQuestId = static_cast<CIFQuest*>(g_pCGInterface->GetMainPopup()->GetQuestWnd())->GetSelectedQuestId();
+    if ( dwSelectedQuestId )
     {
-        SQuest* pQuest = g_pLocalPlayer->GetQuestManager()->FindQuest(CNIFQuest::s_dwSelectedQuestId);
+        SQuest* pQuest = g_pLocalPlayer->GetQuestManager()->FindQuest(dwSelectedQuestId);
         if ( pQuest )
         {
             for ( SQuestInfo::IdVector::iterator it = pQuest->m_ids.begin(); it != pQuest->m_ids.end(); ++it )

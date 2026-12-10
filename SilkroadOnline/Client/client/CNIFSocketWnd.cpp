@@ -662,7 +662,10 @@ void CNIFSocketWnd::OnSocketResult(BYTE byInventorySlot)
             }
         }
         if ( !bStillGranted )
-            g_pCGInterface->GetUnderMenuBar()->UpdateSkillShortcuts(m_dwRemovedSkillId, 0);
+        {
+            if ( CNIFUnderMenuBar* pBar = g_pCGInterface->GetUnderMenuBar() )
+                pBar->UpdateSkillShortcuts(m_dwRemovedSkillId, 0);
+        }
         g_pSoundBody->PlayUiSound(L"snd_socket_remove");
         SetSocketSlotState(m_bySelectedSocket, SOCKET_EMPTY);
         break;

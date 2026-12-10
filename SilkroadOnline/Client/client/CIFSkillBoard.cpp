@@ -1,4 +1,5 @@
 #include "CIFSkillBoard.h"
+#include "CUIWindowSwitch.h"
 #include "CIFSkillPracticeBox.h"
 #include "CIFSkillRemovalBox.h"
 #include "CIFSkillGroup.h"
@@ -235,9 +236,8 @@ void CIFSkillBoard::RefreshMasteryControls()
             m_pButton->SetVisible(1);
         else if ( m_nMode == MODE_WITHDRAW )
             m_pButton->SetVisible(0);
-        return;
     }
-    if ( m_nMode == MODE_LEARN )
+    else if ( m_nMode == MODE_LEARN )
     {
         // The next level: within the character level, below 120, enough skill points.
         const bool bCanLearn = byLevel + 1 <= g_pLocalPlayer->m_byLevel && byLevel < MASTERY_LEVEL_LIMIT
@@ -248,6 +248,29 @@ void CIFSkillBoard::RefreshMasteryControls()
     {
         m_pButton->SetPrimaryTextureName(LString(s_szWithdraw), 0, 0);
         m_pButton->SetVisible(PlayerSkillLists().IsMasteryWithdrawable(m_dwMasteryId) ? 1 : 0);
+    }
+
+    if ( CUIWindowSwitch::Instance().bOldSkillName )
+    {
+        if ( m_pNameText )
+        {
+            RECT rcBoard;
+            RECT rcName;
+            GetRect(&rcBoard);
+            m_pNameText->GetRect(&rcName);
+            const int nTargetX = rcBoard.left + 45;
+            if ( rcName.left != nTargetX )
+                m_pNameText->MoveTo(nTargetX, rcName.top);
+        }
+        static const int s_anOldSkillNameHidden[] = { 0x14202, 0x14203, 0x14204, 0x14205 };
+        for ( int i = 0; i < _countof(s_anOldSkillNameHidden); ++i )
+        {
+            if ( CIFWnd* pCtrl = m_resource.FindValueByKey(s_anOldSkillNameHidden[i], true) )
+            {
+                if ( pCtrl->IsVisible() )
+                    pCtrl->SetVisible(0);
+            }
+        }
     }
 }
 

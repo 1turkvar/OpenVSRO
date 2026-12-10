@@ -140,6 +140,7 @@ public:
     BOOL TryLockPendingId(DWORD dwPending);
     // 0x7BD4F0: nResult 1 (failed) / 2 (timed out) releases the purchase lock; timer 1 stops.
     void EndPendingTransaction(int nResult);
+    void ReleasePendingPurchase();
     // 0x7BFBD0: check the silk and the free inventory slots for the confirmed basket, take the lock and
     // send the buy request of the first queued package.
     void BeginPurchase();

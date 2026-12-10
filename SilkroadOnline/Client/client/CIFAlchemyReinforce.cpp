@@ -4,6 +4,8 @@
 #include "CIFInventory.h"
 #include "CIFMainPopup.h"
 #include "CGInterface.h"                        // g_pCGInterface
+#include "CGEffSoundBody.h"                     // g_pSoundBody
+#include "CNIFEnchantWnd.h"                     // CNIFEnchantWnd::ShowReinforceResult, RESULT_*
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager: the magic options
 #include "CSOItem.h"
@@ -37,6 +39,8 @@ namespace
     const char* const s_szLayout        = "resinfo\\ifnewalchemyreinforce.txt";
     const char* const s_szSlotClosed    = "interface\\alchemy\\alcm_slot_closed.ddj";
     const char* const s_szEffectPrepare = "interface\\alchemy\\alcm_effect_prepare.ddj";
+    const char* const s_szEffectSuccess = "interface\\alchemy\\alcm_effect_success.ddj";
+    const char* const s_szEffectFail    = "interface\\alchemy\\alcm_effect_fail.ddj";
 
     const DWORD SLOT_KIND_REINFORCE     = 112;  // CIFSlotWithHelp::SetSlotKind of the five slots
     const DWORD SLOT_KIND_INVENTORY     = 70;   // a slot of the inventory window
@@ -356,20 +360,19 @@ void CIFAlchemyReinforce::SnapshotTargetItem()
 // 0x72E4D0
 void CIFAlchemyReinforce::SendReinforcementRequest()
 {
-    BYTE abySlots[SLOT_COUNT] = { 0 };
-    abySlots[0] = (BYTE)m_ppSlots[SLOT_TARGET]->GetSourceSlot();
-    BYTE byCount = 1;
+    LVector<BYTE>::Type vecSlots;
+    vecSlots.push_back((BYTE)m_ppSlots[SLOT_TARGET]->GetSourceSlot());
     for ( int i = 1; i < SLOT_COUNT; ++i )
     {
         CIFSlotWithHelp* pSlot = m_ppSlots[i];
         if ( !pSlot->HasNoIcon() && pSlot->m_primaryTextureName.compare(s_szSlotClosed) != 0 )
-            abySlots[byCount++] = (BYTE)pSlot->GetSourceSlot();
+            vecSlots.push_back((BYTE)pSlot->GetSourceSlot());
     }
     SnapshotTargetItem();
     if ( s_byReinforceKind )
-        g_InterfaceNetSender.SendAdvancedReinforcementSlots(byCount, abySlots, s_byReinforceKind);
+        g_InterfaceNetSender.SendStoneReinforcement(&vecSlots, s_byReinforceKind);
     else
-        g_InterfaceNetSender.SendReinforcementSlots(byCount, abySlots);
+        g_InterfaceNetSender.SendReinforcement(&vecSlots, 3);
 }
 
 // slot 5 (0x72FE30)
@@ -633,4 +636,73 @@ char CIFAlchemyReinforce::DefaultReject(CGWnd* pSourceWnd, int /*arg2*/, int /*n
     if ( pIngredientTarget )
         MoveIntoSlot(pIngredientTarget, pSource);
     return 1;
+}
+
+void CIFAlchemyReinforce::PlayFailEffect()
+{
+    if ( m_pEffect )
+    {
+        m_pEffect->SetBlendMode(0);
+        m_pEffect->SetDecorationTexture(LString(s_szEffectFail));
+        m_pEffect->SetDecorationProgress(0);
+        m_pEffect->SetVisible(1);
+        AddTimer(TIMER_EFFECT, REQUEST_TIMER_MS);
+    }
+    g_pSoundBody->PlayUiSound(L"snd_elixir_failure");
+}
+
+void CIFAlchemyReinforce::OnReinforceResult(BYTE bySlot, BYTE byFlags, int nPrevDurability, int nPrevOptLevel)
+{
+    m_bResultReceived = 1;
+    UnlockSlots(TIMER_REQUEST);
+
+    CIFInventory* pInventory = Inventory();
+    CSOItem* pItem = pInventory ? pInventory->GetItemAt(bySlot) : NULL;
+    CIFSlotWithHelp* pTargetSlot = m_ppSlots[SLOT_TARGET];
+    if ( pItem && pItem->m_bValid && pTargetSlot && !pTargetSlot->HasNoIcon() )
+    {
+        pTargetSlot->m_slotItem = *pItem;
+        pTargetSlot->m_slotItem.SetRefItemId(pItem->GetRefItemId());
+    }
+
+    m_ppSlots[SLOT_INGREDIENT]->ClearSlot();
+    CloseSlot(m_ppSlots[SLOT_POWDER]);
+
+    if ( byFlags & CNIFEnchantWnd::RESULT_SUCCESS )
+    {
+        if ( m_pEffect )
+        {
+            m_pEffect->SetBlendMode(1);
+            m_pEffect->SetDecorationTexture(LString(s_szEffectSuccess));
+            m_pEffect->SetDecorationProgress(0);
+            m_pEffect->SetVisible(1);
+            AddTimer(TIMER_EFFECT, REQUEST_TIMER_MS);
+        }
+        g_pSoundBody->PlayUiSound(L"snd_elixir_success");
+    }
+    else
+    {
+        if ( byFlags & (CNIFEnchantWnd::RESULT_BREAKDOWN | 0x80) )
+        {
+            pTargetSlot->ClearSlot();
+            pTargetSlot->SetSlotObject(NULL);
+        }
+        PlayFailEffect();
+    }
+
+    CNIFEnchantWnd::ShowReinforceResult(bySlot, byFlags, nPrevDurability, nPrevOptLevel);
+}
+
+void CIFAlchemyReinforce::OnReinforceCancelled()
+{
+    CancelReinforcement(false);
+    m_bResultReceived = 0;
+}
+
+void CIFAlchemyReinforce::OnReinforceAnswerFailed()
+{
+    UnlockSlots(TIMER_REQUEST);
+    ResetPending();
+    m_bResultReceived = 0;
+    PlayFailEffect();
 }

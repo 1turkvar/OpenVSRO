@@ -49,7 +49,9 @@
 #include "SStructureVisual.h"           // UpdateStructureAnimation
 #include "SGuildRecord.h"
 #include "CICATStruct.h"
+#include "CIFWorldMap.h"
 #include "CNIFWorldMap.h"
+#include "CUIWindowSwitch.h"
 #include "CIFWnd.h"                     // FormatToStaticWString
 #include "CIFPlayerMiniInfo.h"
 #include "CIFGhaCha.h"
@@ -1140,7 +1142,8 @@ namespace
     void SetFreePvpActionIcon(int nIcon)
     {
         g_pCGInterface->GetMainPopup()->GetActionWnd()->SetActionIcon(nIcon);
-        g_pCGInterface->GetUnderMenuBar()->UpdateActionShortcutIcons((BYTE)nIcon);
+        if ( CNIFUnderMenuBar* pBar = g_pCGInterface->GetUnderMenuBar() )
+            pBar->UpdateActionShortcutIcons((BYTE)nIcon);
     }
 
     // The own character's cape byCape (0x891250, result 1).
@@ -1759,7 +1762,7 @@ void CNetProcessSecond::OnFortressWarNotify(CMsgStreamBuffer* pMsg)
                 g_pCGInterface->ShowSystemMessageByType(0, strName.c_str());
                 g_pCGInterface->ShowNotificationIfNonEmpty(&strName);
             }
-            static_cast<CNIFWorldMap*>(g_pCGInterface->GetWorldMapWnd())->OnRegionChanged();
+            if ( CGWnd* pWorldMapWnd = g_pCGInterface->GetWorldMapWnd() ) { if ( CUIWindowSwitch::Instance().bOldWorldMap ) static_cast<CIFWorldMap*>(pWorldMapWnd)->OnRegionChanged(); else static_cast<CNIFWorldMap*>(pWorldMapWnd)->OnRegionChanged(); }
         }
         return;
     }
@@ -1877,7 +1880,7 @@ void CNetProcessSecond::OnFortressWarNotify(CMsgStreamBuffer* pMsg)
                 UpdateStructureAnimation(dwFortressId, dwZoneId, -1, wState);
             }
         }
-        static_cast<CNIFWorldMap*>(g_pCGInterface->GetWorldMapWnd())->OnRegionChanged();
+        if ( CGWnd* pWorldMapWnd = g_pCGInterface->GetWorldMapWnd() ) { if ( CUIWindowSwitch::Instance().bOldWorldMap ) static_cast<CIFWorldMap*>(pWorldMapWnd)->OnRegionChanged(); else static_cast<CNIFWorldMap*>(pWorldMapWnd)->OnRegionChanged(); }
         if ( g_pCGInterface->GetWnd301() )
         {
             static_cast<CIFFortressMap*>(g_pCGInterface->GetWnd301())->RefreshWorldMap();

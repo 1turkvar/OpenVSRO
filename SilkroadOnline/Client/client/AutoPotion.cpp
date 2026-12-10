@@ -117,7 +117,7 @@ void CAutoPotion::UseConfiguredPotion(BYTE byType)
     if (action.byMode != AUTO_POTION_ACTION_USE_SHORTCUT)
         return;
     CNIFUnderMenuBar* pBar = static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR));
-    if (pBar->CanUseItemShortcut(action.dwSlot))
+    if (pBar && pBar->CanUseItemShortcut(action.dwSlot))
         pBar->UseShortcutSlot(action.dwSlot);
 }
 

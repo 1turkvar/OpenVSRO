@@ -8,6 +8,8 @@
 #include "CEntityManager.h"                     // g_pEntityManager: FindEntity
 #include "CGEffSoundBody.h"                     // g_pSoundBody (0x0110AAD8): PlayDispatchedSound
 #include "CGInterface.h"                        // g_pCGInterface (0x0110F80C): StartCameraTween
+#include "CUIWindowSwitch.h"
+#include "CTextStringManager.h"                 // g_TextStringManager
 #include "CGlobalObj.h"                         // g_GlobalObj: the effect manager (inlined accessor 0xBBDBA0)
 #include "CGame.h"                              // GetCurrentDisplayConfig (0x4F9CD0), g_Game.m_settings
 #include "SDisplayConfig.h"
@@ -51,6 +53,100 @@ namespace
 
     // The victim distance under which its hit number is shown without the local player being the attacker.
     const double kHitNumberDistance = 200.0;
+
+    void GetCombatDisplayName(CIGIDObject* pObject, LWString* pOut)
+    {
+        if ( !pObject )
+        {
+            pOut->assign(L"Unknown");
+            return;
+        }
+        if ( !pObject->m_strName.empty() )
+        {
+            pOut->assign(pObject->m_strName, 0, LWString::npos);
+            return;
+        }
+        if ( pObject->IsKindOf(&g_CICharactorRuntimeClass) )
+        {
+            CICharactor* pChar = static_cast<CICharactor*>(pObject);
+            if ( pChar->m_pCharRecord && !pChar->m_pCharRecord->strNameStrID.empty() )
+            {
+                const LWString* pText = g_TextStringManager.GetText(pChar->m_pCharRecord->strNameStrID);
+                if ( pText && !pText->empty() )
+                {
+                    pOut->assign(*pText, 0, LWString::npos);
+                    return;
+                }
+            }
+        }
+        pOut->assign(L"Unknown");
+    }
+
+    void LogCombatDamage(CIObject* pAttacker, CICharactor* pVictim, const SSkillResult* pResult)
+    {
+        if ( !CUIWindowSwitch::Instance().bOldCombatLog || !g_pCGInterface || !g_pLocalPlayer || !pVictim || !pResult )
+            return;
+        const bool bPlayerAttacked = (pAttacker == g_pLocalPlayer);
+        const bool bPlayerHit      = (pVictim == g_pLocalPlayer);
+        if ( !bPlayerAttacked && !bPlayerHit )
+            return;
+
+        if ( pResult->byType == SSkillResult::TYPE_BLOCK )
+        {
+            if ( bPlayerAttacked )
+            {
+                LWString strVictim;
+                GetCombatDisplayName(pVictim, &strVictim);
+                g_pCGInterface->ShowSystemMessageColorFormat(
+                    255, 0xFFAAAAAA, 0, L"[Combat] %s blocked your attack.", strVictim.c_str());
+            }
+            else
+            {
+                LWString strAttacker;
+                GetCombatDisplayName(
+                    (pAttacker && pAttacker->IsKindOf(&g_CIGIDObjectRuntimeClass))
+                        ? static_cast<CIGIDObject*>(pAttacker) : NULL,
+                    &strAttacker);
+                g_pCGInterface->ShowSystemMessageColorFormat(
+                    255, 0xFFAAAAAA, 0, L"[Combat] You blocked %s's attack.", strAttacker.c_str());
+            }
+            return;
+        }
+
+        if ( pResult->byType == SSkillResult::TYPE_NO_DAMAGE || pResult->nDamage <= 0 )
+            return;
+
+        const bool bCrit = (pResult->byFlags & SSkillResult::FLAG_CRITICAL) != 0;
+        if ( bPlayerAttacked )
+        {
+            LWString strVictim;
+            GetCombatDisplayName(pVictim, &strVictim);
+            if ( bCrit )
+                g_pCGInterface->ShowSystemMessageColorFormat(
+                    255, 0xFFFFB400, 0, L"[Combat] Critical! You dealt %d damage to %s.",
+                    pResult->nDamage, strVictim.c_str());
+            else
+                g_pCGInterface->ShowSystemMessageColorFormat(
+                    255, 0xFFDBC99B, 0, L"[Combat] You dealt %d damage to %s.",
+                    pResult->nDamage, strVictim.c_str());
+        }
+        else
+        {
+            LWString strAttacker;
+            GetCombatDisplayName(
+                (pAttacker && pAttacker->IsKindOf(&g_CIGIDObjectRuntimeClass))
+                    ? static_cast<CIGIDObject*>(pAttacker) : NULL,
+                &strAttacker);
+            if ( bCrit )
+                g_pCGInterface->ShowSystemMessageColorFormat(
+                    255, 0xFFFF5555, 0, L"[Combat] Critical! %s dealt %d damage to you.",
+                    strAttacker.c_str(), pResult->nDamage);
+            else
+                g_pCGInterface->ShowSystemMessageColorFormat(
+                    255, 0xFFE09090, 0, L"[Combat] %s dealt %d damage to you.",
+                    strAttacker.c_str(), pResult->nDamage);
+        }
+    }
 
     // The inline test of 0x504ED0 on the record's type word: a player character (bionic, TypeID1 1,
     // TypeID2 1).
@@ -193,6 +289,8 @@ void CIDecoDamageEffect::InitializeDamageEffects(const SSkillEffectDef* pSkillRo
 
     if (pResult->byType != SSkillResult::TYPE_NO_DAMAGE)
         pVictim->AddHealth(-pResult->nDamage);
+
+    LogCombatDamage(pAttacker, pVictim, pResult);
 
     if (pVictim->m_wActiveStates & kActiveStateFirst)
     {

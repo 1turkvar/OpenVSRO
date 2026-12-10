@@ -167,9 +167,9 @@ namespace
     // 0x799610 (inlined): the item mall's trunk (child 102) while the item mall (50) exists.
     CIFWnd* ItemMallTrunk()
     {
-        if ( !InterfaceWindow(WND_ITEM_MALL) )
-            return NULL;
-        return static_cast<CIFItemMall*>(InterfaceWindow(WND_ITEM_MALL))->GetTrunk();
+        if ( CIFItemMall* pMall = g_pCGInterface->GetOldItemMallWnd() )
+            return pMall->GetTrunk();
+        return NULL;
     }
 
     bool IsSpecialtyTradeOn()

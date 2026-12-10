@@ -1,4 +1,6 @@
 #include "CIFTargetWindow.h"
+#include "CIFGauge.h"
+#include "CUIWindowSwitch.h"
 #include "CIFBuffViewer.h"
 #include "CIFTargetWindowPlayer.h"
 #include "CIFTargetWindowJobPlayer.h"
@@ -176,6 +178,23 @@ char CIFTargetWindow::OnCreate(int /*nParam*/)
     m_pBuffViewer->SetVisible(0);
     m_pFortressPage = static_cast<CIFTargetWindowFortressStructure*>(m_resource.FindValueByKey(CONTROL_FORTRESS_STRUCTURE, true));
     m_pFortressPage->SetVisible(0);
+    if ( CUIWindowSwitch::Instance().bOldTarget && m_pCommonEnemyPage && m_pSpecialMobPage )
+    {
+        CIFGauge* pDstGauge = m_pCommonEnemyPage->m_pHealthGauge;
+        CIFGauge* pSrcGauge = m_pSpecialMobPage->m_pHealthGauge;
+        if ( pDstGauge && pSrcGauge )
+        {
+            RECT rcSrcPage, rcSrcGauge, rcDstPage;
+            m_pSpecialMobPage->GetRect(&rcSrcPage);
+            pSrcGauge->GetRect(&rcSrcGauge);
+            m_pCommonEnemyPage->GetRect(&rcDstPage);
+            pDstGauge->SetTexture(pSrcGauge->m_currentPrimaryTexture);
+            pDstGauge->m_uvQuad = pSrcGauge->m_uvQuad;
+            pDstGauge->MoveTo(rcDstPage.left + (rcSrcGauge.left - rcSrcPage.left),
+                              rcDstPage.top + (rcSrcGauge.top - rcSrcPage.top));
+            pDstGauge->SetExtentAlias(rcSrcGauge.right, rcSrcGauge.bottom);
+        }
+    }
     return 1;
 }
 
@@ -322,7 +341,15 @@ void CIFTargetWindow::SetTarget(DWORD dwTargetId)
 
         const BYTE byRarity = pMonster->m_byRarity;
         const DWORD dwFactor = RarityHealthFactor(byRarity);
-        if ( dwFactor )
+        if ( CUIWindowSwitch::Instance().bOldTarget && byRarity == 0 )
+        {
+            m_pCommonEnemyPage->SetVisible(1);
+            m_pCommonEnemyPage->SetTarget(dwTargetId);
+            m_pCommonEnemyPage->SetTargetName(strName, dwColor);
+            m_pCommonEnemyPage->SetIconTexture(strIcon);
+            m_pCommonEnemyPage->GetRect(&rcPage);
+        }
+        else if ( dwFactor )
         {
             if ( byRarity == CICMonster::RARITY_RANK_PREFIX )
             {

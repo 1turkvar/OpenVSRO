@@ -11,6 +11,15 @@
 #include "CIFPlayerMiniInfo.h"                  // the player info window (11)
 #include "CIFRequestGuildWar.h"                 // the guild war dialog (59)
 #include "CIFMainPopup.h"
+#include "CIFQuest.h"
+#include "CIFWorldMap.h"
+#include "CIFItemMall.h"
+#include "CIFItemMallShop.h"
+#include "CIFAlchemyBox.h"
+#include "CIFAlchemyProcess.h"
+#include "CIFAlchemyReinforce.h"
+#include "CIFUnderBar.h"
+#include "CUIWindowSwitch.h"
 #include "CIFParty.h"
 #include "CIFApprenticeShip.h"                   // the main popup's apprenticeship panel (77)
 #include "CIFApprenticeShipHonorRanking.h"
@@ -660,7 +669,23 @@ CIFWnd* CGInterface::GetCosManagerWnd()
 // 0x7995E0
 CIFWnd* CGInterface::GetNewItemMallWnd()
 {
+    if ( CUIWindowSwitch::Instance().bOldItemMall )
+    {
+        CIFWnd* pOldMall = static_cast<CIFWnd*>(GetChildById(WND_NEW_ITEM_MALL));
+        return (pOldMall && pOldMall->IsVisible()) ? pOldMall : NULL;
+    }
     return m_windows.FindValueByKey(WND_NEW_ITEM_MALL, true);
+}
+
+CIFItemMall* CGInterface::GetOldItemMallWnd()
+{
+    if ( CUIWindowSwitch::Instance().bOldItemMall )
+    {
+        CIFWnd* pOldMall = static_cast<CIFWnd*>(GetChildById(WND_NEW_ITEM_MALL));
+        if ( pOldMall && pOldMall->IsExactKindOf(&g_CIFItemMallRuntimeClass) )
+            return static_cast<CIFItemMall*>(pOldMall);
+    }
+    return static_cast<CIFItemMall*>(m_windows.FindValueByKey(50, true));
 }
 
 // 0x799840
@@ -678,6 +703,8 @@ CGWnd* CGInterface::GetAlarmGuideManager()
 // 0x799920: the NIF world map (interface 28).
 CGWnd* CGInterface::GetWorldMapWnd()
 {
+    if ( CUIWindowSwitch::Instance().bOldWorldMap )
+        return GetChildById(NIF_WORLD_MAP);
     return g_NInterfaceResource.GetInterface(NIF_WORLD_MAP);
 }
 
@@ -1333,6 +1360,8 @@ void CGInterface::SetActionFlag(BYTE bOn)
 void CGInterface::AddQuest(const SQuestInfo* pInfo)
 {
     g_pLocalPlayer->GetQuestManager()->AddQuest(pInfo);
+    if ( CUIWindowSwitch::Instance().bOldQuest && m_pMainPopupWnd )
+        static_cast<CIFQuest*>(GetMainPopup()->GetQuestWnd())->RefreshQuestList();
     if ( g_NInterfaceResource.GetInterface(NIF_QUEST_LIST) )
         static_cast<CNIFQuest*>(g_NInterfaceResource.GetInterface(NIF_QUEST_LIST))->RefreshQuestList();
 }
@@ -1340,6 +1369,8 @@ void CGInterface::AddQuest(const SQuestInfo* pInfo)
 // 0x778CB0
 void CGInterface::RefreshQuest(const SQuestInfo* pQuest)
 {
+    if ( CUIWindowSwitch::Instance().bOldQuest && m_pMainPopupWnd )
+        static_cast<CIFQuest*>(GetMainPopup()->GetQuestWnd())->RefreshQuestList();
     if ( g_NInterfaceResource.GetInterface(NIF_QUEST_LIST) )
         static_cast<CNIFQuest*>(g_NInterfaceResource.GetInterface(NIF_QUEST_LIST))->RefreshQuestList();
     if ( g_NInterfaceResource.GetInterface(NIF_MINI_QUEST) )
@@ -1350,6 +1381,8 @@ void CGInterface::RefreshQuest(const SQuestInfo* pQuest)
 void CGInterface::RemoveQuest(DWORD dwQuestId)
 {
     g_pLocalPlayer->GetQuestManager()->RemoveQuestEntry(dwQuestId);
+    if ( CUIWindowSwitch::Instance().bOldQuest && m_pMainPopupWnd )
+        static_cast<CIFQuest*>(GetMainPopup()->GetQuestWnd())->RefreshQuestList();
     if ( g_NInterfaceResource.GetInterface(NIF_QUEST_LIST) )
         static_cast<CNIFQuest*>(g_NInterfaceResource.GetInterface(NIF_QUEST_LIST))->RefreshQuestList();
     if ( g_NInterfaceResource.GetInterface(NIF_MINI_QUEST) )
@@ -1910,6 +1943,23 @@ void CGInterface::ToggleQuestReWnd(BYTE bOpen)
 // 0x7990E0
 void CGInterface::ToggleQuestListWindow()
 {
+    if ( CUIWindowSwitch::Instance().bOldQuest && m_pMainPopupWnd )
+    {
+        CIFMainPopup* pPopup = static_cast<CIFMainPopup*>(m_pMainPopupWnd);
+        if ( m_pMainPopupWnd->IsVisible() && pPopup->IsPanelShown(CIFMainPopup::PANEL_QUEST) )
+        {
+            m_pMainPopupWnd->SetVisible(0);
+        }
+        else
+        {
+            m_pMainPopupWnd->SetVisible(1);
+            if ( !pPopup->GetQuestWnd()->IsVisible() )
+                pPopup->SetPanel(CIFMainPopup::PANEL_QUEST);
+        }
+        OnWndToggled(m_pMainPopupWnd);
+        return;
+    }
+
     if ( g_NInterfaceResource.GetInterface(NIF_QUEST_LIST)->IsVisible() )
         g_NInterfaceResource.GetInterface(NIF_QUEST_LIST)->SetVisible(0);
     else
@@ -2071,6 +2121,27 @@ void CGInterface::CenterNifWnd(DWORD dwNifId)
 // 0x79ABE0
 void CGInterface::ToggleWorldMapGuide()
 {
+    if ( CUIWindowSwitch::Instance().bOldWorldMap )
+    {
+        CIFWnd* pOldMap = static_cast<CIFWnd*>(GetChildById(NIF_WORLD_MAP));
+        if ( !pOldMap )
+        {
+            RECT rc = { 0, 0, 800, 600 };
+            pOldMap = static_cast<CIFWnd*>(CGWnd::CreateWnd(this, &g_CIFWorldMapRuntimeClass, &rc, NIF_WORLD_MAP, 0));
+            if ( pOldMap )
+            {
+                CenterWndAndSavePosition(NIF_WORLD_MAP, NULL);
+                pOldMap->SetVisible(1);
+                OnWndToggled(pOldMap);
+            }
+            return;
+        }
+        pOldMap->ToggleVisible();
+        OnWndToggled(pOldMap);
+        CenterWndAndSavePosition(NIF_WORLD_MAP, NULL);
+        return;
+    }
+
     if ( GetWorldMapWnd() )
     {
         g_NInterfaceResource.GetInterface(NIF_WORLD_MAP)->ToggleVisible();
@@ -2260,6 +2331,40 @@ void CGInterface::ToggleGuildLevelUpWnd(BYTE bOpen)
 // 0x79B580
 void CGInterface::ToggleNewItemMallWnd(int bShow)
 {
+    if ( CUIWindowSwitch::Instance().bOldItemMall )
+    {
+        CIFWnd* pOldMall = static_cast<CIFWnd*>(GetChildById(WND_NEW_ITEM_MALL));
+        if ( bShow )
+        {
+            if ( pOldMall )
+            {
+                if ( !pOldMall->IsVisible() )
+                {
+                    CenterWndAndSavePosition(WND_NEW_ITEM_MALL, NULL);
+                    pOldMall->SetVisible(1);
+                    OnWndToggled(pOldMall);
+                }
+                return;
+            }
+            RECT rc = { 0, 0, 800, 600 };
+            pOldMall = static_cast<CIFWnd*>(CGWnd::CreateWnd(this, &g_CIFItemMallRuntimeClass, &rc, WND_NEW_ITEM_MALL, 0));
+            if ( pOldMall )
+            {
+                pOldMall->SetPrimaryTextureName(LString("interface\\frame\\mall_wnd_"), 0, 0);
+                CenterWndAndSavePosition(WND_NEW_ITEM_MALL, NULL);
+                pOldMall->SetVisible(1);
+                OnWndToggled(pOldMall);
+            }
+        }
+        else if ( pOldMall )
+        {
+            PlayCloseSound();
+            pOldMall->SetVisible(0);
+            CGWnd::ScheduleWindowDelete(pOldMall);
+        }
+        return;
+    }
+
     CIFWnd* pWnd = m_windows.FindValueByKey(WND_NEW_ITEM_MALL, true);   // inlined 0x7995E0
     if ( bShow )
     {
@@ -2674,6 +2779,12 @@ void CGInterface::RefreshCameraAndWorldMap(BYTE bCamera, BYTE bWorldMap)
         return;
     // CIFMinimap (control 10) / CNIFWorldMap (NIF 28): follow the local player.
     static_cast<CIFMinimap*>(m_windows.FindValueByKey(CONTROL_MINIMAP, true))->UpdateMapRegion(false);
+    if ( CUIWindowSwitch::Instance().bOldWorldMap )
+    {
+        if ( GetWorldMapWnd() )
+            static_cast<CIFWorldMap*>(GetWorldMapWnd())->UpdatePlayerMapPosition(0);
+        return;
+    }
     if ( !GetWorldMapWnd() )
     {
         g_NInterfaceResource.LoadInterfaceFile("res_ui\\worldmapguide.2dt", this, false);
@@ -3335,6 +3446,40 @@ void CGInterface::ToggleExchangeWnd(BYTE bOpen)
 // 0x798E20
 void CGInterface::ToggleEnchantWnd(int bShow)
 {
+    if ( CUIWindowSwitch::Instance().bOldEnchant )
+    {
+        const int WND_OLD_ALCHEMY = 37;
+        CGWnd* pOldAlchemy = GetChildById(WND_OLD_ALCHEMY);
+        if ( bShow == 1 )
+        {
+            if ( !IsUiBlockingInput(TRUE) && !pOldAlchemy )
+            {
+                RECT rc = { 0, 0, 376, 378 };
+                pOldAlchemy = CGWnd::CreateWnd(this, &g_CIFAlchemyBoxRuntimeClass, &rc, WND_OLD_ALCHEMY, 0);
+                if ( pOldAlchemy )
+                {
+                    CenterWndAndSavePosition(WND_OLD_ALCHEMY, NULL);
+                    pOldAlchemy->SetVisible(1);
+                    OnWndToggled(static_cast<CIFWnd*>(pOldAlchemy));
+                }
+            }
+            return;
+        }
+        if ( pOldAlchemy )
+        {
+            CIFAlchemyBox* pBox = static_cast<CIFAlchemyBox*>(pOldAlchemy);
+            if ( pBox->m_pProcess && pBox->m_pProcess->m_bProcessing )
+                pBox->m_pProcess->ResetProcess();
+            if ( pBox->m_pReinforce )
+                pBox->m_pReinforce->CancelReinforcement(false);
+            g_pSoundBody->PlayUiSound(L"snd_window_close");
+            pOldAlchemy->SetVisible(0);
+            OnWndToggled(pBox);
+            CGWnd::ScheduleWindowDelete(pOldAlchemy);
+        }
+        return;
+    }
+
     if ( bShow == 1 )
     {
         if ( !IsUiBlockingInput(TRUE) )
@@ -3383,12 +3528,14 @@ void CGInterface::HandleEscape()
         OnWndToggled(m_windows.FindValueByKey(WND_SYSTEM_MENU, true));
         return;
     }
-    if ( !m_windows.FindValueByKey(WND_NEW_ITEM_MALL, true) && m_msgBoxManager.HasMessageBox(MSGBOX_TYPE_30) )
+    if ( !GetNewItemMallWnd() && m_msgBoxManager.HasMessageBox(MSGBOX_TYPE_30) )
     {
         m_msgBoxManager.CloseMessageBox(MSGBOX_TYPE_30);
         return;
     }
-    const bool bEnchantOpen = g_NInterfaceResource.GetInterface(NIF_ENCHANT) != NULL;
+    const bool bEnchantOpen = CUIWindowSwitch::Instance().bOldEnchant
+        ? (GetChildById(37) != NULL && GetChildById(37)->IsVisible())
+        : (g_NInterfaceResource.GetInterface(NIF_ENCHANT) != NULL);
 
     if ( CGWnd* pQuestReward = GetChildById(WND_QUEST_REWARD) )
     {
@@ -3404,7 +3551,16 @@ void CGInterface::HandleEscape()
         OnWndToggled(m_windows.FindValueByKey(WND_SYSTEM_MENU, true));
         return;
     }
-    if ( g_NInterfaceResource.GetInterface(NIF_WORLD_MAP)->IsVisible() )
+    if ( CUIWindowSwitch::Instance().bOldWorldMap )
+    {
+        if ( GetWorldMapWnd() && GetWorldMapWnd()->IsVisible() )
+        {
+            GetWorldMapWnd()->SetVisible(0);
+            OnWndToggled(GetWorldMapWnd());
+            return;
+        }
+    }
+    else if ( g_NInterfaceResource.GetInterface(NIF_WORLD_MAP)->IsVisible() )
     {
         g_NInterfaceResource.GetInterface(NIF_WORLD_MAP)->SetVisible(0);
         OnWndToggled(g_NInterfaceResource.GetInterface(NIF_WORLD_MAP));   // the twin 0x79AB80
@@ -3415,7 +3571,7 @@ void CGInterface::HandleEscape()
         pWnd->CloseWindow();
         return;
     }
-    if ( CIFWnd* pWnd = m_windows.FindValueByKey(WND_NEW_ITEM_MALL, true) )
+    if ( CIFWnd* pWnd = GetNewItemMallWnd() )
     {
         pWnd->CloseWindow();
         return;
@@ -4315,9 +4471,14 @@ char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
         // the teleport scroll on the world map: the chosen destination (0x78E870: TypeID3 3, TypeID4 3)
         if ( byTarget == 7 && type.IsItem() && type.GetTID2() == 3 && type.GetTID3() == 3 && byTid4 == 3 )
         {
-            CNIFWorldMap* pWorldMap = static_cast<CNIFWorldMap*>(GetWorldMapWnd());
-            if ( DWORD dwDestination = pWorldMap->GetDestinationSelection() )
-                msg << dwDestination;
+            if ( CGWnd* pWorldMapWnd = GetWorldMapWnd() )
+            {
+                DWORD dwDestination = CUIWindowSwitch::Instance().bOldWorldMap
+                    ? static_cast<CIFWorldMap*>(pWorldMapWnd)->GetDestinationSelection()
+                    : static_cast<CNIFWorldMap*>(pWorldMapWnd)->GetDestinationSelection();
+                if ( dwDestination )
+                    msg << dwDestination;
+            }
         }
     }
     else
@@ -5422,8 +5583,13 @@ void CGInterface::OnHotkeyCommand(int /*nUnused*/, DWORD dwCommandId)
         break;
     }
     case HOTKEY_ENCHANT:
-        g_pCGInterface->ToggleEnchantWnd(g_NInterfaceResource.GetInterface(NIF_ENCHANT) ? 0 : 1);
+    {
+        const bool bEnchantOpen = CUIWindowSwitch::Instance().bOldEnchant
+            ? (GetChildById(37) != NULL && GetChildById(37)->IsVisible())
+            : (g_NInterfaceResource.GetInterface(NIF_ENCHANT) != NULL);
+        g_pCGInterface->ToggleEnchantWnd(bEnchantOpen ? 0 : 1);
         break;
+    }
     case HOTKEY_NAME_EFFECT:
     {
         const BYTE byEffects = g_pLocalPlayer->GetNameEffects();
@@ -5654,11 +5820,16 @@ void CGInterface::HandleLeftClick(const MSG* pMsg)
         MovePlayerFromMouse(pMsg, 0, 0);
 
         // resume the world map's suspended auto move
-        CNIFWorldMap* pWorldMap = static_cast<CNIFWorldMap*>(GetWorldMapWnd());
-        if ( !pWorldMap->IsDestinationMode() && pWorldMap->IsAutoMoveSuspended() && !pWorldMap->IsAutoMovePending() )
+        if ( !CUIWindowSwitch::Instance().bOldWorldMap )
         {
-            pWorldMap->SetAutoMoveSuspended(0);
-            pWorldMap->SetAutoMovePending(1);
+            if ( CNIFWorldMap* pWorldMap = static_cast<CNIFWorldMap*>(GetWorldMapWnd()) )
+            {
+                if ( !pWorldMap->IsDestinationMode() && pWorldMap->IsAutoMoveSuspended() && !pWorldMap->IsAutoMovePending() )
+                {
+                    pWorldMap->SetAutoMoveSuspended(0);
+                    pWorldMap->SetAutoMovePending(1);
+                }
+            }
         }
         return;
     }
@@ -5789,18 +5960,41 @@ char CGInterface::SendBuyItemMallItem(int nMallKind, DWORD dwShopId, BYTE byTab,
         PostItemOperationError(kTextMallNoSilk);
         return 0;
     }
-    CIFNewItemMall* pMall = static_cast<CIFNewItemMall*>(m_windows.FindValueByKey(WND_NEW_ITEM_MALL, true));
-    const int nItemMallDealing = (int)pMall->m_dwPendingPurchase;   // the purchases in progress
-    if ( nItemMallDealing <= 0 )
+    int nItemMallDealing = 0;
+    CMallItemData* pMallItem = NULL;
+    if ( CUIWindowSwitch::Instance().bOldItemMall )
     {
-        if ( !BSAssertDialog(kMallDealingAssertLine, s_szSendFile, "ItemMallDealing[%d] <= 0", nItemMallDealing) )
-            __debugbreak();
-        return 0;
+        CIFItemMall* pOldMall = GetOldItemMallWnd();
+        nItemMallDealing = pOldMall ? (int)pOldMall->m_dwPendingPurchase : 0;
+        if ( nItemMallDealing <= 0 )
+        {
+            if ( !BSAssertDialog(kMallDealingAssertLine, s_szSendFile, "ItemMallDealing[%d] <= 0", nItemMallDealing) )
+                __debugbreak();
+            return 0;
+        }
+        if ( pOldMall )
+        {
+            if ( CIFItemMallShop* pShopWnd = static_cast<CIFItemMallShop*>(pOldMall->FindCategoryWindow(dwShopId)) )
+                pMallItem = pShopWnd->FindShopItem(byTab, bySlot);
+        }
+    }
+    else
+    {
+        CIFNewItemMall* pMall = static_cast<CIFNewItemMall*>(m_windows.FindValueByKey(WND_NEW_ITEM_MALL, true));
+        nItemMallDealing = pMall ? (int)pMall->m_dwPendingPurchase : 0;   // the purchases in progress
+        if ( nItemMallDealing <= 0 )
+        {
+            if ( !BSAssertDialog(kMallDealingAssertLine, s_szSendFile, "ItemMallDealing[%d] <= 0", nItemMallDealing) )
+                __debugbreak();
+            return 0;
+        }
+        pMallItem = pMall->m_pShopSlot->FindMallItem(dwShopId, byTab, bySlot);
     }
 
     const BYTE byShopIndex = g_GlobalDataManager.FindShopIndexInGroup(dwShopId);
     CRefShopGroupData* pShopGroup = g_GlobalDataManager.FindItemMallShopGroup();
-    CMallItemData* pMallItem = pMall->m_pShopSlot->FindMallItem(dwShopId, byTab, bySlot);
+    if ( !pMallItem || !pShopGroup )
+        return 0;
     CSOPackageItem* pPackageItem = pMallItem->GetPackageItem();
 
     op.byOperation = kItemOpBuyMallItem;
@@ -6151,7 +6345,14 @@ void CGInterface::ShowColoredSystemMessage(const wchar_t* pszText, DWORD dwColor
 // 0x777F00
 void CGInterface::RefreshQuickSlotBar()
 {
-    GetUnderMenuBar()->ApplyPendingQuickSlots();   // through the thunk 0x60BBD0
+    if ( CUIWindowSwitch::Instance().bOldUnderBar )
+    {
+        if ( CIFUnderBar* pOldBar = static_cast<CIFUnderBar*>(GetChildById(12)) )
+            pOldBar->ApplyPendingQuickSlots();
+        return;
+    }
+    if ( CNIFUnderMenuBar* pBar = GetUnderMenuBar() )
+        pBar->ApplyPendingQuickSlots();   // through the thunk 0x60BBD0
 }
 
 // 0x778310
@@ -6281,6 +6482,8 @@ namespace
     // cursor over a selected player.
     void OpenTargetMenu(CGInterface* pInterface, const MSG* pMsg)
     {
+        if ( CUIWindowSwitch::Instance().bDisableTargetMenu )
+            return;
         if ( pInterface->m_bDragging == 1 && pInterface->SelectPlayerUnderCursor(pMsg)
              && !g_NInterfaceResource.GetInterface(NIF_TARGET_MENU) )
         {
@@ -6352,7 +6555,8 @@ char CGInterface::DispatchInputTree(MSG* pMsg)
         m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true)->GetParent()->SetFocusWindow();
         if ( options.byOption1A )
             g_NInterfaceResource.RemoveInterface(NIF_TARGET_MENU);
-        GetUnderMenuBar()->SetMenuVisible(0);
+        if ( CNIFUnderMenuBar* pBar = GetUnderMenuBar() )
+            pBar->SetMenuVisible(0);
         HandleLeftClick(pMsg);
         return 1;
 
@@ -6376,7 +6580,8 @@ char CGInterface::DispatchInputTree(MSG* pMsg)
             if ( options.byOption1C )
                 m_bDragMoved = 1;
         }
-        GetUnderMenuBar()->SetMenuVisible(0);
+        if ( CNIFUnderMenuBar* pBar = GetUnderMenuBar() )
+            pBar->SetMenuVisible(0);
         m_pCameraSlid->m_bTurning = 0;
         SetCapture();
         // a right click cancels a forced cursor (and a waiting socket operation)
@@ -6394,7 +6599,15 @@ char CGInterface::DispatchInputTree(MSG* pMsg)
         }
         if ( ReadInterfaceOptionByte() == CAMERA_BUTTON_MIDDLE )
         {
-            GetUnderMenuBar()->ActivateShortcut(0);
+            if ( CUIWindowSwitch::Instance().bOldUnderBar )
+            {
+                if ( CIFUnderBar* pOldBar = static_cast<CIFUnderBar*>(GetChildById(12)) )
+                    pOldBar->ActivatePageQuickSlot(0);
+            }
+            else if ( CNIFUnderMenuBar* pBar = GetUnderMenuBar() )
+            {
+                pBar->ActivateShortcut(0);
+            }
             return 1;
         }
         m_nMouseX = pMsg->pt.x;
@@ -6419,9 +6632,14 @@ char CGInterface::DispatchInputTree(MSG* pMsg)
             m_nMouseX = pMsg->pt.x;
             m_nMouseY = pMsg->pt.y;
         }
-        else
+        else if ( CUIWindowSwitch::Instance().bOldUnderBar )
         {
-            GetUnderMenuBar()->ActivateShortcut(0);
+            if ( CIFUnderBar* pOldBar = static_cast<CIFUnderBar*>(GetChildById(12)) )
+                pOldBar->ActivatePageQuickSlot(0);
+        }
+        else if ( CNIFUnderMenuBar* pBar = GetUnderMenuBar() )
+        {
+            pBar->ActivateShortcut(0);
         }
         if ( ReadInterfaceOptionByte() == CAMERA_BUTTON_MIDDLE )
             SetCapture();
@@ -7021,7 +7239,8 @@ void CGInterface::InitializeGameWindows()
     pEquipment->RefreshAvatarEquipment();
 
     // The NIF panels; the hidden ones are created once.
-    g_NInterfaceResource.LoadInterfaceFile("res_ui\\nifundermenubar.2dt", this, false);
+    if ( !CUIWindowSwitch::Instance().bOldUnderBar )
+        g_NInterfaceResource.LoadInterfaceFile("res_ui\\nifundermenubar.2dt", this, false);
     g_NInterfaceResource.LoadInterfaceFile("res_ui\\nifeventword.2dt", this, false);
     if ( !g_NInterfaceResource.GetInterface(NIF_COMMUNITY) )
         g_NInterfaceResource.LoadInterfaceFile("res_ui\\guild.2dt", this, false);
@@ -7061,10 +7280,34 @@ void CGInterface::InitializeGameWindows()
     // The under menu bar sits at the bottom centre, the chat viewer above it at the left.
     const int nScreenWidth = GetCurrentDisplayConfig()->nScreenWidth;
     const int nScreenHeight = GetCurrentDisplayConfig()->nScreenHeight;
-    g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR)->MoveTo((nScreenWidth - UNDER_BAR_WIDTH) / 2,
-                                                                  nScreenHeight - UNDER_BAR_BOTTOM_MARGIN);
-    SIZE sizeUnderBar;
-    g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR)->GetSize(&sizeUnderBar);
+    SIZE sizeUnderBar = { UNDER_BAR_WIDTH, UNDER_BAR_BOTTOM_MARGIN };
+    if ( CUIWindowSwitch::Instance().bOldUnderBar )
+    {
+        if ( CNIFWnd* pNewBar = g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR) )
+        {
+            pNewBar->SetVisible(0);
+            pNewBar->m_byPhaseGate = 0;
+        }
+        CIFUnderBar* pOldBar = static_cast<CIFUnderBar*>(GetChildById(12));
+        if ( !pOldBar )
+        {
+            RECT rcOldBar = { (nScreenWidth - UNDER_BAR_WIDTH) / 2, nScreenHeight - UNDER_BAR_BOTTOM_MARGIN,
+                              UNDER_BAR_WIDTH, UNDER_BAR_BOTTOM_MARGIN };
+            pOldBar = static_cast<CIFUnderBar*>(
+                CGWnd::CreateWnd(this, &g_CIFUnderBarRuntimeClass, &rcOldBar, 12, 0));
+        }
+        if ( pOldBar )
+        {
+            pOldBar->GetSize(&sizeUnderBar);
+            pOldBar->MoveTo((nScreenWidth - sizeUnderBar.cx) / 2, nScreenHeight - sizeUnderBar.cy);
+            pOldBar->SetVisible(1);
+        }
+    }
+    else if ( CNIFWnd* pNewBar = g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR) )
+    {
+        pNewBar->MoveTo((nScreenWidth - UNDER_BAR_WIDTH) / 2, nScreenHeight - UNDER_BAR_BOTTOM_MARGIN);
+        pNewBar->GetSize(&sizeUnderBar);
+    }
     SIZE sizeChat;
     m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true)->GetSize(&sizeChat);
     static_cast<CIFWnd*>(m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true))
@@ -7103,8 +7346,11 @@ void CGInterface::InitializeGameWindows()
 
     GetMainPopup()->GetActionWnd()->SetActionIcon(ACTION_ICON_WALK);
     GetMainPopup()->GetActionWnd()->SetActionIcon(ACTION_ICON_SIT);
-    GetUnderMenuBar()->UpdateActionShortcutIcons(ACTION_ICON_WALK);
-    GetUnderMenuBar()->UpdateActionShortcutIcons(ACTION_ICON_SIT);
+    if ( CNIFUnderMenuBar* pBar = GetUnderMenuBar() )
+    {
+        pBar->UpdateActionShortcutIcons(ACTION_ICON_WALK);
+        pBar->UpdateActionShortcutIcons(ACTION_ICON_SIT);
+    }
     m_pAutoPotion->ApplyPackedSettings(g_wPlayerUnknownEF1B70, g_wPlayerUnknownEF1B72, g_wPlayerUnknownEF1B74,
                                        g_byPlayerUnknownEF1B76);
     // The server dropped the quick-bar list: tell it the bar was reset.
@@ -7162,14 +7408,38 @@ void CGInterface::InitializeGameWindows()
         for ( BYTE bySaved = 0; bySaved < DEFAULT_QUICK_SLOT_COUNT; )
         {
             const SDefaultQuickSlot& slot = s_aDefaultQuickSlots[bySaved];
-            GetUnderMenuBar()->SetQuickSlotData(slot.byIndex, slot.bySubKind, slot.dwData);
-            ++bySaved;
-            GetUnderMenuBar()->SendQuickSlotSave(bySaved);
+            if ( CUIWindowSwitch::Instance().bOldUnderBar )
+            {
+                if ( CIFUnderBar* pOldBar = static_cast<CIFUnderBar*>(GetChildById(12)) )
+                {
+                    pOldBar->SetQuickSlotData(slot.byIndex, slot.bySubKind, slot.dwData);
+                    pOldBar->SaveQuickSlot(slot.byIndex);
+                }
+                ++bySaved;
+            }
+            else if ( CNIFUnderMenuBar* pBar = GetUnderMenuBar() )
+            {
+                pBar->SetQuickSlotData(slot.byIndex, slot.bySubKind, slot.dwData);
+                ++bySaved;
+                pBar->SendQuickSlotSave(bySaved);
+            }
+            else
+            {
+                ++bySaved;
+            }
         }
         GetUnderMenuBar();   // 0x777F10: the lookup, then an empty call on it
     }
     m_windows.FindValueByKey(WND_EQUIP_STATE_IMG, true)->SetVisible(TRUE);
-    static_cast<CNIFWorldMap*>(GetWorldMapWnd())->SetAutoMove(1);
+    if ( CUIWindowSwitch::Instance().bOldWorldMap )
+    {
+        if ( GetWorldMapWnd() )
+            static_cast<CIFWorldMap*>(GetWorldMapWnd())->SetAutoMove(1);
+    }
+    else
+    {
+        static_cast<CNIFWorldMap*>(GetWorldMapWnd())->SetAutoMove(1);
+    }
     if ( CIFTimeDrivenWnd::s_pInstance )
         static_cast<CIFWnd*>(CIFTimeDrivenWnd::s_pInstance)->CloseWindow();   // slot 43
     m_windows.FindValueByKey(WND_DELAY_GAUGE, true)->RequestHeadReorder();
@@ -7717,7 +7987,15 @@ int CGInterface::OnKeyDown(int nChar, int nRepCnt, DWORD dwFlags)
     case VK_F2:
     case VK_F3:
     case VK_F4:
-        GetUnderMenuBar()->SetShortcutPage(nChar - VK_F1);
+        if ( CUIWindowSwitch::Instance().bOldUnderBar )
+        {
+            if ( CIFUnderBar* pOldBar = static_cast<CIFUnderBar*>(GetChildById(12)) )
+                pOldBar->SetQuickSlotPage(nChar - VK_F1);
+        }
+        else
+        {
+            GetUnderMenuBar()->SetShortcutPage(nChar - VK_F1);
+        }
         break;
     case VK_F9:
         CycleCameraMode(-1);
@@ -7821,11 +8099,24 @@ int CGInterface::OnKeyDown(int nChar, int nRepCnt, DWORD dwFlags)
         static_cast<CIFCOSManager*>(GetCosManagerWnd())->SelectNextCOS();
         break;
     case COMMAND_FIRST_SHORTCUT:
-        GetUnderMenuBar()->ActivateShortcut(0);
+        if ( CUIWindowSwitch::Instance().bOldUnderBar )
+        {
+            if ( CIFUnderBar* pOldBar = static_cast<CIFUnderBar*>(GetChildById(12)) )
+                pOldBar->ActivatePageQuickSlot(0);
+        }
+        else if ( CNIFUnderMenuBar* pBar = GetUnderMenuBar() )
+        {
+            pBar->ActivateShortcut(0);
+        }
         break;
     case 'Y':
-        ToggleEnchantWnd(g_NInterfaceResource.GetInterface(NIF_ENCHANT) ? 0 : 1);
+    {
+        const bool bEnchantOpen = CUIWindowSwitch::Instance().bOldEnchant
+            ? (GetChildById(37) != NULL && GetChildById(37)->IsVisible())
+            : (g_NInterfaceResource.GetInterface(NIF_ENCHANT) != NULL);
+        ToggleEnchantWnd(bEnchantOpen ? 0 : 1);
         break;
+    }
     case COMMAND_ITEM_NAMES:
         g_bShowItemNames = 1;
         break;
@@ -7873,11 +8164,27 @@ int CGInterface::OnKeyDown(int nChar, int nRepCnt, DWORD dwFlags)
         }
         else if ( nChar >= '1' && nChar <= '9' )
         {
-            GetUnderMenuBar()->ActivateShortcut(nBase + (nChar - '0'));
+            if ( CUIWindowSwitch::Instance().bOldUnderBar )
+            {
+                if ( CIFUnderBar* pOldBar = static_cast<CIFUnderBar*>(GetChildById(12)) )
+                    pOldBar->ActivatePageQuickSlot(nBase + (nChar - '0'));
+            }
+            else
+            {
+                GetUnderMenuBar()->ActivateShortcut(nBase + (nChar - '0'));
+            }
         }
         else if ( nChar == '0' )
         {
-            GetUnderMenuBar()->ActivateShortcut(nBase + QUICK_SLOT_DIGIT_ZERO);
+            if ( CUIWindowSwitch::Instance().bOldUnderBar )
+            {
+                if ( CIFUnderBar* pOldBar = static_cast<CIFUnderBar*>(GetChildById(12)) )
+                    pOldBar->ActivatePageQuickSlot(nBase + QUICK_SLOT_DIGIT_ZERO);
+            }
+            else
+            {
+                GetUnderMenuBar()->ActivateShortcut(nBase + QUICK_SLOT_DIGIT_ZERO);
+            }
         }
         break;
     }
@@ -8116,7 +8423,20 @@ void CGInterface::ArrangeWindows()
     pMainPopup->MoveTo(nScreenWidth - sizePopup.cx - 44, nScreenHeight - sizePopup.cy - 200);
 
     // The under menu bar at the bottom centre, the chat above it.
-    if ( GetUnderMenuBar() )
+    if ( CUIWindowSwitch::Instance().bOldUnderBar )
+    {
+        if ( CIFWnd* pOldBar = static_cast<CIFWnd*>(GetChildById(12)) )
+        {
+            SIZE sizeUnderBar;
+            pOldBar->GetSize(&sizeUnderBar);
+            pOldBar->MoveTo((nScreenWidth - sizeUnderBar.cx) / 2, nScreenHeight - sizeUnderBar.cy);
+            SIZE sizeChat;
+            m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true)->GetSize(&sizeChat);
+            static_cast<CIFWnd*>(m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true))
+                ->MoveTo(2, nScreenHeight - sizeUnderBar.cy - sizeChat.cy);
+        }
+    }
+    else if ( GetUnderMenuBar() )
     {
         GetUnderMenuBar()->MoveTo((nScreenWidth - 800) / 2, nScreenHeight - 68);
         SIZE sizeUnderBar;

@@ -8,6 +8,7 @@
 #include "CIFTextBox.h"
 #include "CIFSubFrame.h"
 #include "CGInterface.h"                        // g_pCGInterface, s_vecHiddenWindows
+#include "CUIWindowSwitch.h"
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CICUser.h"                            // GetGuildName
 #include "CCharacterDependentData.h"            // g_charDependentData: friends, guild, alliance
@@ -141,6 +142,8 @@ void* CIFExchange::GetSharedDispatchMetadata()
 // slot 15 (0x7B21B0)
 int CIFExchange::OnPhaseLast()
 {
+    if ( CUIWindowSwitch::Instance().bOldExchange )
+        return 0;
     RECT rcInset = { 2, 2, 4, 4 };
     RenderModelPreview(this, m_pSelfPreviewFrame, m_selfPreview.m_pAnim, &rcInset, FALSE);
     RenderModelPreview(this, m_pPartnerPreviewFrame, m_partnerPreview.m_pAnim, &rcInset, FALSE);
@@ -151,6 +154,8 @@ int CIFExchange::OnPhaseLast()
 void CIFExchange::UpdateChildrenAndOrder()
 {
     CIFWnd::UpdateChildrenAndOrder();
+    if ( CUIWindowSwitch::Instance().bOldExchange )
+        return;
     m_selfPreview.SetAnimationBlendTime(1, 0.0f);
     m_partnerPreview.SetAnimationBlendTime(1, 0.0f);
     m_pPartnerTip->SetVisible(m_pPartnerName->IsTitleHovered() ? 1 : 0);
@@ -322,6 +327,28 @@ char CIFExchange::OnCreate(int nParam)
     m_pLog = static_cast<CIFTextBox*>(m_resource.FindValueByKey(CONTROL_LOG, true));
     m_pLog->SetRowHeight(14);
     m_pLog->SetFullRowHeightRect(1);
+    if ( CUIWindowSwitch::Instance().bOldExchange )
+    {
+        if ( m_pSelfPreviewFrame )
+            m_pSelfPreviewFrame->SetVisible(0);
+        if ( m_pPartnerPreviewFrame )
+            m_pPartnerPreviewFrame->SetVisible(0);
+        if ( m_pWarningIcon )
+            m_pWarningIcon->SetVisible(0);
+        if ( m_pWarningText )
+            m_pWarningText->SetVisible(0);
+        if ( m_pLog )
+            m_pLog->SetVisible(0);
+        if ( CIFWnd* pLogBg = m_resource.FindValueByKey(303, false) )
+            pLogBg->SetVisible(0);
+        if ( CIFWnd* pLogFrame = m_resource.FindValueByKey(302, false) )
+            pLogFrame->SetVisible(0);
+        if ( m_pConfirmButton )
+            m_pConfirmButton->MoveTo(42, 328);
+        if ( m_pCtl12 )
+            m_pCtl12->MoveTo(136, 328);
+        SetExtentAlias(254, 368);
+    }
     return 1;
 }
 
@@ -352,6 +379,8 @@ void CIFExchange::DressPreview(CCObjCharacter& preview, CICharactor* pCharacter)
 // 0x7B2A20
 void CIFExchange::RefreshPreviews()
 {
+    if ( CUIWindowSwitch::Instance().bOldExchange )
+        return;
     if ( g_pLocalPlayer )
         DressPreview(m_selfPreview, g_pLocalPlayer);
     if ( m_pPartner )
@@ -540,31 +569,44 @@ int CIFExchange::SetVisible(unsigned char bVisible)
             wchar_t szLine[128];
             swprintf_s(szLine, 128, Text(L"UIIT_MSG_EXCHANGE_START"), strPartner.c_str());
             g_pCGInterface->ShowSystemMessageByType(0, szLine);
-            AddLogLine(m_pLog, LWString(szLine), COLOR_LOG);
             RefreshNames();
-            if ( IsTrustedPartner() )
+            if ( CUIWindowSwitch::Instance().bOldExchange )
             {
-                m_pWarningText->SetVisible(0);
-                m_pWarningIcon->SetVisible(0);
-                m_pWarningIcon->StopAnimationTimers();
+                if ( m_pWarningText )
+                    m_pWarningText->SetVisible(0);
+                if ( m_pWarningIcon )
+                {
+                    m_pWarningIcon->SetVisible(0);
+                    m_pWarningIcon->StopAnimationTimers();
+                }
             }
             else
             {
-                LWString strWarning;
-                if ( m_pPartner->GetObjectKind() == CICharactor::KIND_DEFAULT )
-                    strWarning.assign(Text(L"UIIT_MSG_EXCHANGE_DECEPTION_COMPARE"));
+                AddLogLine(m_pLog, LWString(szLine), COLOR_LOG);
+                if ( IsTrustedPartner() )
+                {
+                    m_pWarningText->SetVisible(0);
+                    m_pWarningIcon->SetVisible(0);
+                    m_pWarningIcon->StopAnimationTimers();
+                }
                 else
-                    strWarning.assign(Text(L"UIIT_MSG_EXCHANGE_NAME_WARNING"));
-                g_pCGInterface->ShowNotificationIfNonEmpty(&strWarning);
-                g_pCGInterface->ShowSystemMessageByType(0, strWarning.c_str());
-                m_pWarningText->SetVisible(1);
-                m_pWarningText->SetTooltipText(&strWarning);
-                m_pWarningIcon->SetVisible(1);
-                m_pWarningIcon->SeekAnimationTime(0);
-                AddLogLine(m_pLog, strWarning, COLOR_WARNING);
+                {
+                    LWString strWarning;
+                    if ( m_pPartner->GetObjectKind() == CICharactor::KIND_DEFAULT )
+                        strWarning.assign(Text(L"UIIT_MSG_EXCHANGE_DECEPTION_COMPARE"));
+                    else
+                        strWarning.assign(Text(L"UIIT_MSG_EXCHANGE_NAME_WARNING"));
+                    g_pCGInterface->ShowNotificationIfNonEmpty(&strWarning);
+                    g_pCGInterface->ShowSystemMessageByType(0, strWarning.c_str());
+                    m_pWarningText->SetVisible(1);
+                    m_pWarningText->SetTooltipText(&strWarning);
+                    m_pWarningIcon->SetVisible(1);
+                    m_pWarningIcon->SeekAnimationTime(0);
+                    AddLogLine(m_pLog, strWarning, COLOR_WARNING);
+                }
             }
         }
-        if ( g_NInterfaceResource.GetInterface(NIF_ENCHANT) )   // 0x799580
+        if ( g_NInterfaceResource.GetInterface(NIF_ENCHANT) || g_pCGInterface->GetChildById(37) )   // 0x799580
             g_pCGInterface->ToggleEnchantWnd(0);
         Reset();
     }

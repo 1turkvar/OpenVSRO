@@ -15,6 +15,7 @@
 #include "CGFXMainFrame.h"                      // g_pMainFrame (the current process)
 #include "CProcess.h"                           // CProcess::DispatchToHandlers
 #include "CTextStringManager.h"                 // g_TextStringManager
+#include "StringConvert.h"                      // WideToLString
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer
 #include "SGInterfaceValuePair.h"
 #include "Data/CRefPackageItemData.h"
@@ -64,7 +65,7 @@ namespace
 
     CIFItemMall* ItemMall()
     {
-        return static_cast<CIFItemMall*>(g_pCGInterface->m_windows.FindValueByKey(WND_ITEM_MALL, true));
+        return g_pCGInterface->GetOldItemMallWnd();
     }
 
     const LWString& Text(const wchar_t* pszKey)
@@ -111,8 +112,10 @@ namespace
             llPointPrice = llPrice;
             *pllRemaining = llPoints - llPrice;
         }
+        const SRefPackageItemData* pPackage = pItem->GetPackageItem()->GetPackage()->GetData();
+        const LString strItemCode(WideToLString(pPackage->strCodeName).c_str());
         return g_pCGInterface->SendBuyItemMallItem(kMallKindItemMall, pKey->dwShopId, pKey->byTab, pKey->bySlot,
-                                                   llPrice, 1, 0, llPointPrice, LString(""));
+                                                   llPrice, 1, 0, llPointPrice, strItemCode);
     }
 }
 

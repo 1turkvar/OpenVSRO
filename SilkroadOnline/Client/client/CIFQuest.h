@@ -94,6 +94,8 @@ public:
     // 0x6E3100: a row for the quest dwQuestId (pQuest, or the player's quest), placed by quest id, and
     // its objective rows; then the list is trimmed to 12 rows.
     void AddQuest(DWORD dwQuestId, SQuest* pQuest);
+    // Rebuild the quest list from the local player's CQuestManager.
+    void RefreshQuestList();
 
 public:
     RowMap              m_mapRows;               // +0x36C every row by index (control id - 100; sub rows by id)

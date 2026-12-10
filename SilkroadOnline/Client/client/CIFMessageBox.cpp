@@ -12,7 +12,11 @@
 #include "SGWndRuntimeClass.h"
 #include "CGFXMainFrame.h"                      // g_pMainFrame: the default font, the quit process
 #include "CGInterface.h"
+#include "CIFWorldMap.h"                          // SetDestinationMode (old world map)
 #include "CNIFWorldMap.h"                         // SetDestinationMode
+#include "CIFWorldMap.h"                          // SetDestinationMode
+#include "CUIWindowSwitch.h"
+#include "CUIWindowSwitch.h"                      // bOldWorldMap
 #include "CGEffSoundBody.h"                     // g_pSoundBody (snd_window_open / _close)
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CIGIDObject.h"                        // GetGidObject
@@ -962,10 +966,15 @@ void CIFMessageBox::OnButtonToggleInterface()
     if ( !g_pCGInterface )
         return;
     SetVisible(0);
-    g_pCGInterface->GetWorldMapWnd()->SetVisible(1);
-    static_cast<CNIFWorldMap*>(g_pCGInterface->GetWorldMapWnd())->SetDestinationMode(WORLDMAP_DESTINATION_MODE,
-                                                                                    m_nMsgType);
-    g_pCGInterface->GetWorldMapWnd()->RequestTailReorder();
+    if ( CGWnd* pWorldMap = g_pCGInterface->GetWorldMapWnd() )
+    {
+        pWorldMap->SetVisible(1);
+        if ( CUIWindowSwitch::Instance().bOldWorldMap )
+            static_cast<CIFWorldMap*>(pWorldMap)->SetDestinationMode(WORLDMAP_DESTINATION_MODE, m_nMsgType);
+        else
+            static_cast<CNIFWorldMap*>(pWorldMap)->SetDestinationMode(WORLDMAP_DESTINATION_MODE, m_nMsgType);
+        pWorldMap->RequestTailReorder();
+    }
 }
 
 // 0x644510
