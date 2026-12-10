@@ -418,9 +418,9 @@ void CNetProcessSecond::OnGachaPlayResult(CMsgStreamBuffer* pMsg)
     WORD wError = 0;
     *pMsg >> byResult;
     *pMsg >> wError;
-    // BUG(CL-1933): the original shows text 2, not the error it read.
+    // The text of the error read (the original shows text 2 for every error).
     if ( byResult == RESULT_ERROR )
-        g_pCGInterface->ShowSystemMessage(1, 2, kSystemMessageColor, 0, 1);
+        g_pCGInterface->ShowSystemMessage(1, wError, kSystemMessageColor, 0, 1);
 }
 
 // 0x88D750 [0xB258]
