@@ -927,6 +927,8 @@ BYTE CGObjPC_COSManager::OnCOSLeave(COSData* pData, BOOL bKeepCOS)
     return 1;
 }
 
+// The entry of a failed release is destroyed (the binary has erased it from its map already and
+// loses it).
 BOOL CGObjPC_COSManager::ReleaseCOSByID(DWORD dwGameID, BOOL bKeepCOS, BYTE byKind,
                                         DWORD dwUnused)
 {
@@ -935,14 +937,20 @@ BOOL CGObjPC_COSManager::ReleaseCOSByID(DWORD dwGameID, BOOL bKeepCOS, BYTE byKi
     {
         COSData* pData = it->second;
         m_mapCart.erase(it);
-        return ReleaseCOS(pData, bKeepCOS, byKind, dwUnused);
+        if (ReleaseCOS(pData, bKeepCOS, byKind, dwUnused))
+            return TRUE;
+        COSData::Destroy(&pData);
+        return FALSE;
     }
     it = m_mapCOS.find(dwGameID);
     if (it != m_mapCOS.end())
     {
         COSData* pData = it->second;
         m_mapCOS.erase(it);
-        return ReleaseCOS(pData, bKeepCOS, byKind, dwUnused);
+        if (ReleaseCOS(pData, bKeepCOS, byKind, dwUnused))
+            return TRUE;
+        COSData::Destroy(&pData);
+        return FALSE;
     }
     return FALSE;
 }
