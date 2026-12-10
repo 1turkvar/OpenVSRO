@@ -227,9 +227,12 @@ void CScheduleLog::OnScheduleLogAck(CMsg* /*pMsg*/, CMassiveMsg* pMassive)
     SendMessageA(m_hList, LVM_DELETEALLITEMS, 0, 0);
     while (byMore)
     {
-        // BUG(SMCSH-007): the row with its three strings is cleared with memset; a text longer
-        // than 15 characters leaves its buffer behind at the next row.
-        memset((void*)&row, 0, sizeof(row));
+        // The plain fields are cleared one by one (the binary memsets the row over its three
+        // strings and leaks a text longer than 15 characters).
+        row.dwLogIdx = 0;
+        row.dwServerBodyID = 0;
+        row.dwScheduleIdx = 0;
+        memset(&row.tsOccurrence, 0, sizeof(row.tsOccurrence));
         pMassive->Read(&row.dwLogIdx, 4);
         ReadMassiveString(pMassive, row.strServerType);
         pMassive->Read(&row.dwServerBodyID, 4);

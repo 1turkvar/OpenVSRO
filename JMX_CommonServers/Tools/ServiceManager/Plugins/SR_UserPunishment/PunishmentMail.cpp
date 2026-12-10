@@ -115,11 +115,14 @@ void CPunishmentMail::Load(HWND hOwner)
             {
                 if (!_stricmp(szToken, "}"))
                     break;
-                // BUG(SMCUP-004): a template whose block is broken is not freed.
+                // A template whose block is broken is freed (the binary keeps it).
                 UP_MAIL_TEMPLATE* pTemplate = new UP_MAIL_TEMPLATE;
                 pTemplate->strName.assign(szToken, strlen(szToken));
                 if (!(pszPos = Cfg_ReadNextToken(pszPos, szToken)) || _stricmp(szToken, "{"))
+                {
+                    delete pTemplate;
                     goto ParseError;
+                }
                 if ((pszPos = Cfg_ReadNextToken(pszPos, szToken)) != NULL)
                 {
                     while (_stricmp(szToken, "}"))
@@ -127,20 +130,29 @@ void CPunishmentMail::Load(HWND hOwner)
                         if (!_stricmp(szToken, "subject"))
                         {
                             if (!(pszPos = Cfg_ReadNextToken(pszPos, szToken)))
+                            {
+                                delete pTemplate;
                                 goto ParseError;
+                            }
                             pTemplate->strSubject.assign(szToken, strlen(szToken));
                         }
                         else if (!_stricmp(szToken, "text"))
                         {
                             if (!(pszPos = Cfg_ReadNextToken(pszPos, szToken)))
+                            {
+                                delete pTemplate;
                                 goto ParseError;
+                            }
                             sprintf_s(szPath, MAX_PATH, "%s\\%s", g_pSMSetting->szCurrentDir,
                                       szToken);
                             char* pszText = File_ReadText(szPath);
                             if (!pszText)
                             {
                                 SMLog(SM_LOG_FATAL, "cannot read text file : %s", szToken);
+                            {
+                                delete pTemplate;
                                 goto ParseError;
+                            }
                             }
                             pTemplate->strText.assign(pszText, strlen(pszText));
                             operator delete(pszText);

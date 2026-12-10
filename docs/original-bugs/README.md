@@ -322,16 +322,12 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [CL-0985](CL-0985.md) | sro_client CBufRender | robustness/leak | BeginRendering/EndRendering ignore graphics failures and never roll back |
 | [CL-0987](CL-0987.md) | sro_client CPartyRegDataMgr | minor | Destructor leaks the pooled CPartyRegData registration values (only ClearRegistrations deletes them) |
 | [SMC-003](SMC-003.md) | SMC smc.exe | low | a plugin whose name ends in "d" loses that letter |
-| [SMCCAS-004](SMCCAS-004.md) | SMC CAS | minor | CAS leaks the massive message of "Confirm" when it gives up |
 | [SMCCAS-008](SMCCAS-008.md) | SMC CAS | wrong | CAS opens a direct GM call on the shard selected when the answer arrives |
 | [SMCMP-001](SMCMP-001.md) | SMC ModulePatch | - | La ventana devuelve `false` tras crearse |
-| [SMCNT-001](SMCNT-001.md) | SMC Notice | minor (leak) | Notice frees only the article of the selected row when it empties the list |
 | [SMCSC-002](SMCSC-002.md) | SMC ServerControl | medium | the suspected user request reuses a released message |
 | [SMCSC-004](SMCSC-004.md) | SMC ServerControl | low | an unknown shard service type prints the shard record |
 | [SMCSEC-004](SMCSEC-004.md) | SMC Security | wrong | Security's password change clears the account's name and organization |
-| [SMCSH-001](SMCSH-001.md) | SMC SR_Scheduler | minor | The 2010 tab window of SR_Scheduler creates a new memory DC and bitmap on every layout |
 | [SMCSH-002](SMCSH-002.md) | SMC SR_Scheduler | wrong | SR_Scheduler passes one argument too many to the text of a "Somedays" schedule |
-| [SMCSH-007](SMCSH-007.md) | SMC SR_Scheduler | minor | SR_Scheduler clears the schedule log row, which holds std::string members, with memset |
 | [SMCSH-008](SMCSH-008.md) | SMC SR_Scheduler | minor | SR_Scheduler sets the text of control 10 instead of the day box of the duration |
 | [SMCSH-009](SMCSH-009.md) | SMC SR_Scheduler | minor | SR_Scheduler does not enable "Query" again when the log answer reports a failure |
 | [SMCST-001](SMCST-001.md) | SMC SR_Statistics | - | Crear el plugin informa éxito aunque falle el diálogo |
@@ -348,11 +344,8 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SMCUD-041](SMCUD-041.md) | SMC SR_UserData | minor | Alliance columns use indices continuing from the member list |
 | [SMCUD-050](SMCUD-050.md) | SMC SR_UserData | minor | SR_UserData puts every magic option into every race's option set |
 | [SMCUD-051](SMCUD-051.md) | SMC SR_UserData | minor | SR_UserData does not free its reference records |
-| [SMCUD-055](SMCUD-055.md) | SMC SR_UserData | minor | SR_UserData leaks records and parsers when a reference file cannot be read |
-| [SMCUE-001](SMCUE-001.md) | SMC SR_UserEdit | - | Cada redimensionamiento de pestañas pierde objetos GDI |
 | [SMCUE-002](SMCUE-002.md) | SMC SR_UserEdit | - | Los campos PK truncan el número al ancho de destino |
 | [SMCUE-003](SMCUE-003.md) | SMC SR_UserEdit | - | El apodo original queda desactualizado tras editarlo |
-| [SMCUE-012](SMCUE-012.md) | SMC SR_UserEdit | - | Las cargas de SR_GameRefData pierden memoria al fallar |
 | [SMCUE-013](SMCUE-013.md) | SMC SR_UserEdit | - | Un mensaje de carga de SR_GameRefData pierde su código de color |
 | [SMCUE-014](SMCUE-014.md) | SMC SR_UserEdit | - | La experiencia de nivel se lee con 32 bits |
 | [SMCUE-015](SMCUE-015.md) | SMC SR_UserEdit | - | Las opciones mágicas por raza no se filtran |
@@ -370,7 +363,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SMCUE-065](SMCUE-065.md) | SMC SR_UserEdit | - | Descripción de reducción de durabilidad |
 | [SMCUL-002](SMCUL-002.md) | SMC SR_UserLog | - | Crear el plugin informa éxito aunque falle la ventana |
 | [SMCUL-003](SMCUL-003.md) | SMC SR_UserLog | - | Cash Log intenta desactivar otro control al repetir una página |
-| [SMCUP-004](SMCUP-004.md) | SMC SR_UserPunishment | minor (leak) | SR_UserPunishment leaks a mail template on a parsing error |
 | [SMCUP-005](SMCUP-005.md) | SMC SR_UserPunishment | wrong | SR_UserPunishment scans past the end of the mail text after a shortening replacement |
 | [SMCUP-006](SMCUP-006.md) | SMC SR_UserPunishment | minor (leak, dead code) | SR_UserPunishment leaks a punishment template on an unreadable CSV line |
 | [SMCUP-008](SMCUP-008.md) | SMC SR_UserPunishment | minor | SR_UserPunishment checks the serial number of a new punishment against 1 |

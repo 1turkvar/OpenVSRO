@@ -33,7 +33,8 @@ static bool LoadRefDataFile(const char* pszFile, CRefRecordMap<T>& mapRecord)
         T* pRecord = new T;
         if (!pRecord->Read(parser))
         {
-            // BUG(SMCUE-012): el registro a medio leer no se borra.
+            // El registro a medio leer se borra (el binario lo pierde).
+            delete pRecord;
             if (!BSAssertDialog(REFDATA_ASSERT_LINE, s_pszRefDataHeader, "false"))
                 DebugBreak();
             return false;
@@ -55,10 +56,11 @@ static bool LoadRefDataList(std::string strFile, CRefRecordMap<T>& mapRecord)
         SMLog(SM_LOG_FATAL, "^2pParser is NULL");
         return false;
     }
-    // BUG(SMCUE-012): en las salidas con error pParser (con el archivo y su búfer) no se borra.
+    // En las salidas con error pParser se borra (el binario lo pierde con el archivo y su búfer).
     if (!pParser->Open(strFile.c_str()))
     {
         SMLog(SM_LOG_FATAL, "^2failed to load %s", strFile.c_str());
+        delete pParser;
         return false;
     }
     bool bOk = true;
@@ -68,18 +70,21 @@ static bool LoadRefDataList(std::string strFile, CRefRecordMap<T>& mapRecord)
     {
         // BUG(SMCUE-013): al texto le falta el "^" del código de color.
         SMLog(SM_LOG_FATAL, "2failed to load %s", strFile.c_str());
+        delete pParser;
         return false;
     }
     while (pParser->m_pCursor)
     {
         const char* pszName = pParser->GetString(&bOk);
         if (!bOk)
+            delete pParser;
             return false;
         strFile = strFolder;
         strFile += pszName;
         if (!LoadRefDataFile<T>(strFile.c_str(), mapRecord))
         {
             SMLog(SM_LOG_FATAL, "^2failed to load %s", strFile.c_str());
+            delete pParser;
             return false;
         }
     }

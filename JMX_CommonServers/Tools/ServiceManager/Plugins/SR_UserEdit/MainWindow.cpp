@@ -50,7 +50,6 @@ bool CMainWindow::Create(HINSTANCE instance, HWND parent)
 
     if (!m_charPosition.Create(instance, &m_tabs))
         return false;
-    // BUG(SMCUE-001): cada alta provoca un layout que pierde los objetos GDI anteriores.
     m_tabs.AddTab("Char Pos.", m_charPosition.m_hWnd);
 
     if (!m_charNameChange.Create(instance, m_tabs.m_hWnd))

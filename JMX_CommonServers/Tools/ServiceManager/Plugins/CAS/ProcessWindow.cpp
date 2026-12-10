@@ -365,8 +365,9 @@ LRESULT CProcessWindow::OnConfirm(WPARAM /*wParam*/, LPARAM /*lParam*/)
             std::string strAnswer = GetItemText(IDC_ANSWER);
             if (strAnswer.size() == 0)
             {
-                // BUG(SMCCAS-004): the massive message is not freed.
+                // The massive message is freed (the binary keeps it).
                 SMLog(SM_LOG_WARNING, "You must fill answer to complete item!");
+                pMassive->Free();
                 return 0;
             }
             byUpdate = CAS_UPDATE_PROCESSED;
@@ -399,8 +400,9 @@ LRESULT CProcessWindow::OnConfirm(WPARAM /*wParam*/, LPARAM /*lParam*/)
         }
         break;
     default:
-        // BUG(SMCCAS-004): the massive message is not freed.
+        // The massive message is freed (the binary keeps it).
         SMLog(SM_LOG_WARNING, "Invalid Action!");
+        pMassive->Free();
         return 0;
     }
     pMassive->SendTo(g_pSMNet->GetDivisionManagerSessionID(), FALSE);
