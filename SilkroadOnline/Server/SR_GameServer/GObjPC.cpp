@@ -7932,6 +7932,8 @@ void CGObjPC::NotifyTrainingCampExpBuff(int bForce)
             BSAssertFail();
         else if (GetSingleton_CMainProcess()->PostJobToTask(pJob, pTask))
             return;
+        else
+            pJob = NULL;                        // PostJobToTask released it
     }
     if (pJob)
         pJob->ReturnToPool();
@@ -7994,8 +7996,9 @@ void CGObjPC::NotifyTrainingCampBuffs(int bForce)
         if (!bInitFailed)
         {
             CTask* pTask = GetSingleton_CMainProcess()->m_apOverlapTask[1];
-            if (pTask && GetSingleton_CMainProcess()->PostJobToTask(pJob, pTask))
+            if (GetSingleton_CMainProcess()->PostJobToTask(pJob, pTask))
                 continue;
+            pJob = NULL;                        // PostJobToTask released it
         }
         BSAssertFail();
         if (pJob)

@@ -274,7 +274,6 @@ BOOL CLobby::LoadCharData(LobbyEntry* pEntry)
         BSAssertFail();
     if (GetSingleton_CMainProcess()->PostJobToTask(pJob, pTask))
         return TRUE;
-    pJob->ReturnToPool();                       // a job that could not be posted
     return FALSE;
 }
 
@@ -452,7 +451,6 @@ int CLobby::OnPCLeftWorld(CGObjPC* pPC)
             nResult = GetSingleton_CMainProcess()->PostJobToTask(pJob, pTask) ? 1 : 0;
             if (nResult)
                 return nResult;
-            pJob->ReturnToPool();               // the entry is removed below
         }
     }
 

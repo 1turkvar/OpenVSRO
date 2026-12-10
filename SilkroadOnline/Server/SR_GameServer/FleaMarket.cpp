@@ -477,7 +477,6 @@ WORD CFleaMarket::SellFMarketItem(BYTE byIndex, CGObjPC* pBuyer)
         CTask* pTask = GetSingleton_CMainProcess()->m_apOverlapTask[1];
         if (GetSingleton_CMainProcess()->PostJobToTask(pJob, pTask))
             return 1;
-        pJob->ReturnToPool();                   // the job that could not be posted
         LogPrintf(0x2000000,
                   "SellFMarketItem(): failed to post AQ_ItemXChanger. both of participants will "
                   "be logout! [CharDBIDs: %d, %d]",

@@ -468,7 +468,10 @@ int CSiegeFortress::PostQuery7()
             if (pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
                 return 1;
         }
-        pJob->ReturnToPool();
+        else
+        {
+            pJob->ReturnToPool();
+        }
     }
     BSAssertFail();
     return 0;
@@ -835,7 +838,6 @@ int CSiegeFortress::InitAndPostJob(AQ_Siege* pJob, CGObjPC* pPC, int nKind, DWOR
     {
         if (bAsserting && pszInitLog)
             BSAssertFail();
-        pJob->ReturnToPool();
         if (bAsserting && !pszInitLog)
             BSAssertFail();
         return 0;
@@ -1767,7 +1769,6 @@ int CSiegeFortress::PostItemForgeUpdate(SiegeFortressItemForge* pForge)
     CMainProcess* pMain = GetSingleton_CMainProcess();
     if (!pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
     {
-        pJob->ReturnToPool();
         return 0;
     }
     return 1;
@@ -1794,7 +1795,6 @@ int SiegeFortress_PostQuery(AQ_Siege* pJob, void* pSubject, CGObjPC* pPC, int nK
     CMainProcess* pMain = GetSingleton_CMainProcess();
     if (!pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
     {
-        pJob->ReturnToPool();
         return 0;
     }
     return 1;
@@ -1834,8 +1834,8 @@ int CSiegeFortress::PostRequestAdd(DWORD dwGuildID, CGObjPC* pPC, BYTE byRequest
         {
             LogPrintf(0x2000000,
                       "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_REQUEST_ADD");
+            pJob->ReturnToPool();
         }
-        pJob->ReturnToPool();
     }
     else
     {
@@ -2047,7 +2047,6 @@ int CSiegeFortress::SpawnGuard(const Vector3* pPos, CGObjPC* pPC, DWORD dwGuildI
     CMainProcess* pMain = GetSingleton_CMainProcess();
     if (!pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
     {
-        pJob->ReturnToPool();
         SiegeFortressObject::Free(pObject);
         return 0;
     }
@@ -2083,7 +2082,6 @@ int CSiegeFortress::PostBattleRecordUpdate(SiegeFortressBattleRecord* pBattle, B
     CMainProcess* pMain = GetSingleton_CMainProcess();
     if (!pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
     {
-        pJob->ReturnToPool();
         return 0;
     }
     return 1;
@@ -2115,7 +2113,6 @@ int CSiegeFortress::BuildStruct(CGObjPC* pPC, DWORD dwGuildID, DWORD dwSpotID, D
     CMainProcess* pMain = GetSingleton_CMainProcess();
     if (!pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
     {
-        pJob->ReturnToPool();
         SiegeFortressStruct::Free(pStruct);
         return 0;
     }
@@ -2140,7 +2137,6 @@ int CSiegeFortress::AddRequest(CGObjPC* pPC, SiegeFortressStruct* pRequest, BYTE
     CMainProcess* pMain = GetSingleton_CMainProcess();
     if (!pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
     {
-        pJob->ReturnToPool();
         SiegeFortressStruct::Free(pRequest);
         return 0;
     }
@@ -2843,8 +2839,8 @@ int CSiegeFortress::PostStoneStateAdd(int nDamage, CGObjPC* pPC)
         {
             LogPrintf(0x2000000,
                       "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_STONE_STATE_ADD");
+            pJob->ReturnToPool();
         }
-        pJob->ReturnToPool();
         pStoneState->m_pRecord = NULL;          // the record goes back to the table below
         SiegeFortressStoneState::FreePtr(pStoneState);
     }
@@ -2875,7 +2871,6 @@ int CSiegeFortress::PostStoneStateUpdate(SiegeFortressStoneState* pStoneState)
     CMainProcess* pMain = GetSingleton_CMainProcess();
     if (!pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
     {
-        pJob->ReturnToPool();
         return 0;
     }
     return 1;
@@ -2902,7 +2897,6 @@ int CSiegeFortress::PostObjectRemove(DWORD dwObjectID, CGObjPC* pPC)
     CMainProcess* pMain = GetSingleton_CMainProcess();
     if (!pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
     {
-        pJob->ReturnToPool();
         return 0;
     }
     return 1;
@@ -2922,7 +2916,6 @@ int CSiegeFortress::PostObjectUpdate(CGObjSiegeObject* pObject)
     CMainProcess* pMain = GetSingleton_CMainProcess();
     if (!pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
     {
-        pJob->ReturnToPool();
         return 0;
     }
     return 1;
@@ -2948,7 +2941,6 @@ int CSiegeFortress::PostStructRemove(DWORD dwSpotID, CGObjPC* pPC)
     CMainProcess* pMain = GetSingleton_CMainProcess();
     if (!pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
     {
-        pJob->ReturnToPool();
         return 0;
     }
     return 1;
@@ -2968,7 +2960,6 @@ int CSiegeFortress::PostStructUpdate(CGObjPC* pPC, CGObjSiegeStruct* pStruct, BY
     CMainProcess* pMain = GetSingleton_CMainProcess();
     if (!pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
     {
-        pJob->ReturnToPool();
         return 0;
     }
     return 1;
@@ -3156,7 +3147,10 @@ int CSiegeFortress::PostSiegeFinished(BOOL bFinal)
         if (pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
             return 1;
     }
-    pJob->ReturnToPool();
+    else
+    {
+        pJob->ReturnToPool();
+    }
     return 0;
 }
 
@@ -3365,8 +3359,8 @@ BOOL SiegeFortress_PostSubRecordAdd(void* pSubject, CGObjPC* pPC, int nKind, DWO
     else
     {
         LogPrintf(0x2000000, pszInitLog);
+        pJob->ReturnToPool();
     }
-    pJob->ReturnToPool();
     return FALSE;
 }
 

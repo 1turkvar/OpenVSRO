@@ -58,8 +58,17 @@ BOOL CMainProcess::InitGame()
 
 bool CMainProcess::PostJobToTask(COverlapJob_Local* pJob, CTask* pTask)
 {
-    if (!pJob || !pTask)
+    if (!pJob)
         return false;
+    // A job without a task goes back to its pool here, as one the task queue refuses does in
+    // SendOverlapJob, so a false result never leaves the job to the caller (except an owner-less
+    // job, which is asserted). The original leaves a job without a task to the caller, and the
+    // callers' release after a refused push returns the job a second time.
+    if (!pTask)
+    {
+        pJob->ReturnToPool();
+        return false;
+    }
     // Slot 9 of the game server's job classes.
     static_cast<AQ_Base*>(pJob)->OnPost();
     return SendOverlapJob(pJob, pTask);

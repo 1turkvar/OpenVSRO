@@ -1103,8 +1103,11 @@ BOOL CTrainingCampManager::PostHonorRankQuery()
             BSAssertFail();
         else if (pMain->PostJobToTask(pJob, pTask))
             return TRUE;
+        else
+            pJob = NULL;                        // PostJobToTask released it
     }
-    pJob->ReturnToPool();
+    if (pJob)
+        pJob->ReturnToPool();
     LogPrintf(0x1000000, "Failed TO Post AQ_TrainingCamp!");
     return FALSE;
 }
@@ -1201,8 +1204,10 @@ BOOL CTrainingCampManager::OnSaveUpBuffChanged(DWORD dwCharID, BYTE byKind)
         if (pJob->Init(CAMP_QUERY_SAVE_UP_BUFF, dwCharID, 0, byKind, &strPoint, -1))
         {
             CTask* pTask = GetSingleton_CMainProcess()->m_apOverlapTask[1];
-            if (pTask && GetSingleton_CMainProcess()->PostJobToTask(pJob, pTask))
+            if (GetSingleton_CMainProcess()->PostJobToTask(pJob, pTask))
                 bPosted = TRUE;
+            else
+                pJob = NULL;                    // PostJobToTask released it
         }
         if (!bPosted)
             BSAssertFail();
@@ -2314,8 +2319,10 @@ int CTrainingCampManager::UpdateExpBuff(CGObjPC* pPC, DWORD dwCharID, BYTE byKin
         if (pJob->Init(CAMP_QUERY_EXP_BUFF, dwCharID, dwDonorCharID, byKind, &strValue, nValue))
         {
             CTask* pTask = GetSingleton_CMainProcess()->m_apOverlapTask[1];
-            if (pTask && GetSingleton_CMainProcess()->PostJobToTask(pJob, pTask))
+            if (GetSingleton_CMainProcess()->PostJobToTask(pJob, pTask))
                 bPosted = TRUE;
+            else
+                pJob = NULL;                    // PostJobToTask released it
         }
         if (!bPosted)
             BSAssertFail();

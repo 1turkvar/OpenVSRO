@@ -1048,7 +1048,10 @@ bool AQ_BrutalQuery::Post(const char* pszQuery)
         if (pMain->PostJobToTask(pJob, pMain->m_apOverlapTask[1]))
             return true;
     }
-    pJob->ReturnToPool();
+    else
+    {
+        pJob->ReturnToPool();
+    }
     return false;
 }
 
