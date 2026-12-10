@@ -235,7 +235,10 @@ BOOL CTextureLoadingManager::CopyRegisteredLoadRequest(CTextureRuntime* pRT, STe
     }
     pRT->SnapshotLoadRequest(pOut);
     if (!pRT->IsLoading())
-        return FALSE;   // BUG(CL-0995): returns without LeaveCriticalSection -> registry CS leak / deadlock
+    {
+        LeaveCriticalSection(&m_csRegistry);    // the original keeps the section (a deadlock)
+        return FALSE;
+    }
     LeaveCriticalSection(&m_csRegistry);
     return TRUE;
 }
