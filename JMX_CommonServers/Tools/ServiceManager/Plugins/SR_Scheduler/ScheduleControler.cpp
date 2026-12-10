@@ -218,8 +218,8 @@ void CScheduleControler::FillDurationCombos()
         ComboBox_AddStringFmtWithData(m_hDurationMin, n, szText);
         ComboBox_AddStringFmtWithData(m_hDurationSec, n, szText);
     }
-    // BUG(SMCSH-008): control 10 does not exist; the day box of the duration stays empty.
-    SetItemText(10, "0");
+    // The day box of the duration (the original sets the text of control 10, which does not exist).
+    SetItemText(IDC_SC_DURATION_DAY, "0");
     SendMessageA(m_hDurationHour, CB_SETCURSEL, 0, 0);
     SendMessageA(m_hDurationMin, CB_SETCURSEL, 0, 0);
     SendMessageA(m_hDurationSec, CB_SETCURSEL, 0, 0);

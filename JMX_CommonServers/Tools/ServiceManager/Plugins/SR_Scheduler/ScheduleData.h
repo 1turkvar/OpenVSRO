@@ -94,8 +94,6 @@ struct SH_SCHEDULE_ROW
     // 0x10001710: the text of the schedule (validity, rule, daily start and end, minutes) into
     // pszBuffer, also returned as a string. The end of the daily period is today's start time
     // plus the duration.
-    // BUG(SMCSH-002): the text of SH_TYPE_SOMEDAYS has one argument more than its format; from
-    // the start time on, every value lands one field to the right.
     std::string Describe(char* pszBuffer) const;
     // 0x10001FA0: clears the times of the validity dates (for SH_TYPE_ONCE_DATE sets them from
     // the start time and the duration) and checks the fields the type uses; logs the first

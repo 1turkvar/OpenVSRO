@@ -220,8 +220,9 @@ void CScheduleLog::OnScheduleLogAck(CMsg* /*pMsg*/, CMassiveMsg* pMassive)
     pMassive->Read(&byMore, 1);
     if (byResult != 1)
     {
-        // BUG(SMCSH-009): "Query" is not enabled again.
+        // "Query" is enabled again (the original leaves it disabled).
         SMLog(SM_LOG_FATAL, "^2Result is Failed !! ");
+        EnableItem(IDC_SL_QUERY, true);
         return;
     }
     SendMessageA(m_hList, LVM_DELETEALLITEMS, 0, 0);

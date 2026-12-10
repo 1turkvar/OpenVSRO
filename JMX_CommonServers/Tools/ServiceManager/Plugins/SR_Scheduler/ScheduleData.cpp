@@ -145,11 +145,12 @@ std::string SH_SCHEDULE_ROW::Describe(char* pszBuffer) const
                 nDuration / 60);
         break;
     case SH_TYPE_SOMEDAYS:
-        // BUG(SMCSH-002): byDay has no place in the format.
+        // byDay has no place in the format and is not passed (the original passes it, every
+        // value from the start time on lands one field to the right).
         sprintf(pszBuffer,
                 "[ %02d:%02d:%02d - %02d:%02d:%02d ] Every %d days, %02d:%02d:%02d ~ "
                 "%02d:%02d:%02d ( %d min )",
-                b.year, b.month, b.day, e.year, e.month, e.day, nInterval, byDay,
+                b.year, b.month, b.day, e.year, e.month, e.day, nInterval,
                 byHour, byMinute, bySecond, dtEnd.GetHour(),
                 dtEnd.GetMinute(), dtEnd.GetSecond(), nDuration / 60);
         break;

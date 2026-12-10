@@ -320,17 +320,11 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [CL-0984](CL-0984.md) | sro_client CLinkedScroll | uninit-read | SetScrollBar returns an uninitialized value when the current and new bars are both null |
 | [CL-0985](CL-0985.md) | sro_client CBufRender | robustness/leak | BeginRendering/EndRendering ignore graphics failures and never roll back |
 | [CL-0987](CL-0987.md) | sro_client CPartyRegDataMgr | minor | Destructor leaks the pooled CPartyRegData registration values (only ClearRegistrations deletes them) |
-| [SMC-003](SMC-003.md) | SMC smc.exe | low | a plugin whose name ends in "d" loses that letter |
 | [SMCCAS-008](SMCCAS-008.md) | SMC CAS | wrong | CAS opens a direct GM call on the shard selected when the answer arrives |
 | [SMCMP-001](SMCMP-001.md) | SMC ModulePatch | - | La ventana devuelve `false` tras crearse |
 | [SMCSC-002](SMCSC-002.md) | SMC ServerControl | medium | the suspected user request reuses a released message |
 | [SMCSC-004](SMCSC-004.md) | SMC ServerControl | low | an unknown shard service type prints the shard record |
 | [SMCSEC-004](SMCSEC-004.md) | SMC Security | wrong | Security's password change clears the account's name and organization |
-| [SMCSH-002](SMCSH-002.md) | SMC SR_Scheduler | wrong | SR_Scheduler passes one argument too many to the text of a "Somedays" schedule |
-| [SMCSH-008](SMCSH-008.md) | SMC SR_Scheduler | minor | SR_Scheduler sets the text of control 10 instead of the day box of the duration |
-| [SMCSH-009](SMCSH-009.md) | SMC SR_Scheduler | minor | SR_Scheduler does not enable "Query" again when the log answer reports a failure |
-| [SMCST-001](SMCST-001.md) | SMC SR_Statistics | - | Crear el plugin informa éxito aunque falle el diálogo |
-| [SMCST-002](SMCST-002.md) | SMC SR_Statistics | - | Un fallo de relay ajeno vuelve a habilitar la consulta |
 | [SMCUD-002](SMCUD-002.md) | SMC SR_UserData | minor | the USER page leaves "Query By NickName" disabled after a query |
 | [SMCUD-003](SMCUD-003.md) | SMC SR_UserData | - | El menú de historial puede consultar al cerrarse |
 | [SMCUD-004](SMCUD-004.md) | SMC SR_UserData | - | Lectura de una sola palabra de 64 bits en inventarios |
