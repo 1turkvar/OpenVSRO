@@ -1309,8 +1309,8 @@ void CICPlayer::ToggleFreePvpMode()
             return;
         m_bFreePvpMode = 0;
         g_pCGInterface->GetMainPopup()->GetActionWnd()->SetActionIcon(kIconFreePvpOff);
-        // BUG(CL-1025): unlike every other caller, no null check of the under-menu bar.
-        g_pCGInterface->GetUnderMenuBar()->UpdateActionShortcutIcons((BYTE)kIconFreePvpOff);
+        if (g_pCGInterface->GetUnderMenuBar())
+            g_pCGInterface->GetUnderMenuBar()->UpdateActionShortcutIcons((BYTE)kIconFreePvpOff);
         g_pCGInterface->ToggleFrPvpWnd(m_bFreePvpMode);
         return;
     }

@@ -441,11 +441,13 @@ void CICCos::ReadSpawnData(CMsgStreamBuffer* pMsg)
     {
         // A fellow looks like its owner (the local character when the packet names none), with the
         // gear of its skill's weapon kind at its level.
-        // BUG(CL-1027): both records are used after a failed assert.
+        // After a failed assert a missing skill counts as no weapon kind (as for the local
+        // character) and a missing owner record as the fellow's own record (the original reads
+        // through the NULL records).
         SSkillRecord* pSkill = g_GlobalDataManager.GetSkillData(pRecord->adwItemList[0]);
         if (!pSkill && !BSAssertDialog(345, s_szCosFile, "pSkill"))
             __debugbreak();
-        DWORD dwWeaponType = pSkill->adwReqCastWeapon[0];
+        DWORD dwWeaponType = pSkill ? pSkill->adwReqCastWeapon[0] : kWeaponNoSkillOwner;
         int nLevel = (int)pRecord->dwExt1C0;
         DWORD dwOwnerRefObjId = 0;
         pMsg->ReadBytes(&dwOwnerRefObjId, sizeof(dwOwnerRefObjId));
@@ -457,6 +459,8 @@ void CICCos::ReadSpawnData(CMsgStreamBuffer* pMsg)
         SCharacterRecord* pOwnerData = g_GlobalDataManager.GetCharacterData(dwOwnerRefObjId);
         if (!pOwnerData && !BSAssertDialog(364, s_szCosFile, "pObjOwnerData"))
             __debugbreak();
+        if (!pOwnerData)
+            pOwnerData = pRecord;
         LString* pModelFile = &pOwnerData->strModelFile;
         if (pModelFile->empty() && pOwnerData->dwOrgObjID)
         {

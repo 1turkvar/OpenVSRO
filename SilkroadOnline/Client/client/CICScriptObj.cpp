@@ -221,10 +221,15 @@ int CICScriptObj::InitializeScriptCharacter(CCharacterData* pData, WORD wRegion,
     // BUG(CL-1029): the model keeps the CCharacterData object, not its record.
     m_pAnimation->m_pResData = reinterpret_cast<SObjectDefinition*>(pData);
     CICharactor::ApplySpawnPosition();          // called directly (not CICUser's slot 27)
-    // BUG(CL-1030): the model is used before the assert that it exists.
+    // The model is asserted before its update; without one the result is 0 (the original updates
+    // first).
+    if (!GetCompoundObj())
+    {
+        if (!BSAssertDialog(kLineInitialize, s_szScriptObjFile, "GetCompoundObj()"))
+            __debugbreak();
+        return 0;
+    }
     GetCompoundObj()->Update(kInitialAnimTimeMs, 1, 0.0f);   // ICompoundObj slot 14
-    if (!GetCompoundObj() && !BSAssertDialog(kLineInitialize, s_szScriptObjFile, "GetCompoundObj()"))
-        __debugbreak();
     return 1;
 }
 
