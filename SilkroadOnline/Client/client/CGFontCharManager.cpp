@@ -124,7 +124,14 @@ bool CGFontCharManager::RenderGlyphToTexture(const DWORD* pKey, SGFontChar** ppG
     // BUG(CL-1503): a glyph wider than 64 pixels is copied (and its atlas slot made) only 2 pixels wide.
     int nWidth = (gm.gmBlackBoxX > 64) ? 2 : (int)gm.gmBlackBoxX;
 
-    // 16-bit alpha scratch, kScratchPitch WORDs per row. BUG(CL-1001): no bound on the rows / columns.
+    // 16-bit alpha scratch, kScratchPitch WORDs per row and 128 rows. A glyph that does not fit
+    // fails like an oversized one below (the original writes past the scratch).
+    if ( (int)gm.gmBlackBoxX > kScratchPitch || nRows > 128 )
+    {
+        m_poolChar.Delete(*ppGlyph);
+        *ppGlyph = NULL;
+        return false;
+    }
     WORD awScratch[kScratchPitch * 128];
     for ( int nRow = 0; nRow < nRows; ++nRow )
         memset(&awScratch[nRow * kScratchPitch], 0, 2 * nWidth);
