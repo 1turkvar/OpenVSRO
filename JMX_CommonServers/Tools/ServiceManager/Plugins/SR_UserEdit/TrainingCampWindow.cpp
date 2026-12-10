@@ -140,8 +140,13 @@ LRESULT CTrainingCampWindow::OnQuery(WPARAM, LPARAM)
         SMLog(SM_LOG_WARNING, "character name is under %d bytes", CHARACTER_NAME_MAX);
         return 0;
     }
-    // BUG(SMCUE-054): el resultado de FindShard se usa sin comprobar si es NULL.
+    // Un shard desconocido se rechaza (el binario usa el NULL).
     const CERT_SHARD* shard = g_pSMArch->FindShard(m_shard);
+    if (!shard)
+    {
+        SMLog(SM_LOG_WARNING, "please select shard");
+        return 0;
+    }
     CMsg* message = g_pSMNet->AllocMsg(OP_RELAY_TO_BODY);
     *message << shard->wManagerID << WORD(OP_EDIT_CHARACTER)
              << BYTE(0) << BYTE(EDIT_TRAINING_CAMP) << m_character;
@@ -166,8 +171,13 @@ LRESULT CTrainingCampWindow::OnDelete(WPARAM, LPARAM)
         MessageBoxA(NULL, "Invalid Values!!", "Training Camp Deletion Warning", MB_ICONWARNING);
         return 0;
     }
-    // BUG(SMCUE-054): el resultado de FindShard se usa sin comprobar si es NULL.
+    // Un shard desconocido se rechaza (el binario usa el NULL).
     const CERT_SHARD* shard = g_pSMArch->FindShard(m_shard);
+    if (!shard)
+    {
+        SMLog(SM_LOG_WARNING, "please select shard");
+        return 0;
+    }
     CMsg* message = g_pSMNet->AllocMsg(OP_RELAY_TO_BODY);
     *message << shard->wManagerID << WORD(OP_EDIT_CHARACTER)
              << BYTE(1) << BYTE(EDIT_TRAINING_CAMP_DELETE) << campId;
@@ -195,8 +205,13 @@ LRESULT CTrainingCampWindow::OnUpdate(WPARAM, LPARAM)
         if (ReadUserEditNumber(GetItemText(IDC_NEW_GRADUATE_COUNT), graduateCount) &&
             ReadUserEditNumber(GetItemText(IDC_NEW_EVALUATION_POINT), evaluationPoint))
         {
-            // BUG(SMCUE-054): el resultado de FindShard se usa sin comprobar si es NULL.
+            // Un shard desconocido se rechaza (el binario usa el NULL).
             const CERT_SHARD* shard = g_pSMArch->FindShard(m_shard);
+            if (!shard)
+            {
+                SMLog(SM_LOG_WARNING, "please select shard");
+                return 0;
+            }
             CMsg* message = g_pSMNet->AllocMsg(OP_RELAY_TO_BODY);
             *message << shard->wManagerID << WORD(OP_EDIT_CHARACTER)
                      << BYTE(1) << BYTE(EDIT_TRAINING_CAMP)

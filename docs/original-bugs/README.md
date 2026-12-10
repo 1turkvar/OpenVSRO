@@ -359,16 +359,12 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SMCUE-001](SMCUE-001.md) | SMC SR_UserEdit | - | Cada redimensionamiento de pestañas pierde objetos GDI |
 | [SMCUE-002](SMCUE-002.md) | SMC SR_UserEdit | - | Los campos PK truncan el número al ancho de destino |
 | [SMCUE-003](SMCUE-003.md) | SMC SR_UserEdit | - | El apodo original queda desactualizado tras editarlo |
-| [SMCUE-010](SMCUE-010.md) | SMC SR_UserEdit | - | Los lectores de SR_GameRefData no se detienen al final del texto |
-| [SMCUE-011](SMCUE-011.md) | SMC SR_UserEdit | - | La carga de un archivo de texto vacío lee fuera del búfer o lo pierde |
 | [SMCUE-012](SMCUE-012.md) | SMC SR_UserEdit | - | Las cargas de SR_GameRefData pierden memoria al fallar |
 | [SMCUE-013](SMCUE-013.md) | SMC SR_UserEdit | - | Un mensaje de carga de SR_GameRefData pierde su código de color |
 | [SMCUE-014](SMCUE-014.md) | SMC SR_UserEdit | - | La experiencia de nivel se lee con 32 bits |
 | [SMCUE-015](SMCUE-015.md) | SMC SR_UserEdit | - | Las opciones mágicas por raza no se filtran |
 | [SMCUE-016](SMCUE-016.md) | SMC SR_UserEdit | - | Los registros de referencia no se liberan nunca |
 | [SMCUE-017](SMCUE-017.md) | SMC SR_UserEdit | - | Una fila de texto incompleta hereda valores de la anterior |
-| [SMCUE-040](SMCUE-040.md) | SMC SR_UserEdit | - | La longitud del nombre de un punto de gmwpfort.dat desborda la pila |
-| [SMCUE-041](SMCUE-041.md) | SMC SR_UserEdit | - | El tamaño de InstallPath se pasa sin inicializar |
 | [SMCUE-042](SMCUE-042.md) | SMC SR_UserEdit | - | La búsqueda de la clave del cliente la borra si no puede abrirla |
 | [SMCUE-043](SMCUE-043.md) | SMC SR_UserEdit | - | Sin punto elegido, el cambio de posición usa el primero de la lista |
 | [SMCUE-044](SMCUE-044.md) | SMC SR_UserEdit | - | Clear de Occupation deja elegido el nivel 2 |
@@ -378,9 +374,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SMCUE-051](SMCUE-051.md) | SMC SR_UserEdit | - | Las páginas de miembros no vacían su copia de filas al consultar |
 | [SMCUE-052](SMCUE-052.md) | SMC SR_UserEdit | - | Textos equivocados en la página TrainingCamp |
 | [SMCUE-053](SMCUE-053.md) | SMC SR_UserEdit | - | El diálogo de HonorPoint acepta valores inválidos |
-| [SMCUE-054](SMCUE-054.md) | SMC SR_UserEdit | - | FindShard sin comprobación en Guild Member Nick y TrainingCamp |
-| [SMCUE-060](SMCUE-060.md) | SMC SR_UserEdit | - | FindShard sin comprobación en Char PK y Occupation Nick |
-| [SMCUE-061](SMCUE-061.md) | SMC SR_UserEdit | - | Textos de respuesta sin terminador en Char Name y Occupation Nick |
 | [SMCUE-062](SMCUE-062.md) | SMC SR_UserEdit | - | La tabla de mensajes del plugin mezcla CMsg y CMassiveMsg y no cubre 0xFFFF |
 | [SMCUE-063](SMCUE-063.md) | SMC SR_UserEdit | - | Mensaje de gremio en Char Stat. |
 | [SMCUE-064](SMCUE-064.md) | SMC SR_UserEdit | - | Validación de Char Stat. |

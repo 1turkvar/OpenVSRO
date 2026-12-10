@@ -183,8 +183,13 @@ LRESULT CGuildMemberNickWindow::OnQuery(WPARAM, LPARAM)
         SMLog(SM_LOG_WARNING, "please select shard");
         return 0;
     }
-    // BUG(SMCUE-054): el resultado de FindShard se usa sin comprobar si es NULL.
+    // Un shard desconocido se rechaza (el binario usa el NULL).
     const CERT_SHARD* shard = g_pSMArch->FindShard(m_shard);
+    if (!shard)
+    {
+        SMLog(SM_LOG_WARNING, "please select shard");
+        return 0;
+    }
     m_guild = GetItemText(IDC_GUILD_NAME);
     if (m_guild.empty())
     {
@@ -304,8 +309,13 @@ void CGuildMemberNickWindow::EditNick(const std::string& nickname, const std::st
         return;
     m_nickname = dialog.GetNewNickname();
     m_character = character;
-    // BUG(SMCUE-054): el resultado de FindShard se usa sin comprobar si es NULL.
+    // Un shard desconocido se rechaza (el binario usa el NULL).
     const CERT_SHARD* shard = g_pSMArch->FindShard(m_shard);
+    if (!shard)
+    {
+        SMLog(SM_LOG_WARNING, "please select shard");
+        return;
+    }
     CMsg* message = g_pSMNet->AllocMsg(OP_RELAY_TO_BODY);
     *message << shard->wManagerID << WORD(OP_EDIT_CHARACTER)
              << BYTE(1) << BYTE(EDIT_GUILD_MEMBER_NICK) << m_guild << m_character << m_nickname;

@@ -79,7 +79,8 @@ void CTrijobNickWindow::OnQueryReply(CMassiveMsg& message)
     BYTE end;
     message >> nickname;
     message >> end;
-    // BUG(SMCUE-061): el apodo no se termina en el búfer de 17 bytes.
+    // El apodo se termina en su búfer de 17 bytes (el binario no lo termina).
+    nickname[sizeof(nickname) - 1] = 0;
     m_nickname.assign(nickname, strlen(nickname));
     if (m_nickname.empty())
     {
@@ -160,8 +161,13 @@ LRESULT CTrijobNickWindow::OnQuery(WPARAM, LPARAM)
         SMLog(SM_LOG_WARNING, "character name is under %d bytes", MAX_CHARACTER_NAME);
         return 0;
     }
-    // BUG(SMCUE-060): no comprueba que FindShard encuentre el shard.
+    // Un shard desconocido se rechaza (el binario usa el NULL).
     const CERT_SHARD* shard = g_pSMArch->FindShard(m_shard);
+    if (!shard)
+    {
+        SMLog(SM_LOG_WARNING, "please select shard");
+        return 0;
+    }
     CMsg* message = g_pSMNet->AllocMsg(OP_RELAY_TO_BODY);
     *message << shard->wManagerID << WORD(OP_EDIT_CHARACTER)
              << BYTE(0) << BYTE(EDIT_OCCUPATION_NICK) << m_character.c_str();
@@ -174,8 +180,13 @@ LRESULT CTrijobNickWindow::OnQuery(WPARAM, LPARAM)
 LRESULT CTrijobNickWindow::OnUpdate(WPARAM, LPARAM)
 {
     m_nickname = GetItemText(IDC_NEW_NICK);
-    // BUG(SMCUE-060): no comprueba que FindShard encuentre el shard.
+    // Un shard desconocido se rechaza (el binario usa el NULL).
     const CERT_SHARD* shard = g_pSMArch->FindShard(m_shard);
+    if (!shard)
+    {
+        SMLog(SM_LOG_WARNING, "please select shard");
+        return 0;
+    }
     CMsg* message = g_pSMNet->AllocMsg(OP_RELAY_TO_BODY);
     *message << shard->wManagerID << WORD(OP_EDIT_CHARACTER)
              << BYTE(1) << BYTE(EDIT_OCCUPATION_NICK) << m_character.c_str()

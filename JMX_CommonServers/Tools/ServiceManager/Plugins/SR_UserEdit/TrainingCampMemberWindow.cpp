@@ -156,8 +156,13 @@ LRESULT CTrainingCampMemberWindow::OnQuery(WPARAM, LPARAM)
         SMLog(SM_LOG_WARNING, "please select shard");
         return 0;
     }
-    // BUG(SMCUE-054): el resultado de FindShard se usa sin comprobar si es NULL.
+    // Un shard desconocido se rechaza (el binario usa el NULL).
     const CERT_SHARD* shard = g_pSMArch->FindShard(m_shard);
+    if (!shard)
+    {
+        SMLog(SM_LOG_WARNING, "please select shard");
+        return 0;
+    }
     m_character = GetItemText(IDC_CHAR_NAME);
     if (m_character.empty())
     {

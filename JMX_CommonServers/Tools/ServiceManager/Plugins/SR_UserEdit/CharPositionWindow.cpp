@@ -52,9 +52,9 @@ static bool FindWaypointFile(char* path)
     HKEY key = NULL;
     if (!OpenSilkroadKey(&key))
         return false;
-    DWORD size; // BUG(SMCUE-041): sin inicializar
     DWORD type;
     BYTE installPath[MAX_PATH + 1];
+    DWORD size = MAX_PATH; // el binario la deja sin inicializar
     memset(installPath, 0, sizeof(installPath));
     LONG result = RegQueryValueExA(key, "InstallPath", NULL, &type, installPath, &size);
     RegCloseKey(key);
@@ -301,8 +301,12 @@ bool CCharPositionWindow::LoadWaypoints(const char* path)
         DWORD length = 0;
         fread(&length, 4, 1, file);
         memset(name, 0, sizeof(name));
-        // BUG(SMCUE-040): la longitud del archivo no se limita al tamaño del búfer.
-        fread(name, 1, length, file);
+        // La longitud se limita al búfer y el resto del nombre se salta (el binario lee la
+        // longitud del archivo entera en el búfer de la pila).
+        DWORD stored = length < sizeof(name) ? length : sizeof(name) - 1;
+        fread(name, 1, stored, file);
+        if (stored < length)
+            fseek(file, (long)(length - stored), SEEK_CUR);
         CHAR_POSITION_WAYPOINT waypoint;
         fread(&waypoint, sizeof(waypoint), 1, file);
         CHAR_POSITION_WAYPOINT_ITEM item;
