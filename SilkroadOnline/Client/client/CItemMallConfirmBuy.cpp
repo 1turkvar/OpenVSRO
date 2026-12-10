@@ -485,6 +485,7 @@ void CItemMallConfirmBuy::InitializePurchaseDetails()
         CIFInventory* pStore = static_cast<CIFInventory*>(GetParent());
         m_pPackageItem = pStore->m_pPurchasePackage;
         m_wShopGroup = pStore->m_wPurchaseShopGroup;
+        m_bFromInventory = 1;
     }
     m_pQuantityEdit->SetClampToMin(0);
     m_pQuantityEdit->SetClampToMax(1);
@@ -539,8 +540,6 @@ void CItemMallConfirmBuy::InitializePurchaseDetails()
         }
         else
         {
-            // BUG(CL-2184): m_bFromInventory is never set, so a dialog opened by the inventory reads its
-            // parent as a mall tile here too.
             const CMallItemData* pItem = static_cast<CIFItemMallShopSlot*>(GetParent())->m_pItem;
             bMatch = (int)stock.wGroupID == pItem->m_value14;
         }
