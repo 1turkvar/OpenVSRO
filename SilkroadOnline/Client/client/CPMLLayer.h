@@ -268,9 +268,9 @@ public:
     // 0x9AF8D0: finalize width/height from the measured extents (layout mode 3 subtracts the last line
     // spacing), then apply line alignment.
     void  FinalizeLayout();
-    // 0x9AF910: pop the current text style; see BUG(CL-0983) for the empty-stack path.
+    // 0x9AF910: pop the current text style (nothing on an empty stack).
     void  PopFontStyle();
-    // 0x9AF940: pop the current paragraph style; see BUG(CL-0983) for the empty-stack path.
+    // 0x9AF940: pop the current paragraph style (nothing on an empty stack).
     void  PopSpacingStyle();
     // 0x9AFAE0: a <layer> tag at **pTag: a child layer in its area (or anchored to a set_id resource).
     POINT LayoutLayerTag(LList<__PML_TAG_BASIC*>::Type::iterator* pTag, int x, int y);

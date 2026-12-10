@@ -835,8 +835,7 @@ void CPMLLayer::FinalizeLayout()
 // 0x9AF910
 void CPMLLayer::PopFontStyle()
 {
-    // BUG(CL-0983): the original returns an uninitialized value on the empty-stack path; no caller uses
-    // the result.
+    // The original returns an uninitialized value on the empty-stack path; no caller uses it.
     if (!m_fontStyles.empty())
         m_fontStyles.pop_front();
 }
@@ -844,7 +843,6 @@ void CPMLLayer::PopFontStyle()
 // 0x9AF940
 void CPMLLayer::PopSpacingStyle()
 {
-    // BUG(CL-0983): same empty-stack path as PopFontStyle.
     if (!m_spacingStyles.empty())
         m_spacingStyles.pop_front();
 }
