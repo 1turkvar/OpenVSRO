@@ -259,16 +259,17 @@ void CGameRefData::BuildMagicOptionSets()
         for (int nSlot = 0; nSlot < 25; ++nSlot)
         {
             const std::string& strOption = pAssign->AvailMOpt[nSlot];
-            // BUG(SMCUE-015): el corte exige una ranura vacía e igual a "xxx" a la vez, así que no
-            // se da nunca, y la ranura no se compara con las opciones: cada raza recibe todas las
-            // opciones con Service 1, una vez por ranura.
-            if (strOption.empty() && strOption == "xxx")
+            // Las ranuras acaban en el primer "xxx" y solo las opciones del nombre de la ranura
+            // entran en el conjunto de la raza (el corte del original exige una ranura vacía e
+            // igual a "xxx" a la vez y no compara la ranura: cada raza recibía todas las opciones
+            // con Service 1).
+            if (strOption == "xxx")
                 break;
             for (RefMagicOptionMap::iterator itOption = m_mapMagicOption.begin();
                  itOption != m_mapMagicOption.end(); ++itOption)
             {
                 RefMagicOption* pOption = itOption->second;
-                if (pOption->Service == 1)
+                if (pOption->Service == 1 && pOption->MOptName128 == strOption)
                     setOption.insert((WORD)pOption->ID);
             }
         }

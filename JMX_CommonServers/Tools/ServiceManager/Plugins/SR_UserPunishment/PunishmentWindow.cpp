@@ -483,8 +483,8 @@ LRESULT CPunishmentWindow::OnRegister(WPARAM /*wParam*/, LPARAM /*lParam*/)
     CERT_SHARD* pShard = (CERT_SHARD*)ComboBox_GetCurSelData(m_hShard);
     if (!dwUserJID)
         SMLog(SM_LOG_WARNING, "user jid is 0");
-    // BUG(SMCUP-008): the check is for 1, not for any serial number other than 0.
-    else if (dwSerialNo == 1)
+    // Any serial number other than 0 (the original refuses only 1).
+    else if (dwSerialNo != 0)
         SMLog(SM_LOG_WARNING, "SerialNo is not 0");
     else if (!byType)
         SMLog(SM_LOG_WARNING, "please select punishment type");

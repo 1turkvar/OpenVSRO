@@ -330,21 +330,15 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SMCUE-003](SMCUE-003.md) | SMC SR_UserEdit | - | El apodo original queda desactualizado tras editarlo |
 | [SMCUE-013](SMCUE-013.md) | SMC SR_UserEdit | - | Un mensaje de carga de SR_GameRefData pierde su código de color |
 | [SMCUE-014](SMCUE-014.md) | SMC SR_UserEdit | - | La experiencia de nivel se lee con 32 bits |
-| [SMCUE-015](SMCUE-015.md) | SMC SR_UserEdit | - | Las opciones mágicas por raza no se filtran |
-| [SMCUE-042](SMCUE-042.md) | SMC SR_UserEdit | - | La búsqueda de la clave del cliente la borra si no puede abrirla |
 | [SMCUE-043](SMCUE-043.md) | SMC SR_UserEdit | - | Sin punto elegido, el cambio de posición usa el primero de la lista |
 | [SMCUE-044](SMCUE-044.md) | SMC SR_UserEdit | - | Clear de Occupation deja elegido el nivel 2 |
 | [SMCUE-045](SMCUE-045.md) | SMC SR_UserEdit | - | El error de Occupation dice "Character PK Data" |
 | [SMCUE-046](SMCUE-046.md) | SMC SR_UserEdit | - | Tras cambiar un gremio, el SP original queda desactualizado |
-| [SMCUE-047](SMCUE-047.md) | SMC SR_UserEdit | - | gmwpfort.dat se abre para escritura |
 | [SMCUE-052](SMCUE-052.md) | SMC SR_UserEdit | - | Textos equivocados en la página TrainingCamp |
 | [SMCUE-053](SMCUE-053.md) | SMC SR_UserEdit | - | El diálogo de HonorPoint acepta valores inválidos |
 | [SMCUE-063](SMCUE-063.md) | SMC SR_UserEdit | - | Mensaje de gremio en Char Stat. |
 | [SMCUE-064](SMCUE-064.md) | SMC SR_UserEdit | - | Validación de Char Stat. |
 | [SMCUE-065](SMCUE-065.md) | SMC SR_UserEdit | - | Descripción de reducción de durabilidad |
 | [SMCUL-002](SMCUL-002.md) | SMC SR_UserLog | - | Crear el plugin informa éxito aunque falle la ventana |
-| [SMCUL-003](SMCUL-003.md) | SMC SR_UserLog | - | Cash Log intenta desactivar otro control al repetir una página |
-| [SMCUP-005](SMCUP-005.md) | SMC SR_UserPunishment | wrong | SR_UserPunishment scans past the end of the mail text after a shortening replacement |
 | [SMCUP-006](SMCUP-006.md) | SMC SR_UserPunishment | minor (leak, dead code) | SR_UserPunishment leaks a punishment template on an unreadable CSV line |
-| [SMCUP-008](SMCUP-008.md) | SMC SR_UserPunishment | minor | SR_UserPunishment checks the serial number of a new punishment against 1 |
 | [SMCUP-009](SMCUP-009.md) | SMC SR_UserPunishment | wrong | SR_UserPunishment puts the begin time of a punishment into the end time picker |
