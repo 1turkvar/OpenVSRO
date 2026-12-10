@@ -371,8 +371,8 @@ void CPetWindow::ReadPetData(CMassiveMsg* pMassive, BYTE byKind)
             ListView_SetItemTextF(m_hPetList, nItem, 2, "%s", strName.c_str());
             ListView_SetItemTextF(m_hPetList, nItem, 3, "%s", szState);
             ListView_SetItemTextF(m_hPetList, nItem, 4, "%d", byLevel);
-            // BUG(SMCUD-033): "%ld" shows only the low 32 bits of the 64-bit exp.
-            ListView_SetItemTextF(m_hPetList, nItem, 5, "%ld", (long)nExp);
+            // The whole 64-bit exp (the original's "%ld" shows its low 32 bits).
+            ListView_SetItemTextF(m_hPetList, nItem, 5, "%I64d", nExp);
             ListView_SetItemTextF(m_hPetList, nItem, 6, "%d", wHGP);
             ListView_SetItemTextF(m_hPetList, nItem, 7, "%s", strRentEndTime.c_str());
             const char* pszLocation;

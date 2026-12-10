@@ -264,15 +264,16 @@ void CRefDataMgr::MakeMagicOptionGroup()
         for (int i = 0; i < 25; ++i)
         {
             const std::string& strOption = pAssign->m_astrAvailMOpt[i];
-            // The end mark can only match an empty name, so the 25 names are always walked.
-            if (strOption.empty() && strOption == "xxx")
+            // The names end at the first "xxx"; only the options of the name go into the race's
+            // set (the original's end test can only match an empty name and it never compares the
+            // name: every option in service went into every set).
+            if (strOption == "xxx")
                 break;
-            // BUG(SMCUD-050): the name is never compared: every option in service goes into the
-            // race's set.
             for (CRefDataMap<RefMagicOption>::iterator itOption = m_mapMagicOption.begin();
                  itOption != m_mapMagicOption.end(); ++itOption)
             {
-                if (itOption->second->m_byService == 1)
+                if (itOption->second->m_byService == 1
+                    && itOption->second->m_strMOptName128 == strOption)
                     setOption.insert((WORD)itOption->second->m_dwID);
             }
         }

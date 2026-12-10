@@ -325,17 +325,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SMCSC-002](SMCSC-002.md) | SMC ServerControl | medium | the suspected user request reuses a released message |
 | [SMCSC-004](SMCSC-004.md) | SMC ServerControl | low | an unknown shard service type prints the shard record |
 | [SMCSEC-004](SMCSEC-004.md) | SMC Security | wrong | Security's password change clears the account's name and organization |
-| [SMCUD-002](SMCUD-002.md) | SMC SR_UserData | minor | the USER page leaves "Query By NickName" disabled after a query |
-| [SMCUD-003](SMCUD-003.md) | SMC SR_UserData | - | El menú de historial puede consultar al cerrarse |
 | [SMCUD-004](SMCUD-004.md) | SMC SR_UserData | - | Lectura de una sola palabra de 64 bits en inventarios |
-| [SMCUD-011](SMCUD-011.md) | SMC SR_UserData | minor | closing the USER page's copy menu copies the user ID |
-| [SMCUD-013](SMCUD-013.md) | SMC SR_UserData | minor | the USER page copies the rows of earlier queries |
-| [SMCUD-024](SMCUD-024.md) | SMC SR_UserData | minor | ITEM and GUILD ITEM add list columns again on each response |
-| [SMCUD-025](SMCUD-025.md) | SMC SR_UserData | uninit-read | Bind options copy uses an uninitialized column count |
-| [SMCUD-033](SMCUD-033.md) | SMC SR_UserData | minor | The PET page shows only the low 32 bits of the pet's experience |
-| [SMCUD-040](SMCUD-040.md) | SMC SR_UserData | minor | Skill and mastery lists can reuse the previous row's text |
-| [SMCUD-041](SMCUD-041.md) | SMC SR_UserData | minor | Alliance columns use indices continuing from the member list |
-| [SMCUD-050](SMCUD-050.md) | SMC SR_UserData | minor | SR_UserData puts every magic option into every race's option set |
 | [SMCUE-002](SMCUE-002.md) | SMC SR_UserEdit | - | Los campos PK truncan el número al ancho de destino |
 | [SMCUE-003](SMCUE-003.md) | SMC SR_UserEdit | - | El apodo original queda desactualizado tras editarlo |
 | [SMCUE-013](SMCUE-013.md) | SMC SR_UserEdit | - | Un mensaje de carga de SR_GameRefData pierde su código de color |

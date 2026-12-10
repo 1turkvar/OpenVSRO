@@ -123,10 +123,8 @@ void UserDataReadItems(HWND list, ServerFramework::CMassiveMsg& message, BYTE se
 {
     SendMessageA(list, LVM_DELETEALLITEMS, 0, 0);
     serials.clear();
-    // BUG(SMCUD-024): both original item readers insert the five columns again.
-    for (int column = 0; column < _countof(g_itemColumns); ++column)
-        ListView_InsertColumnA_2(list, column, g_itemColumns[column].title,
-                                 g_itemColumns[column].width, 0);
+    // The five columns come from the page set-up only (both original item readers insert them
+    // again on every answer).
     if (selector == 7 || selector == 11)
     {
         __int64 gold;
@@ -247,8 +245,9 @@ static void ShowItemHistory(ServerFramework::CWin32Dialog& page, HWND list)
 
     CWin32Control_PopupMenu menu;
     menu.AppendItemF(0, 1, "Show History by Serial");
-    // BUG(SMCUD-003): both original history menus ignore the chosen command.
-    menu.TrackAtCursor(page.m_hWnd);
+    // Only the chosen command queries (the original menus ignore it and query on a close too).
+    if (menu.TrackAtCursor(page.m_hWnd) != 1)
+        return;
 
     WORD shardId = (WORD)UserDataSelection(page.GetItem(UD_SHARD));
     const CERT_SHARD* shard = g_pSMArch->FindShard(shardId);
