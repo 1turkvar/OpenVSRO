@@ -181,7 +181,6 @@ void CIntro::LoadCameraScript(const LString& strPath, IFileManager* pFileManager
         delete[] pszText;
         return;
     }
-    // BUG(CL-1306): on this path pszText is never freed.
 
     CStringLineReaderW reader(TRUE, TRUE);
     reader.Attach(pszText, (int)nChars);
@@ -258,6 +257,7 @@ void CIntro::LoadCameraScript(const LString& strPath, IFileManager* pFileManager
             CollectNeighboringRegions(pKey);
         }
     }
+    delete[] pszText;
 
     if ( bStartScript )
         StartScriptPlayback();

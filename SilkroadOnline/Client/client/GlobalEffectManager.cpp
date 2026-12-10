@@ -1571,7 +1571,7 @@ void CGlobalEffectManager::LoadItemOptionVariantTable(const char* pszPath)
     }
     ShareWithOrgNameGroups(s_mapItemOptionVariant, mapIdByName, mapIdsByOrgName);
     ClearItemNameIndexes(mapIdByName, mapIdsByOrgName);
-    // BUG(CL-1409): the text buffer is never freed (LoadItemOptionAndTypeNumberTables frees its own).
+    delete[] pszText;
 }
 
 // 0xA95D30

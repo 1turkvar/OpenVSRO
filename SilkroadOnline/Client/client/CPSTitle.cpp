@@ -1182,16 +1182,14 @@ bool CPSTitle::LoadServerList(const char* pszPath)
 
     DWORD dwSize = pFM->GetFileSize(hFile, NULL);                      // slot 35
     DWORD nChars = dwSize >> 1;                                        // UTF-16LE
-    // BUG(CL-1205): the buffer holds nChars characters and the terminator is written one past it; the
-    // buffer is never freed, and the reader gets the byte count as its character count.
-    wchar_t* pszText = static_cast<wchar_t*>(::operator new(2 * nChars));
-    pszText[nChars] = 0;
+    wchar_t* pszText = static_cast<wchar_t*>(::operator new(2 * (nChars + 1)));
     DWORD dwRead = 0;
     pFM->Read(hFile, pszText, dwSize, &dwRead);                        // slot 18
     pFM->Close(hFile);                                                 // slot 17
+    pszText[nChars] = 0;
 
     CStringLineReaderW reader(TRUE, TRUE);
-    reader.Attach(pszText + 1, (int)dwSize - 1);                      // past the byte-order mark
+    reader.Attach(pszText + 1, (int)nChars - 1);                      // past the byte-order mark
     LWString strToken;
     STRING_SEPARATORS_W separators;
     separators.AddSeparator(L'{').AddSeparator(L'}').AddSeparator(L',').AddSeparator(L' ').AddSeparator(L'"');
@@ -1206,7 +1204,10 @@ bool CPSTitle::LoadServerList(const char* pszPath)
             int bOpen = pLine->ReadInt(NULL, true);
             pLine->SkipTo(L'"', true);
             if ( !bOpen )
+            {
+                ::operator delete(pszText);
                 return false;
+            }
         }
         else if ( strToken.compare(L"ServerID") == 0 )
         {
@@ -1220,6 +1221,7 @@ bool CPSTitle::LoadServerList(const char* pszPath)
             g_GlobalDataManager.AddUnityServer(wServerId, strToken);
         }
     }
+    ::operator delete(pszText);
     return true;
 }
 
