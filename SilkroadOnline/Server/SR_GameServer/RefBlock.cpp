@@ -186,9 +186,8 @@ CRefBlock* CRefDungeon::GetBlock(DWORD dwBlockID)
 {
     if (dwBlockID < m_vecBlock.size())
         return m_vecBlock[dwBlockID];
-    // BUG(GS-1030): the assert checks the opposite condition and never fires here.
-    if (dwBlockID < m_vecBlock.size())
-        BSAssertFail();
+    // An unknown block asserts (the binary tests the opposite condition and never asserts).
+    BSAssertFail();
     return NULL;
 }
 

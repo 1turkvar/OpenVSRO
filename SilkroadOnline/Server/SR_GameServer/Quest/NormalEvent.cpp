@@ -122,10 +122,16 @@ CQuestScriptData::CQuestScriptData()
     m_Place.y = 0.0f;
     m_Place.x = 0.0f;
     memset(&m_pszTalkMenuItem, 0, 0x778);
-    // BUG(GS-2010): the block is zero-filled after its string, vectors and map were constructed:
-    // their pointers become NULL (the map's head node and any string buffer leak) and the map
-    // is left without a head node.
-    memset(&m_Block, 0, 0x2FE0);
+    // The plain members of the block are zeroed. The binary memsets the whole block (0x2FE0)
+    // over its constructed string, vectors and map: the map's head node leaks and the map is
+    // left without one.
+    memset(&m_Block, 0, FIELD_OFFSET(sQuestScriptBlock, m_str50));
+    memset(&m_Block.m_dwQuestID, 0, FIELD_OFFSET(sQuestScriptBlock, m_vec2F74) -
+                                        FIELD_OFFSET(sQuestScriptBlock, m_dwQuestID));
+    m_Block.m_pPlayer = NULL;
+    m_Block.m_pObject = NULL;
+    m_Block.m_nKind = 0;
+    m_Block.m_dwHandlers = 0;
 }
 
 Quest::CGameServer* g_pEventGameServer = NULL;  // 0xC8277C
