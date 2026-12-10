@@ -24,7 +24,7 @@ enum
 {
     COS_OP_ADD_NEW          = 0,    // target: the RefObjChar, subject: the summon item
     COS_OP_DELETE           = 1,    // target: the COS ID, subject: an object (or NULL)
-    COS_OP_2                = 2,    // no statement of its own (see GS-202)
+    COS_OP_2                = 2,    // no statement of its own (refused by Init)
     COS_OP_LOAD             = 3,    // target: the COS ID, subject: an object; then its storage
     COS_OP_CHANGE_STATE     = 4,    // target: +0C the COS object, subject: the state (BYTE)
     COS_OP_UPDATE           = 5,    // target: an object, subject: the record (all groups)

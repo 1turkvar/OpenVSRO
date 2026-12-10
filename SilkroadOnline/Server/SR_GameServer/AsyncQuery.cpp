@@ -425,7 +425,11 @@ BOOL AQ_GameWorld::Init(int nKind, CGObjPC* pPC)
             return FALSE;
         }
     }
-    // BUG(GS-203): any other kind takes the uninitialized buffer as its statement.
+    else
+    {
+        // Another kind is refused (the binary takes the uninitialized buffer as its statement).
+        return FALSE;
+    }
     m_strQuery.assign(szSql, strlen(szSql));
     m_dwJID = GObj_Cast(pPC)->GetJID();
     return TRUE;
@@ -630,9 +634,9 @@ BOOL AQ_COSManipulator::Init(DWORD_PTR dwSubject, int nKind, CGObjPC* pPC, DWORD
         }
 
     case COS_OP_2:
-        // BUG(GS-202): no statement is formatted; the uninitialized buffer becomes the
-        // statement.
-        break;
+        // No statement of its own: refused (the binary takes the uninitialized buffer as the
+        // statement).
+        return FALSE;
 
     case COS_OP_LOAD:
         if (!dwSubject)

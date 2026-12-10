@@ -129,9 +129,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-180](GS-180.md) | SR_GameServer character data load | minor | The binding options of the avatar inventory are selected with the item columns |
 | [GS-200](GS-200.md) | SR_GameServer database jobs | minor | The gold of a trade is logged only when it is negative |
 | [GS-201](GS-201.md) | SR_GameServer database jobs | minor | A new COS record gets the maximum HP as its MP |
-| [GS-202](GS-202.md) | SR_GameServer database jobs | wrong | COS operation 2 runs an uninitialized buffer as its statement |
-| [GS-203](GS-203.md) | SR_GameServer database jobs | minor | AQ_GameWorld with a kind other than 0 / 1 runs an uninitialized buffer |
-| [GS-204](GS-204.md) | SR_GameServer database jobs | minor | AQ_WhisperBlockingJob with an unknown kind formats an uninitialized procedure name |
 | [GS-220](GS-220.md) | SR_GameServer database jobs | minor | AQ_BindOptionWithItem binds two parameters to a statement with one marker |
 | [GS-230](GS-230.md) | SR_GameServer database jobs | wrong | AQ_QuestDataManager always passes operation 0 to _quest_manage |
 | [GS-231](GS-231.md) | SR_GameServer database jobs | minor | DoWorkReceipt logs the source file name as the line number |
