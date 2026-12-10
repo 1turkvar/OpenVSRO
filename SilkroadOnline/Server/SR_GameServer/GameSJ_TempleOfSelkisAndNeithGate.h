@@ -366,8 +366,8 @@ public:
     void WriteGateStates(CMsg* pMsg);
     // sub_67C800 (__stdcall job; vf09 state 2, chunk 111): the one-instance twin of
     // TEMPLE_GATE_WORLDS::OpenGates. The notice 0x300C {WORD 0x0C18} is allocated first; without
-    // the game world INS_TEMPLE_DEFAULT or its reference nothing else happens (BUG(GS-3411): the
-    // notice is not released here nor on any early end below). The gate kind m_by73 sets the
+    // the game world INS_TEMPLE_DEFAULT or its reference nothing else happens (the notice is
+    // released here and on every early end below). The gate kind m_by73 sets the
     // condition of both gates: 1 trader or thief, 2 hunter, 3 everybody, but only when the
     // shard is a teenage one (sShardInfo::bTeenage 1; else asserted, the end); another kind
     // keeps the default. Kind 0 reads no gates; else the enter / leave gate of the world

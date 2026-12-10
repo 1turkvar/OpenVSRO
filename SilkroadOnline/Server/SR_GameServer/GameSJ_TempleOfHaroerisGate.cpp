@@ -152,11 +152,14 @@ void CGameSJ_TempleOfHaroerisGate::OpenGates()
     pMsg->SetOpcode(MSG_TEMPLE_WORLD_NOTIFY);
     WORD wKind = 0x0C18;
     pMsg->WriteBytes(&wKind, 2);
-    // BUG(GS-3411): on every early return below the notice is not released.
+    // Every early return below releases the notice (the binary leaks it).
     CGameWorld* pTemplate =
         GetSingleton_CGameWorldMgr()->FindByCodeName(std::string("INS_TEMPLE_DEFAULT", 18));
     if (!pTemplate || !pTemplate->GetRefRow())
+    {
+        g_pBSNet->ReleaseMsg(pMsg);
         return;
+    }
     WORD wTemplateWorld = pTemplate->GetID();
     GAME_GATE aGate[4];
     GAME_POINT aTarget[4];
@@ -179,6 +182,7 @@ void CGameSJ_TempleOfHaroerisGate::OpenGates()
         if (GetSingleton_CMainProcess()->m_ShardInfo.bTeenage != 1)
         {
             BSAssertFail();
+            g_pBSNet->ReleaseMsg(pMsg);
             return;
         }
         nKind = GOBJ_SPAWN_NOT_IN_SET;
@@ -195,6 +199,7 @@ void CGameSJ_TempleOfHaroerisGate::OpenGates()
         if (!aGate[0].point.ReadEnterGate(&aTarget[0], pRef))
         {
             BSAssertFail();
+            g_pBSNet->ReleaseMsg(pMsg);
             return;
         }
         aGate[0].point.dw00 = GameWorld_MakeKey(wTemplateWorld, 1);
@@ -205,6 +210,7 @@ void CGameSJ_TempleOfHaroerisGate::OpenGates()
         if (!aGate[1].point.ReadLeaveGate(&aTarget[1], pRef))
         {
             BSAssertFail();
+            g_pBSNet->ReleaseMsg(pMsg);
             return;
         }
         aGate[1].point.dw00 = GameWorld_MakeKey((WORD)dwWorld, wLayer);
@@ -221,6 +227,7 @@ void CGameSJ_TempleOfHaroerisGate::OpenGates()
     if (!pInstance)
     {
         BSAssertFail();
+        g_pBSNet->ReleaseMsg(pMsg);
         return;
     }
     if (pInstance != GetSingleton_CPublicInstanceWorldMgr()->BindWorldLayer(LOWORD(dwKey),
@@ -254,6 +261,7 @@ void CGameSJ_TempleOfHaroerisGate::OpenGates()
         if (!pSpawner)
         {
             BSAssertFail();
+            g_pBSNet->ReleaseMsg(pMsg);
             return;
         }
         TriggeredActorStep* pStep = pSpawner->AddStep();
@@ -270,6 +278,7 @@ void CGameSJ_TempleOfHaroerisGate::OpenGates()
         if (!pSender)
         {
             BSAssertFail();
+            g_pBSNet->ReleaseMsg(pMsg);
             return;
         }
         CMsg* pCreateMsg = g_pBSNet->AllocMsg(FALSE);

@@ -1732,14 +1732,15 @@ BOOL CGObjPC::RequestUserRecall(DWORD dwJID)
     CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld((WORD)dwWorld);
     if (!pWorld)
     {
-        // BUG(GS-3333): pMsg is neither sent nor released (also below without a start position).
         BSAssertFail();
+        g_pBSNet->ReleaseMsg(pMsg);
         return FALSE;
     }
     std::vector<RefInstanceWorldStartPosData*> vecStartPos(pWorld->m_vecStartPos);
     if (vecStartPos.empty())
     {
         BSAssertFail();
+        g_pBSNet->ReleaseMsg(pMsg);
         return FALSE;
     }
     DWORD dwIndex = (DWORD)rand() % (DWORD)vecStartPos.size();

@@ -82,8 +82,8 @@ public:
     // BUG(GS-3395): the kind of the client indexes m_adwD0 without a bound), kind 1 a party
     // master (11), kind 2 a guild master (12), CanJoin (its code). Then 0x74D0 {1, JID, kind,
     // value, ...} to the shard manager: kind 0 the max level, 1 the party ID, 2 the guild ID and
-    // the DWORDs left in the packet (a packet with fewer than 4 bytes left: notice 1 and
-    // BUG(GS-3394): the allocated message is lost), 3 the max level and the job state; another
+    // the DWORDs left in the packet (a packet with fewer than 4 bytes left: notice 1, the
+    // allocated message released), 3 the max level and the job state; another
     // kind nothing more. The rest of the packet is skipped on every path. 1 when sent, else 0.
     int RequestRegistration(CMsg* pMsg, DWORD dwJID, BYTE byKind, BYTE byValue); // 0x669480
     // sub_6675C0 (manager in edi, world / layer DWORD pushed; CGObjPC::CheckPartyInvitee, the

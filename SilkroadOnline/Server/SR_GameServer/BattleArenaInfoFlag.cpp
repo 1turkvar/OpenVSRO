@@ -2179,7 +2179,8 @@ int CBattleArenaManager::RequestRegistration(CMsg* pMsg, DWORD dwJID, BYTE byKin
         {
             pMsg->SkipRemaining();
             CBattleArenaInfo::SendNotify(pPC, 1);
-            return 0;                                       // BUG(GS-3394)
+            g_pBSNet->ReleaseMsg(pReq);
+            return 0;
         }
         DWORD dwGuildID = pPC->GetGuildID();
         pReq->WriteBytes(&byOne, 1);

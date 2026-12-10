@@ -2575,8 +2575,8 @@ BOOL TempleGate_StartHaroeris(CGameWorldLayer* pLayer, DWORD dwKey, DWORD dwWorl
 //    also its wave spawner), the notice 0xC18 goes to every player.
 // 3: {WORD world A, WORD layer A} (and {WORD world B, WORD layer B} but for Haroeris), {BYTE
 //    temple, BYTE state}: the layers are unbound; the notice 0xC19 for the temples 0 / 1.
-// BUG(GS-4100): the notice leaks on every path that does not send it (kind 2 / 3 failures, the
-// close of Selkis and Neith, an unknown kind).
+// Every path that does not send the notice releases it (kind 2 / 3 failures, the close of Selkis
+// and Neith, an unknown kind; the binary leaks it there).
 // A world ID without reference row drops the message (asserted).
 void GameMsg_3CDE_TempleGate(CMsg* pMsg)
 {
@@ -2587,7 +2587,10 @@ void GameMsg_3CDE_TempleGate(CMsg* pMsg)
     CGameWorld* pTemplate =
         GetSingleton_CGameWorldMgr()->FindByCodeName(std::string("INS_TEMPLE_DEFAULT", 18));
     if (!pTemplate || !pTemplate->GetRefRow())
+    {
+        g_pBSNet->ReleaseMsg(pOut);
         return;
+    }
     WORD wTemplateWorld = pTemplate->GetID();
 
     if (byKind == 1)
@@ -2599,6 +2602,7 @@ void GameMsg_3CDE_TempleGate(CMsg* pMsg)
         if (byTemple > 2)
         {
             BSAssertFail();
+            g_pBSNet->ReleaseMsg(pOut);
             return;
         }
         WORD wNotice = 0xC17;
@@ -2631,6 +2635,7 @@ void GameMsg_3CDE_TempleGate(CMsg* pMsg)
         if (!pRefA)
         {
             BSAssertFail();
+            g_pBSNet->ReleaseMsg(pOut);
             return;
         }
         BOOL bHaroeris = !Util_StrCompareLocale(TempleWorldName(pRefA), "INS_TEMPLE_HARO");
@@ -2650,6 +2655,7 @@ void GameMsg_3CDE_TempleGate(CMsg* pMsg)
                 if (GetSingleton_CMainProcess()->m_ShardInfo.bTeenage != 1)
                 {
                     BSAssertFail();
+                    g_pBSNet->ReleaseMsg(pOut);
                     return;
                 }
                 nKind = GOBJ_SPAWN_NOT_IN_SET;
@@ -2665,6 +2671,7 @@ void GameMsg_3CDE_TempleGate(CMsg* pMsg)
                                         wLayerA))
             {
                 BSAssertFail();
+                g_pBSNet->ReleaseMsg(pOut);
                 return;
             }
             BYTE byNotifyKind = 1;
@@ -2685,6 +2692,7 @@ void GameMsg_3CDE_TempleGate(CMsg* pMsg)
             if (byGateKind == 0 || !pRefB)
             {
                 BSAssertFail();
+                g_pBSNet->ReleaseMsg(pOut);
                 return;
             }
             int nKind = TempleGate_SpawnKind(byGateKind);
@@ -2699,6 +2707,7 @@ void GameMsg_3CDE_TempleGate(CMsg* pMsg)
                                         wLayerB))
             {
                 BSAssertFail();
+                g_pBSNet->ReleaseMsg(pOut);
                 return;
             }
             if (!Util_StrCompareLocale(TempleWorldName(pRefA), "INS_TEMPLE_SELK")
@@ -2723,6 +2732,7 @@ void GameMsg_3CDE_TempleGate(CMsg* pMsg)
             else
             {
                 BSAssertFail();
+                g_pBSNet->ReleaseMsg(pOut);
                 return;
             }
         }
@@ -2734,6 +2744,7 @@ void GameMsg_3CDE_TempleGate(CMsg* pMsg)
         if (!pInstA)
         {
             BSAssertFail();
+            g_pBSNet->ReleaseMsg(pOut);
             return;
         }
         TempleGate_AddTeleports(pInstA, &aGate[0], &dwKeyA, wTemplateWorld, byGateKind != 0);
@@ -2744,6 +2755,7 @@ void GameMsg_3CDE_TempleGate(CMsg* pMsg)
             if (pLayer && !TempleGate_StartHaroeris(pLayer, dwKeyA, dwWorldA, wLayerA))
             {
                 BSAssertFail();
+                g_pBSNet->ReleaseMsg(pOut);
                 return;
             }
         }
@@ -2754,6 +2766,7 @@ void GameMsg_3CDE_TempleGate(CMsg* pMsg)
             if (!pInstB)
             {
                 BSAssertFail();
+                g_pBSNet->ReleaseMsg(pOut);
                 return;
             }
             TempleGate_AddTeleports(pInstB, &aGate[2], &dwKeyB, wTemplateWorld, TRUE);
@@ -2782,6 +2795,7 @@ void GameMsg_3CDE_TempleGate(CMsg* pMsg)
         if (!pRefA)
         {
             BSAssertFail();
+            g_pBSNet->ReleaseMsg(pOut);
             return;
         }
         GetSingleton_CPublicInstanceWorldMgr()->UnbindWorldLayer(wWorldA, wLayerA);
@@ -2815,15 +2829,18 @@ void GameMsg_3CDE_TempleGate(CMsg* pMsg)
         case 2:
             strName = "Selkis And Neith";
             LogPrintf(0, "[%s] Temple gate is now closed!!", strName.c_str());
+            g_pBSNet->ReleaseMsg(pOut);
             break;
         default:
             BSAssertFail();
+            g_pBSNet->ReleaseMsg(pOut);
             break;
         }
         return;
     }
 
     BSAssertFail();
+    g_pBSNet->ReleaseMsg(pOut);
 }
 
 // sub_41A9C0 (0xBCE6): {BYTE 2: WORD world, WORD instance, WORD target world, WORD target
