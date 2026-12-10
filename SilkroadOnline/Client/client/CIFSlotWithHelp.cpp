@@ -5134,9 +5134,10 @@ void CIFSlotWithHelp::AppendItemPriceInfo(CIFHelperBubbleWindow* pBubble)
         const DWORD   dwHours   = dwMinutes / 60;
         const DWORD   dwDays    = dwHours / 24;
         if ( dwDays )
-            // BUG(CL-2123): the minutes shown are the whole time in minutes, not the rest of the hour.
+            // The rest of the hour (the original shows the whole time in minutes).
             swprintf_s(szLine, 256, L"%s: %d%s %d%s %d%s", Text(L"UIIT_STT_ITEM_FORMAT_MAKEPERIOD"), dwDays,
-                       Text(L"PARAM_DAY"), dwHours % 24, Text(L"PARAM_HOUR"), dwMinutes, Text(L"PARAM_MINUTE"));
+                       Text(L"PARAM_DAY"), dwHours % 24, Text(L"PARAM_HOUR"), dwMinutes % 60,
+                       Text(L"PARAM_MINUTE"));
         else if ( dwHours )
             swprintf_s(szLine, 256, L"%s: %d%s %d%s", Text(L"UIIT_STT_ITEM_FORMAT_MAKEPERIOD"), dwHours,
                        Text(L"PARAM_HOUR"), dwMinutes - 60 * dwHours, Text(L"PARAM_MINUTE"));

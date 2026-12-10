@@ -200,8 +200,9 @@ void CNIFTabButton::SetTextureSetFromBaseName(LString strBaseName)
     }
     else if ( m_pTexOn )
     {
-        // BUG(CL-2110): an unnamed "on" texture releases the current primary texture instead.
-        static_cast<IUnknown*>(m_currentPrimaryTexture)->Release();
+        // (The original releases the current primary texture here instead.)
+        m_pTexOn->Release();
+        m_currentPrimaryTexture = NULL;
     }
     if ( !strOn.empty() )
     {
