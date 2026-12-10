@@ -238,7 +238,6 @@ BOOL CArticleWindow::OnMouseWheelDefault(UINT nFlags, short zDelta, CPoint pt)
     return (BOOL)Default();
 }
 
-// BUG(LD-143): window_update.dat is copied with its position added to its size.
 void CArticleWindow::CreateBackBuffers()
 {
     CDC* pDC = CDC::FromHandle(::GetDC(m_hWnd));
@@ -269,8 +268,8 @@ void CArticleWindow::CreateBackBuffers()
     CBitmap* pOldFrame = dcFrame.SelectObject(&bmFrame);
     REF_RECT refFrame = GetRefRect(REF_ARTICLE_FRAME);
     REF_RECT refPos = GetRefRect(REF_ARTICLE_IMAGE);
-    BitBlt(m_bg.dc.m_hDC, refPos.nX, refPos.nY, refPos.nX + refFrame.nWidth,
-           refPos.nY + refFrame.nHeight, dcFrame.m_hDC, 0, 0, SRCCOPY);
+    BitBlt(m_bg.dc.m_hDC, refPos.nX, refPos.nY, refFrame.nWidth, refFrame.nHeight,
+           dcFrame.m_hDC, 0, 0, SRCCOPY);
     dcFrame.SelectObject(pOldFrame);
     bmFrame.DeleteObject();
     dcFrame.DeleteDC();

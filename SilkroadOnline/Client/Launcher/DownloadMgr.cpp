@@ -145,7 +145,7 @@ BYTE CDownloadMgr::Start(CWnd* pParent, DWORD dwNewVersion, const char* pszClien
         }
     }
     RemoveReceived(pFiles);
-    if (!CheckDiskSpace())
+    if (!CheckDiskSpace(pFiles))
         return DOWNLOAD_START_NO_DISK;
     m_dwVersion = dwNewVersion;
     return DOWNLOAD_START_OK;
@@ -388,19 +388,20 @@ void CDownloadMgr::DeleteFiles()
     m_mapFiles.clear();
 }
 
-void CDownloadMgr::GetTotalSize(ULONGLONG* pqwSize)
+// The size of the files still to download (the patch list after RemoveReceived).
+void CDownloadMgr::GetTotalSize(const ClientPatchFileList* pFiles, ULONGLONG* pqwSize)
 {
     *pqwSize = 0;
-    for (DownloadFileMap::iterator it = m_mapFiles.begin(); it != m_mapFiles.end(); ++it)
+    if (!pFiles)
+        return;
+    for (ClientPatchFileList::const_iterator it = pFiles->begin(); it != pFiles->end(); ++it)
     {
-        if (it->second)
-            *pqwSize += it->second->dwSize;
+        if (*it)
+            *pqwSize += (*it)->dwSize;
     }
 }
 
-// BUG(LD-106): the size compared with the free space is that of the files already received,
-// not of the files still to download.
-BOOL CDownloadMgr::CheckDiskSpace()
+BOOL CDownloadMgr::CheckDiskSpace(const ClientPatchFileList* pFiles)
 {
     char szDrive[64];
     memset(szDrive, 0, sizeof(szDrive));
@@ -413,6 +414,6 @@ BOOL CDownloadMgr::CheckDiskSpace()
     if (!GetDiskFreeSpaceExA(szDrive, &qwFreeToCaller, &qwTotal, &qwTotalFree))
         return FALSE;
     ULONGLONG qwSize;
-    GetTotalSize(&qwSize);
+    GetTotalSize(pFiles, &qwSize);
     return qwFreeToCaller.QuadPart >= qwSize;
 }
