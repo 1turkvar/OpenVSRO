@@ -388,6 +388,7 @@ int CIFMagicStateBoard::StubReturnZero29(int /*nFlags*/, int x, int y)
             {
                 pBox->SetParam("simple_msgbox_type", SIMPLE_MSGBOX_GOLDTIME);
                 wchar_t szText[128];
+                szText[0] = L'\0';   // another pause value: an empty text (uninitialised in the original)
                 if ( state.bPaused == 0 || state.bPaused == 1 )
                 {
                     const wchar_t* pszKey = state.bPaused ? L"UIIT_STT_GOLDTIME_PAUSE_STOP"
@@ -397,7 +398,6 @@ int CIFMagicStateBoard::StubReturnZero29(int /*nFlags*/, int x, int y)
                     pBox->SetParam("category_premium_item", state.byPremiumCategory);
                     pBox->SetParam("id", state.dwId);
                 }
-                // BUG(CL-2146): with another pause value the text is left uninitialised.
                 pBox->SetMessageText(LWString(szText), 0xFFFFFFFF, 1);
             }
         }

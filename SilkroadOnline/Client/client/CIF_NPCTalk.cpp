@@ -834,19 +834,20 @@ void CIF_NPCTalk::AddShopEntries(int* pIndex)
     if ( !pGroup )
         return;
     LVector<CRefShopdata*>::Type* pShops = pGroup->GetShops();
+    bool bFirstTab = true;
     for ( LVector<CRefShopdata*>::Type::iterator itShop = pShops->begin(); itShop != pShops->end(); ++itShop )
     {
         LVector<CRefShopTabGroupData*>::Type* pTabGroups = (*itShop)->GetTabGroups();
-        int nTab = 0;
         for ( LVector<CRefShopTabGroupData*>::Type::iterator itTab = pTabGroups->begin(); itTab != pTabGroups->end();
-              ++itTab, ++nTab )
+              ++itTab )
         {
             const DWORD dwTabGroupId = (*itTab)->GetData()->nID;
             SNPCTalkOption* pOption = new SNPCTalkOption;
-            // The first tab of a shop keeps the number the caller gave (BUG(CL-2136): the first tab of
-            // the next shop repeats the last number).
-            if ( nTab )
+            // The first tab keeps the number the caller gave, every later one counts on (the original
+            // counts per shop, so the first tab of the next shop repeats the last number).
+            if ( !bFirstTab )
                 ++*pIndex;
+            bFirstTab = false;
             wchar_t szLine[128];
             swprintf_s(szLine, 128, L"%d. ", *pIndex);
             LWString strLine(szLine);

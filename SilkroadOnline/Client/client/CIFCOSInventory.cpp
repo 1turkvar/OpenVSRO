@@ -460,9 +460,9 @@ bool CIFCOSInventory::SellNextItem()
     int nIndex = m_nSellIndex;
     if ( nPage >= m_nPageCount )
     {
-        // BUG(CL-2125): the original stores the COS pointer as the slot cursor here, so the "all sold"
-        // test below never matches and only the timeout ends the sell-all.
-        nIndex = (int)pCos;
+        // Every page is done (the original stores the COS pointer as the slot cursor here, so the "all
+        // sold" test below never matches and only the timeout ends the sell-all).
+        nIndex = SLOTS_PER_PAGE;
     }
     else
     {

@@ -1236,10 +1236,9 @@ namespace
         }
     }
 
-    // The cure / resistance codes name the cured states by bit. A group bit set shows the group's
-    // name; only without any of the group bits are the members listed - which never happens, since
-    // the group mask is made of the member bits (the original tests "any" instead of "all"):
-    // BUG(CL-2122). The member lists are kept as the original has them.
+    // The cure / resistance codes name the cured states by bit. All bits of a group show the group's
+    // name, otherwise the members set are listed (the original shows the group for any of its bits,
+    // so the members were never listed). The member lists are kept as the original has them.
     struct SStateBit
     {
         DWORD           dwMask;
@@ -1303,12 +1302,12 @@ namespace
         AppendLine(pText, pszLine);
     }
 
-    // A group of state bits: the group line when any group bit is set, else the member lines.
+    // A group of state bits: the group line when every group bit is set, else the member lines.
     void AppendCureGroup(LWString* pText, wchar_t* pszLine, ECureLineStyle eStyle, const DWORD* pValues,
                          DWORD dwGroupMask, const wchar_t* pszGroupKey, const SStateBit* pMembers, int nMembers,
                          const wchar_t* pszActionKey)
     {
-        if (pValues[0] & dwGroupMask)
+        if ((pValues[0] & dwGroupMask) == dwGroupMask)
         {
             AppendCureLine(pText, pszLine, eStyle, pszGroupKey, pszActionKey, pValues);
             return;
