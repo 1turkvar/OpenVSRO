@@ -1031,8 +1031,9 @@ BOOL AQ_StorageUpdater::BuildChestMove(CGObjPC* pPC)
         }
         else
         {
-            // BUG(GS-260): after the assert the statement buffer is queued without being written.
+            // Refused after the assert (the binary queues the statement buffer unwritten).
             BSAssertFail();
+            return FALSE;
         }
         m_listQuery.push_back(std::string(szSql));
         return TRUE;

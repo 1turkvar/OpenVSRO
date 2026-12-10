@@ -88,8 +88,8 @@ BOOL CGObjMoverByDest::GetStep(float fElapsed, Vector3* pStep)
         return FALSE;
     }
 
-    // BUG(GS-391): the bits of the step pointer are passed as the elapsed time of Turn.
-    Turn(*(float*)&pStep);
+    // The elapsed time (the binary passes the bits of the step pointer; Turn does not read it).
+    Turn(fElapsed);
     CalcStep(pStep, fElapsed);
 
     // The offset from the owner to the destination; a longer step is cut to it.

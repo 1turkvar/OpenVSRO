@@ -437,8 +437,8 @@ void CVoteManager::OnBallotMsg(CMsg* pMsg)
 }
 
 // sub_5E8400
-// BUG(GS-2911): for an unknown guild the vote is removed twice; the second call looks up the
-// reset vote (ID 0) and only asserts.
+// An unknown guild removes the vote once (the binary removes it twice; the second call looks up
+// the reset vote, ID 0, and only asserts).
 void CVoteManager::OnVoteFinishedMsg(CMsg* pMsg)
 {
     DWORD dwVoteID = pMsg->ReadForwardOnly<DWORD>();
@@ -460,7 +460,6 @@ void CVoteManager::OnVoteFinishedMsg(CMsg* pMsg)
     {
         RemoveVote(pVote);
         BSAssertFail();
-        RemoveVote(pVote);
         return;
     }
     DWORD dwValue = 0;
