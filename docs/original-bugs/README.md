@@ -36,9 +36,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [FWAPP-011](FWAPP-011.md) | Server app | wrong | The patch-file directory is formatted but never appended |
 | [FWUTIL-007](FWUTIL-007.md) | Date/time | wrong | Local smalldatetime ignores daylight saving time |
 | [GFX-010](GFX-010.md) | GFXFileManager | wrong | Import/ExportDirectory with overwrite copy into `<name>\<name>` when the directory exists |
-| [GFX-011](GFX-011.md) | GFXFileManager | minor | The file dialog shows files below 25 bytes as 0 KB |
-| [GFX-012](GFX-012.md) | GFXFileManager | minor | RemoveDirectory and SetCurrentDirectory error texts state the opposite of the failed check |
-| [GFX-013](GFX-013.md) | GFXFileManager | minor | A `MakeDirectoryPath` error text is cut short |
 | [GW-002](GW-002.md) | Gateway | wrong | One shard without an AgentServer ends the shard map build |
 | [GW-006](GW-006.md) | Gateway | minor | Notice count of 0xA104 wraps at 256 |
 | [GWCERT-004](GWCERT-004.md) | Gateway cert | minor | The reserve captcha images of the start-up are never made |

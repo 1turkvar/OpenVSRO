@@ -241,9 +241,8 @@ BOOL CPFileManager::RemoveDirectory(const char* pszName)
 {
     if (!m_bWritable)
     {
-        // BUG(GFX-012): the text states the opposite of the failed check.
-        // "Opened in write mode... RemoveDirectory is not possible." (sic: shown for read mode)
-        const char* pszText = "\xbe\xb2\xb1\xe2 \xb8\xf0\xb5\xe5\xb7\xce \xbf\xc0\xc7\xc2 \xc7\xcf\xb8\xe9 RemoveDirectory \xc7\xd2\xbc\xf6 \xbe\xf8\xb4\xd9.";
+        // "Opened in read mode, RemoveDirectory is not possible." (the original says "write mode")
+        const char* pszText = "\xc0\xd0\xb1\xe2 \xb8\xf0\xb5\xe5\xb7\xce \xbf\xc0\xc7\xc2 \xc7\xcf\xb8\xe9 RemoveDirectory \xc7\xd2\xbc\xf6 \xbe\xf8\xb4\xd9.";
         if (m_pfnCallback == NULL || !m_pfnCallback(1, pszText, "false"))
             MessageBoxA(m_hWnd, pszText, "", 0);
         return FALSE;
@@ -305,9 +304,8 @@ BOOL CPFileManager::SetCurrentDirectory(const char* pszName)
 {
     if (m_bLocked)
     {
-        // BUG(GFX-012): the text states the opposite of the failed check.
-        // "Folder LOCK is not set but SetCurrentDirectory was tried." (sic: shown while locked)
-        const char* pszText = "\xc6\xfa\xb4\xf5 LOCK \xc0\xcc \xb0\xc9\xb7\xc1 \xc0\xd6\xc1\xf6 \xbe\xca\xb4\xc2\xb5\xa5 SetCurrentDirectory \xbd\xc3\xb5\xb5 \xc7\xdf\xb4\xd9.";
+        // "Folder LOCK is set but SetCurrentDirectory was tried." (the original says "is not set")
+        const char* pszText = "\xc6\xfa\xb4\xf5 LOCK \xc0\xcc \xb0\xc9\xb7\xc1 \xc0\xd6\xb4\xc2\xb5\xa5 SetCurrentDirectory \xbd\xc3\xb5\xb5 \xc7\xdf\xb4\xd9.";
         if (m_pfnCallback == NULL || !m_pfnCallback(1, pszText, "false"))
             MessageBoxA(m_hWnd, pszText, "", 0);
         return FALSE;
@@ -484,8 +482,9 @@ BOOL CPFileManager::MakeDirectoryPath(const char* pszPath)
             }
             if (findData.byType != PACK_OBJ_FILE)
             {
-                // BUG(GFX-013): "Of the same name ... did." - the original text is cut.
-                pszText = "\xb0\xb0\xc0\xba \xc0\xcc\xb8\xa7\xc0\xc7  \xc7\xdf\xb4\xd9.";
+                // "An entry of the same name cannot be used as a folder." (the original text is cut:
+                // "Of the same name ... did.")
+                pszText = "\xb0\xb0\xc0\xba \xc0\xcc\xb8\xa7\xc0\xc7 \xc7\xd7\xb8\xf1\xc0\xba \xc6\xfa\xb4\xf5\xb7\xce \xbe\xb5\xbc\xf6 \xbe\xf8\xb4\xd9.";
                 break;
             }
             // A file stands where the directory goes: deleted first.
