@@ -440,8 +440,8 @@ BOOL GMMoveToNPC(CMsg* pMsg, CMsg* pAck, CGObjPC* pPC, WORD wCommand, BOOL* pbAn
         std::string strSqlName;
         for (std::string::size_type i = 0; i < strCodeName.size(); ++i)
         {
-            if (strCodeName[i] == ''')
-                strSqlName += ''';
+            if (strCodeName[i] == '\'')
+                strSqlName += '\'';
             strSqlName += strCodeName[i];
         }
         char szQuery[0xC00];
