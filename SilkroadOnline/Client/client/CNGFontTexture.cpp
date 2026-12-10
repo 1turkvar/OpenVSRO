@@ -307,8 +307,13 @@ void CNGFontTexture::RefreshText()
 void CNGFontTexture::GetText(LWString* pOut)
 {
     pOut->clear();
+    // A character without a glyph (NULL) is skipped, as in the other walks (the original reads
+    // through it).
     for ( LList<SNGFontChar*>::Type::iterator it = m_listGlyphs.begin(); it != m_listGlyphs.end(); ++it )
-        pOut->append(1, GlyphChar(*it));   // BUG(CL-1311): a NULL glyph (character without a glyph) crashes
+    {
+        if ( *it )
+            pOut->append(1, GlyphChar(*it));
+    }
 }
 
 // 0x477750

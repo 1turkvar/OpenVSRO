@@ -1590,8 +1590,8 @@ SCharLodData* CGlobalEffectManager::FindCharLodData(DWORD dwRefObjId, const SObj
         }
         else
         {
-            // BUG(CL-1408): a default id without a record makes this loop forever.
-            if ( !s_dwDefaultCharLodId )
+            // NULL once the default id missed too (the original looks it up again forever).
+            if ( !s_dwDefaultCharLodId || dwKey == s_dwDefaultCharLodId )
                 return NULL;
             dwKey = s_dwDefaultCharLodId;
         }

@@ -1076,9 +1076,9 @@ char CIFEdit::DispatchInputTree(MSG* pMsg)
     case WM_RBUTTONUP:
         if ( pMsg->pt.x < nLeft || pMsg->pt.x > nRight || pMsg->pt.y < nTop || pMsg->pt.y > nBottom )
         {
-            // BUG(CL-1309): no test for a missing focus window.
+            // Without a focus window there is nothing to leave (the original reads through NULL).
             CGWnd* pFocus = CGWnd::GetFocusWindow();
-            if ( pFocus->GetWindowId() == GetWindowId() )
+            if ( pFocus && pFocus->GetWindowId() == GetWindowId() )
             {
                 ::SetFocus(g_pMainFrame->GetHWnd());
                 GetParent()->SetFocusWindow();

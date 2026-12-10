@@ -2550,10 +2550,18 @@ void CIFMessageBox::SetMessageType(int nType)
             m_apRowValue[nRow]->SetVisible(1);
         }
 
-        // BUG(CL-1405): the row after the last one is the anchor; with LIST_ROW_COUNT rows the index
-        // runs past m_apRowName.
+        // The row after the last one is the anchor; with LIST_ROW_COUNT rows it is one row step
+        // (16) below the last row (the original indexes past m_apRowName).
         POINT ptRow;
-        m_apRowName[m_nRowCount]->GetPosition(&ptRow);
+        if ( m_nRowCount < LIST_ROW_COUNT )
+        {
+            m_apRowName[m_nRowCount]->GetPosition(&ptRow);
+        }
+        else
+        {
+            m_apRowName[LIST_ROW_COUNT - 1]->GetPosition(&ptRow);
+            ptRow.y += 16;
+        }
         POINT ptBox;
         GetPosition(&ptBox);
         SetExtentAlias(300, ptRow.y - ptBox.y + 100);

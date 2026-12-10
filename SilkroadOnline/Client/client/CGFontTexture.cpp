@@ -330,8 +330,13 @@ void CGFontTexture::RefreshText()
 void CGFontTexture::GetText(LWString* pOut)
 {
     pOut->clear();
+    // A character without a glyph (NULL) is skipped, as in the other walks (the original reads
+    // through it).
     for ( LList<SGFontChar*>::Type::iterator it = m_listGlyphs.begin(); it != m_listGlyphs.end(); ++it )
-        pOut->append(1, (*it)->wChar);   // BUG(CL-1311): a NULL glyph (character without a glyph) crashes
+    {
+        if ( *it )
+            pOut->append(1, (*it)->wChar);
+    }
 }
 
 // 0x8B4600
