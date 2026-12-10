@@ -571,7 +571,6 @@ void CEDA_ObjSpawner::SpawnItems()
 // position in the daemon's world. Flag 1 rolls the variance (CInstanceItem::InitVariance), flag
 // 2 adds MATTR_NOT_REPARABLE (level 1, its random value) as the only magic parameter. 1, or 0
 // on failure (the record released, or the item removed when it does not drop).
-// BUG(GS-3353): without MATTR_NOT_REPARABLE or its level 1 the new record is not released.
 int CEDA_ObjSpawner::SpawnEquipItem(const ED_POS* pPos, const RefObjCommon* pRef, BYTE byPlus,
                                     BYTE byFlags)
 {
@@ -600,10 +599,16 @@ int CEDA_ObjSpawner::SpawnEquipItem(const ED_POS* pPos, const RefObjCommon* pRef
         RefMagicOptTables& magicOpt = ((CReferenceData*)g_pGameReferenceData)->m_MagicOpt;
         RefMagicOptGroupByName* pGroup = magicOpt.FindMagicOptByCodeName(strName);
         if (!pGroup)
+        {
+            g_pShardDB->GetTable(4)->FreeRecord(pRecord);
             return 0;
+        }
         RefMagicOptLevel* pLevel = MagOptEachLevel_FindByID(pGroup, 1);    // sub_492730
         if (!pLevel)
+        {
+            g_pShardDB->GetTable(4)->FreeRecord(pRecord);
             return 0;
+        }
         DWORD dwValue = pLevel->pDesc->Random();
         __int64 nParam = (__int64)(((unsigned __int64)dwValue << 32) | pLevel->ID);
         DBRecord_SetColumn(pRecord, info, pRecord->MagParam[0], nParam, 5);

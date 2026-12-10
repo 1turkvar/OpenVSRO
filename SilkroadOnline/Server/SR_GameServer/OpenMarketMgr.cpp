@@ -1305,7 +1305,6 @@ void COpenMarketMgr::ParseFeeRates(const char* pszValue, int* pnRate)
         delete[] pszText;
         return;
     }
-    // BUG(GS-350): the copy of the value is never freed.
     const char* pszCursor = Cfg_ReadNextToken(pszText, szToken, sizeof(szToken));
     int nRates = 0;
     while (pszCursor && nRates < 4)                     // the price tiers 0 .. 3
@@ -1319,6 +1318,7 @@ void COpenMarketMgr::ParseFeeRates(const char* pszValue, int* pnRate)
         }
         pszCursor = Cfg_ReadNextToken(pszCursor, szToken, sizeof(szToken));
     }
+    delete[] pszText;
 }
 
 void COpenMarketMgr::SetSetFeeRates(const char* pszValue)

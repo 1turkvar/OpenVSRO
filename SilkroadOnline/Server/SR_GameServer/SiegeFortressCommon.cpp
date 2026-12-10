@@ -4562,11 +4562,11 @@ void CSiegeFortress::OnQuerySucceeded(AQ_Siege* pJob)
         place.pos.z = pBlock->fPosZ;
         if (!g_pRegionManager->ResolveCell(&place, NULL))
         {
-            // BUG(GS-3370): the block is not given back to its pool here.
             LogPrintf(0x2000000,
                       "invalid Add Siege Object gen position is designated! [%d, %f, %f, %f]",
                       place.wRegionID, (double)place.pos.x, (double)place.pos.y,
                       (double)place.pos.z);
+            SiegeFortressObject::Free(pBlock);
             return;
         }
         CInstanceSiegeFortressObject* pRecord = static_cast<CInstanceSiegeFortressObject*>(
