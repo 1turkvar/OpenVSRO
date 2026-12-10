@@ -64,8 +64,8 @@ void CCharAttrWindow::OnQueryReply(CMassiveMsg& message)
     message >> hasRow;
     if (!hasRow)
     {
-        // BUG(SMCUE-063): usa el texto del editor de gremios en Char Stat.
-        SMLog(SM_LOG_FATAL, "Failed To Get Guild Information.");
+        // El texto nombra la página (el original usa el del editor de gremios).
+        SMLog(SM_LOG_FATAL, "Failed To Get Character Stat Information.");
         return;
     }
     BYTE end;

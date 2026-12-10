@@ -579,8 +579,8 @@ void CArchitectureView::DrawShardFigure(ARCH_FIGURE* pFigure)
         pszType = "^5Hidden";
         break;
     default:
-        // BUG(SMCSC-004): another type prints the shard record as the text.
-        pszType = (const char*)pShard;
+        // Another type is "Unknown" (the original prints the shard record as the text).
+        pszType = "Unknown";
         break;
     }
     Gdi_TextOutColoredf(m_hMemDC, x + 5, y + 24, 0, "Service Type : %s", pszType);

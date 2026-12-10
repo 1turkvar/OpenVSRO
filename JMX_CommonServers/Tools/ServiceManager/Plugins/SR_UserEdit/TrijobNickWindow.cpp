@@ -109,7 +109,9 @@ void CTrijobNickWindow::OnUpdateReply(CMassiveMsg& message)
     message >> end;
     if (result == 1)
     {
-        SetItemText(IDC_NEW_NICK, m_nickname.c_str()); // BUG(SMCUE-003)
+        // El apodo original también (el original deja el de la consulta anterior).
+        SetItemText(IDC_CURRENT_NICK, m_nickname.c_str());
+        SetItemText(IDC_NEW_NICK, m_nickname.c_str());
         EnableUpdate(true);
         EnableQuery(true);
         return;

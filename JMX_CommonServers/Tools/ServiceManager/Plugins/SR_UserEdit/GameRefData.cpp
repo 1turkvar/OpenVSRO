@@ -68,8 +68,8 @@ static bool LoadRefDataList(std::string strFile, CRefRecordMap<T>& mapRecord)
     std::string strFolder = strFile.substr(0, nSlash + 1);
     if (nSlash == std::string::npos)
     {
-        // BUG(SMCUE-013): al texto le falta el "^" del código de color.
-        SMLog(SM_LOG_FATAL, "2failed to load %s", strFile.c_str());
+        // Con el "^" del código de color (al texto del original le falta).
+        SMLog(SM_LOG_FATAL, "^2failed to load %s", strFile.c_str());
         delete pParser;
         return false;
     }

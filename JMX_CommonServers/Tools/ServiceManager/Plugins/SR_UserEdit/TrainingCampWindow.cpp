@@ -95,8 +95,8 @@ void CTrainingCampWindow::OnQueryReply(CMassiveMsg& message)
     message >> hasRow;
     if (!hasRow)
     {
-        // BUG(SMCUE-052): el texto habla de un gremio.
-        SMLog(SM_LOG_FATAL, "Failed To Get Guild Information.");
+        // El texto nombra el campo de entrenamiento (el original habla de un gremio).
+        SMLog(SM_LOG_FATAL, "Failed To Get TrainingCamp Information.");
         return;
     }
     TrainingCampRow camp;
@@ -239,8 +239,8 @@ void CTrainingCampWindow::OnDeleteReply(CMassiveMsg& message)
     message >> status >> end;
     if (status == 1)
     {
-        // BUG(SMCUE-052): el borrado se anuncia como actualización.
-        SMLog(SM_LOG_NOTIFY, "Succeeded To Update TrainingCamp");
+        // El borrado se anuncia como borrado (el original, como actualización).
+        SMLog(SM_LOG_NOTIFY, "Succeeded To Delete TrainingCamp");
         EnableItem(IDC_NEW_RANK, false);
         EnableItem(IDC_NEW_GRADUATE_COUNT, false);
         EnableItem(IDC_NEW_EVALUATION_POINT, false);
@@ -259,7 +259,7 @@ void CTrainingCampWindow::OnDeleteReply(CMassiveMsg& message)
     case -1: error = "DB Update Failed"; break;
     default: error = "Unknown Error!"; break;
     }
-    SMLog(SM_LOG_FATAL, "Failed To Update TrainingCamp: %s", error.c_str());
+    SMLog(SM_LOG_FATAL, "Failed To Delete TrainingCamp: %s", error.c_str());
 }
 
 // 0x10030540

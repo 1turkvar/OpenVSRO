@@ -56,7 +56,7 @@ namespace
             if (option.AttrType.find('-') == std::string::npos)
                 return "Unknown";
             if (IsUserEditMagicOption(option, "MATTR_DEC_MAXDUR"))
-                // BUG(SMCUE-065): el original pasa la dirección de una cadena a %d.
+                // El valor de la opción (el original pasa la dirección de una cadena a %d).
                 sprintf_s(text, sizeof(text), "Max Dura -%d%%", value);
             else if (IsUserEditMagicOption(option, "MATTR_NOT_REPARABLE"))
                 sprintf_s(text, sizeof(text), "Unrepairable (Max Dura +%d%%)", option.Param[2]);
