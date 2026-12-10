@@ -3269,7 +3269,7 @@ BOOL CGObjPC::HasExInventoryQuest()
 // CGObjPC::vf173 (0x4E1910): the inventory (kind 0: up to 99 slots with one of the quests,
 // else 77) or the chest (kind 3: up to 210, the ChestSize of the record +0x21D8, 2 while it is
 // 0) grows by byAmount through AQ_StorageExpander. 3 for another kind, 0x18FE above the limit,
-// 2 when the job is not set up (it is not given back to its pool) or not posted, else 1.
+// 2 when the job is not set up or not posted, else 1.
 WORD CGObjPC::ExpandInventory(DWORD dwArg1, DWORD dwArg2)
 {
     int nAmount = (BYTE)dwArg1;
@@ -6125,7 +6125,9 @@ int CGObjPC::OffsetItemDurability(DWORD dwArg1, DWORD dwArg2)
 }
 
 // sub_4E7350: the overlap task of the main process (index 1 for nTask 1, else 0); without one
-// (asserted) the job goes back to its pool and the result is FALSE.
+// (asserted) the job goes back to its pool and the result is FALSE. A job the task queue refuses
+// goes back to its pool too (SendOverlapJob), so a FALSE result never leaves the job to the
+// caller (except an owner-less job, which is asserted).
 BOOL GameDBJob_Post(AQ_Base* pJob, int nTask)
 {
     CMainProcess* pMain = g_pMainProcess;
@@ -9621,12 +9623,9 @@ BOOL CGObjPC::SaveMutatedItem(BYTE bySlot, BYTE byFlags, DWORD dw28, WORD w50, D
 
     AQ_MutatedItem* pJob = AQ_MutatedItem::Alloc();
     pJob->Init(byFlags, GetJID(), bySlot, pRecord, dw28, w50, dw54);
-    // The job that could not be posted goes back to its pool (the binary keeps it).
+    // GameDBJob_Post gives a job it cannot post back to its pool itself.
     if (!GameDBJob_Post(pJob, 1))
-    {
-        pJob->ReturnToPool();
         return FALSE;
-    }
     SendItemChange(NULL, bySlot, byFlags, 0, 0);
     return TRUE;
 }
