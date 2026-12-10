@@ -150,6 +150,20 @@ static void ReplaceQuotesWithSpace(std::string* pstr)
     } while (*p);
 }
 
+// The text with its quotes doubled, for a string literal of the SQL text (the original puts the
+// texts of the console requests in as they are, except the article texts above).
+static std::string SqlQuoted(const std::string& str)
+{
+    std::string strOut;
+    for (std::string::size_type i = 0; i < str.size(); ++i)
+    {
+        if (str[i] == '\'')
+            strOut += '\'';
+        strOut += str[i];
+    }
+    return strOut;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Allocation (pool and job ID) and setup
 
@@ -720,14 +734,16 @@ bool COverlapJob_RecordPatchData::Execute()
         if (query.ExecuteFormat("update _ModuleVersionFile set nValid = 0 where nModuleID = %d "
                                 "and nContentID = %d and szFilename = '%s' and szPath = '%s' "
                                 "and nValid = 1", pFile->byModuleID, pFile->ab8[1],
-                                pFile->szName, szPath) < 0)
+                                SqlQuoted(pFile->szName).c_str(),
+                                SqlQuoted(szPath).c_str()) < 0)
         {
             return false;
         }
         if (query.ExecuteFormat("insert _ModuleVersionFile values( %d, %d, %d, %d, '%s', '%s', "
                                 "%d, %d, %d, %d, '%04d-%02d-%02d %02d:%02d:%02d.000', 1)",
                                 pFile->dwVersion, pFile->ab8[0], pFile->ab8[1],
-                                pFile->byModuleID, pFile->szName, szPath, FieldD(pFile, 0x20B),
+                                pFile->byModuleID, SqlQuoted(pFile->szName).c_str(),
+                                SqlQuoted(szPath).c_str(), FieldD(pFile, 0x20B),
                                 FieldB(pFile, 0x20F), FieldD(pFile, 0x210),
                                 FieldB(pFile, 0x214), (short)FieldW(pFile, 0x215),
                                 FieldW(pFile, 0x217), FieldW(pFile, 0x219),
@@ -763,7 +779,8 @@ bool COverlapJob_RecordPatchData::Execute()
     }
     return query.ExecuteFormat("insert _ModuleVersion values( %d, %d, %d, %d, '%s', '%s', 1)",
                                pModule->ab0[4], pModule->ab0[5], pModule->byModuleID,
-                               pModule->dwVersion, pModule->szVersion, pModule->szDesc) >= 0;
+                               pModule->dwVersion, SqlQuoted(pModule->szVersion).c_str(),
+                               SqlQuoted(pModule->szDesc).c_str()) >= 0;
 }
 
 bool COverlapJob_RecordPatchData::OnComplete()
@@ -988,7 +1005,7 @@ bool COverlapJob_QueryUser::Execute()
     query.m_dwParam = (DWORD)&row;
     query.m_pUserData = m_pReply;
     query.m_nSession = 0;
-    if (query.ExecuteFormat("exec _QueryUser '%s'", m_strUserID.c_str()) >= 0)
+    if (query.ExecuteFormat("exec _QueryUser '%s'", SqlQuoted(m_strUserID).c_str()) >= 0)
         return true;
     m_pReply->Free();
     m_pReply = NULL;
@@ -1024,8 +1041,8 @@ bool COverlapJob_SMLog::Execute()
     memset(&query, 0, sizeof(query));
     query.m_pSession = g_pDefaultDBSession;
     query.m_nSession = 0;
-    query.ExecuteFormat("insert _SMCLog values ('%s', %d, '%s', default)", m_strUserID.c_str(),
-                        m_byType, m_strText.c_str());
+    query.ExecuteFormat("insert _SMCLog values ('%s', %d, '%s', default)",
+                        SqlQuoted(m_strUserID).c_str(), m_byType, SqlQuoted(m_strText).c_str());
     return true;
 }
 
@@ -1064,7 +1081,8 @@ bool COverlapJob_QuerySMLog::Execute()
     query.m_pUserData = m_pReply;
     query.m_nSession = 0;
     if (query.ExecuteFormat("exec _GetSMLog %d, '%s', '%s', '%s'", m_byType,
-                            m_strUserID.c_str(), m_strBegin.c_str(), m_strEnd.c_str()) >= 0)
+                            SqlQuoted(m_strUserID).c_str(), SqlQuoted(m_strBegin).c_str(),
+                            SqlQuoted(m_strEnd).c_str()) >= 0)
     {
         return true;
     }
@@ -1110,7 +1128,8 @@ bool COverlapJob_QueryContentUserAccount::Execute()
     query.m_dwParam = (DWORD)&row;
     query.m_pUserData = m_pReply;
     query.m_nSession = 0;
-    if (query.ExecuteFormat("exec _ViewContentUser %d,'%s'", m_byType, m_strQuery.c_str()) >= 0)
+    if (query.ExecuteFormat("exec _ViewContentUser %d,'%s'", m_byType,
+                            SqlQuoted(m_strQuery).c_str()) >= 0)
         return true;
     m_pReply->Free();
     m_pReply = NULL;
@@ -1155,7 +1174,7 @@ bool COverlapJob_QueryPunishment::Execute()
     query.m_nRowSize = 4;
     query.m_nBufferSize = 4;
     query.m_nSession = 0;
-    if (query.ExecuteFormat("exec _GetUserJID '%s'", m_strUserID.c_str()) >= 0
+    if (query.ExecuteFormat("exec _GetUserJID '%s'", SqlQuoted(m_strUserID).c_str()) >= 0
         && dwJID != 0xFFFFFFFF)
     {
         SM_USER_INFO_ROW info;
@@ -1233,9 +1252,10 @@ bool COverlapJob_PunishmentJob::Execute()
         SM_FormatDateTime(&strT1, (const TIMESTAMP_STRUCT*)&m_t1);
         bool bFailed = query.ExecuteFormat(
             "EXEC _RegisterPunishment %d,%d,'%s',%d,'%s','%s','%s','%s','%s','%s','%s','%s','%s'",
-            m_dwJID, m_byType, m_str1.c_str(), m_wShardID, m_str2.c_str(), m_str3.c_str(),
-            m_str4.c_str(), m_str5.c_str(), m_str6.c_str(), strT1.c_str(), strT2.c_str(),
-            strT3.c_str(), strT4.c_str()) < 0;
+            m_dwJID, m_byType, SqlQuoted(m_str1).c_str(), m_wShardID, SqlQuoted(m_str2).c_str(),
+            SqlQuoted(m_str3).c_str(), SqlQuoted(m_str4).c_str(), SqlQuoted(m_str5).c_str(),
+            SqlQuoted(m_str6).c_str(), strT1.c_str(), strT2.c_str(), strT3.c_str(),
+            strT4.c_str()) < 0;
         if (bFailed)
         {
             m_byError = 1;
@@ -1258,9 +1278,10 @@ bool COverlapJob_PunishmentJob::Execute()
         bool bFailed = query.ExecuteFormat(
             "EXEC _UpdatePunishment %d,%d,%d,'%s', %d, '%s', '%s', '%s', '%s', '%s', '%s', '%s', "
             "'%s', '%s'",
-            m_dwSerial, m_dwJID, m_byType, m_str1.c_str(), m_wShardID, m_str2.c_str(),
-            m_str3.c_str(), m_str4.c_str(), m_str5.c_str(), m_str6.c_str(), strT1.c_str(),
-            strT2.c_str(), strT3.c_str(), strT4.c_str()) < 0;
+            m_dwSerial, m_dwJID, m_byType, SqlQuoted(m_str1).c_str(), m_wShardID,
+            SqlQuoted(m_str2).c_str(), SqlQuoted(m_str3).c_str(), SqlQuoted(m_str4).c_str(),
+            SqlQuoted(m_str5).c_str(), SqlQuoted(m_str6).c_str(), strT1.c_str(), strT2.c_str(),
+            strT3.c_str(), strT4.c_str()) < 0;
         if (bFailed)
         {
             m_byError = 1;
@@ -1309,19 +1330,6 @@ bool COverlapJob_PunishmentJob::OnFail()
 bool COverlapJob_AutomatedPunishmentJob::Prepare()
 {
     return true;
-}
-
-// The text with its quotes doubled, for a string literal of the SQL text.
-static std::string SqlQuoted(const std::string& str)
-{
-    std::string strOut;
-    for (std::string::size_type i = 0; i < str.size(); ++i)
-    {
-        if (str[i] == '\'')
-            strOut += '\'';
-        strOut += str[i];
-    }
-    return strOut;
 }
 
 bool COverlapJob_AutomatedPunishmentJob::Execute()
@@ -1393,7 +1401,7 @@ bool COverlapJob_QueryCharOwnedUser::Execute()
     query.m_dwParam = (DWORD)&row;
     query.m_pUserData = m_pReply;
     query.m_nSession = 0;
-    if (query.ExecuteFormat("exec _QueryCharOwnedUser '%s'", m_strName.c_str()) >= 0)
+    if (query.ExecuteFormat("exec _QueryCharOwnedUser '%s'", SqlQuoted(m_strName).c_str()) >= 0)
         return true;
     m_pReply->Free();
     m_pReply = NULL;
@@ -1435,7 +1443,7 @@ bool COverlapJob_QueryUserByUserID::Execute()
     query.m_dwParam = (DWORD)&row;
     query.m_pUserData = m_pReply;
     query.m_nSession = 0;
-    if (query.ExecuteFormat("exec _QueryUserByUserID '%s'", m_strUserID.c_str()) >= 0)
+    if (query.ExecuteFormat("exec _QueryUserByUserID '%s'", SqlQuoted(m_strUserID).c_str()) >= 0)
         return true;
     m_pReply->Free();
     m_pReply = NULL;
@@ -1607,14 +1615,16 @@ bool COverlapJob_ArticleJob::Execute()
         break;
     case 1:
         nResult = query.ExecuteFormat("exec _AddArticleData %d,'%s','%s'", m_byContentID,
-                                      m_strTitle.c_str(), m_strText.c_str());
+                                      SqlQuoted(m_strTitle).c_str(),
+                                      SqlQuoted(m_strText).c_str());
         break;
     case 2:
         nResult = query.ExecuteFormat("exec _DeleteArticleData %d", m_dwArticleID);
         break;
     case 3:
         nResult = query.ExecuteFormat("exec _UpdateArticleData %d,'%s','%s'", m_dwArticleID,
-                                      m_strTitle.c_str(), m_strText.c_str());
+                                      SqlQuoted(m_strTitle).c_str(),
+                                      SqlQuoted(m_strText).c_str());
         break;
     default:
         return true;
@@ -1706,7 +1716,8 @@ bool COverlapJob_ConcurrentUserLogJob::Execute()
     query.m_pSession = g_pDefaultDBSession;
     query.m_pTrigger = &trigger;
     if (query.ExecuteFormat("exec _GetConcurrentUserLog %d, %d, '%s', '%s' ", m_wShardID,
-                            m_byType, m_strBegin.c_str(), m_strEnd.c_str()) < 0)
+                            m_byType, SqlQuoted(m_strBegin).c_str(),
+                            SqlQuoted(m_strEnd).c_str()) < 0)
     {
         return false;
     }
