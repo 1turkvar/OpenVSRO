@@ -78,13 +78,15 @@ char CEFElement::RequestRetirement()
 }
 
 // 0xC87AA0
-// BUG(CL-2050): the group's count drops without a zero check.
+// The group's count drops only above 0, and its retirement is dispatched once (the original has
+// neither check).
 void CEFElement::OnRetirementReady()
 {
     m_pGroup->m_pUpdater->m_transformElements.Remove(this);
 
     CEFGroup* pGroup = m_pGroup;
-    if (--pGroup->m_referenceCount == 0 && pGroup->m_retirementRequested == 1)
+    if (pGroup->m_referenceCount != 0 && --pGroup->m_referenceCount == 0
+        && pGroup->m_retirementRequested == 1 && !pGroup->m_retirementDispatched)
     {
         pGroup->m_retirementDispatched = 1;
         pGroup->OnRetirementReady();
