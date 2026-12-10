@@ -449,15 +449,24 @@ char CGame::Shutdown()
         }
     }
 
-    // BUG(CL-1046): the entity manager, terrain and font texture pointers are left dangling.
+    // The pointers are cleared after the deletes (the original leaves them dangling).
     if ( g_pEntityManager )
         g_pEntityManager->ClearAll();   // slot 8
     if ( g_pGWorld )
+    {
         delete g_pGWorld;                                  // scalar deleting destructor (slot 2), flags 1
+        g_pGWorld = NULL;
+    }
     if ( g_pEntityManager )
-        delete g_pEntityManager;                           // the pointer is not cleared (as in the original)
+    {
+        delete g_pEntityManager;
+        g_pEntityManager = NULL;
+    }
     if ( m_pFontTexture )
-        delete m_pFontTexture;                             // slot 0, flags 1; the pointer is not cleared
+    {
+        delete m_pFontTexture;                             // slot 0, flags 1
+        m_pFontTexture = NULL;
+    }
 
     ReleaseEngineDC();
     CGFXMainFrame::Shutdown();
@@ -1039,12 +1048,11 @@ void CGame::RenderOverlay()
             szHover[0] = 0;
         }
 
-        // BUG(CL-1047): the format has one %d more than the arguments; the original prints whatever
-        // follows them on the stack.
+        // The original's format ends with one more " %d" than it has arguments.
         const SGWndRuntimeClass* pProcessClass =
             static_cast<const SGWndRuntimeClass*>(m_pProcess->GetClassMetadataAddress());
         char szLine[256];
-        sprintf_s(szLine, sizeof(szLine), "<%s> [%s] [%s], D:%d, WH:%d [S:%s][V:%s],[Ref:%d] %d",
+        sprintf_s(szLine, sizeof(szLine), "<%s> [%s] [%s], D:%d, WH:%d [S:%s][V:%s],[Ref:%d]",
                   pProcessClass->pszName, g_szRenderStats, szHover, m_RenderTimer.m_nFps,
                   (int)CGWnd::s_windowMap.size(), szStatistic, szTextureMemory,
                   CClassLink<CIDecoMoveObj>::ms_nCount);   // 0x00EC5DC8: the live moving decorations

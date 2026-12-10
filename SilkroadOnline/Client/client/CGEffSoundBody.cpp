@@ -375,7 +375,7 @@ CGEffSoundBody::CGEffSoundBody()   // : CGEffSound(), the maps, m_soundCache, m_
     m_nMusicRepeatLeft = 0;
     m_nPriority = (UINT)-1;
     m_bPriorityMode = FALSE;
-    m_priorityPlaylists[0].clear();   // the same two playlists ClearMusicPriority(TRUE) clears (CL-1056)
+    m_priorityPlaylists[0].clear();   // as the original (the playlists start empty)
     m_priorityPlaylists[2].clear();
     m_nPlaylistIndex = 0;
     m_lMusicRequest = 0;
@@ -745,13 +745,13 @@ void CGEffSoundBody::SetMasterVolume(LONG lVolume)
 }
 
 // slot 17 0xA6E350
-// BUG(CL-1055): the looping ambient sounds were meant to restart when the ambience is unmuted, but the
-// test reads the volume after it was replaced (never -10000 here), so they stay stopped until the next
-// area.
+// Unmuting the ambience restarts the looping ambient sounds (the original tests the volume after it
+// was replaced, so they stay stopped until the next area).
 void CGEffSoundBody::SetEnvironmentVolume(LONG lVolume)
 {
     if ( m_lEnvironmentVolume == lVolume )
         return;
+    LONG lPrevious = m_lEnvironmentVolume;
     m_lEnvironmentVolume = lVolume;
     if ( !m_pEnvironment )
         return;
@@ -767,7 +767,7 @@ void CGEffSoundBody::SetEnvironmentVolume(LONG lVolume)
             continue;
         }
         pSound->SetAttenuation(lVolume);
-        if ( !it->nMinInterval && m_lEnvironmentVolume == VOLUME_MUTE )
+        if ( !it->nMinInterval && lPrevious == VOLUME_MUTE )
             pSound->Play(0, 0, 0, NULL);
     }
 }
@@ -883,7 +883,6 @@ void CGEffSoundBody::AppendMusicPriority(const char* pszFile, UINT nPriority)
 }
 
 // slot 23 0xA6E400
-// BUG(CL-1056): leaving the priority mode clears only the playlists of priority 0 and 2.
 void CGEffSoundBody::ClearMusicPriority(BOOL bAll, UINT nPriority)
 {
     if ( !m_bPriorityMode )
@@ -891,8 +890,8 @@ void CGEffSoundBody::ClearMusicPriority(BOOL bAll, UINT nPriority)
     if ( bAll )
     {
         StopMusic();   // slot 19
-        m_priorityPlaylists[0].clear();
-        m_priorityPlaylists[2].clear();
+        for ( int i = 0; i < PRIORITY_COUNT; ++i )
+            m_priorityPlaylists[i].clear();   // the original clears only priorities 0 and 2
         m_nPriority = (UINT)-1;
         m_bPriorityMode = FALSE;
         if ( m_pEnvironment && m_lMusicVolume != VOLUME_MUTE )
