@@ -1871,8 +1871,8 @@ void CSkillData::BuildSkillTooltip(BYTE nParts, SSkillTooltipInfo* pInfo, BYTE b
                 }
             }
 
-            // BUG(CL-2118): the original tests the last level's 'tnt2' but reads this (the first)
-            // level's, which is NULL when only the later levels taunt.
+            // The first level's 'tnt2' is read only when it exists (the original tests the last
+            // level's but reads this one, which is NULL when only the later levels taunt).
             const DWORD* pTaunt = m_params.pTnt2;
             if (pLast->m_params.pTnt2 && pTaunt)
             {
