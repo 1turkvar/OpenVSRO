@@ -332,8 +332,8 @@ void CCharacterDependentData::SetPartyLeader(DWORD dwLeaderId)
             return;
         }
     }
-    // BUG(CL-2012): the original goes on with the end iterator when the leader is not a member
-    // (checked-iterator failure); the port leaves the list unchanged.
+    // A leader that is not a member leaves the list unchanged (the original goes on with the end
+    // iterator, a checked-iterator failure).
 }
 
 // 0x99A2E0
@@ -571,10 +571,12 @@ void CCharacterDependentData::CopyStoredEntries(LList<SStoredEntry*>::Type& list
         listOut.push_back(*it);
 }
 
-// 0x997840: BUG(CL-2013): no check for a missing entry (NULL dereference).
+// 0x997840: nothing for a missing entry (the original writes through NULL).
 void CCharacterDependentData::SetStoredEntryText(BYTE byIndex, const LWString& strText)
 {
     SStoredEntry* pEntry = GetStoredEntry(byIndex);
+    if (!pEntry)
+        return;
     pEntry->strText = strText;
     if (!pEntry->byReadState)
         pEntry->byReadState = 1;
@@ -1113,10 +1115,12 @@ SGuildVote* CCharacterDependentData::FindVote(DWORD dwVoteId)
     return (it != m_guild.mapVotes.end()) ? it->second : NULL;
 }
 
-// 0x99DAF0: BUG(CL-2014): no check for a missing vote (NULL dereference).
+// 0x99DAF0: 0 for a missing vote (the original writes through NULL).
 char CCharacterDependentData::ChangeVoteChoice(DWORD dwVoteId, char nOldIndex, char nNewIndex)
 {
     SGuildVote* pVote = FindVote(dwVoteId);
+    if (!pVote)
+        return 0;
     if (nOldIndex != -1)
         pVote->DecrementVoteCount(nOldIndex);
     return pVote->IncrementVoteCount(nNewIndex);
@@ -1710,8 +1714,8 @@ void CCharacterDependentData::ReadVoteResult(CMsgStreamBuffer* pMsg)
         // 0xDE1604 (CP949): "wrong vote ID [%d]".
         if (!BSAssertDialog(124, s_szVoteFile, "\xc0\xdf\xb8\xf8\xb5\xc8 \xc5\xf5\xc7\xa5ID [%d]", dwVoteId))
             __debugbreak();
-        // BUG(CL-2015): the original goes on with the end iterator (checked-iterator failure); the
-        // port skips the update (the choices stay unread).
+        // The update is skipped and the choices stay unread (the original goes on with the end
+        // iterator, a checked-iterator failure).
         return;
     }
 
