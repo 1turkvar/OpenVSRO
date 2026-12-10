@@ -252,7 +252,7 @@ public:
     // dungeon\dungeoninfo.txt; TRUE.
     BOOL Initialize(IFileManager* pFileManager, const char* pszPath);
     // sub_9A9C50 (loader in ecx; CRegionManagerBody::Clear, Initialize): the unused object
-    // meshes, the dungeon infos (deleted; see BUG(GS-2450)), the region bits, the own file
+    // meshes, the dungeon infos (deleted, both maps emptied), the region bits, the own file
     // manager and the DLL ("Ref != 0" message box while managers are alive), the list +28C8;
     // TRUE.
     BOOL Clear();

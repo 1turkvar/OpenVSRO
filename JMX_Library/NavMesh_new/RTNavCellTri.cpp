@@ -213,9 +213,9 @@ CRTNavCellTri* CRTNavCellTri::SetSides(DWORD dwSide0, DWORD dwSide1, DWORD dwSid
 // sub_9C0300
 CRTNavCellTri* CRTNavCellTri::AddSide(DWORD dwSide)
 {
-    // BUG(GS-2770): the count is tested with <= 3, so a fourth value is written past the three
-    // side values into the cached triangle (+34).
-    if ((int)m_dw24 <= 3 && dwSide)
+    // At most three values (the binary tests <= 3 and writes a fourth one past the side values
+    // into the cached triangle, +34).
+    if ((int)m_dw24 < 3 && dwSide)
     {
         ((DWORD*)m_adw28)[m_dw24] = dwSide;
         ++m_dw24;
