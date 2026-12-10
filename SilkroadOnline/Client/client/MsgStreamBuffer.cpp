@@ -116,8 +116,9 @@ CMsgStreamBuffer::~CMsgStreamBuffer()
 // 0x4F7220
 int CMsgStreamBuffer::ReadBytes(void* pDest, int nSize)
 {
-    // BUG(CL-0963): a negative nSize, or a signed overflow of nSize + m_nRead, bypasses this bound.
-    if (nSize + m_nRead > m_nWritten)
+    // A negative size, or one past the written data, is refused (the original's signed test
+    // nSize + m_nRead > m_nWritten lets a negative size or an overflowing sum through).
+    if (nSize < 0 || nSize > m_nWritten - m_nRead)
     {
         DumpContents();
         if (!BSAssertDialog(247, g_szAssertFile, g_szFmtOverflow, m_wMsgID, m_nRead, m_nWritten, nSize))
@@ -212,6 +213,7 @@ int CMsgStreamBuffer::DumpContents()
 {
     int remaining = m_nWritten;
     int saved = m_nRead;
+    SMsgStreamNode* pSavedCur = m_pCur;
     int result = m_nRead;
     m_nRead = 0;
     m_pCur = m_pHead;
@@ -228,7 +230,8 @@ int CMsgStreamBuffer::DumpContents()
         BSDebugOutput(text);
         remaining -= chunk;
     }
-    m_nRead = saved;   // BUG(CL-0966): only R is restored; m_pCur is left at the dump's last node.
+    m_nRead = saved;
+    m_pCur = pSavedCur;    // the current node goes back with R (the original restores R only)
     return result;
 }
 

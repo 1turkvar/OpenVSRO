@@ -21,7 +21,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [CL-005](CL-005.md) | sro_client text parser | wrong | ReadDouble exponent and validity flag handling |
 | [CL-007](CL-007.md) | sro_client CTga | minor | Loading into a filled image leaks the old pixels |
 | [CL-008](CL-008.md) | sro_client CTga | wrong | TGA row order bit and run-length packets crossing a row |
-| [CL-009](CL-009.md) | sro_client CTga | wrong | Save writes 4 * width bytes per row whatever the bit depth |
 | [CL-010](CL-010.md) | sro_client CLDibMem | minor | Create leaks the window DC on its failure paths |
 | [CL-012](CL-012.md) | sro_client CLDibMem | minor | The destructor clears the handles before releasing them |
 | [CL-014](CL-014.md) | sro_client CItemReuseDelayManager | minor | The delay rate divides by a zero total time |
@@ -29,10 +28,8 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [CL-0931](CL-0931.md) | sro_client CLDDRAW | minor | Lock passes sizeof(DDSURFACEDESC) as the DDSURFACEDESC2 size (lock fails; unreachable) |
 | [CL-0961](CL-0961.md) | sro_client CMsgStreamBuffer | minor | Data constructor leaves no trailing node on an exact 4096 multiple, unlike WriteBytes |
 | [CL-0962](CL-0962.md) | sro_client CMsgStreamBuffer | minor | Destructor frees the chain but leaves `m_pHead` dangling |
-| [CL-0963](CL-0963.md) | sro_client CMsgStreamBuffer | wrong | ReadBytes signed bound check is bypassed by a negative size or overflow |
 | [CL-0964](CL-0964.md) | sro_client CMsgStreamBuffer | minor | WriteBytes ignores a negative size silently and never bounds W |
 | [CL-0965](CL-0965.md) | sro_client CMsgStreamBuffer | minor | WriteBytes allocates a spare empty node when a write fills exactly 4096 bytes |
-| [CL-0966](CL-0966.md) | sro_client CMsgStreamBuffer | wrong | DumpContents restores the read offset but leaves the current node stale |
 | [CL-0967](CL-0967.md) | sro_client CClientMsg | minor | ReleaseMessageStream returns an uninitialized value for a null stream |
 | [CL-0968](CL-0968.md) | sro_client CClientMsg | minor | Destructor drains the receive list only; streams left in the send list leak |
 | [DB-005](DB-005.md) | Database | wrong | Delete by key executes only the WHERE clause |

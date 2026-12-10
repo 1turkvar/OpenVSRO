@@ -191,10 +191,13 @@ BOOL CTga::Load(LPCSTR pszFileName)
     return TRUE;
 }
 
-// 0xBB9AF0. BUG(CL-009): every row is written as 4 * width bytes whatever the bit depth (a
-// 24-bit or converted 16-bit image reads behind its rows and the pixels).
+// 0xBB9AF0. The file is 32 bits: a 24-bit image is widened row by row (opaque), a 16-bit one is
+// refused (the original writes every row as 4 * width bytes whatever the bit depth, reading behind
+// its rows and the pixels).
 BOOL CTga::Save(LPCSTR pszFileName)
 {
+    if (!m_pData || (m_nBitCount != 32 && m_nBitCount != 24))
+        return FALSE;
     HANDLE hFile = CreateFileA(pszFileName, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS,
                                FILE_ATTRIBUTE_ARCHIVE, NULL);
     if (hFile == INVALID_HANDLE_VALUE)
@@ -205,11 +208,24 @@ BOOL CTga::Save(LPCSTR pszFileName)
     hdr.wHeight = (WORD)m_nHeight;
     DWORD dwWritten;
     WriteFile(hFile, &hdr, sizeof(hdr), &dwWritten, NULL);
+    BYTE* pRow = (m_nBitCount == 24) ? new BYTE[4 * m_nWidth] : NULL;
     for (int i = 0; i < m_nHeight; ++i)
     {
-        WriteFile(hFile, m_pData + 4 * m_nWidth * (m_nHeight - i - 1), 4 * m_nWidth, &dwWritten,
-                  NULL);
+        const BYTE* pSource = m_pData + m_nPitch * (m_nHeight - i - 1);
+        if (pRow)
+        {
+            for (int x = 0; x < m_nWidth; ++x)
+            {
+                pRow[4 * x]     = pSource[3 * x];
+                pRow[4 * x + 1] = pSource[3 * x + 1];
+                pRow[4 * x + 2] = pSource[3 * x + 2];
+                pRow[4 * x + 3] = 0xFF;
+            }
+            pSource = pRow;
+        }
+        WriteFile(hFile, pSource, 4 * m_nWidth, &dwWritten, NULL);
     }
+    delete[] pRow;
     CloseHandle(hFile);
     return TRUE;
 }
