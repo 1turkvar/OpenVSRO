@@ -773,9 +773,8 @@ void CGEffSoundBody::SetEnvironmentVolume(LONG lVolume)
     }
 }
 
-// slot 18 0xA6B560
-// BUG(CL-1054): unmuting in the priority mode with every playlist empty leaves the mode but still
-// reads the (NULL) playlist.
+// slot 18 0xA6B560. Unmuting in the priority mode with every playlist empty leaves the mode and
+// plays the area music (the original still reads the NULL playlist).
 void CGEffSoundBody::SetMusicVolume(LONG lVolume)
 {
     if ( m_lMusicVolume == lVolume )
@@ -802,10 +801,17 @@ void CGEffSoundBody::SetMusicVolume(LONG lVolume)
                 }
             }
             if ( !pPlaylist )
+            {
                 m_bPriorityMode = FALSE;
-            if ( m_nPlaylistIndex >= pPlaylist->size() )
-                m_nPlaylistIndex = 0;
-            pMusic = &pPlaylist->at(m_nPlaylistIndex);
+                if ( m_pEnvironment )
+                    pMusic = &m_pEnvironment->strMusic;
+            }
+            else
+            {
+                if ( m_nPlaylistIndex >= pPlaylist->size() )
+                    m_nPlaylistIndex = 0;
+                pMusic = &pPlaylist->at(m_nPlaylistIndex);
+            }
         }
         else if ( m_pEnvironment )
         {
