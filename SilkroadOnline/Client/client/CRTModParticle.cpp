@@ -539,9 +539,9 @@ BOOL ParticleEntry::InitAttached(int selector, const LString* attachmentName,
     if (!source->context->attachments)
         return FALSE;
 
-    // BUG(CL-2305): the branch FindBranch returns is not null-checked before its FindSocket.
+    // An unknown branch has no socket (the original calls FindSocket on its NULL).
     CRTBranch* pBranch = source->context->attachments->FindBranch(static_cast<char>(selector));
-    attachment = pBranch->FindSocket(*attachmentName);
+    attachment = pBranch ? pBranch->FindSocket(*attachmentName) : NULL;
     if (!attachment)
     {
         reinterpret_cast<CEffectParticle*>(this)->ReleaseRuntime();
@@ -593,9 +593,9 @@ BOOL ParticleEntry::InitRuntimeEffect(int selector, const LString* effectName, c
     {
         if (!desc.context->attachments)
             return FALSE;
-        // BUG(CL-2305): the branch is not null-checked (as in InitAttached).
+        // An unknown branch has no socket (as in InitAttached).
         CRTBranch* pBranch = desc.context->attachments->FindBranch(static_cast<char>(selector));
-        attachment = pBranch->FindSocket(*attachmentName);
+        attachment = pBranch ? pBranch->FindSocket(*attachmentName) : NULL;
         if (!attachment)
             return FALSE;
     }

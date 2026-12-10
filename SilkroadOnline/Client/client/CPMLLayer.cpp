@@ -429,7 +429,7 @@ SIZE CPMLLayer::ComputeTableLayout(DWORD dwTableId)
     std::vector<short> rowSpanLeft(nColumns, 0);   // rows a cell above still covers, per column
 
     // Pass 1: the widest cell of each column and the tallest of each row (a spanning cell split evenly).
-    // BUG(CL-2217): a colspan / rowspan of 0 divides by zero.
+    // (AddTableCell takes a colspan / rowspan of 0 as 1.)
     unsigned int nRow = 0;
     for (LList<__PML_TABLE::__CELL_LIST*>::Type::iterator itRow = pTable->rows.begin(); itRow != pTable->rows.end(); ++itRow)
     {
@@ -477,8 +477,9 @@ SIZE CPMLLayer::ComputeTableLayout(DWORD dwTableId)
         nSumHeights = (short)(nSumHeights + *it);
         nTotalHeight = (short)(nTotalHeight + nCellPad2 + *it + byBorder);
     }
-    // BUG(CL-2217): an empty column / row vector divides by zero when the table asks for more room.
-    if (pTable->nWidth - nSumWidths > 0)
+    // The extra room goes to the columns / rows there are (the original divides by an empty vector's
+    // zero size).
+    if (pTable->nWidth - nSumWidths > 0 && !columnWidths.empty())
     {
         unsigned int nExtra = (unsigned int)(pTable->nWidth - nSumWidths) / columnWidths.size();
         for (std::vector<short>::iterator it = columnWidths.begin(); it != columnWidths.end(); ++it)
@@ -487,7 +488,7 @@ SIZE CPMLLayer::ComputeTableLayout(DWORD dwTableId)
             nTotalWidth = (short)(nTotalWidth + nExtra);
         }
     }
-    if (pTable->nHeight - nSumHeights > 0)
+    if (pTable->nHeight - nSumHeights > 0 && !rowHeights.empty())
     {
         unsigned int nExtra = (unsigned int)(pTable->nHeight - nSumHeights) / rowHeights.size();
         for (std::vector<short>::iterator it = rowHeights.begin(); it != rowHeights.end(); ++it)
@@ -1329,8 +1330,9 @@ void CPMLLayer::AddTableCell(const __PML_TAG_COMMAND* pCell, PMLTagIterator* pTa
         case 2:  pData->nWidth      = (short)it->second; break;
         case 3:  pData->nHeight     = (short)it->second; break;
         case 4:  pData->dwBackColor = it->second;        break;
-        case 19: pData->nColSpan    = (short)it->second; break;   // BUG(CL-2217): 0 is taken as is
-        case 20: pData->nRowSpan    = (short)it->second; break;
+        // A span of 0 is taken as 1 (the original keeps it, and ComputeTableLayout divides by it).
+        case 19: pData->nColSpan    = it->second ? (short)it->second : 1; break;
+        case 20: pData->nRowSpan    = it->second ? (short)it->second : 1; break;
         case 7:  pData->byAlign     = (BYTE)it->second;  break;
         case 8:  pData->byVAlign    = (BYTE)it->second;  break;
         }
