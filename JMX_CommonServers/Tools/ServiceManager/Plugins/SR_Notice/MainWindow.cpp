@@ -145,16 +145,17 @@ void CMainWindow::OnNoticeAck(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
     WORD wShardID;
     *pMsg >> byResult;
     *pMsg >> wShardID;
-    // BUG(SMCSN-002): the shard is not checked; an unknown shard ID dereferences NULL.
+    // An unknown shard shows an empty name (the binary dereferences the NULL shard).
+    CERT_SHARD* pShard = g_pSMArch->FindShard(wShardID);
+    const char* pszShard = pShard ? pShard->szName : "";
     if (byResult == SR_NOTICE_RESULT_OK)
     {
         *pMsg >> strNotice;
         SMLog(SM_LOG_NOTIFY, "successfully sent notice [%s] : %s",
-              g_pSMArch->FindShard(wShardID)->szName, strNotice.c_str());
+              pszShard, strNotice.c_str());
     }
     else
     {
-        SMLog(SM_LOG_NOTIFY, "failed to send notice [%s]",
-              g_pSMArch->FindShard(wShardID)->szName);
+        SMLog(SM_LOG_NOTIFY, "failed to send notice [%s]", pszShard);
     }
 }

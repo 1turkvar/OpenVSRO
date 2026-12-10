@@ -32,10 +32,11 @@ CUserPropertyDlg::~CUserPropertyDlg()
 // Inlined in OnInitDialog: selects the group's name in the combo box.
 static void SelectGroup(HWND hCombo, BYTE byGroupID)
 {
-    // BUG(SMCSEC-002): an unknown group gives NULL + 1.
+    // An unknown group selects nothing (the binary reads NULL + 1).
     CERT_DATA_GROUP* pGroup = g_pSMArch->FindSecurityGroup(byGroupID);
-    LRESULT nItem = SendMessageA(hCombo, CB_FINDSTRINGEXACT, (WPARAM)-1,
-                                 (LPARAM)((const char*)pGroup + 1));
+    LRESULT nItem = pGroup ? SendMessageA(hCombo, CB_FINDSTRINGEXACT, (WPARAM)-1,
+                                          (LPARAM)((const char*)pGroup + 1))
+                           : CB_ERR;
     SendMessageA(hCombo, CB_SETCURSEL, nItem, 0);
 }
 

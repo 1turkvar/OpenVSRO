@@ -300,12 +300,12 @@ LRESULT CSecurityDescriptionWindow::OnDescriptionMenu()
         {
             if ((*it)->dwIP == pDesc->dwValue)
             {
-                // BUG(SMCSEC-002): an assignment to an unknown group gives NULL + 1.
+                // An unknown group shows an empty name (the binary reads NULL + 1).
                 CERT_DATA_GROUP* pOwner = g_pSMArch->FindSecurityGroup((*it)->byGroupID);
                 SMLog(SM_LOG_WARNING,
                       "cannot delete security description : ^2description is assigned by "
                       "security group [^4%s^2]",
-                      (const char*)pOwner + 1);
+                      pOwner ? (const char*)pOwner + 1 : "");
                 return 0;
             }
         }

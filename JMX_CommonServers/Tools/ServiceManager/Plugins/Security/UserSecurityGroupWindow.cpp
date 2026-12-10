@@ -50,8 +50,9 @@ enum
 // The name of a security group of the console.
 static const char* GroupName(BYTE byGroupID)
 {
-    // BUG(SMCSEC-002): an unknown group gives NULL + 1.
-    return (const char*)g_pSMArch->FindSecurityGroup(byGroupID) + 1;
+    // An empty text for an unknown group (the binary returns NULL + 1).
+    CERT_DATA_GROUP* pGroup = g_pSMArch->FindSecurityGroup(byGroupID);
+    return pGroup ? (const char*)pGroup + 1 : "";
 }
 
 // 0x10004B90
@@ -282,8 +283,9 @@ void CUserSecurityGroupWindow::OnQueryUserAck(CMsg* /*pMsg*/, CMassiveMsg* pMass
     {
         pMassive->Read(&byValue, 1);
         SMLog(SM_LOG_FATAL, "query user fail [%d]", byValue);
+        // The failure answer {2, 1} ends here (the binary reads on past its end).
+        return;
     }
-    // BUG(SMCSEC-003): the failure answer {2, 1} has no more bytes; this read runs past its end.
     pMassive->Read(&byValue, 1);
     while (byValue)
     {

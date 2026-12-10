@@ -181,8 +181,8 @@ static BOOL ParseExceptedShards(const char* pBuffer, DWORD dwSize,
                 dwLen = (DWORD)(CharNextA(pLine + dwLen) - pBuffer - dwPos);
             } while (pLine[dwLen] != '\r');
         }
-        // BUG(SMCSC-003): a line of 128 bytes or more overruns the line buffer.
-        memcpy(szLine, pLine, dwLen);
+        // At most 127 bytes of the line (the binary copies a longer line past the buffer).
+        memcpy(szLine, pLine, dwLen < sizeof(szLine) ? dwLen : sizeof(szLine) - 1);
         dwPos += dwLen + 2;
         dwLen = 0;
         std::string strName(szLine);
@@ -2002,7 +2002,10 @@ BOOL CArchitectureView::LoadExceptedShards()
     DWORD dwSize = 0;
     if (!ReadExceptedShardFile(&pBuffer, &dwSize))
         return FALSE;
-    if (!ParseExceptedShards(pBuffer, dwSize, &m_setExceptedShard))
+    // The file buffer is freed after the parse (the binary keeps it).
+    BOOL bParsed = ParseExceptedShards(pBuffer, dwSize, &m_setExceptedShard);
+    operator delete(pBuffer);
+    if (!bParsed)
         return FALSE;
     for (std::set<std::string>::iterator it = m_setExceptedShard.begin();
          it != m_setExceptedShard.end(); ++it)
