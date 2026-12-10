@@ -388,7 +388,8 @@ float PopFloatParam(DBParamList* pParams)
 // sub_520350 (request in ecx, answer in edx; player, command, answer flag pushed;
 // CGObjPC::OnCommandMoveToNpc): the command 31 {code name}: the player moves to the NPC of the
 // code name: an NPC of rarity 3 / 8 is looked up in the game (unknown here: the command goes to
-// the shard manager, no answer), the others through _GetNPCPosByCodename. Not into a world whose
+// the shard manager, no answer), the others through _GetNPCPosByCodename (the code name goes into
+// the SQL text with its quotes doubled; the original puts it in as it is). Not into a world whose
 // reference has the BYTE +0x20 set ({2, command}). Always TRUE.
 BOOL GMMoveToNPC(CMsg* pMsg, CMsg* pAck, CGObjPC* pPC, WORD wCommand, BOOL* pbAnswer)
 {
@@ -436,9 +437,16 @@ BOOL GMMoveToNPC(CMsg* pMsg, CMsg* pAck, CGObjPC* pPC, WORD wCommand, BOOL* pbAn
     }
     else
     {
+        std::string strSqlName;
+        for (std::string::size_type i = 0; i < strCodeName.size(); ++i)
+        {
+            if (strCodeName[i] == ''')
+                strSqlName += ''';
+            strSqlName += strCodeName[i];
+        }
         char szQuery[0xC00];
         if (GMFormat(szQuery, 0xC00, "{CALL _GetNPCPosByCodename ('%s', ?, ?, ?, ?, ? )}",
-                     strCodeName.c_str()))
+                     strSqlName.c_str()))
         {
             LogPrintf(0x2000000, "[%s] Query Statement copy Failed",
                       "CGObjPC::OnCommandMoveToNpc");
