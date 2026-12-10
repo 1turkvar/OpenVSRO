@@ -734,9 +734,9 @@ void CClientProcessBase<TDerived, TData>::OnMsg_A004(CMsg* pMsg, ServerFramework
 }
 
 // Header {BYTE 1, WORD part count, WORD opcode} or part {BYTE 0, data}; the complete message
-// is dispatched as a massive message of the inner opcode.
-// BUG(LD-024) / BUG(CL-0976): a header drops an unfinished message without freeing it, and a
-// part without a header uses the NULL m_pMassive.
+// is dispatched as a massive message of the inner opcode. A header frees an unfinished message
+// and a part without a header is dropped (the original leaks the one and uses the NULL
+// m_pMassive for the other).
 template <class TDerived, class TData>
 void CClientProcessBase<TDerived, TData>::OnMsg_600D(CMsg* pMsg, ServerFramework::CMassiveMsg*)
 {
@@ -747,10 +747,14 @@ void CClientProcessBase<TDerived, TData>::OnMsg_600D(CMsg* pMsg, ServerFramework
         WORD wCount;
         WORD wOpcode;
         *pMsg >> wCount >> wOpcode;
+        if (m_pMassive)
+            m_pMassive->Free();
         m_pMassive = ServerFramework::CMassiveMsg::Alloc(ServerFramework::MASSIVE_MODE_READ);
         m_pMassive->SetRecvHeader(wOpcode, wCount);
         return;
     }
+    if (!m_pMassive)
+        return;
     if (m_pMassive->AddRecvPart(pMsg))
     {
         m_pMassive->m_dw36 = pMsg->m_dwSessionID;
@@ -901,7 +905,7 @@ void CClientProcessBase<TDerived, TData>::OnPeerLeft(CMsg* pMsg)
     BYTE bySlot;
     BYTE byReason;
     *pMsg >> bySlot >> byReason;
-    // BUG(CL-0977): the result of the removal is not checked; the notification goes out anyway.
+    // The result of the removal is not checked; the notification goes out anyway.
     g_pClientNetData->m_PeerTable.Remove(bySlot);
     Notify(CLIENT_WM_PEER_CHANGED, bySlot, byReason);
 }
@@ -909,8 +913,8 @@ void CClientProcessBase<TDerived, TData>::OnPeerLeft(CMsg* pMsg)
 template <class TDerived, class TData>
 void CClientProcessBase<TDerived, TData>::OnPeerHello(CMsg* pMsg)
 {
-    // BUG(CL-0978): no null check of the message.
-    pMsg->SkipRemaining();
+    if (pMsg)
+        pMsg->SkipRemaining();
 }
 
 template <class TDerived, class TData>
