@@ -52,6 +52,7 @@ public:
     // with 0 characters) and the characters read into it. Returns the archive.
     CJArchiveFm& ReadString(std::string& str);
 #ifdef SRO_CLIENT
+#if _MSC_VER < 1900   // build.cmd DIFF=1: LString is std::string, ReadString(std::string&) serves it
     // sro_client 0x43C250: ReadString into the client's pooled string (the same steps: a DWORD
     // length, the string resized with 0 characters, the characters read into it).
     CJArchiveFm& ReadString(LString& str)
@@ -63,6 +64,7 @@ public:
             Read(&str[0], nSize);
         return *this;
     }
+#endif
     // The inline string save of the objengine savers (SndTrack::Save, ModDataSound::Serialize; no repo
     // name in the binary): a DWORD length (_mbstrlen of the characters), then that many bytes.
     void WriteString(const LString& str)
