@@ -156,15 +156,19 @@ void* CIFPlayerInfo::GetSharedDispatchMetadata()
     return &g_CIFPlayerInfoMessageMap;
 }
 
-// slot 23 (0x6B8310): the start values divide the health by ten times the strength / intellect.
+// slot 23 (0x6B8310): the start values of the gauges.
 int CIFPlayerInfo::SetVisible(unsigned char bVisible)
 {
     CICPlayer* pPlayer = g_pLocalPlayer;
     if ( bVisible && pPlayer && pPlayer->m_wStrength )
     {
-        // BUG(CL-2187): both gauges get the health over ten times a stat, not the HP / MP ratios.
-        m_pHpGauge->m_fTarget = (float)(pPlayer->GetClampedHealth() / (10 * (unsigned int)pPlayer->m_wStrength));
-        m_pMpGauge->m_fTarget = (float)(pPlayer->GetClampedHealth() / (10 * (unsigned int)pPlayer->m_wIntellect));
+        // The HP and MP ratios, as UpdateChildrenAndOrder sets them (the original divides the health by
+        // ten times the strength / intellect).
+        const DWORD dwHealth = (std::min)(pPlayer->GetClampedHealth(), pPlayer->m_dwMaxHealth);
+        const DWORD dwMana = (std::min)(pPlayer->m_dwMana, pPlayer->m_dwMaxMana);
+        m_pHpGauge->m_fTarget = pPlayer->m_dwMaxHealth ? (float)((double)dwHealth / (double)pPlayer->m_dwMaxHealth)
+                                                       : 0.0f;
+        m_pMpGauge->m_fTarget = pPlayer->m_dwMaxMana ? (float)((double)dwMana / (double)pPlayer->m_dwMaxMana) : 0.0f;
         m_pHpGauge->m_fCurrent = m_pHpGauge->m_fTarget;
         m_pMpGauge->m_fCurrent = m_pMpGauge->m_fTarget;
     }
