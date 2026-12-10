@@ -2323,7 +2323,9 @@ void GameMsg_3C92_ChinsTombGate(CMsg* pMsg)
         CPublicInstance* pInst5 = g_pPublicInstanceWorldMgr->Find(&dwKey5);
         if (!pInst5)
         {
+            // The notice is released (the binary leaks it here and below).
             BSAssertFail();
+            g_pBSNet->ReleaseMsg(pOut);
             return;
         }
         if (pInst5 != GetSingleton_CPublicInstanceWorldMgr()->BindWorldLayer(LOWORD(dwKey5),
@@ -2350,6 +2352,7 @@ void GameMsg_3C92_ChinsTombGate(CMsg* pMsg)
             (pInst6 = GetSingleton_CPublicInstanceWorldMgr()->Find(&dwKey6)) == NULL)
         {
             BSAssertFail();
+            g_pBSNet->ReleaseMsg(pOut);
             return;
         }
         if (pInst6 != GetSingleton_CPublicInstanceWorldMgr()->BindWorldLayer(LOWORD(dwKey6),
@@ -2751,8 +2754,9 @@ void GameMsg_3CDE_TempleGate(CMsg* pMsg)
         TempleGate_AddTeleports(pInstA, &aGate[0], &dwKeyA, wTemplateWorld, byGateKind != 0);
         if (!Util_StrCompareLocale(TempleWorldName(pRefA), "INS_TEMPLE_HARO"))
         {
-            // The world object is not checked again here (NULL crashes in GetLayer).
-            CGameWorldLayer* pLayer = pInstA->m_pWorld->GetLayer(wLayerA);
+            // Without a world object there is no layer (the binary does not check it again and
+            // crashes in GetLayer).
+            CGameWorldLayer* pLayer = pInstA->m_pWorld ? pInstA->m_pWorld->GetLayer(wLayerA) : NULL;
             if (pLayer && !TempleGate_StartHaroeris(pLayer, dwKeyA, dwWorldA, wLayerA))
             {
                 BSAssertFail();

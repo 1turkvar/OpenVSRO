@@ -269,7 +269,8 @@ NewSchedule::IScheduleJob* CGameSJ_ChinsTomb::CreateInstance()
 
 // CGameSJ_ChinsTomb::vf08. CMsg::Read returns the message in the rewrite; the binary's al of
 // CGameSJ_ChinsTomb::vf05 (chunk 95). The order of the asserts and lookups is the binary's.
-// Without the floor references the notice packet is released (as in the 0x3C92 handler).
+// Without the floor references or an instance the notice packet is released (as in the 0x3C92
+// handler; the binary leaks it without an instance).
 BOOL CGameSJ_ChinsTomb::OnBegin()
 {
     CMsg* pNotice = g_pBSNet->AllocMsg(FALSE);
@@ -295,6 +296,7 @@ BOOL CGameSJ_ChinsTomb::OnBegin()
     if (!pInst5)
     {
         BSAssertFail();
+        g_pBSNet->ReleaseMsg(pNotice);
         return FALSE;
     }
     if (!g_pPublicInstanceWorldMgr)
@@ -320,6 +322,7 @@ BOOL CGameSJ_ChinsTomb::OnBegin()
         (pInst6 = GetSingleton_CPublicInstanceWorldMgr()->Find(&dwKey6)) == NULL)
     {
         BSAssertFail();
+        g_pBSNet->ReleaseMsg(pNotice);
         return FALSE;
     }
     if (pInst6 != GetSingleton_CPublicInstanceWorldMgr()->BindWorldLayer(LOWORD(dwKey6),
