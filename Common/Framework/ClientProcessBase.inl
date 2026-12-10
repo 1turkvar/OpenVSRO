@@ -190,14 +190,17 @@ void CClientProcessBase<TDerived, TData>::Dispatch(CMsg* pMsg,
     PFN_HANDLER pfnHandler = NULL;
     WORD wOpcode = 0;
     if (pMsg)
-    {
         wOpcode = pMsg->GetOpcode();
-        pfnHandler = m_aHandler[wOpcode];
-    }
     else if (pMassive)
-    {
         wOpcode = pMassive->m_wOpcode;
-        pfnHandler = m_aHandler[wOpcode];
+    if (pMsg || pMassive)
+    {
+        // The table has no slot for opcode 0xFFFF: it is unhandled (the original reads the
+        // pointer behind the object).
+        if (wOpcode < 0xFFFF)
+            pfnHandler = m_aHandler[wOpcode];
+        else
+            pfnHandler = &CClientProcessBase::OnUnhandledMsg;
     }
 
     if (!(wOpcode & 0x3000))
