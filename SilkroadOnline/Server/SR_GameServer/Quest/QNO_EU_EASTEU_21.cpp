@@ -382,7 +382,7 @@ int CQNO_EU_EASTEU_19::CheckRaise(DWORD dwPlayer, DWORD dwItem)
     const BYTE* pRefMob = GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string(s_pszEast19Mob));
     if (!pRefMob)
     {
-        // BUG(GS-3830): the 14-byte position block is not freed on this path.
+        operator delete(pPos);
         return 0;
     }
     DWORD dwAI = g_pEventGameServer->GetAIOfCodeName(std::string(s_pszEast19Mob), 0);

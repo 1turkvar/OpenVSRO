@@ -215,10 +215,22 @@ int LuaSetStartCodition(lua_State* L)
     block.m_nHwanLevel = 0;
     block.m_nNPCHandlerCount = 0;
     memset(block.m_aapszMenu, 0, sizeof(block.m_aapszMenu));
-    // BUG(GS-3672): the whole block is zero-filled, its string, the five name vectors, the map
-    // and the player / object of the running script included (their buffers leak; the map
-    // loses its head node).
-    memset(&block, 0, sizeof(sQuestScriptBlock));
+    // The whole block is zeroed; the binary memsets over its string, the five name vectors and
+    // the map as well (their buffers leak, the map loses its head node), here they are cleared.
+    memset(&block, 0, FIELD_OFFSET(sQuestScriptBlock, m_str50));
+    block.m_str50.clear();
+    memset(&block.m_dwQuestID, 0, FIELD_OFFSET(sQuestScriptBlock, m_vec2F74) -
+                                      FIELD_OFFSET(sQuestScriptBlock, m_dwQuestID));
+    block.m_vec2F74.clear();
+    block.m_vec2F84.clear();
+    block.m_vec2F94.clear();
+    block.m_vec2FA4.clear();
+    block.m_vec2FB4.clear();
+    block.m_map2FC4.clear();
+    block.m_pPlayer = NULL;
+    block.m_pObject = NULL;
+    block.m_nKind = 0;
+    block.m_dwHandlers = 0;
     int nEnd = ArgInt(1) + 2;
     for (int i = 2; i < nEnd; ++i)
         g_pQuestScriptData->m_Block.m_dwFlags |= ArgI64(i);

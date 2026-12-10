@@ -118,7 +118,7 @@ int CQNO_RM_SLAVE2_2::OnEvent24(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, I
         const BYTE* pRefMob = GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string(s_pszSlave22Mob));
         if (!pRefMob)
         {
-            // BUG(GS-3872): the 14-byte position block is not freed on this path.
+            operator delete(pPos);
             return 0;
         }
         DWORD dwAI = g_pEventGameServer->GetAIOfCodeName(std::string(s_pszSlave22Mob), 0);
