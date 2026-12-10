@@ -399,7 +399,7 @@ public:
     BOOL LoadEventZones(IFileManager* pFileManager, BOOL bNoZoneObjects);
 
     // sub_98ADD0 (__cdecl): strips a "_r<digits>" suffix and returns the number, -1 without
-    // one. See BUG(GS-1951).
+    // one.
     static int CutRotationSuffix(std::string* pstrName);
 
 protected:

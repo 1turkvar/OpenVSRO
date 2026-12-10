@@ -701,20 +701,21 @@ int CRegionManagerBody::CutRotationSuffix(std::string* pstrName)
     if (nPos < 0)
         return -1;
     char ch;
+    // The loop and the '_' test stop at the first character (in the binary a name of digits
+    // only, or "r<digits>", reads the byte before the string).
     for (;;)
     {
-        // BUG(GS-1951): a name of digits only, or "r<digits>", reads the byte before the
-        // string (the loop and the '_' test do not stop at the first character).
+        if (nPos <= 0)
+            return -1;
         int nChar = *pch;
         ch = *pch--;
         if (!isdigit(nChar))
             break;
         nValue += nScale * (nChar - '0');
         nScale *= 10;
-        if (--nPos < 0)
-            return -1;
+        --nPos;
     }
-    if (ch != 'r' || nPos <= 0 || *pch != '_')
+    if (ch != 'r' || nPos < 2 || *pch != '_')
         return -1;
     pstrName->resize((size_t)(nPos - 2));
     return nValue;
