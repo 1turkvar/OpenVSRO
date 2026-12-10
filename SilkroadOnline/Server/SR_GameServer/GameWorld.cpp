@@ -662,7 +662,8 @@ void CGameWorld::SendToAll(CMsg* pMsg)
         s_WorldAgentMsg.Send(pMsg);
 }
 
-// CGameWorld::vf25
+// CGameWorld::vf25. The message is released on every path (the binary leaks it without the
+// layer).
 int CGameWorld::SendToInstance(WORD wLayerID, CMsg* pMsg)
 {
     s_WorldAgentMsg.Reset();
@@ -670,6 +671,7 @@ int CGameWorld::SendToInstance(WORD wLayerID, CMsg* pMsg)
     if (!pLayer)
     {
         BSAssertFail();
+        g_pBSNet->ReleaseMsg(pMsg);
         return 2;
     }
     int nCount = GameWorld_AddLayerClients(pLayer, SEND_ALL, 0,

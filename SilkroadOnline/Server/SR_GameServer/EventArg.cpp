@@ -732,13 +732,14 @@ int CGameWorldMgr::Sub5F8890(DWORD dwWorld)
 // ---------------------------------------------------------------------------------------------
 // Chunk 50
 
-// sub_5F86C0
+// sub_5F86C0. The message is released without the world too (the binary leaks it).
 BOOL CGameWorldMgr::SendToWorldLayer(DWORD dwWorldLayer, CMsg* pMsg)
 {
     CGameWorld* pWorld = FindWorld((WORD)dwWorldLayer);
     if (!pWorld)
     {
         BSAssertFail();
+        g_pBSNet->ReleaseMsg(pMsg);
         return 0;
     }
     return pWorld->SendToInstance((WORD)(dwWorldLayer >> 16), pMsg) != 0;
