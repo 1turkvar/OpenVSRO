@@ -207,7 +207,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-850](GS-850.md) | SR_GameServer training camp | minor | Camp request 0xB471 answers the refusals of its check with 0xB470 |
 | [GS-851](GS-851.md) | SR_GameServer training camp | minor | The camp leave refusal 0x6821 is answered with 0xB473 |
 | [GS-854](GS-854.md) | SR_GameServer GM command | minor | The GM Invisible / Invincible log names the mode twice |
-| [GS-870](GS-870.md) | SR_GameServer event daemon | minor | ED_Job frees its actions through a base without a virtual destructor; EDA_ShowMsg texts leak |
 | [GS-872](GS-872.md) | SR_GameServer event daemon | minor | EDA_SpawnGObj writes the field at +0x270 as a BYTE but reads it as a DWORD |
 | [GS-873](GS-873.md) | SR_GameServer storage | wrong | The cart range check of a specialty pick-up measures a zero vector and never fails |
 | [GS-874](GS-874.md) | SR_GameServer storage | wrong | A dead or other-world party member can stay the receiver of a shared pick-up when last in the rotation |
@@ -216,7 +215,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-894](GS-894.md) | SR_GameServer combat | minor | The COS refuses an out-of-sight target without writing the error code |
 | [GS-910](GS-910.md) | SR_GameServer map | minor | CMap::OnTimeChanged reads the 0x3027 message's refcount after ReleaseMsg |
 | [GS-930](GS-930.md) | SR_GameServer regions | wrong | CMsgBlock::SendToLayerPCs with layer 0xFFFF stops at the first layer without players |
-| [GS-950](GS-950.md) | SR_GameServer regions | minor | CWorldMap::Release deletes the regions only for world 1; every other world's regions leak |
 | [GS-971](GS-971.md) | SR_GameServer AI | minor | AI::CTactics::GetWanderDirection uses the Z component of the owner's direction as its angle |
 | [GS-991](GS-991.md) | SR_GameServer AI | wrong | AI action 9 tests GetHPGrade() >= 0, always true, so monsters never call for help |
 | [GS-1010](GS-1010.md) | SR_GameServer AI | minor | CRefClassFactory::Alloc's CLAMP re-reads the upper bound; with fewer than 4 IDs it grows by 1 and fails |

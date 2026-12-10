@@ -1193,8 +1193,7 @@ BOOL ED_Job::Read(CMsg* pMsg)
         if (!pAction->Read(pMsg))
         {
             pMsg->m_wReadPos = pMsg->m_wWritePos;
-            // BUG(GS-870): as Clear.
-            delete pAction;
+            EDA_Delete(pAction);
             Clear();
             return FALSE;
         }
