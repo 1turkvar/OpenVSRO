@@ -4768,8 +4768,12 @@ void CNetProcessIn::OnElixirResult(CMsgStreamBuffer* pMsg)
                 else
                 {
                     CNIFEnchantWnd::ShowReinforceResult(bySlotIndex, REINFORCE_SUCCESS, 0, 0);
-                    // BUG(CL-1944): without the alchemy pane the item copy is never deleted.
                     CNIFEnchantWnd::ShowItemStatChangeMessages(pItem);
+                    if ( pItem )
+                    {
+                        pItem->~CSOItem();
+                        MemCacheFree(pItem);
+                    }
                 }
             }
             else
