@@ -2015,8 +2015,9 @@ void CGame::RunCharDataQueries(std::list<std::string>* pList)
             ++nDone;
             if (nSinceLog >= nStep)
             {
-                // BUG(GS-060): "% p" of the format reads an argument the call does not pass.
-                LogPrintf(0x2000000, "Saving CharData [%d % progress...]", ++nPercent);
+                // The binary's format has "% p" here, which reads an argument the call does not
+                // pass.
+                LogPrintf(0x2000000, "Saving CharData [%d %% progress...]", ++nPercent);
                 nSinceLog = 0;
             }
         }

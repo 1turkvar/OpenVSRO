@@ -1333,10 +1333,9 @@ void CSiegeFortress::GiveRewards(CGuild* pGuild)
         {
             if (!m_pRecord)
                 BSAssertFail();
-            // BUG(GS-2090): the text has two %d for three values; the RewardValue is printed as
-            // the FortressID.
+            // The binary's text has no %d for the RewardValue, which it prints as the FortressID.
             LogPrintf(0x2000001,
-                      "What are you doing now?? It's unknown RewardTypeID : %d, RewardValue. "
+                      "What are you doing now?? It's unknown RewardTypeID : %d, RewardValue : %d. "
                       "FortressID[%d]",
                       pReward->RewardTypeID, pReward->RewardValue, m_pRecord->FortressID);
             BSAssertFail();

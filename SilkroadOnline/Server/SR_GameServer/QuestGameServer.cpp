@@ -208,8 +208,8 @@ int Quest::CGameServer::Log(DWORD dwFlags, const char* pszFormat, ...)
     {
         szText[0x3FF] = 0;
     }
-    // BUG(GS-1151): the formatted text is passed as the format of LogPrintf.
-    return LogPrintf(dwFlags, szText);
+    // The formatted text goes through "%s" (the binary passes it as the format of LogPrintf).
+    return LogPrintf(dwFlags, "%s", szText);
 }
 
 void Quest::CGameServer::AddTimer(DWORD dwQuestID, DWORD dwInterval)

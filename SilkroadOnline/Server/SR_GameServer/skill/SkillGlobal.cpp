@@ -2820,10 +2820,10 @@ void RefSkill::ParseParams()
             const SKILL_GETV_DEF* pDef = FindGetvDef(pPos[1]);
             if (!pDef)
             {
-                // BUG(GS-1191): the code 'getv' is logged, not its unknown second value.
+                // The unknown second value is logged (the binary logs the code 'getv' itself).
                 // As below, the unknown code is skipped.
                 LogPrintf(0x2000000, "unknown get param!!! [RefSkill ID: %d, ParamValue: %d]",
-                          SkillRow(this)->ID, dwCode);
+                          SkillRow(this)->ID, pPos[1]);
                 // nullsub_1 (ID, Basic_Name, *g_pSkillParamPos): the debug trace of the original.
                 BSAssertFail();
                 nCount = g_nSkillParamCount + 1;
