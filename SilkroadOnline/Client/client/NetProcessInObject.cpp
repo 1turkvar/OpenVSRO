@@ -1630,12 +1630,7 @@ void CNetProcessIn::OnCharacterPoints(CMsgStreamBuffer* pMsg)
             CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
             __int64 n64Gain = n64Gold - pInventory->m_n64Gold;
             if ( n64Gain >= kMaxShownGoldGain )
-            {
-                // BUG(CL-1931): the original clamps the shown gain by clearing the high dword of the new
-                // gold itself, so the inventory gets the truncated amount.
                 n64Gain = kMaxShownGoldGain;
-                n64Gold &= 0xFFFFFFFF;
-            }
             if ( n64Gain > 0 )
                 g_pCGInterface->ShowSystemMessageFormat(1, g_TextStringManager.GetText(L"UIIT_MSG_STATE_GAIN_GOLD")->c_str(),
                                                         static_cast<int>(n64Gain));
@@ -1822,8 +1817,7 @@ void CNetProcessIn::OnHealthManaUpdate(CMsgStreamBuffer* pMsg)
         }
         else if ( pCos )
         {
-            // BUG(CL-1932): the COS gets the health value of this message (0 without one), not the mana.
-            pCos->dwField0C = dwHealth;
+            pCos->dwField0C = dwMana;
         }
     }
     if ( byFields & HPMP_FIELD_HUNGER )
