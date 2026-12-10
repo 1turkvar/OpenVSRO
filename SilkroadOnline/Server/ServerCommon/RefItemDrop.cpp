@@ -924,10 +924,12 @@ void CRefDropData::AddCustomizingDrop(CDBRecordList* pList, const RefObjChar* pM
                     dwValue = pLevel->pDesc->Random();
                 RefItemDrop_SetMagicOption(pItem, bySlot, wID, dwValue);
             }
-            // BUG(GS-3132): the item of a Rarity 8 monster without MATTR_NOT_REPARABLE is
-            // neither kept nor freed (the record leaks).
+            // The item of a Rarity 8 monster without MATTR_NOT_REPARABLE is not kept: its record
+            // goes back to the item table.
             if (pMonster->Rarity != 8 || bRaised)
                 pList->push_back(pItem);
+            else
+                pItemTable->FreeRecord(pItem);
         }
         return;
     }

@@ -846,9 +846,10 @@ void CGachaFreeParam::Parse(const std::string& strDesc)
                 break;
             }
         }
-        // BUG(GS-3111): a duplicate entry is neither kept nor deleted.
         if (!bDuplicate)
             m_vecEntry.push_back(pEntry);
+        else
+            delete pEntry;                      // a duplicate is not kept
         nPos = strDesc.find("<", nEnd + 1);
     }
 }
