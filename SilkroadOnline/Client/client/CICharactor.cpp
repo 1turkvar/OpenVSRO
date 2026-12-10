@@ -667,11 +667,13 @@ void CICharactor::ApplySpawnPosition()
         SetScaleTarget(0);
     }
 
-    // Newly created objects fade in. BUG(CL-1015): no null check of the created entity.
+    // Newly created objects fade in (not while the entity manager is locked, which gives no
+    // entity; the original writes through it).
     if (m_byUnknown770)
     {
         CIEntity* pAppear = g_pEntityManager->CreateEntity(&g_CIDecoAppearRuntimeClass, NULL);
-        static_cast<CIDecoAppear*>(pAppear)->SetFadeFromZero(m_dwEntityId, kSpawnFadeSeconds);
+        if (pAppear)
+            static_cast<CIDecoAppear*>(pAppear)->SetFadeFromZero(m_dwEntityId, kSpawnFadeSeconds);
     }
 
     CIGIDObject::ApplySpawnPosition();
@@ -708,8 +710,8 @@ void CICharactor::ApplySpawnPosition()
         SetName(&m_strName, 1);
     }
 
-    // The model's spawn effect. BUG(CL-1016): no null check of m_pLodData.
-    DWORD dwEffectId = m_pLodData->dwSpawnEffectId;
+    // The model's spawn effect (none without a model record; the original reads through NULL).
+    DWORD dwEffectId = m_pLodData ? m_pLodData->dwSpawnEffectId : 0;
     if (dwEffectId)
     {
         CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
@@ -1183,7 +1185,7 @@ void CICharactor::ApplyMovementState()
     }
 }
 
-// 0x9C7740. No null check of m_pLodData (exact; see BUG(CL-1011)).
+// 0x9C7740. No null check of m_pLodData (the callers test it).
 float CICharactor::GetScaledHeight()
 {
     return m_pLodData->fHeight * m_fScale;

@@ -463,6 +463,8 @@ void CNetProcessIn::SpawnObject(CMsgStreamBuffer* pMsg, int bSingle)
     else
     {
         pObject = CIGIDObject::CreateIGIDObjectByType(dwRefObjId);
+        if ( !pObject )
+            return;                             // an unhandled TypeID
     }
     if ( !bSingle )
         pObject->m_bSpawnedNew = 1;

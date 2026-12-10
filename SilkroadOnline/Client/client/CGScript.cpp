@@ -3218,6 +3218,8 @@ CICharactor* CGScript::SetupScriptCharacterView(DWORD dwRefObjId, const WORD* pw
         return NULL;
     SCharacterRecord* pRecord = pData->GetRecord();
     CICharactor* pCharactor = static_cast<CICharactor*>(CIGIDObject::CreateIGIDObjectByType(pRecord->dwID));
+    if ( !pCharactor )
+        return NULL;                            // an unhandled TypeID
     pCharactor->SetSpawnRegionId(pwRegionId);
     pCharactor->SetSpawnPosition(pvPosition);
     pCharactor->m_fSpawnAngle = (float)(fAngleDegrees * kDegreesToRadians);   // inline 0x9C7B00
