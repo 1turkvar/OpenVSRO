@@ -1989,8 +1989,7 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
             else
             {
                 // The original prints the ANSI name through an empty debug function (0x49D620).
-                // BUG(CL-1611): the ids collected for the unknown name are not dropped; they go to
-                // the next name's quest as well.
+                listReferrers.clear();
             }
         }
     }
