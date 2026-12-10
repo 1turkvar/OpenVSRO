@@ -354,7 +354,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SMCUD-003](SMCUD-003.md) | SMC SR_UserData | - | El menú de historial puede consultar al cerrarse |
 | [SMCUD-004](SMCUD-004.md) | SMC SR_UserData | - | Lectura de una sola palabra de 64 bits en inventarios |
 | [SMCUD-011](SMCUD-011.md) | SMC SR_UserData | minor | closing the USER page's copy menu copies the user ID |
-| [SMCUD-012](SMCUD-012.md) | SMC SR_UserData | crash | the Trijob Ranking query does not check the shard |
 | [SMCUD-013](SMCUD-013.md) | SMC SR_UserData | minor | the USER page copies the rows of earlier queries |
 | [SMCUD-014](SMCUD-014.md) | SMC SR_UserData | crash | Dispatch accepts an opcode outside the handler table |
 | [SMCUD-024](SMCUD-024.md) | SMC SR_UserData | minor | ITEM and GUILD ITEM add list columns again on each response |
@@ -364,9 +363,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SMCUD-041](SMCUD-041.md) | SMC SR_UserData | minor | Alliance columns use indices continuing from the member list |
 | [SMCUD-050](SMCUD-050.md) | SMC SR_UserData | minor | SR_UserData puts every magic option into every race's option set |
 | [SMCUD-051](SMCUD-051.md) | SMC SR_UserData | minor | SR_UserData does not free its reference records |
-| [SMCUD-052](SMCUD-052.md) | SMC SR_UserData | crash | SR_UserData pages crash when a reference file is missing |
-| [SMCUD-053](SMCUD-053.md) | SMC SR_UserData | crash | SR_UserData reads past the end of a reference text without a final CR LF |
-| [SMCUD-054](SMCUD-054.md) | SMC SR_UserData | minor | SR_UserData leaks the read buffer of an empty reference text |
 | [SMCUD-055](SMCUD-055.md) | SMC SR_UserData | minor | SR_UserData leaks records and parsers when a reference file cannot be read |
 | [SMCUE-001](SMCUE-001.md) | SMC SR_UserEdit | - | Cada redimensionamiento de pestañas pierde objetos GDI |
 | [SMCUE-002](SMCUE-002.md) | SMC SR_UserEdit | - | Los campos PK truncan el número al ancho de destino |

@@ -115,7 +115,6 @@ extern CRefDataMgr* g_pRefDataMgr;
 
 // 0x1000A4C0: the manager, created and loaded on the first call; NULL when a file failed (the
 // next call tries again).
-// BUG(SMCUD-052): the pages use the result without checking it.
 CRefDataMgr* GetRefDataMgr();
 
 // The release CMainWindow::Shutdown (0x10001660) does in line: the texts emptied and the manager
