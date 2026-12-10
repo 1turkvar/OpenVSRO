@@ -824,17 +824,16 @@ void CGEffSoundBody::SetMusicVolume(LONG lVolume)
 }
 
 // slot 19 0xA768A0 (the stop request is 0xBB62E0, which it jumps to)
-// BUG(CL-0981): with no music requested the function returns whatever was in EAX.
+// With no music requested the result is 0 (the original returns whatever was in EAX).
 int CGEffSoundBody::StopMusic()
 {
-    int nResult;   // intentionally uninitialized: the original returns it when nothing was requested
     if ( m_lMusicRequest )
     {
         m_lMusicRequest = 0;
         m_strMusicPath.clear();
         return StopStreamingMusic();
     }
-    return nResult;
+    return 0;
 }
 
 // slot 20 0xA76880
