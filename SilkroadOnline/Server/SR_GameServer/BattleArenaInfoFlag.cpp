@@ -269,9 +269,8 @@ void CBattleArenaInfoFlag::OnPlayerKilled(CGObj* pVictim, CGObj* pKiller)
 
 // CBattleArenaInfoFlag::vf01. The NPC data record is read for its region and short position;
 // the place has no cell (SpawnArenaMonster resolves it).
-// BUG(GS-2390): "No NPC Data in Battle Arena %s!!" gets the 28-byte std::string object of the
-// world's code name by value as its vararg; %s takes its first DWORD (the allocator / buffer
-// bytes) as the pointer. The rewrite passes that DWORD.
+// "No NPC Data in Battle Arena %s!!" gets the code name of the world (the binary passes the
+// 28-byte std::string object by value; %s takes its first DWORD as the pointer).
 void CBattleArenaInfoFlag::Initialize()
 {
     m_dwScoreTick = 0;
@@ -305,7 +304,8 @@ void CBattleArenaInfoFlag::Initialize()
         (const std::vector<SBattleArenaNPCData>*)GetSingleton_CGameReferenceData()->FindAA4ByName(*(const std::string*)(pRefWorld + 4));
     if (!pNPCs)
     {
-        LogPrintf(0x2000000, "No NPC Data in Battle Arena %s!!", *(const DWORD*)(pRefWorld + 4));
+        LogPrintf(0x2000000, "No NPC Data in Battle Arena %s!!",
+                  ((const std::string*)(pRefWorld + 4))->c_str());
         BSAssertFail();
     }
     for (std::vector<SBattleArenaNPCData>::const_iterator it = pNPCs->begin();

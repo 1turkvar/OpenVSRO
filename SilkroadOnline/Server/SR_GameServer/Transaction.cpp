@@ -104,8 +104,8 @@ void UnlockCounted(const trs_wait_response* pJob, DWORD dwJID, const char* pszFo
     }
     BOOL bRegistered =
         GetSingleton_COverlappedJobMgr()->Find(pJob->m_dwOwnerID, 0) != NULL;
-    // BUG(GS-310): the lock count is printed as the query type and the query type as the count.
-    LogPrintf(0x2000000, pszFormat, pPC->m_nLockCount, pJob->m_byQueryType,
+    // The query type first, then the lock count (the binary swaps them).
+    LogPrintf(0x2000000, pszFormat, pJob->m_byQueryType, pPC->m_nLockCount,
               bRegistered);
 }
 
@@ -747,9 +747,9 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
                 strName = ((CGObj*)pOwner)->GetName();
                 GObj_Cast(pOwner)->GetGuildName(&strGuild);
             }
-            // BUG(GS-300): asserts when the text was written, not when it failed.
+            // Asserts when the text was not written (the binary asserts on S_OK).
             if (StringCchPrintfA(szText, sizeof(szText), "[His(%s) guild:[%s]", strName.c_str(),
-                                 strGuild.c_str()) == S_OK)
+                                 strGuild.c_str()) != S_OK)
                 BSAssertFail();
             pLog->m_strDesc = szText;
         }

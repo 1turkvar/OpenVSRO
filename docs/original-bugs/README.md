@@ -133,19 +133,14 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-230](GS-230.md) | SR_GameServer database jobs | wrong | AQ_QuestDataManager always passes operation 0 to _quest_manage |
 | [GS-231](GS-231.md) | SR_GameServer database jobs | minor | DoWorkReceipt logs the source file name as the line number |
 | [GS-260](GS-260.md) | SR_GameServer database jobs | wrong | The gold-only chest operation queues an unwritten statement |
-| [GS-300](GS-300.md) | SR_GameServer log builder | minor | The guild text of a kill by a mercenary asserts on success |
-| [GS-310](GS-310.md) | SR_GameServer transactions | minor | The counted unlock log swaps the query type and the lock count |
 | [GS-311](GS-311.md) | SR_GameServer transactions | wrong | The training camp failure of a wait response loses the high byte of the error |
 | [GS-312](GS-312.md) | SR_GameServer transactions | wrong | Game server transactions never time out |
 | [GS-315](GS-315.md) | SR_GameServer stalls | minor | A failed stall sale job is logged as a failed post too |
 | [GS-333](GS-333.md) | SR_GameServer open market | wrong | A partly failed receipt leaves goods marked as received |
 | [GS-354](GS-354.md) | SR_GameServer trades | minor | A failed exchange job is logged as a failed post too |
-| [GS-370](GS-370.md) | SR_GameServer trades | minor | The pet abuse log of DealIt names the donor twice |
 | [GS-371](GS-371.md) | SR_GameServer trades | wrong | DealIt stops in the middle of a trade and keeps what it moved |
 | [GS-373](GS-373.md) | SR_GameServer trades | wrong | A close by an object that is no side deletes the trade but not the trade state |
 | [GS-382](GS-382.md) | SR_GameServer log builder | minor | The item log serial of some operations is the BOOL of IsTeleportGate |
-| [GS-383](GS-383.md) | SR_GameServer game objects | minor | The display text of a game object is formatted twice |
-| [GS-390](GS-390.md) | SR_GameServer object factory | crash | The log of an unknown reference object reads the missing reference |
 | [GS-391](GS-391.md) | SR_GameServer movers | minor | The destination mover passes the step pointer as the elapsed time of Turn |
 | [GS-394](GS-394.md) | SR_GameServer movers | wrong | The destination mover compares angles without wrapping them |
 | [GS-410](GS-410.md) | SR_GameServer skill objects | wrong | An area buff target in a far region keeps the buff |
@@ -248,7 +243,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2332](GS-2332.md) | SR_GameServer siege | wrong | The siege quest reward goes to the killer when the top attacker is offline |
 | [GS-2333](GS-2333.md) | SR_GameServer event daemon | minor | The height step of the event daemon monster spawn has no effect |
 | [GS-2352](GS-2352.md) | SR_GameServer siege | minor | A stone state with 0 damage is treated as missing |
-| [GS-2390](GS-2390.md) | SR_GameServer battle arena | minor | Missing NPC data log passes a std::string object to %s |
 | [GS-2430](GS-2430.md) | SR_GameServer quest scripts | wrong | QNO_WC_SOLDIER_SO_1 looks the chosen reward item up by the quest ID |
 | [GS-2450](GS-2450.md) | SR_GameServer NavMesh_new | minor | CMapLoader release leaves the dungeon name map with deleted entries |
 | [GS-2451](GS-2451.md) | SR_GameServer NavMesh_new | minor | NavMesh builder segment test misses collinear overlaps |
@@ -256,7 +250,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2461](GS-2461.md) | SR_GameServer quest scripts | wrong | Quest start check uses a stale index for the "any quest done" list |
 | [GS-2470](GS-2470.md) | SR_GameServer timed jobs | minor | Premium ticket start never removes the minute parameters |
 | [GS-2471](GS-2471.md) | SR_GameServer game worlds | minor | Roc top layer data starts with uninitialised high DWORDs |
-| [GS-2490](GS-2490.md) | SR_GameServer billing | minor | Silk data MD5 mismatch log prints the third value as the received MD5 |
 | [GS-2510](GS-2510.md) | SR_GameServer trijob | wrong | Contribution offset: decreases ignored, overflow past the cap adds twice |
 | [GS-2590](GS-2590.md) | SR_GameServer guild | wrong | Hostile war list writes a bare DWORD 0 for an unknown other guild |
 | [GS-2591](GS-2591.md) | SR_GameServer triggers | wrong | Hive kill condition keeps the spawn slot of the first layer for good |

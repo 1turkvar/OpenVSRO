@@ -838,8 +838,8 @@ void CGObj::AddDisplayEffect(const char* pszFormat, ...)
     }
     if (!g_pDisplayWindowGame)
         BSAssertFail();
-    // BUG(GS-383): the formatted text is passed as the format of the display call.
-    g_pDisplayWindowGame->AddEffect(GetPlace(), szText);
+    // The formatted text goes through "%s" (the binary passes it as the format).
+    g_pDisplayWindowGame->AddEffect(GetPlace(), "%s", szText);
 }
 
 RefTeleLink* CGObj::FindTeleportLink(DWORD dwTargetID)

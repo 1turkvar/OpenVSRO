@@ -684,12 +684,12 @@ BOOL CTradeMgr::DealIt(TRADE_INFO* pTrade)
                 {
                     __int64 nReceiverCharID = pReceiver->GetCharID64();
                     __int64 nGiverCharID = pGiver->GetCharID64();
-                    // BUG(GS-370): two 64-bit IDs for two %d: the acceptor is the giver's
-                    // high DWORD.
+                    // The low DWORDs of the IDs for the two %d (the binary passes both 64-bit
+                    // IDs: the acceptor shows the giver's high DWORD).
                     LogFile_AppendTimestampedLine("InteractionAbuser.log",
                                    "%s, %s, %d, Donor CharID:%d, Acceptor CharID:%d",
-                                   "CTradeMgr::DealIt", s_szSourceFile, 844, nGiverCharID,
-                                   nReceiverCharID);
+                                   "CTradeMgr::DealIt", s_szSourceFile, 844, (DWORD)nGiverCharID,
+                                   (DWORD)nReceiverCharID);
                     // BUG(GS-371): the gold and the items moved before stay moved.
                     return FALSE;
                 }
