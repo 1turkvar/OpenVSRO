@@ -40,13 +40,14 @@ BOOL GetGold(__int64* pGold, int nID, const char* pszFormat)
     return TRUE;
 }
 
-// {?=CALL proc ('name')} with an INT return value.
+// {?=CALL proc ('name')} with an INT return value. The name goes in with its quotes doubled
+// (the name of a log request reaches here unchecked; the original puts it in as it is).
 int GetIDByName(const std::string& strName, const char* pszFormat)
 {
     if (strName.empty())
         return 0;
     char szQuery[0xC00];
-    if (StringCchPrintfA(szQuery, 0xC00, pszFormat, strName.c_str()) != S_OK)
+    if (StringCchPrintfA(szQuery, 0xC00, pszFormat, AQ_EscapeSqlQuotes(strName).c_str()) != S_OK)
     {
         BSAssertFail();
         return 0;
@@ -63,6 +64,18 @@ int GetIDByName(const std::string& strName, const char* pszFormat)
 }
 
 } // namespace
+
+std::string AQ_EscapeSqlQuotes(const std::string& str)
+{
+    std::string strOut;
+    for (std::string::size_type i = 0; i < str.size(); ++i)
+    {
+        if (str[i] == '\'')
+            strOut += '\'';
+        strOut += str[i];
+    }
+    return strOut;
+}
 
 BOOL AQ_DB_GetUserGold(__int64* pGold, int nJID)
 {

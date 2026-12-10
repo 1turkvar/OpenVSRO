@@ -211,12 +211,16 @@ bool AQ_SiegeLogSelector::Execute()
         BSAssertFail();
     CDBTable* pTable = ShardDB_GetLogTable(SHARD_TABLE_LOG_SIEGE_FORTRESS);
 
+    // The dates of the request go in with their quotes doubled (the original puts them in as
+    // they are).
+    std::string strFrom = AQ_EscapeSqlQuotes(m_strFrom);
+    std::string strTo = AQ_EscapeSqlQuotes(m_strTo);
     char szQuery[0xC00];
     if (StringCchPrintfA(szQuery, 0xC00,
             "SELECT TOP %d FortressID, EventTime, EventID, CharID, Data1, Data2, strDesc FROM "
             "_LOGEVENTSIEGEFORTRESS WITH (NOLOCK) \t\t\t\t\t\t\t\t  WHERE FortressID = %d AND "
             "EventTime >= '%s' AND EventTime <= '%s' ",
-            50, m_dwFortressID, m_strFrom.c_str(), m_strTo.c_str()) != S_OK)
+            50, m_dwFortressID, strFrom.c_str(), strTo.c_str()) != S_OK)
     {
         BSAssertFail();
         return false;

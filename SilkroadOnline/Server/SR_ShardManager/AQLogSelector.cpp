@@ -91,6 +91,10 @@ bool AQ_LogSelector::Execute()
         }
     }
 
+    // The dates of the request go in with their quotes doubled (the original puts them in as
+    // they are).
+    std::string strFrom = AQ_EscapeSqlQuotes(m_strFrom);
+    std::string strTo = AQ_EscapeSqlQuotes(m_strTo);
     std::string strFilter;
     char szQuery[0xC00];
     CDBTable* pTable;
@@ -106,7 +110,7 @@ bool AQ_LogSelector::Execute()
                 "SELECT TOP %d EventTime, EventID, Data1, Data2, EventPos, strDesc FROM "
                 "_LOGEVENTCHAR WITH (NOLOCK) \t\t\t\t\t\t\t\t  WHERE CharID = %d AND EventTime >= "
                 "'%s' AND EventTime <= '%s' ",
-                50, nCharID, m_strFrom.c_str(), m_strTo.c_str()) != S_OK)
+                50, nCharID, strFrom.c_str(), strTo.c_str()) != S_OK)
         {
             BSAssertFail();
             return false;
@@ -124,7 +128,7 @@ bool AQ_LogSelector::Execute()
                 "SELECT TOP %d EventTime,ItemRefID,dwData,TargetStorage,Operation,Slot_From,"
                 "Slot_To, EventPos, strDesc, Serial64, Gold \t\t\t\t\t\t\t\t  FROM _LOGEVENTITEM "
                 "WITH (NOLOCK) WHERE CharID = %d AND EventTime >= '%s' AND EventTime <= '%s' ",
-                50, nCharID, m_strFrom.c_str(), m_strTo.c_str()) != S_OK)
+                50, nCharID, strFrom.c_str(), strTo.c_str()) != S_OK)
         {
             BSAssertFail();
             return false;
@@ -142,7 +146,7 @@ bool AQ_LogSelector::Execute()
                 "SELECT TOP %d EventTime, EventID, Data1, Data2, EventPos, strDesc FROM "
                 "_LOGEVENTCHAR WITH (NOLOCK) \t\t\t\t\t\t\t\t  WHERE CharID = %d AND EventTime >= "
                 "'%s' AND EventTime <= '%s' ",
-                50, nCharID, m_strFrom.c_str(), m_strTo.c_str()) != S_OK
+                50, nCharID, strFrom.c_str(), strTo.c_str()) != S_OK
             || StringCchPrintfA(szFilter, 0xC00,
                 "AND EventID >= %d AND EventID <= %d ORDER BY EVENTTIME", 200, 204) != S_OK)
         {
@@ -163,7 +167,7 @@ bool AQ_LogSelector::Execute()
         }
         char szTime[0x80] = { 0 };
         if (StringCchPrintfA(szTime, 0x80, " AND EventTime >= '%s' AND EventTime <= '%s'",
-                             m_strFrom.c_str(), m_strTo.c_str()) != S_OK)
+                             strFrom.c_str(), strTo.c_str()) != S_OK)
         {
             BSAssertFail();
             return false;

@@ -7,6 +7,7 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/ReferenceData.h"
 #include "ServerFramework/ServerDataExtern.h"
+#include "SR_ShardManager/AQDBLoaders.h"
 #include "SR_ShardManager/AQLogSelector.h"
 #include "SR_ShardManager/ServerEvent.h"
 #include "SR_ShardManager/ShardExtern.h"
@@ -195,12 +196,16 @@ bool AQ_ServerEventLog::ReadRequest(CMsg* pMsg, DWORD dwRelayID)
         return false;
     }
 
+    // The dates of the request go in with their quotes doubled (the original puts them in as
+    // they are).
+    std::string strFrom = AQ_EscapeSqlQuotes(m_strFrom);
+    std::string strTo = AQ_EscapeSqlQuotes(m_strTo);
     char szQuery[0xC00];
     if (StringCchPrintfA(szQuery, 0xC00,
             "SELECT TOP %d ID, EventTime, ServerEventID, LogType, strDesc FROM _LogServerEvent "
             "WITH (NOLOCK) \t\t\t\t\t\t\t\t\t\t\t\t   WHERE ID > %d AND ServerEventID = %d AND "
             "( EventTime >= '%s' AND EventTime <= '%s' )",
-            50, m_dwAfterID, m_dwServerEventID, m_strFrom.c_str(), m_strTo.c_str()) != S_OK)
+            50, m_dwAfterID, m_dwServerEventID, strFrom.c_str(), strTo.c_str()) != S_OK)
     {
         BSAssertFail();
         return false;

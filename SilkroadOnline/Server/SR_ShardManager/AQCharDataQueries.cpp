@@ -579,6 +579,8 @@ bool AQ_CharDataSelector::QueryOpenMarketByChar()
     return true;
 }
 
+// The two dates of the request go in with their quotes doubled (the original puts them in as
+// they are).
 bool AQ_CharDataSelector::QueryOpenMarketByDate()
 {
     if (!g_pShardDB)
@@ -595,7 +597,8 @@ bool AQ_CharDataSelector::QueryOpenMarketByDate()
                 "COM WITH(NOLOCK) \t\t\t\t\t\t\tON OM.RefItemID=COM.ID WHERE OM.Status=%d AND "
                 "OM.TidGroupID=%d AND OM.ItemClass=%d AND (OM.RegDate >= '%s' AND OM.RegDate < "
                 "'%s')",
-                m_byA1, m_dw9C, m_byA0, m_strC0.c_str(), m_strDC.c_str());
+                m_byA1, m_dw9C, m_byA0, AQ_EscapeSqlQuotes(m_strC0).c_str(),
+                AQ_EscapeSqlQuotes(m_strDC).c_str());
     }
     else
     {
@@ -603,7 +606,8 @@ bool AQ_CharDataSelector::QueryOpenMarketByDate()
                 "SELECT OM.* FROM [dbo].[_OpenMarket] OM WITH(NOLOCK) JOIN [dbo].[_RefObjCommon] "
                 "COM WITH(NOLOCK) \t\t\t   ON OM.RefItemID=COM.ID WHERE OM.Status=%d AND "
                 "OM.TidGroupID=%d AND (OM.RegDate >= '%s' AND OM.RegDate < '%s')",
-                m_byA1, m_dw9C, m_strC0.c_str(), m_strDC.c_str());
+                m_byA1, m_dw9C, AQ_EscapeSqlQuotes(m_strC0).c_str(),
+                AQ_EscapeSqlQuotes(m_strDC).c_str());
     }
     if (hr != S_OK)
     {
