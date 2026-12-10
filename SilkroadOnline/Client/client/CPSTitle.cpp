@@ -1028,8 +1028,7 @@ void CPSTitle::SelectServer()
 {
     const wchar_t* pszServer = FindControl(CONTROL_SERVER_NAME)->GetText();
     const wchar_t* pszAccount = FindControl(CONTROL_ACCOUNT_EDIT)->GetText();
-    // BUG(CL-1204): the server name is used as the format string.
-    swprintf_s(g_szServerName, 128, pszServer);
+    _snwprintf_s(g_szServerName, 128, _TRUNCATE, L"%s", pszServer);
     strcpy_s(g_szScreenShotTag, 128, WideToLString(pszServer).c_str());
     if ( g_pMsgHooker )
         g_pMsgHooker->Slot5((DWORD)(DWORD_PTR)pszAccount);
@@ -1046,12 +1045,11 @@ void CPSTitle::OnBlockDetailClicked()
     char szBrowser[MAX_PATH];
     sprintf_s(szBrowser, MAX_PATH, kBrowser);
     wchar_t szLink[MAX_PATH];
-    // BUG(CL-1204): the link is used as the format string.
-    swprintf_s(szLink, MAX_PATH, m_strBlockLink.c_str());
+    _snwprintf_s(szLink, MAX_PATH, _TRUNCATE, L"%s", m_strBlockLink.c_str());
     if ( m_strBlockLink.empty() )
         return;
-    // BUG(CL-1201): a second click tests an uninitialised result in the original; the link counts as
-    // opened here.
+    // A second click does nothing: the link counts as opened (the original tests an uninitialised
+    // result).
     if ( m_bBlockLinkOpened )
         return;
     HINSTANCE hResult = ShellExecuteA(NULL, "open", szBrowser, WideToLString(szLink).c_str(), NULL, SW_SHOWNORMAL);
