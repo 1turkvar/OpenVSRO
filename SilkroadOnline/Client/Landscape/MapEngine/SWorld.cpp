@@ -5571,7 +5571,6 @@ int SWorld::LoadEnvironmentAndObjectInfo()
 {
     for ( int i = 0; i < kFrustumCount; ++i )
         m_apFrustum[i] = static_cast<CFrustum*>(g_GlobalObj.GetResourceManager()->CreateFrustum());
-    // BUG(CL-1068): the arenas of the previous load are not freed.
     s_setVisibleCells.Create(10000);
     s_mapBlocksByDistance.Create(10000);
     s_setSortedRegions.Create(1000);

@@ -55,9 +55,10 @@ public:
     }
 
     // (Inline in SWorld::LoadEnvironmentAndObjectInfo 0xA291A0.) A new arena of nCapacity nodes, the
-    // tree empty. The previous arena is not freed.
+    // tree empty. The arena of a previous Create is freed.
     void Create(DWORD nCapacity)
     {
+        free(m_pPool);
         m_pPool = static_cast<SNode*>(operator new(sizeof(SNode) * nCapacity));
         m_pNext = m_pPool;
         m_nCapacity = nCapacity;
