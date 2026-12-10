@@ -40,22 +40,24 @@ namespace
         stream.Write(&ftReceived, 8);
     }
 
-    // 0x43d050: a string field; str is left alone for a length <= 0.
+    // 0x43d050: a string field; str is left alone for a length <= 0 or one longer than the
+    // rest of the file.
     void ReadInfoString(CFStream& stream, LString* pstr)
     {
         int nLength = 0;
         stream.Read(&nLength, 4);
-        if (nLength > 0)
+        if (nLength > 0 && stream.m_nReadPos + (size_t)nLength + 1 <= (size_t)stream.m_lSize)
         {
             char* pszText = (char*)operator new(nLength + 1);
             stream.Read(pszText, nLength + 1);
+            pszText[nLength] = 0;
             pstr->assign(pszText, strlen(pszText));
             operator delete(pszText);
         }
     }
 
     // 0x43d0c0
-    // BUG(LD-109): the strings are copied into the MAX_PATH fields without a length check.
+    // The strings are cut to the MAX_PATH fields.
     CFStream& ReadFileInfo(CFStream& stream, DOWNLOAD_FILE* pFile)
     {
         LString str;
@@ -63,13 +65,13 @@ namespace
         stream.Read(&pFile->dwSize, 4);
         stream.Read(&pFile->bPacked, 1);
         ReadInfoString(stream, &str);
-        strcpy(pFile->szName, str.c_str());
+        strncpy_s(pFile->szName, sizeof(pFile->szName), str.c_str(), _TRUNCATE);
         str.erase();
         ReadInfoString(stream, &str);
-        strcpy(pFile->szLocalPath, str.c_str());
+        strncpy_s(pFile->szLocalPath, sizeof(pFile->szLocalPath), str.c_str(), _TRUNCATE);
         str.erase();
         ReadInfoString(stream, &str);
-        strcpy(pFile->szPath, str.c_str());
+        strncpy_s(pFile->szPath, sizeof(pFile->szPath), str.c_str(), _TRUNCATE);
         str.erase();
         stream.Read(&pFile->ftReceived, 8);
         return stream;
@@ -245,8 +247,8 @@ BOOL CDownloadMgr::DeleteInfoFile()
     return DeleteFileA(m_strInfoFile.GetBuffer(0));
 }
 
-// BUG(LD-109): a truncated DNINF.dat makes CFStream::Read show its message box without reading,
-// so the record type never becomes DOWNLOAD_RECORD_END and the loop does not end.
+// A record that reaches the end of the file (where the next record type should follow) is cut
+// off: the reading ends there.
 BOOL CDownloadMgr::LoadInfo()
 {
     CFStream stream;
@@ -261,7 +263,10 @@ BOOL CDownloadMgr::LoadInfo()
     while (byRecord != DOWNLOAD_RECORD_END)
     {
         DOWNLOAD_FILE file;
-        ReadFileInfo(stream, &file).Read(&byRecord, 1);
+        ReadFileInfo(stream, &file);
+        if (stream.m_nReadPos >= (size_t)stream.m_lSize)
+            break;
+        stream.Read(&byRecord, 1);
         if (IsReceivedFileTime(&file, file.ftReceived.dwLowDateTime,
                                file.ftReceived.dwHighDateTime) == 1)
         {
