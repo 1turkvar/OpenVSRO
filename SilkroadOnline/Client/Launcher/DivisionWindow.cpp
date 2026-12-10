@@ -247,6 +247,8 @@ void CDivisionWindow::OnDestroy()
         delete pButton;
     }
     m_vecButtons.erase(m_vecButtons.begin(), m_vecButtons.end());
+    DeleteMemDC(m_dcBack);
+    DeleteMemDC(m_dcBg);
 }
 
 // wParam: index of the clicked button.

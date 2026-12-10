@@ -12,7 +12,7 @@ CBitmap* CreateBufferDC(CDC& dc, HDC hRefDC, int nWidth, int nHeight)
     dc.Attach(CreateCompatibleDC(hRefDC));
     bitmap.Attach(CreateCompatibleBitmap(hRefDC, nWidth, nHeight));
     CBitmap* pOld = dc.SelectObject(&bitmap);
-    bitmap.DeleteObject();
+    bitmap.Detach();
     return pOld;
 }
 
@@ -24,8 +24,18 @@ CBitmap* CreateImageDC(CDC& dc, HDC hRefDC, const char* pszImage, BOOL* pbLoaded
     if (pbLoaded)
         *pbLoaded = bLoaded;
     CBitmap* pOld = dc.SelectObject(&bitmap);
-    bitmap.DeleteObject();
+    bitmap.Detach();
     return pOld;
+}
+
+void DeleteMemDC(CDC& dc)
+{
+    if (dc.m_hDC == NULL)
+        return;
+    HGDIOBJ hBitmap = ::GetCurrentObject(dc.m_hDC, OBJ_BITMAP);
+    dc.DeleteDC();
+    if (hBitmap)
+        ::DeleteObject(hBitmap);
 }
 
 void TrackMouseHover(HWND hWnd, BOOL& bTracking)

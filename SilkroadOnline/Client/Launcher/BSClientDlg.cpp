@@ -19,6 +19,7 @@
 #include "Launcher/ImageResource.h"
 #include "Launcher/ImgStaticWnd.h"
 #include "Launcher/LauncherConfig.h"
+#include "Launcher/MemDC.h"
 #include "Launcher/MStream.h"
 #include "Launcher/TextStringManager.h"
 #include "Launcher/ToolBarManager.h"
@@ -457,8 +458,7 @@ bool CBSClientDlg::LoadDivisionInfo()
     return true;
 }
 
-// BUG(LD-084): the three bitmaps are deleted while they are selected into the memory DCs; the
-// deletion fails and the bitmaps are never freed.
+// The bitmaps stay selected into the memory DCs; ReleaseAll deletes them with the DCs.
 void CBSClientDlg::CreateBackBuffers()
 {
     CDC* pDC = CDC::FromHandle(::GetDC(m_hWnd));
@@ -469,7 +469,7 @@ void CBSClientDlg::CreateBackBuffers()
     m_dcBack.Attach(CreateCompatibleDC(pDC->GetSafeHdc()));
     bmBack.Attach(CreateCompatibleBitmap(pDC->m_hDC, nWidth, nHeight));
     m_pOldBitmapBack = m_dcBack.SelectObject(&bmBack);
-    bmBack.DeleteObject();
+    bmBack.Detach();
 
     CBitmap bmBg;
     m_dcBg.Attach(CreateCompatibleDC(pDC->m_hDC));
@@ -478,13 +478,13 @@ void CBSClientDlg::CreateBackBuffers()
     else
         GetImageBitmap("\\Launcher_Europe\\bg_4.dat", &bmBg);
     m_pOldBitmapBg = m_dcBg.SelectObject(&bmBg);
-    bmBg.DeleteObject();
+    bmBg.Detach();
 
     CBitmap bmPatch;
     m_dcPatch.Attach(CreateCompatibleDC(pDC->m_hDC));
     GetImageBitmap("\\Launcher\\patch.dat", &bmPatch);
     m_pOldBitmapPatch = m_dcPatch.SelectObject(&bmPatch);
-    bmPatch.DeleteObject();
+    bmPatch.Detach();
 
     ::ReleaseDC(m_hWnd, pDC->m_hDC);
 }
@@ -783,9 +783,9 @@ void CBSClientDlg::ReleaseAll()
     }
     PostQuitMessage(0);
 
-    m_dcPatch.DeleteDC();
-    m_dcBg.DeleteDC();
-    m_dcBack.DeleteDC();
+    DeleteMemDC(m_dcPatch);
+    DeleteMemDC(m_dcBg);
+    DeleteMemDC(m_dcBack);
     if (m_hLauncherMutex)
         CloseLauncherMutex(m_hLauncherMutex);
 

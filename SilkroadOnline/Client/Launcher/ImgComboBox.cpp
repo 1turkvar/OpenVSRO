@@ -20,6 +20,8 @@ CImgComboBox::CImgComboBox()
 
 CImgComboBox::~CImgComboBox()
 {
+    DeleteMemDC(m_dcBox);
+    DeleteMemDC(m_aStates[0].dc);
     m_brBack.DeleteObject();
 }
 
@@ -66,11 +68,11 @@ BOOL CImgComboBox::LoadImages(const char* pszBox, const char* pszButton)
     CDC* pDC = CDC::FromHandle(::GetDC(m_hWnd));
     if (!GetImageBitmap(pszBox, &bitmap))
         return FALSE;
-    // BUG(LD-100): both images are deleted while selected; the previous bitmaps are not kept.
+    // Both images stay selected; the destructor deletes them with the DCs.
     m_dcBox.Attach(CreateCompatibleDC(pDC ? pDC->m_hDC : NULL));
     m_dcBox.SelectObject(&bitmap);
     GetObjectA(bitmap.m_hObject, sizeof(BITMAP), &bm);
-    bitmap.DeleteObject();
+    bitmap.Detach();
     m_nBoxWidth = bm.bmWidth;
     m_nBoxHeight = bm.bmHeight;
 
@@ -79,7 +81,7 @@ BOOL CImgComboBox::LoadImages(const char* pszBox, const char* pszButton)
     m_aStates[0].dc.CreateCompatibleDC(pDC);
     m_aStates[0].dc.SelectObject(&bitmap);
     GetObjectA(bitmap.m_hObject, sizeof(BITMAP), &bm);
-    bitmap.DeleteObject();
+    bitmap.Detach();
     m_aStates[0].cx = bm.bmWidth;
     m_aStates[0].cy = bm.bmHeight;
     ::ReleaseDC(m_hWnd, pDC->m_hDC);

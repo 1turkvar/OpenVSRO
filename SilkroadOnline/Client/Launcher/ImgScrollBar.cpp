@@ -3,6 +3,7 @@
 #include "Launcher/ImgScrollBar.h"
 
 #include "Launcher/ImageResource.h"
+#include "Launcher/MemDC.h"
 
 namespace
 {
@@ -44,12 +45,10 @@ BOOL CImgScrollBar::CreateBar(CWnd* pParent, UINT nID, int x, int y, const char*
         GetObjectA(m_aBitmaps[i].m_hObject, sizeof(BITMAP), &bm);
         m_anWidth[i] = bm.bmWidth / anFrames[i];
         m_anHeight[i] = bm.bmHeight;
-        // BUG(LD-100): the image is deleted while selected; OnDestroy's RestoreDC deselects it,
-        // but the CBitmap no longer holds the handle then.
+        // The image stays in m_aBitmaps; OnDestroy's RestoreDC deselects it before it is deleted.
         m_aDCs[i].Attach(CreateCompatibleDC(NULL));
         m_aDCs[i].SaveDC();
         m_aDCs[i].SelectObject(&m_aBitmaps[i]);
-        m_aBitmaps[i].DeleteObject();
     }
 
     CRect rc(x, y, x + m_anWidth[PART_BACK], y + m_anHeight[PART_BACK]);
@@ -63,9 +62,8 @@ BOOL CImgScrollBar::CreateBar(CWnd* pParent, UINT nID, int x, int y, const char*
                                          m_anHeight[PART_BACK]));
     m_dcBack.Attach(CreateCompatibleDC(pDC->m_hDC));
     m_dcBack.SaveDC();
-    // BUG(LD-100): the back buffer is deleted while selected.
     m_dcBack.SelectObject(&bitmap);
-    bitmap.DeleteObject();
+    bitmap.Detach();
     ::ReleaseDC(m_hWnd, pDC->m_hDC);
 
     m_byUpState = 0;
@@ -229,6 +227,7 @@ void CImgScrollBar::OnDestroy()
             m_aBitmaps[i].DeleteObject();
         }
     }
+    DeleteMemDC(m_dcBack);
 }
 
 void CImgScrollBar::OnLButtonDown(UINT nFlags, CPoint point)

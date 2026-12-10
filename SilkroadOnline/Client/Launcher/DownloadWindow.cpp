@@ -145,15 +145,9 @@ void CDownloadWindow::OnClose()
 {
     ReleaseProgress();
     if (m_pOldBitmapBg)
-    {
-        m_dcBg.SelectObject(m_pOldBitmapBg);
-        m_dcBg.DeleteDC();
-    }
+        DeleteMemDC(m_dcBg);
     if (m_pOldBitmapBack)
-    {
-        m_dcBack.SelectObject(m_pOldBitmapBack);
-        m_dcBack.DeleteDC();
-    }
+        DeleteMemDC(m_dcBack);
     CDialog::OnClose();
 }
 

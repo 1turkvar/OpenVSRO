@@ -239,7 +239,6 @@ BOOL CArticleWindow::OnMouseWheelDefault(UINT nFlags, short zDelta, CPoint pt)
 }
 
 // BUG(LD-143): window_update.dat is copied with its position added to its size.
-// BUG(LD-100): the back buffer and background bitmaps are deleted while selected.
 void CArticleWindow::CreateBackBuffers()
 {
     CDC* pDC = CDC::FromHandle(::GetDC(m_hWnd));
@@ -248,6 +247,7 @@ void CArticleWindow::CreateBackBuffers()
     bmBack.Attach(CreateCompatibleBitmap(pDC->m_hDC, m_rcClient.right - m_rcClient.left,
                                          m_rcClient.bottom - m_rcClient.top));
     m_back.pOldBitmap = m_back.dc.SelectObject(&bmBack);
+    bmBack.Detach();
     m_back.dc.SetBkMode(TRANSPARENT);
     m_back.dc.SetTextColor(RGB(0, 0, 0));
 
@@ -259,7 +259,7 @@ void CArticleWindow::CreateBackBuffers()
     else
         GetImageBitmap("\\Launcher_Europe\\bg_4.dat", &bmBg);
     m_bg.dc.SelectObject(&bmBg);
-    bmBg.DeleteObject();
+    bmBg.Detach();
 
     // The panel frame drawn into the background image.
     CDC dcFrame;
@@ -307,17 +307,11 @@ BOOL CArticleWindow::Init()
     return DrawBackground();
 }
 
-// Only the back buffer's old bitmap is selected back (the background's was not kept); the
-// default WM_DESTROY handling is skipped. (The original calls the protected static
-// CDC::SelectGdiObject, ::SelectObject plus CGdiObject::FromHandle; the handle object is not used.)
+// The DCs are deleted with their bitmaps; the default WM_DESTROY handling is skipped.
 void CArticleWindow::OnDestroy()
 {
-    if (m_bg.pOldBitmap)
-        ::SelectObject(m_bg.dc.m_hDC, m_bg.pOldBitmap->m_hObject);
-    m_bg.dc.DeleteDC();
-    if (m_back.pOldBitmap)
-        ::SelectObject(m_back.dc.m_hDC, m_back.pOldBitmap->m_hObject);
-    m_back.dc.DeleteDC();
+    DeleteMemDC(m_bg.dc);
+    DeleteMemDC(m_back.dc);
 }
 
 BOOL CArticleWindow::ShowNotice(const CLIENT_NOTICE* pNotice)

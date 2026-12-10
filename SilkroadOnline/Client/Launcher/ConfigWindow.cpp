@@ -575,14 +575,12 @@ BOOL CConfigWindow::OnEraseBkgnd(CDC* pDC)
 void CConfigWindow::OnDestroy()
 {
     CDialog::OnDestroy();
-    // Only the background's bitmap is selected back (see CreateBufferDC for the back buffer).
-    m_dcBg.SelectObject(m_pOldBitmapBg);
     DeleteObject(m_hFont);
     m_bmp14C.DeleteObject();
     m_bmp15C.DeleteObject();
     m_bmp154.DeleteObject();
-    m_dcBack.DeleteDC();
-    m_dcBg.DeleteDC();
+    DeleteMemDC(m_dcBack);
+    DeleteMemDC(m_dcBg);
     DeleteWindowObject(m_pSoundOn);
     DeleteWindowObject(m_pSoundOff);
     DeleteWindowObject(m_pResolution);
