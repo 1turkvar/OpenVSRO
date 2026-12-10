@@ -353,10 +353,11 @@ void CMap::OnTimeChanged(BOOL bForced)
         for (RegionMap::iterator it = pRegions->begin(); it != pRegions->end(); ++it)
             it->second->WriteTime(1, pMsg);
         pMsg->m_wReadPos = pMsg->m_wWritePos;
-        g_pBSNet->ReleaseMsg(pMsg);
-        // BUG(GS-910): the reference count is read after the message went back to the pool.
-        if (pMsg->m_lRefCount)
+        // The message must be ours alone; its reference count is read before the release (the
+        // binary reads it after the message went back to the pool).
+        if (pMsg->m_lRefCount != 1)
             BSAssertFail();
+        g_pBSNet->ReleaseMsg(pMsg);
         return;
     }
 
