@@ -496,8 +496,9 @@ int CIDecoSkill::BeginSkillAction(DWORD dwInstanceId, CIGIDObject* pCaster, int 
             D3DXVECTOR3 vNode(0.0f, 0.0f, 0.0f);
             float       afModelPos[3];
             ComputeAttachWorldPosition(m_pCaster, SSkillEffectTarget::ColumnA(pAimPhase), &wRegion, &vNode, 0, 0.0f);
-            // BUG(CL-1969): the caster's height is measured against the target's ride when it has one.
-            CICharactor* pRide = pTargetChar->GetRideObject();
+            // The caster's height against the caster's ride, when he has one (the original takes the
+            // target's ride).
+            CICharactor* pRide = m_pCaster->GetRideObject();
             const float* pfCasterModel = ModelOf(pRide ? pRide : static_cast<CIObject*>(m_pCaster))->GetPosition(afModelPos);
             const float fCasterHeight = vNode.y - pfCasterModel[1];
             ComputeAttachWorldPosition(pTargetChar, SSkillEffectTarget::ColumnB(pAimPhase), &wRegion, &vNode, 1, 0.0f);
@@ -1289,15 +1290,8 @@ void CIDecoSkill::ExecuteSkillEffectCommands(const SSkillEffectPhaseGroup* pGrou
                 }
                 if (bSounds)
                 {
-                    // BUG(CL-1970): the start / end sounds play here and again in PlaySkillSounds below.
-                    if (pPhase->pSound98)
-                        g_pSoundBody->PlayOneShotSound(*pPhase->pSound98,
-                                                       reinterpret_cast<const Vector3*>(&m_pCaster->m_vWorldPos),
-                                                       kSoundScale);
-                    if (pPhase->pSound9C)
-                        g_pSoundBody->PlayOneShotSound(*pPhase->pSound9C,
-                                                       reinterpret_cast<const Vector3*>(&m_pCaster->m_vWorldPos),
-                                                       kSoundScale);
+                    // The start / end sounds play in PlaySkillSounds below (the original also plays
+                    // them here directly, so they sound twice).
                     if (pPhase->byType == ATTACH_PLACED)
                         UpdateAttachedEffectTransform(&effect);
                 }

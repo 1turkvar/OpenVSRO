@@ -396,19 +396,19 @@ float ApproachAngle(float fCurrent, float fTarget, float fStep)
         return fTarget;
     const float fDistance = fDelta < 0.0f ? fDelta * -1.0f : fDelta;
 
-    // BUG(CL-1972): the "close enough" tests compare fStep with the signed fDelta, so a target below the
-    // current angle (fDelta < 0) is always reached at once instead of turned to step by step.
+    // The "close enough" tests use the distance (the original compares fStep with the signed fDelta, so
+    // a target below the current angle is reached at once).
     float fResult;
     if (fDistance > kPi)
     {
         // The short way crosses 0 / 2*PI.
-        if (fStep >= kTwoPi - fDistance || fStep >= fDelta)
+        if (fStep >= kTwoPi - fDistance)
             return fTarget;
         fResult = fDelta > 0.0f ? fCurrent - fStep : fCurrent + fStep;
     }
     else
     {
-        if (fStep >= fDelta)
+        if (fStep >= fDistance)
             return fTarget;
         fResult = fDelta <= 0.0f ? fCurrent - fStep : fCurrent + fStep;
     }

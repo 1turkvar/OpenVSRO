@@ -9008,8 +9008,8 @@ void CGInterface::OnTimer(DWORD dwTimerId)
             --m_dwCountdownValue;
         if ( !m_dwCountdownValue )
             KillTimer(TIMER_FORTRESS_REVIVE);
-        // BUG(CL-1979): the notice tests the logout countdown (+0x3A0), not the revive count.
-        if ( (int)m_dwCountdownDeadline > 0 )
+        // The original tests the logout countdown (+0x3A0) here.
+        if ( (int)m_dwCountdownValue > 0 )
         {
             swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_FORT_REVIVE_COUNT")->c_str(),
                        m_dwCountdownValue);
