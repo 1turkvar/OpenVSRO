@@ -675,11 +675,14 @@ void CICPlayer::OnTimer(DWORD dwTimerId)
                 break;
             pObject->m_fDistanceToPlayer = Distance(vPlayer, pObject->m_vWorldPos);
             DWORD dwKey = (DWORD)(__int64)(pObject->m_fDistanceToPlayer * 10.0);
-            g_distanceToPlayerIndex.InsertKey(dwKey)->value = pObject->m_dwEntityId;     // 0x84A350
+            // A full index takes no more nodes (InsertKey gives NULL).
+            if (fast_multi_map<DWORD, DWORD>::SNode* pNode = g_distanceToPlayerIndex.InsertKey(dwKey))  // 0x84A350
+                pNode->value = pObject->m_dwEntityId;
 
             pObject->m_fLodDistance = Distance(vCamera, pObject->m_vWorldPos);
             dwKey = (DWORD)(__int64)(pObject->m_fLodDistance * 10.0);
-            g_distanceToCameraIndex.InsertKey(dwKey)->value = pObject->m_dwEntityId;
+            if (fast_multi_map<DWORD, DWORD>::SNode* pNode = g_distanceToCameraIndex.InsertKey(dwKey))
+                pNode->value = pObject->m_dwEntityId;
         }
         g_GlobalObj.m_bManyCharacters = CharLink::ms_nCount >= kCrowdCharacterCount;
         return;

@@ -113,7 +113,9 @@ void CPSilkroad::OnTimer(DWORD dwTimerId)
         if ( pObject->IsExactKindOf(&g_CICScriptObjRuntimeClass) )
             pObject->m_bVisible = pObject->m_fLodDistance <= kScriptObjVisibleRange;
         DWORD dwKey = (DWORD)(__int64)(pObject->m_fLodDistance * 10.0);
-        g_distanceToCameraIndex.InsertKey(dwKey)->value = pObject->m_dwEntityId;       // 0x84A350
+        // A full index takes no more nodes (InsertKey gives NULL).
+        if ( fast_multi_map<DWORD, DWORD>::SNode* pNode = g_distanceToCameraIndex.InsertKey(dwKey) )  // 0x84A350
+            pNode->value = pObject->m_dwEntityId;
     }
     g_GlobalObj.m_bManyCharacters = CharLink::ms_nCount >= kCrowdCharacterCount;
 }

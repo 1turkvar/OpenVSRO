@@ -179,14 +179,16 @@ public:
     }
 
     // A new node of key, the tree rebalanced; its value is the caller's to set. NULL when the key is
-    // there already and duplicates are not allowed.
-    // BUG(CL-1066): with the arena full AllocateNode gives NULL and the node is written through it.
+    // there already and duplicates are not allowed, or when the arena is full (the original writes
+    // the node through the NULL of AllocateNode).
     SNode* InsertKey(const K& key)
     {
         SNode* pParent = m_pRoot;
         if ( !pParent )
         {
             SNode* pRoot = AllocateNode();
+            if ( !pRoot )
+                return NULL;
             InitNode(pRoot, NULL, key);
             m_pRoot = pRoot;
             return pRoot;
@@ -198,6 +200,8 @@ public:
                 if ( !pParent->pRight )
                 {
                     SNode* pNode = AllocateNode();
+                    if ( !pNode )
+                        return NULL;
                     InitNode(pNode, pParent, key);
                     pParent->pRight = pNode;
                     RebalanceAfterInsert(pParent, GROW_RIGHT);
@@ -213,6 +217,8 @@ public:
             pParent = pParent->pLeft;
         }
         SNode* pNode = AllocateNode();
+        if ( !pNode )
+            return NULL;
         InitNode(pNode, pParent, key);
         pParent->pLeft = pNode;
         RebalanceAfterInsert(pParent, GROW_LEFT);

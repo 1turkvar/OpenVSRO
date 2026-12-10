@@ -6361,9 +6361,9 @@ void SWorld::CollectVisibleWorldBlocks(float fX, float fY, float fZ)
 
         IDirect3DVertexBuffer9* pVertexBuffer = pBlock->pVertexBuffer->GetVertexBuffer();
         SBlockGridVertex* pVertices;
-        // BUG(CL-1067): only the first 1536 bytes (64 vertices) are locked; the edges written reach
-        // the whole 289-vertex grid.
-        pVertexBuffer->Lock(0, 1536, reinterpret_cast<void**>(&pVertices), D3DLOCK_NOSYSLOCK);
+        // The whole buffer is locked: the edges written reach the whole 289-vertex grid (the
+        // original locks the first 1536 bytes, 64 vertices).
+        pVertexBuffer->Lock(0, 0, reinterpret_cast<void**>(&pVertices), D3DLOCK_NOSYSLOCK);
         int nStep = 1 << pBlock->byLayer;
         const SBlockMapData& mapData = pBlock->mapData;
         if ( byStitchMask & 1 )     // x - 1: column 0
