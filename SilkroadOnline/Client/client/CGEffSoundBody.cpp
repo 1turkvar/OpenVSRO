@@ -706,8 +706,6 @@ int CGEffSoundBody::PlayLoopingSound(const LString& strFile, const Vector3* pPos
 }
 
 // slot 14 0xA730E0
-// BUG(CL-1057): the sound is looked up with CSoundCache::Acquire, and the reference is never given
-// back.
 int CGEffSoundBody::StopNamedSound(const LString& strFile, int /*nUnused1*/, int /*nUnused2*/)
 {
     if ( m_lMasterVolume == VOLUME_MUTE )
@@ -716,6 +714,7 @@ int CGEffSoundBody::StopNamedSound(const LString& strFile, int /*nUnused1*/, int
     if ( !pSound )
         return 0;
     pSound->Stop();
+    m_soundCache.Release(strFile);   // the reference Acquire took
     return 1;
 }
 

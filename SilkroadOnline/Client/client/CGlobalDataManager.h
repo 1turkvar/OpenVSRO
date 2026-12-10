@@ -665,7 +665,7 @@ public:
     LMap<DWORD, CWorldMap_MapInfo*>::Type           m_mapWorldMapInfo;          // +1CC worldmap_mapinfo WLocalmap
     LMap<DWORD, CWorldMap_LocalInfo*>::Type         m_mapWorldMapLocalInfo;     // +1D8 worldmap_localinfo.txt
     LMap<DWORD, CWorldMap_InstanceInfo*>::Type      m_mapWorldMapInstanceInfo;  // +1E4 worldmap_instanceinfo.txt
-    LMap<DWORD, SSiegeFortressReward*>::Type        m_mapSiegeFortressReward;   // +1F0 siegefortressreward.txt by fortress ID (never freed)
+    LMap<DWORD, SSiegeFortressReward*>::Type        m_mapSiegeFortressReward;   // +1F0 siegefortressreward.txt by fortress ID
     LHashMap<LWString, DWORD>::Type                 m_hashSiegeFortressRewardId; // +1FC its names -> id
     LMap<DWORD, CWorldMap_DungeonMapInfo*>::Type    m_mapWorldMapDungeonInfo;   // +224 worldmap_mapinfo Dungeonmap
     LHashMap<LWString, WORD>::Type                  m_hashEventWord;            // +230 eventword.txt
@@ -747,7 +747,7 @@ public:
     LList<SForceAddObject*>::Type                   m_listForceAddObject;       // +5FC force_addobject.txt
     LList<void*>::Type                              m_list608;                  // +608
     LMap<DWORD, SObjectVariant>::Type               m_mapObjectVariant;         // +614 data type 65 (ParseObjectVariant)
-    LList<SMagicOptionAssign*>::Type                m_listMagicOptionAssign;    // +620 magicoptionassign.txt (never freed)
+    LList<SMagicOptionAssign*>::Type                m_listMagicOptionAssign;    // +620 magicoptionassign.txt
     LMap<BYTE, LVector<LWString>::Type>::Type       m_mapHwanLevel;             // +62C hwanleveldata.txt
     LMap<DWORD, LVector<SItemReferenceEntry>::Type*>::Type m_mapSpecialItemRefs; // +638 BuildSpecialItemIndex
     LHashMap<LWString, SNpcCustomizationRecord*>::Type m_hashNpcCustomization; // +644 event_npc_look.txt

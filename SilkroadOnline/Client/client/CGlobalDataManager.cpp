@@ -862,10 +862,12 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
         case 34:
             if (ReadIntColumn(pLine))
             {
-                // BUG(CL-1060): only the record inside the object is filed; the object itself leaks.
-                CStallNetworkData* pGroup = new CStallNetworkData;
-                WORD wTidGroup = pGroup->ReadTidGroupMap(pLine, &separators);
-                m_mapFmnTidGroup.insert(std::make_pair(wTidGroup, pGroup->GetTidGroupData()));
+                // The row is read through a CStallNetworkData; only a copy of its record is filed.
+                CStallNetworkData group;
+                WORD wTidGroup = group.ReadTidGroupMap(pLine, &separators);
+                SFmnTidGroupMapRecord* pRecord = new SFmnTidGroupMapRecord(*group.GetTidGroupData());
+                if (!m_mapFmnTidGroup.insert(std::make_pair(wTidGroup, pRecord)).second)
+                    delete pRecord;
             }
             break;
 
@@ -2262,9 +2264,7 @@ namespace
     }
 }
 
-// 0x94DC00. BUG(CL-1063): the skill-id vectors of +0x190, the siege fortress rewards (+0x1F0), the
-// magic option assignments (+0x620) and the maps +0x19C..+0x1B4 / +0x5xx are not released here (the
-// destructor frees only their nodes).
+// 0x94DC00. The plain value maps (+0x19C..+0x1B4, +0x5xx, ...) are left to the destructor.
 void CGlobalDataManager::ReleaseAllData()
 {
     // The mastery slot tables first: their count is the mastery map's size.
@@ -2313,6 +2313,13 @@ void CGlobalDataManager::ReleaseAllData()
     DeleteMapValues(m_mapMessageTip);
 
     DeleteMapValues(m_mapSkillIdsByGroup);
+    DeleteMapValues(m_mapSkillIdsByMastery);
+    DeleteMapValues(m_mapSiegeFortressReward);
+    DeleteMapValues(m_mapSpecialItemRefs);
+    for (LList<SMagicOptionAssign*>::Type::iterator it = m_listMagicOptionAssign.begin();
+         it != m_listMagicOptionAssign.end(); ++it)
+        delete *it;
+    m_listMagicOptionAssign.clear();
     for (LMap<WORD, LVector<CSkillGroupData*>::Type*>::Type::iterator it = m_mapSkillGroups.begin();
          it != m_mapSkillGroups.end(); ++it)
     {
@@ -2341,6 +2348,7 @@ void CGlobalDataManager::ReleaseAllData()
     DeleteMapValues(m_mapMallHotItem);
     DeleteMapValues(m_mapLevelGold);
     DeleteMapValues(m_mapFmnCategoryTree);
+    DeleteMapValues(m_mapFmnTidGroup);
     DeleteMapValues(m_mapSiegeFortress);
     DeleteMapValues(m_mapEventZone);
     DeleteMapValues(m_mapStructure);
