@@ -327,9 +327,7 @@ void CIFPlayerInfo::UpdateChildrenAndOrder()
     const SLevelRecord* pJobLevel = g_GlobalDataManager.GetLevelData(pPlayer->GetJobLevel());
     m_pJobIcon->SetPrimaryTextureName(LString(job.pszIcon), 0, 0);
     const int nJobExpNeeded = JobExpOfType(pJobLevel, byJobType);
-    // BUG(CL-2186): a country other than 0 / 1 leaves the name key unset (the original formats an
-    // uninitialized buffer).
-    wchar_t szNameKey[256] = L"";
+    wchar_t szNameKey[256] = L"";   // empty for a country other than 0 / 1
     const BYTE byCountry = pPlayer->GetEffectiveReferenceData()->byCountry;
     if ( byCountry <= 1 )
         swprintf_s(szNameKey, 256, job.apszNameFormat[byCountry], pPlayer->GetJobLevel());

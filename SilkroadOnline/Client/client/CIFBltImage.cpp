@@ -180,8 +180,7 @@ char CIFBltImage::UploadMonochromeBitmap(const BYTE* pBits, size_t /*nSize*/)
         for ( int nColumn = 0; nColumn < m_nWidth; ++nColumn )
         {
             const int nBit = nColumn + nRow * m_nWidth;
-            // BUG(CL-2225): the bit inside the byte is taken from the column, not from nBit.
-            pPixels[nColumn] = ( pBits[nBit / 8] & (1 << (nColumn % 8)) ) ? PIXEL_SET : PIXEL_CLEAR;
+            pPixels[nColumn] = ( pBits[nBit / 8] & (1 << (nBit % 8)) ) ? PIXEL_SET : PIXEL_CLEAR;
         }
     }
     m_pTexture->UnlockRect(0);
