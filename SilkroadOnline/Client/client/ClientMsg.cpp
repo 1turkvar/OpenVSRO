@@ -10,7 +10,6 @@
 // 0x832C60
 void __stdcall ReleaseMessageStream(CMsgStreamBuffer* pStream)
 {
-    // BUG(CL-0967): the original returns an uninitialized eax when pStream is NULL (its callers ignore it).
     if (pStream)
         delete pStream;             // scalar deleting destructor, flags = 1
 }
