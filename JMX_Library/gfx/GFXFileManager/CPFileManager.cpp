@@ -1325,9 +1325,6 @@ int CPFileManager::GetOpenFileCount()
 // 0x1000B260
 HANDLE CPFileManager::OpenFindData(FM_FIND_DATA* pData)
 {
-    // BUG(GFX-004): the id is taken (inserted into m_openFiles) before the type is checked, so
-    // a refused record leaves an unused entry behind.
-    int nId = NewFileId();
     if (pData->byType != PACK_OBJ_FILE)
     {
         if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesNotAFile, "false"))
@@ -1335,7 +1332,7 @@ HANDLE CPFileManager::OpenFindData(FM_FIND_DATA* pData)
         return INVALID_HANDLE_VALUE;
     }
 
-    // BUG(GFX-003): m_pInfo->nOpenFiles is not counted (Close decrements it); qwDirPos unset.
+    int nId = NewFileId();
     SOpenFile& file = m_openFiles[nId];
     file.bWrite = 0;
     file.qwEntryPos = pData->qwEntryPos;
@@ -1343,6 +1340,8 @@ HANDLE CPFileManager::OpenFindData(FM_FIND_DATA* pData)
     file.dwSize = pData->dwSize;
     file.qwCursor = pData->qwDataPos;
     file.dwCapacity = pData->dwSize;
+    file.qwDirPos = m_qwCurDirPos;
+    ++m_pInfo->nOpenFiles;
     return FilesIdToHandle(nId);
 }
 

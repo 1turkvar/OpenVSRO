@@ -35,10 +35,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [FWAPP-003](FWAPP-003.md) | Server app | wrong | Private-address test compares bit subsets instead of prefixes |
 | [FWAPP-011](FWAPP-011.md) | Server app | wrong | The patch-file directory is formatted but never appended |
 | [FWUTIL-007](FWUTIL-007.md) | Date/time | wrong | Local smalldatetime ignores daylight saving time |
-| [GFX-001](GFX-001.md) | GFXFileManager | crash | `InitExePath` copies the whole command line into a MAX_PATH buffer; long command lines crash the host |
-| [GFX-002](GFX-002.md) | GFXFileManager | crash | A full shared container table leaves `m_pInfo` NULL; the first file open writes through it |
-| [GFX-003](GFX-003.md) | GFXFileManager | minor | The shared open-file counter drifts (`OpenFindData` does not count; slots are not reset) |
-| [GFX-004](GFX-004.md) | GFXFileManager | wrong | `OpenFindData` leaves an uninitialised open-file entry behind when it refuses a record |
 | [GFX-005](GFX-005.md) | GFXFileManager | minor | `OpenFile` reports an unknown access mode as a missing folder |
 | [GFX-006](GFX-006.md) | GFXFileManager | crash | `GetFileName` picks the name by the current lock state; garbage or freed name pointer |
 | [GFX-007](GFX-007.md) | GFXFileManager | minor | The page cache holds one page more than its limit |
