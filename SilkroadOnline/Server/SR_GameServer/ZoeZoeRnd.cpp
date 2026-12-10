@@ -6463,7 +6463,8 @@ BOOL CGCharSkillBlock::LearnDefaultSkills(CGObjChar* pChar)
     return TRUE;
 }
 
-// sub_59AC40
+// sub_59AC40. A skill whose ID is in the map already goes back to its pool (the binary keeps it
+// taken).
 void CGCharSkillBlock::AddHarmonySkills()
 {
     for (std::list<RefSkill*>::iterator it = g_listHarmonySkill.begin();
@@ -6473,7 +6474,8 @@ void CGCharSkillBlock::AddHarmonySkills()
         pSkill->dw08 = 0;
         pSkill->byState = 3;
         pSkill->pSkill = *it;
-        m_mapSkill.insert(std::make_pair((DWORD)Row(*it)->ID, pSkill));
+        if (!m_mapSkill.insert(std::make_pair((DWORD)Row(*it)->ID, pSkill)).second)
+            Skill::sSkill::Delete(&pSkill);
     }
 }
 
@@ -7438,7 +7440,8 @@ void CGCharSkillBlock::EngagePassiveSkills()
 
 // sub_5A1C10 (skill ID in eax, block pushed; CSocketOptionOP::PutonTheBindingItem): the skill
 // of a binding option: a skill entry in state 3 without record joins m_mapSkill (map::insert:
-// an entry of the ID already there stays, the new one stays taken in its pool), a
+// an entry of the ID already there stays, the new one goes back to its pool; the binary keeps it
+// taken), a
 // passive skill is engaged (event 3), then RebuildSkillLists. 0 for an unknown ID, else 1.
 int CGCharSkillBlock::GrantSkill(DWORD dwSkillID)
 {
@@ -7449,7 +7452,8 @@ int CGCharSkillBlock::GrantSkill(DWORD dwSkillID)
     pSkill->dw08 = 0;
     pSkill->byState = 3;
     pSkill->pSkill = pRef;
-    m_mapSkill.insert(std::make_pair(dwSkillID, pSkill));
+    if (!m_mapSkill.insert(std::make_pair(dwSkillID, pSkill)).second)
+        Skill::sSkill::Delete(&pSkill);
     if (!Row(pRef)->Basic_Activity)
     {
         Skill::sSkillActor* pAction = Skill::sSkillActor::New();
@@ -8104,7 +8108,14 @@ BOOL CGCharSkillBlock::LoadPCSkills(CDBRecordList* pSkillList, CGObjChar* pOwner
         if (pSkill->pSkill)
         {
             pSkillList->pop_front();
-            m_mapSkill.insert(std::make_pair((DWORD)pRecord->SkillID, pSkill));
+            // A duplicate SkillID row goes back to its table with its skill entry (the binary
+            // keeps both taken).
+            if (!m_mapSkill.insert(std::make_pair((DWORD)pRecord->SkillID, pSkill)).second)
+            {
+                Skill::sSkill::Delete(&pSkill);
+                if (pRecord->GetOwner())
+                    pRecord->GetOwner()->FreeRecord(pRecord);
+            }
         }
         else
         {

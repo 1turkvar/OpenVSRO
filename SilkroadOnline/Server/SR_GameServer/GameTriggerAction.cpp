@@ -278,8 +278,12 @@ void CGameTriggerVariable::LoadOfTrigger(int nTriggerID, GameTriggerVariableMap*
         if (!TriggerString_Equals(pRow->Type.c_str(), pszScope))
             continue;
         CGameTriggerVariable* pVariable = PoolObject_Alloc<CGameTriggerVariable>();
+        // A variable whose Init fails goes back to its pool (the binary keeps it taken).
         if (pVariable->Init(pRow) != 1)
+        {
+            pVariable->Release();
             continue;
+        }
         // A second variable of the same CodeName128 is not inserted and goes back to its pool.
         if (!pMap->insert(GameTriggerVariableMap::value_type(pRow->CodeName128, pVariable)).second)
             pVariable->Release();
