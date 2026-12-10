@@ -62,9 +62,14 @@ SEESourceRecord* CEESourceList::AddSource(const char* name, BYTE byOption)
     {
         for (LList<SEESourceRecord*>::Type::iterator it = m_sources.begin(); it != m_sources.end(); ++it)
         {
-            // BUG(CL-2047): the new record (and its parameter) is leaked when the unique type is found.
+            // The unique type is there: the new record goes (released as the destructor releases them).
             if ((*it)->m_pType->m_name.compare(name) == 0)
+            {
+                if (pRecord->m_pParam)
+                    free(pRecord->m_pParam);
+                free(pRecord);
                 return *it;
+            }
         }
     }
 
@@ -94,9 +99,14 @@ SEESourceRecord* CEESourceList::AddSourceWithRange(const char* name, BYTE byOpti
     {
         for (LList<SEESourceRecord*>::Type::iterator it = m_sources.begin(); it != m_sources.end(); ++it)
         {
-            // BUG(CL-2047): as in AddSource; the existing record keeps its old range.
+            // As in AddSource; the existing record keeps its old range.
             if ((*it)->m_pType->m_name.compare(name) == 0)
+            {
+                if (pRecord->m_pParam)
+                    free(pRecord->m_pParam);
+                free(pRecord);
                 return *it;
+            }
         }
     }
 
