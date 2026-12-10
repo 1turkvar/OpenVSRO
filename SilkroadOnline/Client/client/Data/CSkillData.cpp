@@ -2200,8 +2200,8 @@ static int          s_nParamIndex  = 1;
 static const DWORD* s_pParamCursor = NULL;
 
 // 0x9BBCA0. Every code points its slot at the value after it and moves the position over its
-// values; a zero is skipped. BUG(CL-1604): a nonzero value that is not a known code (or a 'getv'
-// with an unknown tag) does not move the position, and the scan never ends.
+// values; a zero is skipped, and so is a nonzero value that is not a known code (or a 'getv' with an
+// unknown tag; the original does not move the position there, and the scan never ends).
 void BindSkillParameterPointers(CSkillData* pSkill)
 {
     SSkillParamPointers& params = pSkill->m_params;
@@ -2251,6 +2251,11 @@ void BindSkillParameterPointers(CSkillData* pSkill)
                 nIndex += 2;
                 pCursor += 2;
             }
+            else
+            {
+                ++nIndex;
+                ++pCursor;
+            }
         }
         else if (const SParamBinding* pBinding = FindParamBinding(dwCode))
         {
@@ -2263,6 +2268,11 @@ void BindSkillParameterPointers(CSkillData* pSkill)
             }
             nIndex += pBinding->nAdvance;
             pCursor += pBinding->nAdvance;
+        }
+        else
+        {
+            ++nIndex;
+            ++pCursor;
         }
     }
     s_nParamIndex  = nIndex;

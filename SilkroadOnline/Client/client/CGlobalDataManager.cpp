@@ -272,7 +272,8 @@ namespace
 
     // 0x745100 (index ReadCategoryHierarchy; thiscall on the tree): one refgachatreeforclientuidata
     // row with a nonzero service byte. A new category takes the row's TypeID and name; the item is
-    // filed in its category (BUG(CL-1602): a second item of an ID replaces the first, which leaks).
+    // filed in its category (a second item of an ID replaces the first, which is freed; the original
+    // leaks it).
     void ReadCategoryHierarchy(CGlobalDataManager::GhachaTree* pTree, CStringProcessW* pLine,
                                STRING_SEPARATORS_W* pSeparators)
     {
@@ -311,7 +312,9 @@ namespace
         pItem->wTypeID = wTypeID;
         pItem->strName = strItemName;
         pItem->byValue24 = byValue;
-        pCategory->mapItems[dwItemID] = pItem;
+        SGhachaTreeItem*& rpSlot = pCategory->mapItems[dwItemID];
+        delete rpSlot;
+        rpSlot = pItem;
     }
 }
 
@@ -1772,8 +1775,15 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
                 pEntry->n64MakePrice = ReadIntColumn(pLine);
                 pEntry->dwMakeGP     = (DWORD)ReadIntColumn(pLine);
                 pEntry->dwMakeMinutes = (DWORD)ReadIntColumn(pLine);
-                // BUG(CL-1602): an unknown item ID is dereferenced (GetItemData asserts and returns NULL).
-                bool bTypeId3332 = GetItemData(pEntry->dwItemID)->IsTypeId_3_3_3_2();
+                // A row of an unknown item is skipped (GetItemData asserts and returns NULL; the
+                // original reads through it).
+                const SItemRecord* pForgeItem = GetItemData(pEntry->dwItemID);
+                if (!pForgeItem)
+                {
+                    delete pEntry;
+                    break;
+                }
+                bool bTypeId3332 = pForgeItem->IsTypeId_3_3_3_2();
                 LMap<DWORD, SSiegeItemForgeRecord*>::Type::iterator it = m_mapSiegeItemForge.find(pEntry->dwFortressID);
                 if (it == m_mapSiegeItemForge.end())
                 {
@@ -1816,8 +1826,8 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
             if (ReadIntColumn(pLine))
             {
                 // The record of column 3 gets the slot of column 4 (column 2 in it); every row makes
-                // a level record for column 2 (BUG(CL-1602): a second one for a known key is not filed
-                // and leaks).
+                // a level record for column 2 unless the key has one (the original makes a second
+                // one, which is not filed and leaks).
                 DWORD dwLevelKey   = (DWORD)ReadIntColumn(pLine);
                 DWORD dwAbilityKey = (DWORD)ReadIntColumn(pLine);
                 BYTE  byIndex      = (BYTE)ReadIntColumn(pLine);
@@ -1836,7 +1846,8 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
                     pRecord->SetSlot(&slot, byIndex);
                     m_mapItemOptAbility.insert(std::make_pair(dwAbilityKey, pRecord));
                 }
-                m_mapItemOptLevel.insert(std::make_pair(dwLevelKey, new SItemOptLevelRecord));
+                if (m_mapItemOptLevel.find(dwLevelKey) == m_mapItemOptLevel.end())
+                    m_mapItemOptLevel.insert(std::make_pair(dwLevelKey, new SItemOptLevelRecord));
             }
             break;
 
@@ -3465,8 +3476,8 @@ void CGlobalDataManager::RebuildSkillLinks(SPlayerSkillLists* pLists)
     BuildSkillChains();
 }
 
-// 0x9509B0. BUG(CL-1600): the line of a required skill group and the slot table of a required
-// skill's mastery are used without a check (no learnable skill in that group / no such mastery).
+// 0x9509B0. A required skill group without a learnable skill and a required skill whose mastery has
+// no slot table are skipped (the original uses them unchecked).
 void CGlobalDataManager::BuildSkillLevelLinks()
 {
     // The learnable skills by group.
@@ -3511,7 +3522,10 @@ void CGlobalDataManager::BuildSkillLevelLinks()
             {
                 if (!pRecord->adwReqLearnSkill[nReq])
                     continue;
-                SkillsById* pLine = lines.find(pRecord->adwReqLearnSkill[nReq])->second;
+                SkillLines::iterator itLine = lines.find(pRecord->adwReqLearnSkill[nReq]);
+                if (itLine == lines.end())
+                    continue;
+                SkillsById* pLine = itLine->second;
                 for (SkillsById::iterator itReq = pLine->begin(); itReq != pLine->end(); ++itReq)
                 {
                     CSkillData* pRequired = itReq->second;
@@ -3520,7 +3534,7 @@ void CGlobalDataManager::BuildSkillLevelLinks()
                         continue;
                     pSkill->AddPreviousLevel(pRequired);
                     SMasterySlotTable* pTable = FindMasterySlotTable(pRequiredRecord->adwReqCommonMastery[0]);
-                    if (pTable->ContainsSkill(pRequiredRecord->dwID))
+                    if (pTable && pTable->ContainsSkill(pRequiredRecord->dwID))
                         pRequired->AddNextLevel(pSkill);
                 }
             }
@@ -3606,14 +3620,17 @@ CRefShopGroupData* CGlobalDataManager::FindShopGroupByNpcId(DWORD dwNpcId)
 }
 
 // 0x9413F0. NPC -> shop group -> shops -> tab groups -> tabs -> goods (up to the first empty slot)
-// -> package items. BUG(CL-1601): a special NPC without a shop group, and an item id without a
-// record, are dereferenced unchecked.
+// -> package items. A special NPC without a shop group and an item id without a record are skipped
+// (the original dereferences them unchecked).
 void CGlobalDataManager::AssignShopNpcIdsToItems()
 {
     for (size_t nNpc = 0; nNpc < m_vecSpecialNpc.size(); ++nNpc)
     {
         DWORD dwNpcId = *m_vecSpecialNpc[nNpc];
-        LVector<CRefShopdata*>::Type& vecShops = FindShopGroupByNpcId(dwNpcId)->GetData()->vecShops;
+        CRefShopGroupData* pShopGroup = FindShopGroupByNpcId(dwNpcId);
+        if (!pShopGroup)
+            continue;
+        LVector<CRefShopdata*>::Type& vecShops = pShopGroup->GetData()->vecShops;
         for (LVector<CRefShopdata*>::Type::iterator itShop = vecShops.begin(); itShop != vecShops.end(); ++itShop)
         {
             LVector<CRefShopTabGroupData*>::Type& vecTabGroups = (*itShop)->GetData()->vecTabGroups;
@@ -3629,7 +3646,11 @@ void CGlobalDataManager::AssignShopNpcIdsToItems()
                     {
                         CSOPackageItem::ItemVec& vecItems = *(*itGoods)->GetItems();
                         for (size_t i = 0; i < vecItems.size(); ++i)
-                            FindItemDataOnDemand(vecItems[i]->GetRefItemId())->GetRecord()->dwShopNpcID = dwNpcId;
+                        {
+                            CItemData* pItemData = FindItemDataOnDemand(vecItems[i]->GetRefItemId());
+                            if (pItemData)
+                                pItemData->GetRecord()->dwShopNpcID = dwNpcId;
+                        }
                     }
                 }
             }
