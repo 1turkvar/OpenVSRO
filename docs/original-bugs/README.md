@@ -300,8 +300,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3995](GS-3995.md) | SR_GameServer quest | wrong | The Hwan soldier OnUpdate end check stops at the first user that keeps the instance |
 | [CL-0969](CL-0969.md) | sro_client CResourceMgr | leak | CreateCompoundFromResource leaks the compound when +0xA4 init fails |
 | [CL-0973](CL-0973.md) | sro_client CClientProcess | wrong | Initialize reports success even when the timer fails |
-| [CL-0974](CL-0974.md) | sro_client CClientProcess | crash | OnMsg_1004 progress divide has no zero-size guard |
-| [CL-0975](CL-0975.md) | sro_client CClientProcess | crash | OnMsg_1005 progress divide has no zero-count guard |
 | [CL-0976](CL-0976.md) | sro_client CClientProcess | wrong | OnMsg_600D mishandles out-of-order massive parts |
 | [CL-0977](CL-0977.md) | sro_client CClientProcess | wrong | OnMsg_200F notifies through a buggy peer removal |
 | [CL-0978](CL-0978.md) | sro_client CClientProcess | crash | OnMsg_2013 dereferences the message with no null guard |

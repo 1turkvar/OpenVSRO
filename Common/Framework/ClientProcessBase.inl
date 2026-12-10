@@ -306,9 +306,11 @@ void CClientProcessBase<TDerived, TData>::OnMsg_1004(CMsg* pMsg, ServerFramework
     DWORD dwValue;
     DWORD dwReceived;
     *pMsg >> dwValue >> dwReceived;
-    // BUG(CL-0974): no guard against an empty file.
-    g_ClientNetShared.byFilePercent =
-        (BYTE)(100 * dwReceived / g_ClientNetShared.pCurrentFile->dwSize);
+    // An empty file shows 0 and the percentage stays within 100 (the original divides by zero
+    // and wraps 100 * dwReceived).
+    DWORD dwSize = g_ClientNetShared.pCurrentFile->dwSize;
+    unsigned __int64 nPercent = dwSize ? 100ui64 * dwReceived / dwSize : 0;
+    g_ClientNetShared.byFilePercent = (BYTE)(nPercent > 100 ? 100 : nPercent);
     Notify(CLIENT_WM_DOWNLOAD_PROGRESS, 0, (LPARAM)&g_ClientNetShared);
 }
 
@@ -373,9 +375,9 @@ void CClientProcessBase<TDerived, TData>::OnMsg_1005(CMsg* pMsg, ServerFramework
         FILE_TRANS_ENTRY* pNext = NULL;
         if (mgr.m_RecvQueue.size())
             pNext = &mgr.m_RecvQueue.front();
-        // BUG(CL-0975): no guard against a zero file count.
-        g_ClientNetShared.byTotalPercent =
-            (BYTE)(100 * g_ClientNetShared.dwFilesDone / g_ClientNetShared.dwFileCount);
+        // A zero file count shows 0 (the original divides by zero).
+        g_ClientNetShared.byTotalPercent = g_ClientNetShared.dwFileCount
+            ? (BYTE)(100 * g_ClientNetShared.dwFilesDone / g_ClientNetShared.dwFileCount) : 0;
         g_ClientNetShared.pCurrentFile->dwReceivedSize = dwSize;
         g_ClientNetShared.pCurrentFile = (CLIENT_PATCH_FILE*)pNext->pSource;
         g_ClientNetShared.byFilePercent = 0;
