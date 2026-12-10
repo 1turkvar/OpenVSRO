@@ -3745,11 +3745,10 @@ void CGlobalDataManager::SetFortressStateFlag(BYTE byFlag, BOOL bSet)
 {
     for (LMap<DWORD, BYTE>::Type::iterator it = m_mapFortressState.begin(); it != m_mapFortressState.end(); ++it)
     {
-        // BUG(CL-1958): clearing toggles the bits (XOR), so a bit that was not set gets set.
         if (bSet)
             it->second |= byFlag;
         else
-            it->second ^= byFlag;
+            it->second &= (BYTE)~byFlag;
     }
 }
 
