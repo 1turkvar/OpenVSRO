@@ -746,14 +746,19 @@ char CNIFWorldMap::OnMapButtonUp(int x, int y)
         if ( m_bShowMarkers9840 )
         {
             if ( SMapMarker* pMarker = FindPressedMarkerAt(&m_listMarkers9840, x, y) )
+            {
+                bSelected = true;
                 m_pSelectedMarker = pMarker;
+            }
         }
         if ( m_bShowAnimatedMarkers )
         {
             if ( SMapMarker* pMarker = FindPressedMarkerAt(&m_listAnimatedMarkers, x, y) )
+            {
+                bSelected = true;
                 m_pSelectedMarker = pMarker;
+            }
         }
-        // BUG(CL-2033): a gate selected above is dropped again unless a structure was selected.
         if ( !bSelected )
             m_pSelectedMarker = NULL;
         m_dwPressedMarkerId = 0;
