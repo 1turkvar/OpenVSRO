@@ -478,20 +478,20 @@ WORD CFleaMarket::SellFMarketItem(BYTE byIndex, CGObjPC* pBuyer)
         if (GetSingleton_CMainProcess()->PostJobToTask(pJob, pTask))
             return 1;
         pJob->ReturnToPool();                   // the job that could not be posted
+        LogPrintf(0x2000000,
+                  "SellFMarketItem(): failed to post AQ_ItemXChanger. both of participants will "
+                  "be logout! [CharDBIDs: %d, %d]",
+                  m_Trade.aSide[0].dwCharID, m_Trade.aSide[1].dwCharID);
     }
     else
     {
-        // BUG(GS-315): the failed initialisation is logged as a failed post as well.
+        // A failed initialisation is not logged as a failed post too (the binary logs both).
         LogPrintf(0x2000000,
                   "SellFMarketItem(): Failed To Initialize AQ_ItemXChanger. This stall session "
                   "will be terminated abnormaly! [CharDBIDs: %d, %d]",
                   m_Trade.aSide[0].dwCharID, m_Trade.aSide[1].dwCharID);
         pJob->ReturnToPool();
     }
-    LogPrintf(0x2000000,
-              "SellFMarketItem(): failed to post AQ_ItemXChanger. both of participants will be "
-              "logout! [CharDBIDs: %d, %d]",
-              m_Trade.aSide[0].dwCharID, m_Trade.aSide[1].dwCharID);
     m_pOwner->Disconnect(4);
     pBuyer->Disconnect(4);
     GetSingleton_CFMarketManager()->Close(m_Trade.dwContextID, 0x3C2F);
