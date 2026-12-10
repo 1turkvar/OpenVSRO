@@ -115,38 +115,40 @@ RefObjCommonRow* CReferenceData::PickTrapMonster(const std::string& strKey)
 // without the empty check of the other kinds.
 RefObjCommonRow* CReferenceData::PickEventItem(int nKey, BYTE byKind)
 {
-    // BUG(GS-2270): operator[] inserts the keys it looks at; an unknown kind asserts per key.
-    RefObjVector* pVec = NULL;
-    if (!byKind)
+    // The keys are looked up with find and an unknown kind asserts once (the binary's
+    // operator[] inserts every key it looks at, and an unknown kind asserts per key).
+    RefObjListByIDMap* pMap;
+    switch (byKind)
     {
-        pVec = &m_map9CC[(DWORD)nKey];
+    case 0:
+        pMap = &m_map9CC;
+        break;
+    case 1:
+        pMap = &m_map9D8;
+        break;
+    case 2:
+        pMap = &m_map9E4;
+        break;
+    case 3:
+        pMap = &m_map9F0;
+        break;
+    default:
+        BSAssertFail();
+        return NULL;
     }
-    else
+    RefObjVector* pVec;
+    for (;;)
     {
-        for (;;)
-        {
-            switch (byKind)
-            {
-            case 1:
-                pVec = &m_map9D8[(DWORD)nKey];
-                break;
-            case 2:
-                pVec = &m_map9E4[(DWORD)nKey];
-                break;
-            case 3:
-                pVec = &m_map9F0[(DWORD)nKey];
-                break;
-            default:
-                BSAssertFail();
-                break;
-            }
-            if (pVec && !pVec->empty())
-                break;
-            if (!nKey)
-                return NULL;
-            --nKey;
-        }
+        RefObjListByIDMap::iterator it = pMap->find((DWORD)nKey);
+        pVec = it != pMap->end() ? &it->second : NULL;
+        if (!byKind || (pVec && !pVec->empty()))
+            break;
+        if (!nKey)
+            return NULL;
+        --nKey;
     }
+    if (!pVec)
+        return NULL;
     if (pVec->empty())
         return NULL;
     unsigned int nIndex = (unsigned int)rand() % (unsigned int)pVec->size();

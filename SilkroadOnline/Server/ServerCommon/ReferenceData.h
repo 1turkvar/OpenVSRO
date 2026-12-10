@@ -1664,8 +1664,9 @@ public:
     // SR_GameServer 0x6BC3B0 (reference data in eax; key, kind pushed; the quest server's
     // random rows by kind): a random item of the BuildEventItemList lists. Kind 0 takes
     // m_map9CC[key] (NULL when empty); kinds 1 .. 3 take m_map9D8 / m_map9E4 / m_map9F0 and
-    // count the key down to the first non-empty list (NULL below key 0); another kind asserts on
-    // every step. operator[] adds the keys it looks at.
+    // count the key down to the first non-empty list (NULL below key 0); another kind asserts
+    // (NULL). The binary's operator[] adds the keys it looks at and asserts on every step for
+    // another kind; here the keys are only looked up.
     RefObjCommonRow* PickEventItem(int nKey, BYTE byKind);
     // CRefInstanceGenerator::FindServerEvent: NULL when there is none.
     RefServerEvent* FindServerEvent(DWORD dwID);
