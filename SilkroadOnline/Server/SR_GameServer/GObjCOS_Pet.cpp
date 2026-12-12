@@ -831,7 +831,8 @@ void CGObjCOS_GoldPet::Update(float fElapsed)
     m_fHungerLoss = m_fHungerLoss + fLoss;
     if (!(1.0f <= m_fHungerLoss))
         return;
-    DWORD dwLoss = (DWORD)(int)m_fHungerLoss;
+    // 0x4D5EB9 truncates to a qword and takes its low DWORD.
+    DWORD dwLoss = (DWORD)(__int64)m_fHungerLoss;
     m_fHungerLoss -= (float)dwLoss;
 
     if (dwLoss >= (WORD)pRecord->HGP)
