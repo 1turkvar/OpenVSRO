@@ -106,6 +106,11 @@ C_ASSERT(sizeof(SiegeFortressSubRecord) == 0x0C);
 struct SiegeFortressRequest : public SiegeFortressSubRecord
 {
 public:
+    ~SiegeFortressRequest() // 0x627B70
+    {
+        ResetForPool();
+    }
+
     // vf00 (0x627C40): PoolObject_Release (the double release logged and asserted).
     virtual void Release();                                                 // 0 (0x627C40)
 
@@ -142,6 +147,11 @@ public:
 struct SiegeFortressItemForge : public SiegeFortressSubRecord
 {
 public:
+    ~SiegeFortressItemForge() // 0x627BB0
+    {
+        ResetForPool();
+    }
+
     virtual void Release();                                                 // 0 (0x627EE0)
 
     CInstanceSiegeFortressItemForge* GetRecord() const
@@ -189,6 +199,11 @@ public:
 struct SiegeFortressBattleRecord : public SiegeFortressSubRecord
 {
 public:
+    ~SiegeFortressBattleRecord() // 0x627BD0
+    {
+        ResetForPool();
+    }
+
     virtual void Release();                                                 // 0 (0x628400)
 
     CInstanceSiegeFortressBattleRecord* GetRecord() const
@@ -221,6 +236,11 @@ public:
 struct SiegeFortressStoneState : public SiegeFortressSubRecord
 {
 public:
+    ~SiegeFortressStoneState() // 0x627BF0
+    {
+        ResetForPool();
+    }
+
     virtual void Release();                                                 // 0 (0x628760)
 
     CInstanceSiegeFortressStoneState* GetRecord() const
