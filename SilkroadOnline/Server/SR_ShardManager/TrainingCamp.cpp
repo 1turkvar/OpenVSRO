@@ -1349,6 +1349,8 @@ WORD CTrainingCampManager::OnApplyToRecruit(DWORD dwJID, DWORD dwOpcode, CMsg* p
     if (!pUser)
         return 2;
     trs_mentor_job* pJob = trs_mentor_job_Alloc();
+    if (!pJob)
+        return 2;
     WORD wResult;
     if ((WORD)dwOpcode != MSG_TRAINING_CAMP_APPLY_REQ)
     {

@@ -602,6 +602,8 @@ WORD CMessengerMgr::OnFriendAddRequest(DWORD dwRequesterJID, DWORD dwOpcode, CMs
         return 2;
 
     trs_messenger_job* pJob = trs_messenger_job_Alloc();
+    if (!pJob)
+        return 2;
     WORD wResult;
     if ((WORD)dwOpcode != MSG_FRIEND_ADD_REQ)
     {

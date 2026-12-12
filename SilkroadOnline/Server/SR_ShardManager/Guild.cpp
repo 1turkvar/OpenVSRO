@@ -2824,6 +2824,8 @@ WORD CGuildManager::OnGuildWarHostileRequest(DWORD dwJID, WORD wOpcode, CMsg* pM
     if (!pUser)
         return GUILD_ERR_FAILED;
     trs_guild_job* pJob = trs_guild_job::Alloc();
+    if (!pJob)
+        return GUILD_ERR_FAILED;
     if (wOpcode != 0x7112)
     {
         BSAssertFail();
