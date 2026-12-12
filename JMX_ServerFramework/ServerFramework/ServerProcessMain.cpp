@@ -328,13 +328,24 @@ void CServerProcessMain::OnMsg_A003(CMsg*, DWORD, DWORD, CMassiveMsg* pMassive)
     if (g_pSelfBody->wID == g_pSelfBody->pDivision->wGlobalManagerID)
     {
         CMsg* pInit = g_pBSNet->AllocMsg(FALSE);
+        if (!pInit)
+        {
+            CServerApp::PostQuit();
+            return;
+        }
         pInit->SetOpcode(SERVER_CONTROL_INIT_LOCAL_DATA);
         g_pServerApp->OnControlMsg(pInit);
         return;
     }
     COverlapJob_InitializeLocalData* pJob = COverlapJob_InitializeLocalData::Alloc();
+    if (!pJob)
+    {
+        CServerApp::PostQuit();
+        return;
+    }
     pJob->Init((CTask*)m_pOwner);
-    SendOverlapJob(pJob, NULL);
+    if (!SendOverlapJob(pJob, NULL))
+        CServerApp::PostQuit();
 }
 
 void CServerProcessMain::OnMsg_6004(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)

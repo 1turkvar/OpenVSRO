@@ -181,7 +181,8 @@ void COverlapJob_RelayMsg::Setup(CTask* pOwner, WORD wTargetBody, WORD wOpcode,
 COverlapJob_InitializeLocalData* COverlapJob_InitializeLocalData::Alloc()
 {
     COverlapJob_InitializeLocalData* pJob = g_OverlapJobInitLocalDataPool.Alloc();
-    pJob->AcquireId();
+    if (pJob)
+        pJob->AcquireId();
     return pJob;
 }
 
