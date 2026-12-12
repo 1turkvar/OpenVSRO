@@ -74,8 +74,7 @@ DWORD COneByOneProcessor::Run(volatile LONG* pbStop, int nIndex)
             CheckJobTimeouts();
             if (!m_bBusy && m_deqPending.size())
             {
-                m_bBusy = TRUE;
-                unsigned __int64 qwKey = *PopPendingKey();
+                unsigned __int64 qwKey = PopPendingKey();
                 DispatchJob(qwKey);
             }
             Sleep(10);

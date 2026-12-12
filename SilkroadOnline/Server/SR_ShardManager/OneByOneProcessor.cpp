@@ -1,5 +1,7 @@
 #include "SR_ShardManager/OneByOneProcessor.h"
 
+#include <algorithm>
+
 #include "BSLib/BSDebug.h"
 #include "BSNet/IBSNet.h"
 #include "BSNet/QueMT.h"
@@ -56,10 +58,10 @@ unsigned __int64 OneByOne_GetPerfMs()
 
 _JOB_DATA::_JOB_DATA(const unsigned __int64& qwKey, _HISTORY_FOR_BUYING_SILK_DATA* pParam)
 {
-    m_qwKey = 0;
+    m_bInUse = 1;
     m_nType = ONE_BY_ONE_JOB_SILK_HISTORY;
     m_qwKey = qwKey;
-    m_dw18 = 0;
+    m_bDispatched = FALSE;
     m_pParam = pParam;
     m_qwStartMs = OneByOne_GetPerfMs();
 }
@@ -121,8 +123,9 @@ void COneByOneProcessor::OnCashResult_B91F(CMsg* pMsg)
     unsigned __int64 qwKey = 0;
     *pMsg >> byResult;
     *pMsg >> qwKey;
-    CompleteJob(qwKey);
-    m_bBusy = FALSE;
+    std::map<unsigned __int64, _JOB_DATA*>::iterator it = m_mapJob.find(qwKey);
+    if (it != m_mapJob.end() && it->second->m_bDispatched)
+        CompleteJob(qwKey);
 }
 
 void COneByOneProcessor::CheckJobTimeouts()
@@ -156,8 +159,12 @@ void COneByOneProcessor::RegisterJob(const unsigned __int64& qwKey, _HISTORY_FOR
 
 void COneByOneProcessor::DispatchJob(const unsigned __int64& qwKey)
 {
-    // An unknown key dereferences end() (the checked iterator throws).
-    _JOB_DATA* pJob = m_mapJob.find(qwKey)->second;
+    std::map<unsigned __int64, _JOB_DATA*>::iterator it = m_mapJob.find(qwKey);
+    if (it == m_mapJob.end())
+        return;
+    _JOB_DATA* pJob = it->second;
+    pJob->m_bDispatched = TRUE;
+    m_bBusy = TRUE;
     (this->*m_aStart[pJob->m_nType])(pJob);
 }
 
@@ -167,43 +174,53 @@ void COneByOneProcessor::CompleteJob(const unsigned __int64& qwKey)
     if (it == m_mapJob.end())
         return;
     _JOB_DATA* pJob = it->second;
+    // Cancellation and timeout can occur before dispatch or during the relay.
+    if (pJob->m_bDispatched)
+        m_bBusy = FALSE;
+    else
+    {
+        std::deque<unsigned __int64>::iterator pending =
+            std::find(m_deqPending.begin(), m_deqPending.end(), qwKey);
+        if (pending != m_deqPending.end())
+            m_deqPending.erase(pending);
+    }
     if (pJob->m_nType)
     {
         (this->*m_aComplete[pJob->m_nType])(pJob);
     }
     PoolObject_FreePtr(pJob);
-    m_mapJob.erase(qwKey);
+    m_mapJob.erase(it);
 }
 
-unsigned __int64* COneByOneProcessor::PopPendingKey()
+unsigned __int64 COneByOneProcessor::PopPendingKey()
 {
-    unsigned __int64* pKey = &m_deqPending.front();
+    unsigned __int64 qwKey = m_deqPending.front();
     m_deqPending.pop_front();
-    return pKey;
+    return qwKey;
 }
 
 void COneByOneProcessor::StartSilkQuery_631A(_JOB_DATA* pJob)
 {
-    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
-    pMsg->SetOpcode(SILK_HISTORY_QUERY);
-    DWORD dwOne = 1;
-    pMsg->WriteBytes(&dwOne, 4);
-    // The body ID of this server (the first WORD of g_pSelfBody 0x8588B4; the GlobalManager
-    // answers to that body).
-    pMsg->WriteBytes(&g_pSelfBody->wID, 2);
-    pJob->m_pParam->Write(pMsg);
-
-    // BUG(SM-305): in the divisions of group 3 the request is neither sent nor released.
-    if (SelfDivision_IsInGroup3() == 1)
-        return;
-
-    if (!g_pMainProcess)
-        BSAssertFail();
-    if (ServerFramework::RelayMsgToBody_6008(g_pMainProcess, pMsg,
-                                             g_pSelfBody->pDivision->wGlobalManagerID, 0, 0,
-                                             (DWORD)pJob))
+    // Group 3 skips the relay but still needs a local result to clear m_bBusy.
+    if (SelfDivision_IsInGroup3() != 1)
     {
-        return;
+        CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+        pMsg->SetOpcode(SILK_HISTORY_QUERY);
+        DWORD dwOne = 1;
+        pMsg->WriteBytes(&dwOne, 4);
+        // The body ID of this server (the first WORD of g_pSelfBody 0x8588B4; the GlobalManager
+        // answers to that body).
+        pMsg->WriteBytes(&g_pSelfBody->wID, 2);
+        pJob->m_pParam->Write(pMsg);
+
+        if (!g_pMainProcess)
+            BSAssertFail();
+        if (ServerFramework::RelayMsgToBody_6008(g_pMainProcess, pMsg,
+                                                 g_pSelfBody->pDivision->wGlobalManagerID, 0, 0,
+                                                 (DWORD)pJob))
+        {
+            return;
+        }
     }
 
     CMsg* pResult = g_pBSNet->AllocMsg(FALSE);
@@ -214,7 +231,11 @@ void COneByOneProcessor::StartSilkQuery_631A(_JOB_DATA* pJob)
     pResult->WriteBytes(&byResult, 1);
     pResult->WriteBytes(&pJob->m_qwKey, 8);
     CTask* pTask = (CTask*)GetOwner();
-    pTask->m_pQueue->Push(pResult);
+    if (!pTask || !pTask->m_pQueue || !pTask->m_pQueue->Push(pResult))
+    {
+        g_pBSNet->ReleaseMsg(pResult);
+        CompleteJob(pJob->m_qwKey);
+    }
 }
 
 void COneByOneProcessor::FreeJobParam(_JOB_DATA* pJob)

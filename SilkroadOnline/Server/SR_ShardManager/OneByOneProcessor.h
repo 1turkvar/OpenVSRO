@@ -73,16 +73,14 @@ enum
 struct _JOB_DATA
 {
 public:
-    // _JOB_DATA::ctor (0x41c790): type 1, the key, the parameter and the QPC time in ms. The
-    // in-use byte is not set: RegisterJob copies the whole temporary over the pooled job, so
-    // its in-use byte becomes the uninitialized one of the temporary.
+    // 0x41c790: copied over a pooled job, including the in-use flag.
     _JOB_DATA(const unsigned __int64& qwKey, _HISTORY_FOR_BUYING_SILK_DATA* pParam);
     // Inlined in the pool's AllocItemBlock (0x41eae0); +08 and +20 are left as they are.
     _JOB_DATA()
     {
         m_qwKey = 0;
         m_nType = 0;
-        m_dw18 = 0;
+        m_bDispatched = FALSE;
         m_pParam = NULL;
     }
 
@@ -90,12 +88,12 @@ public:
     // deleted !!!" when it is not taken).
     virtual void Release();                                                 // 0
 
-    // The reset of Release / JobDataPool_Free (0x41c920): only the low DWORD of the key.
+    // The reset of Release / JobDataPool_Free (0x41c920): clear the entire key.
     void ResetForPool()
     {
         m_nType = 0;
-        *(DWORD*)&m_qwKey = 0;
-        m_dw18 = 0;
+        m_qwKey = 0;
+        m_bDispatched = FALSE;
         m_pParam = NULL;
     }
 
@@ -103,7 +101,7 @@ public:
     BYTE                m_bInUse;       // +08 taken from the pool
     int                 m_nType;        // +0C
     unsigned __int64    m_qwKey;        // +10
-    DWORD               m_dw18;         // +18
+    BOOL                m_bDispatched;  // +18
     _HISTORY_FOR_BUYING_SILK_DATA*   m_pParam;       // +1C
     unsigned __int64    m_qwStartMs;    // +20
 
@@ -157,8 +155,8 @@ public:
     void DispatchJob(const unsigned __int64& qwKey);
     // 0x41d160: runs the completion handler, frees the job and forgets the key.
     void CompleteJob(const unsigned __int64& qwKey);
-    // 0x41d1f0: takes the next queued key (the pointer stays in the deque block).
-    unsigned __int64* PopPendingKey();
+    // 0x41d1f0: copy the next key before removing the deque element.
+    unsigned __int64 PopPendingKey();
     // 0x41d280: start handler of type 1: 0x631A to the GlobalManager, 0xB91F {1, 0xA1, key}
     // to the own queue when the relay fails.
     void StartSilkQuery_631A(_JOB_DATA* pJob);
