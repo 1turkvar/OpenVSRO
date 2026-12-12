@@ -161,7 +161,7 @@ public:
     // 0x1811 both players are disconnected (4) after their trade ID is cleared (0x182A);
     // otherwise both are freed and told (0x3087 for 1, else 0x3088 with the error) and the
     // close is logged (op 53). 0x181B without the trade, 0x1825 when the object is no side
-    // (the trade is deleted all the same), 1 otherwise.
+    // (the trade stays active), 1 otherwise.
     WORD CloseTradeSession(DWORD dwObjectID, DWORD dwTradeID, WORD wError);
     // sub_4808D0 (player in esi, error in di, first side in ecx): the item log op 53 of a
     // closed trade; its value names the reason (1 .. 9).

@@ -758,6 +758,29 @@ WORD CTradeMgr::CloseTradeSession(DWORD dwObjectID, DWORD dwTradeID, WORD wError
         return 0x181B;
     WORD wResult = 1;
     TRADE_INFO* pTrade = it->second;
+    // GS-373: only a participant or the server may end this session.
+    if (dwObjectID && pTrade->aSide[0].dwID != dwObjectID && pTrade->aSide[1].dwID != dwObjectID)
+        return 0x1825;
+
+    // At steps 5 and 6 DealIt has already moved the items to the other player.
+    for (int i = 0; i < 2; ++i)
+    {
+        const TRADE_SIDE& side = pTrade->aSide[i];
+        if (side.listItem.empty())
+            continue;
+        int owner = (pTrade->dwStep == 5 || pTrade->dwStep == 6) ? 1 - i : i;
+        CGObjPC* pPC = (CGObjPC*)CGame::FindObjectByID(pTrade->aSide[owner].dwID);
+        CGStorage* pInventory = pPC ? pPC->GetInventory() : NULL;
+        if (!pInventory)
+            continue;
+        for (TRADE_SIDE::ItemList::const_iterator entry = side.listItem.begin();
+             entry != side.listItem.end(); ++entry)
+        {
+            CGItem* pItem = *entry ? pInventory->FindItemByDBID((*entry)->m_nDBID) : NULL;
+            if (pItem && pItem->m_dwItemLock == 1)
+                pItem->SetItemLock(0);
+        }
+    }
     if (pTrade->dwStep == 5 || wError == 0x1811)
     {
         if (wError == 0x1811)
@@ -789,12 +812,6 @@ WORD CTradeMgr::CloseTradeSession(DWORD dwObjectID, DWORD dwTradeID, WORD wError
                 pPC->Disconnect(4);
             }
         }
-    }
-    else if (dwObjectID && pTrade->aSide[0].dwID != dwObjectID
-             && pTrade->aSide[1].dwID != dwObjectID)
-    {
-        // BUG(GS-373): the trade is deleted; its players keep their trade state and ID.
-        wResult = 0x1825;
     }
     else
     {
@@ -880,7 +897,7 @@ WORD CTradeMgr::AddTradeItem(CGObjPC* pPC, BYTE bySlot, BYTE* pbyIndex)
     if (!pItem || !pItem->GetRecord() || !pItem->GetRecord()->m_pRefObj ||
         !GObj_Cast(pItem)->GetID64())
         return 0x1809;
-    if (pTrade->HasItem(dwID, GObj_Cast(pItem)->GetID64()))
+    if (pItem->m_dwItemLock || pTrade->HasItem(dwID, GObj_Cast(pItem)->GetID64()))
         return 0x182D;
     if (bySlot < 13)
         return 0x1806;
@@ -963,6 +980,7 @@ WORD CTradeMgr::RemoveTradeItem(CGObjPC* pPC, BYTE byIndex)
                   nDBID);
         return 0x1809;
     }
+    pItem->SetItemLock(0);
     DWORD dwRefID = GObj_Cast(pItem)->GetRefObjID();
     BYTE bySlot = pInventory->FindItemSlot(pItem);
     wResult = SendSideItems(pTrade, dwID, 1);
