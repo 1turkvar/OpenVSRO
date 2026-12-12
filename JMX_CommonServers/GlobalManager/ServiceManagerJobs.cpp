@@ -760,10 +760,9 @@ bool COverlapJob_RecordPatchData::Execute()
             pMsg->SetOpcode(0x3101);
             WriteByte(pMsg, 2);
             WriteByte(pMsg, 2);
-            // BUG(GM-005): the percentage sent is the one of the previous message.
+            byPercent = (BYTE)nPercent;
             pMsg->WriteBytes(&byPercent, 1);
             SendAndRelease(m_dwSessionID, pMsg);
-            byPercent = (BYTE)nPercent;
         }
     }
     if (g_pBSNet->GetSessionSocketState(m_dwSessionID) == -1)
