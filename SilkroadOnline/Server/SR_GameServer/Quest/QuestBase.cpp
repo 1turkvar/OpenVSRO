@@ -1127,7 +1127,7 @@ int LuaQuestSetStartHandler(lua_State* L)
 // C129: the quest script functions of 0x86D8F0 .. 0x86EF50 (declared in QuestBase.h).
 
 // sub_86D8F0 "LuaGetCurRegionID" (a number, the kind): for "PLAYER" the region of the player's
-// position (slot 61 into a local block; its first WORD). 1 result. Another kind pushes the
+// position (slot 61 into a local block; its first signed WORD). 1 result. Another kind pushes the
 // uninitialised WORD of the binary's stack block (0 here).
 int LuaGetCurRegionID(lua_State* L)
 {
@@ -1136,7 +1136,7 @@ int LuaGetCurRegionID(lua_State* L)
     WORD awPos[8] = { 0 };
     if (IsKey("PLAYER", pszKind))
         Block().m_pPlayer->GetPosInfo(awPos);
-    g_QuestScriptState.PushNumber((double)awPos[0]);
+    g_QuestScriptState.PushNumber((double)(short)awPos[0]);
     return 1;
 }
 
@@ -1430,12 +1430,12 @@ int LuaIndeonUpdateInitializeData(lua_State* L)
 
 // sub_86EDA0 "LuaGetQuestStep" / "LuaGetElapsedTime" / "LuaGetNextSpawnObjTime" /
 // "LuaGetNextEventTime" / "LuaGetLastTime" (name): the low DWORD of the player's world layer
-// data of the name (fild: signed). 1 result.
+// data. At 0x86EDD7 negative FILD values gain 2^32. 1 result.
 int LuaGetQuestStep(lua_State* L)
 {
     const char* pszName = ArgStr(1);
     const __int64* pValue = Block().m_pPlayer->GetWorldLayerData(pszName);
-    g_QuestScriptState.PushNumber((double)*(const int*)pValue);
+    g_QuestScriptState.PushNumber((double)*(const DWORD*)pValue);
     return 1;
 }
 
