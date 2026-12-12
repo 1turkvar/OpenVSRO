@@ -7131,8 +7131,10 @@ int CGObjPC::GainKillExp(CGObjChar* pTarget, DWORD dwDamage, float fRate, int nF
                     UpdateTrainingCampExpBuff(5, 0, dwCampValue);
             }
         }
+        // 4EABDA passes three consecutive DWORDs to OffsetExpPoint for message 0x3056.
+        DWORD adwCampBonus[3] = { dwCampValue, dwCampPercent, dwCampDone };
         OffsetExpPoint((int)pTarget->m_dwGameID, (DWORD)nExp, (int)(nExp >> 32), nSP, nSP >> 31,
-                       (int)&dwCampValue);
+                       (int)adwCampBonus);
     }
     m_COSManager.ShareExpWithGoldPet(pTarget, dwDamage, fRate, nExpBonus, nSpBonus,
                                      (BYTE)nFlags);
