@@ -828,11 +828,12 @@ public:
     // sub_6232C0 (__fastcall fortress, job; OnQueryDone with 1): the success answers of the
     // kinds (see the definition).
     void OnQuerySucceeded(AQ_Siege* pJob);                                  // 0x6232C0
-    // The structure part of the STRUCT_ADD / STRUCT_UPGRADE answers (inlined twice there;
-    // rewrite helper): the new structure of the block in m_mapStruct, NULL on failure (the
-    // block back to its pool).
+    // STRUCT_ADD and STRUCT_UPGRADE construct CharData only after the record is ready.
+    struct QueryStructSpawn;
+    BOOL PrepareQueryStruct(SiegeFortressStruct*& pBlock, const char* pszPosLog,
+                            QueryStructSpawn& spawn);
     CGObjSiegeStruct* SpawnQueryStruct(SiegeFortressStruct*& pBlock, DWORD dwWorldLayer,
-                                       const char* pszPosLog, CharData* pData);
+                                       QueryStructSpawn& spawn, CharData* pData);
     // The TEMP_FINISHED / FINISHED answer of sub_6232C0 (one block there; rewrite helper).
     void OnSiegeFinishQueryDone(AQ_Siege* pJob);                                              // 0x61F1E0
 

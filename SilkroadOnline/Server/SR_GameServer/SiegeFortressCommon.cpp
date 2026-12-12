@@ -4062,29 +4062,33 @@ void SiegeQuery_FillStructRecord(CInstanceSiegeFortressStruct* pRecord, DWORD dw
 
 }  // namespace
 
-// The structure part of STRUCT_ADD / STRUCT_UPGRADE (inlined twice in sub_6232C0): the reference
-// object and the spot of the block (asserted without one), the place of the spot's event zone
-// (pszPosLog when it has no cell), the record and the structure; the structure joins m_mapStruct
-// by its RefEventStructID. The block goes back to its pool on every failure (and the record to
-// its table when the spawn fails). NULL on failure.
-CGObjSiegeStruct* CSiegeFortress::SpawnQueryStruct(SiegeFortressStruct*& pBlock,
-                                                   DWORD dwWorldLayer, const char* pszPosLog,
-                                                   CharData* pData)
+// 0x624FCA and 0x625876 construct CharData after the final record setter.
+struct CSiegeFortress::QueryStructSpawn
 {
-    const RefObjChar* pRef = (const RefObjChar*)SiegeQuery_FindItemRef(pBlock->dwRefObjID);
+    const RefObjChar* pRef;
+    const BYTE* pZone;
+    GOBJ_PLACE place;
+    CInstanceSiegeFortressStruct* pRecord;
+};
+
+BOOL CSiegeFortress::PrepareQueryStruct(SiegeFortressStruct*& pBlock, const char* pszPosLog,
+                                        QueryStructSpawn& spawn)
+{
+    spawn.pRef = (const RefObjChar*)SiegeQuery_FindItemRef(pBlock->dwRefObjID);
     const BYTE* pSpot = NULL;
-    if (pRef)
+    if (spawn.pRef)
         pSpot = GetSingleton_CGameReferenceData()->Find0D0(pBlock->dwRefEventStructID);      // sub_425CD0
-    if (!pRef || !pSpot)
+    if (!spawn.pRef || !pSpot)
     {
         BSAssertFail();
         SiegeFortressStruct::Free(pBlock);
-        return NULL;
+        return FALSE;
     }
     // The event zone of the spot entry (+0xDC; region WORD +0x0C, position +0x10, angle +0x1C),
     // read by offset like CSiegeFortressCommon::SpawnObjects.
     const BYTE* pZone = *(const BYTE* const*)(pSpot + 0xDC);
-    GOBJ_PLACE place;
+    spawn.pZone = pZone;
+    GOBJ_PLACE& place = spawn.place;
     place.dw00 = 0;
     place.dw04 = 0;
     place.w0A = 0;
@@ -4095,7 +4099,7 @@ CGObjSiegeStruct* CSiegeFortress::SpawnQueryStruct(SiegeFortressStruct*& pBlock,
         LogPrintf(0x2000000, pszPosLog, place.wRegionID, (double)place.pos.x,
                   (double)place.pos.y, (double)place.pos.z);
         SiegeFortressStruct::Free(pBlock);
-        return NULL;
+        return FALSE;
     }
     CInstanceSiegeFortressStruct* pRecord = static_cast<CInstanceSiegeFortressStruct*>(
         GetSingleton_CShardDB()->GetTable(0x2A)->CreateRecord());
@@ -4103,12 +4107,21 @@ CGObjSiegeStruct* CSiegeFortress::SpawnQueryStruct(SiegeFortressStruct*& pBlock,
     {
         BSAssertFail();
         SiegeFortressStruct::Free(pBlock);
-        return NULL;
+        return FALSE;
     }
     SiegeQuery_FillStructRecord(pRecord, GetFortressID(), pBlock);
+    spawn.pRecord = pRecord;
+    return TRUE;
+}
+
+CGObjSiegeStruct* CSiegeFortress::SpawnQueryStruct(SiegeFortressStruct*& pBlock,
+                                                   DWORD dwWorldLayer, QueryStructSpawn& spawn,
+                                                   CharData* pData)
+{
+    CInstanceSiegeFortressStruct* pRecord = spawn.pRecord;
     pData->m_pRecord = pRecord;
     CGObjSiegeStruct* pStruct = (CGObjSiegeStruct*)SiegeQuery_Spawn(
-        &place, dwWorldLayer, pRef, *(const float*)(pZone + 0x1C), pData);
+        &spawn.place, dwWorldLayer, spawn.pRef, *(const float*)(spawn.pZone + 0x1C), pData);
     if (!pStruct)
     {
         BSAssertFail();
@@ -4649,10 +4662,12 @@ void CSiegeFortress::OnQuerySucceeded(AQ_Siege* pJob)
         if (!pBlock)
             BSAssertFail();
         DWORD dwWorldLayer = GameWorld_MakeKey(m_w10, 1);
+        QueryStructSpawn spawn;
+        if (!PrepareQueryStruct(pBlock,
+                "invalid Add Siege Struct gen position is designated! [%d, %f, %f, %f]", spawn))
+            return;
         CharData data;
-        CGObjSiegeStruct* pStruct = SpawnQueryStruct(
-            pBlock, dwWorldLayer,
-            "invalid Add Siege Struct gen position is designated! [%d, %f, %f, %f]", &data);
+        CGObjSiegeStruct* pStruct = SpawnQueryStruct(pBlock, dwWorldLayer, spawn, &data);
         if (!pStruct)
             return;
         DWORD dwCharID = 0;
@@ -4807,10 +4822,12 @@ void CSiegeFortress::OnQuerySucceeded(AQ_Siege* pJob)
             m_mapStruct.erase(it);
         }
         DWORD dwWorldLayer = GameWorld_MakeKey(m_w10, 1);
+        QueryStructSpawn spawn;
+        if (!PrepareQueryStruct(pBlock,
+                "invalid Upgrade Siege Struct gen position is designated! [%d, %f, %f, %f]", spawn))
+            return;
         CharData data;
-        CGObjSiegeStruct* pStruct = SpawnQueryStruct(
-            pBlock, dwWorldLayer,
-            "invalid Upgrade Siege Struct gen position is designated! [%d, %f, %f, %f]", &data);
+        CGObjSiegeStruct* pStruct = SpawnQueryStruct(pBlock, dwWorldLayer, spawn, &data);
         if (!pStruct)
             return;
         DWORD dwCharID = 0;
