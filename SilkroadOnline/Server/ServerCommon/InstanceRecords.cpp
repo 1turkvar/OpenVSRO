@@ -1153,8 +1153,7 @@ void CInstanceRentItemInfo::Read(CByteStream* pStream, int nMode)
 
 // ---------------------------------------------------------------------------------------------
 // CInstanceItem (_ITEMS): ctor 0x52f7a0, dtor 0x52f820, slots 2 / 3 0x521eb0 / 0x521ed0, table description 0x635ee0.
-// MagParamNum above 12 is asserted and CopyTo / Write / Read stop at 12 (the original ran on
-// past MagParam).
+// Store at most 12 parameters. Read consumes the entire declared list to keep the next field aligned.
 
 static const DBRecordColumnDef s_aColumnsCInstanceItem[] =
 {
@@ -1208,15 +1207,10 @@ void CInstanceItem::CopyTo(CDBRecord* pDest)
     SR_COPY_COLUMN(p, Variance, 4);
     SR_COPY_COLUMN(p, Data, 2);
     p->SetColumn(&InstanceItemData::CreaterName, CreaterName);
-    SR_COPY_COLUMN(p, MagParamNum, 5);
-    __int64* pSrcParams = MagParam;
-    __int64* pDestParams = p->MagParam;
-    for (int i = 0; i < MagParamNum && i < 12; ++i)
-    {
-        if (i < 0 || i >= 12)
-            BSAssertFail();
-        DBRecord_SetColumn(p, s_TableInfo, pDestParams[i], pSrcParams[i], 5);
-    }
+    BYTE byCount = MagParamNum > 12 ? 12 : MagParamNum;
+    DBRecord_SetColumn(p, s_TableInfo, p->MagParamNum, byCount, 5);
+    for (int i = 0; i < byCount; ++i)
+        DBRecord_SetColumn(p, s_TableInfo, p->MagParam[i], MagParam[i], 5);
     SR_COPY_COLUMN(p, Serial64, 1);
 
     CInstanceRentItemInfo* pRentItemInfo = m_pRentItemInfo;
@@ -1355,11 +1349,19 @@ void CInstanceItem::Read(CByteStream* pStream, int nMode)
         return;
     pStream->Read(RefItemID).Read(OptLevel).Read(Variance).Read(Data)
         .ReadString16(CreaterName).Read(Serial64).Read(MagParamNum);
+    const int nDeclared = MagParamNum;
+    if (nDeclared * (int)sizeof(__int64) > pStream->m_nWritePos - pStream->m_nReadPos)
+    {
+        MagParamNum = 0;
+        pStream->m_nReadPos = pStream->m_nWritePos;
+        BSAssertFailAndThrow();
+    }
     if (MagParamNum > 12)
-        BSAssertFail();
-    __int64* pParams = MagParam;
-    for (int i = 0; i < MagParamNum && i < 12; ++i)
-        pStream->Read(pParams[i]);
+        MagParamNum = 12;
+    for (int i = 0; i < MagParamNum; ++i)
+        pStream->Read(MagParam[i]);
+    if (nDeclared > MagParamNum)
+        pStream->Skip((nDeclared - MagParamNum) * (int)sizeof(__int64));
     ResolveRefObj();
 }
 
