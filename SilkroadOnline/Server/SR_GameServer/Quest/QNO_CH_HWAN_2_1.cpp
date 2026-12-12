@@ -234,28 +234,12 @@ int CQNO_CH_HWAN_2_1::OnEvent26(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, I
 
 // vf32 (0x902640; event 14). In the quest's instance world (the WORD of the player's world
 // against m_570): a set mission mask and the seconds left are each counted down by one and
-// saved. The binary returns void (0 here).
+// saved. After the null player check the AX world load and both saves match CountDownInWorld.
 int CQNO_CH_HWAN_2_1::OnEvent14(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* /*pOther*/)
 {
     if (!pPlayer)
         return 0;
-    sBasicQuestData* pData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
-    if (!pData)
-        return 0;
-    GOBJ_POSITION pos;
-    if (pPlayer->GetWorldID(&pos)->wGameWorldID != m_570.wValue)
-        return 0;
-    if (pData->m_byMissionMask)
-    {
-        --pData->m_byMissionMask;
-        pPlayer->SaveQuestNow(m_dwID);
-    }
-    if (pData->m_byRemainTime)
-    {
-        --pData->m_byRemainTime;
-        pPlayer->SaveQuestNow(m_dwID);
-    }
-    return 0;
+    return QuestScript::CountDownInWorld(this, pPlayer);
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -1744,9 +1744,9 @@ inline int WakeLayerSoldier(CBasicQuest* pQuest, IGObj* pPlayer, IGObj* pMob,
 // identical code folding, QNO_EU_HWAN_2_1.cpp by address; the slots forward here): event 30 of
 // a running quest (1 / 7 / 8) whose instance runs (the started BYTE 2) while the player is in
 // the instance world (GetWorldID against m_570): the time left resent (UpdateQuestTimeLimit,
-// m_byRemainTime as minutes / seconds). eax (a WORD in the binary): the third status read, 0,
-// the quest data, the world WORD (the high bytes there are the stack address GetWorldID
-// returns; dropped here) or the call's result.
+// m_byRemainTime as minutes / seconds). EAX holds the third status read, 0,
+// the quest data pointer, the GetWorldID pointer with AX overwritten (0x9083BE), or the
+// time limit call's result.
 inline int ResendInstanceTime(CBasicQuest* pQuest, IGObj* pPlayer)
 {
     if (pPlayer->GetQuestStatus(pQuest->m_dwID) != 1 && pPlayer->GetQuestStatus(pQuest->m_dwID) != 7)
@@ -1759,9 +1759,10 @@ inline int ResendInstanceTime(CBasicQuest* pQuest, IGObj* pPlayer)
     if (!pData || pData->m_bStarted != 2)
         return (int)(DWORD_PTR)pData;
     GOBJ_POSITION pos;
-    WORD wWorld = pPlayer->GetWorldID(&pos)->wGameWorldID;
+    GOBJ_POSITION* pWorld = pPlayer->GetWorldID(&pos);
+    WORD wWorld = pWorld->wGameWorldID;
     if (wWorld != pQuest->m_570.wValue)
-        return wWorld;
+        return ((int)(DWORD_PTR)pWorld & ~0xFFFF) | wWorld;
     return pPlayer->UpdateQuestTimeLimit(pQuest->m_dwID, pData->m_byRemainTime / 60,
                                          pData->m_byRemainTime % 60, 0);
 }
