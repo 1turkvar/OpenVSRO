@@ -1563,8 +1563,8 @@ inline int ResetDialogQuest(CBasicQuest* pQuest, IGObj* pPlayer, const char* psz
 // window. Kind 1: the spots. Kind 2, status 4: page 1 accepts (answer 5) or shows the no-reward
 // text, page 2 closes and updates the spots. Otherwise pages 0 / 2 close and update the spots,
 // page 3 pays (the pay step 1 first; the proof item removed when there is one); then the menu
-// closed, COMMON_END after a pay (m_dw48C) and the spots. The binary returns void: eax is the
-// last call's result here (0 otherwise).
+// closed, COMMON_END after a pay (m_dw48C) and the spots. The port forwards the final call result
+// or kind/page subtraction.
 inline int DialogChainTalk(CBasicQuest* pQuest, IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer,
                            const char* pszProofItem, WORD wDoneCount)
 {
@@ -1629,8 +1629,9 @@ inline int DialogChainTalk(CBasicQuest* pQuest, IGObj* pNPC, int nEvent, int nKi
             return ShowMenu(pPlayer, dwID, pQuest->m_pszTalkCannot, &pQuest->m_apszAnswer[0], 1,
                             dwHandler);
         }
-        if (pPlayer->GetQuestStatus(dwID) != 2)
-            return 0;
+        BYTE byStatus = pPlayer->GetQuestStatus(dwID);
+        if (byStatus != 2)
+            return byStatus;
         pMenu->m_dwPage = 3;
         return pPlayer->ShowRewardWindow(dwID, 4, (DWORD)(DWORD_PTR)pQuest->m_pszTalkReward,
                                          dwHandler);
@@ -1638,7 +1639,7 @@ inline int DialogChainTalk(CBasicQuest* pQuest, IGObj* pNPC, int nEvent, int nKi
     if (nKind == 1)
         return pQuest->UpdateSpots(pPlayer, pNPC);
     if (nKind != 2)
-        return 0;
+        return (int)((DWORD)nKind - 2);
     if (pPlayer->GetQuestStatus(dwID) == 4)
     {
         if (pMenu->m_dwPage == 1)
@@ -1648,14 +1649,15 @@ inline int DialogChainTalk(CBasicQuest* pQuest, IGObj* pNPC, int nEvent, int nKi
             if (dwResponse != 5)
                 return ShowMenu(pPlayer, dwID, pQuest->m_pszTalkNoReward, &pQuest->m_apszAnswer[0], 1,
                                 dwHandler);
-            if (pPlayer->PrepareQuestData(dwID, 0, 0) != 1)
-                return 0;
+            int nPrepared = pPlayer->PrepareQuestData(dwID, 0, 0);
+            if (nPrepared != 1)
+                return nPrepared;
             pQuest->StartQuest(pPlayer);
             return ShowMenu(pPlayer, dwID, pQuest->m_pszTalkAccept, &pQuest->m_apszAnswer[0], 1,
                             dwHandler);
         }
         if (pMenu->m_dwPage != 2)
-            return 0;
+            return (int)(pMenu->m_dwPage - 2);
         pPlayer->TerminateMenu();
         return pQuest->UpdateSpots(pPlayer, pNPC);
     }

@@ -346,7 +346,7 @@ int CQNO_CA_GORIA_6::OnEvent25(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IG
 // item is held, page 10 gives the fetch items again (2: page 0; else the day, saved, closed,
 // the spots), page 20 shows "_07" (page 10); then the menu closed, COMMON_END after a pay and
 // the spots. The quest data read at the start is not NULL-checked (as in the binary). The
-// binary returns void: eax is the last call's result here (0 otherwise).
+// port forwards the final call result or kind/page subtraction.
 int CQNO_CA_GORIA_6::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)
 {
     if (!m_bReady)
@@ -401,21 +401,22 @@ int CQNO_CA_GORIA_6::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pP
             pData->m_w0C = wDay;
             return pPlayer->SaveQuestNow(m_dwID);
         }
-        if (pPlayer->GetQuestStatus(m_dwID) != 2)
-            return 0;
+        BYTE byStatus = pPlayer->GetQuestStatus(m_dwID);
+        if (byStatus != 2)
+            return byStatus;
         pMenu->m_dwPage = 3;
         return pPlayer->ShowRewardWindow(m_dwID, 4, (DWORD)(DWORD_PTR)m_pszTalkReward, dwHandler);
     }
     if (nKind == 1)
         return UpdateSpots(pPlayer, pNPC);
     if (nKind != 2)
-        return 0;
+        return (int)((DWORD)nKind - 2);
     if (pPlayer->GetQuestStatus(m_dwID) == 4)
     {
         if (pMenu->m_dwPage != 1)
         {
             if (pMenu->m_dwPage != 2)
-                return 0;
+                return (int)(pMenu->m_dwPage - 2);
             pPlayer->TerminateMenu();
             return UpdateSpots(pPlayer, pNPC);
         }
@@ -426,9 +427,10 @@ int CQNO_CA_GORIA_6::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pP
                                          dwHandler);
         BYTE byKinds = GetMissionKinds(pPlayer);
         if ((byKinds & 8) && GiveMissionItems(pPlayer, (IGObj*)(DWORD_PTR)dwHandler, byKinds) == 2)
-            return 0;
-        if (pPlayer->PrepareQuestData(m_dwID, 0, 0) != 1)
-            return 0;
+            return 2;
+        int nPrepared = pPlayer->PrepareQuestData(m_dwID, 0, 0);
+        if (nPrepared != 1)
+            return nPrepared;
         StartQuest(pPlayer);
         QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkAccept, &m_apszAnswer[0], 1, dwHandler);
         sBasicQuestData* pNewData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
@@ -619,7 +621,7 @@ int CQNO_CA_GORIA_7::OnEvent04(IGObj* pPlayer, int nEvent, int nKind, IGObj* pMo
 // page 3 pays (no item removed, no COMMON_END), page 10 gives the items again (2: page 0;
 // else the day, saved, closed, the spots), page 20 shows "_18" (page 10); then always the menu
 // closed and the spots. The quest data read at the start is not NULL-checked (as in the
-// binary). The binary returns void: eax is the last call's result here (0 otherwise).
+// binary). The port forwards the final call result or kind/page subtraction.
 int CQNO_CA_GORIA_7::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)
 {
     if (!m_bReady)
@@ -665,8 +667,8 @@ int CQNO_CA_GORIA_7::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pP
                 return QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkCannot, &m_apszAnswer[0], 1,
                                              dwHandler);
             }
-            int nDay = g_pEventGameServer->GetGameDay();
-            if ((int)pData->m_by09 == nDay)
+            WORD wDay = (WORD)g_pEventGameServer->GetGameDay();
+            if (pData->m_by09 == wDay)
             {
                 pMenu->m_dwPage = 0;
                 return QuestScript::ShowMenu(pPlayer, m_dwID, "SN_TALK_QNO_CA_GORIA_7_19",
@@ -676,18 +678,19 @@ int CQNO_CA_GORIA_7::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pP
             const char* pszAnswer = "SN_TALK_QNO_CA_GORIA_7_06";
             QuestScript::ShowMenu(pPlayer, m_dwID, "SN_TALK_QNO_CA_GORIA_7_05", &pszAnswer, 1,
                                   dwHandler);
-            pData->m_by09 = (BYTE)nDay;
+            pData->m_by09 = (BYTE)wDay;
             return pPlayer->SaveQuestNow(m_dwID);
         }
-        if (pPlayer->GetQuestStatus(m_dwID) != 2)
-            return 0;
+        BYTE byStatus = pPlayer->GetQuestStatus(m_dwID);
+        if (byStatus != 2)
+            return byStatus;
         pMenu->m_dwPage = 3;
         return pPlayer->ShowRewardWindow(m_dwID, 4, (DWORD)(DWORD_PTR)m_pszTalkReward, dwHandler);
     }
     if (nKind == 1)
         return UpdateSpots(pPlayer, pNPC);
     if (nKind != 2)
-        return 0;
+        return (int)((DWORD)nKind - 2);
     if (pPlayer->GetQuestStatus(m_dwID) == 4)
     {
         if (pMenu->m_dwPage == 1)
@@ -700,20 +703,20 @@ int CQNO_CA_GORIA_7::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pP
             BYTE byKinds = GetMissionKinds(pPlayer);
             if ((byKinds & 2) &&
                 GiveMissionItems(pPlayer, (IGObj*)(DWORD_PTR)dwHandler, byKinds) == 2)
-                return 0;
-            if (pPlayer->PrepareQuestData(m_dwID, 0, 0) != 1)
-                return 0;
+                return 2;
+            int nPrepared = pPlayer->PrepareQuestData(m_dwID, 0, 0);
+            if (nPrepared != 1)
+                return nPrepared;
             StartQuest(pPlayer);
-            int nResult = QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkAccept, &m_apszAnswer[0],
-                                                1, dwHandler);
+            QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkAccept, &m_apszAnswer[0], 1, dwHandler);
             sBasicQuestData* pNew = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
             if (!pNew)
-                return nResult;
+                return 0;
             pNew->m_by09 = (BYTE)g_pEventGameServer->GetGameDay();
             return pPlayer->SaveQuestNow(m_dwID);
         }
         if (pMenu->m_dwPage != 2)
-            return 0;
+            return (int)(pMenu->m_dwPage - 2);
         pPlayer->TerminateMenu();
         return UpdateSpots(pPlayer, pNPC);
     }
