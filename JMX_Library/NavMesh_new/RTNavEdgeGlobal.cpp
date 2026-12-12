@@ -163,8 +163,11 @@ inline WORD* Archive_WriteWord(CJArchiveFm* pArchive, WORD wValue)
 
 inline const WORD* Archive_ReadWord(CJArchiveFm* pArchive, WORD* pwValue)
 {
-    if (pArchive->m_pCur + 2 > pArchive->m_pEnd)
-        pArchive->Refill((UINT)(pArchive->m_pCur - pArchive->m_pEnd + 2));
+    if (!pArchive->EnsureBuffered(2))
+    {
+        *pwValue = 0;
+        return NULL;
+    }
     const WORD* pSrc = reinterpret_cast<const WORD*>(pArchive->m_pCur);
     *pwValue = *pSrc;
     pArchive->m_pCur += 2;
@@ -188,9 +191,7 @@ inline void Archive_WriteByte(CJArchiveFm* pArchive, BYTE byValue)
 
 inline void Archive_ReadByte(CJArchiveFm* pArchive, BYTE* pbyValue)
 {
-    if (pArchive->m_pCur + 1 > pArchive->m_pEnd)
-        pArchive->Refill((UINT)(pArchive->m_pCur - pArchive->m_pEnd + 1));
-    *pbyValue = *pArchive->m_pCur++;
+    pArchive->ReadValue(*pbyValue);
 }
 
 }  // namespace

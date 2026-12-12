@@ -66,11 +66,12 @@ void InitQuoteSeparators(STRING_SEPARATORS* pSeparators)
 
 // The inline skip of a file header (FindNvmObject): a buffered read of nSize bytes without the
 // copy.
-void Archive_SkipBuffered(CJArchiveFm* pArchive, UINT nSize)
+bool Archive_SkipBuffered(CJArchiveFm* pArchive, UINT nSize)
 {
-    if (pArchive->m_pCur + nSize > pArchive->m_pEnd)
-        pArchive->Refill((UINT)(pArchive->m_pCur - pArchive->m_pEnd + nSize));
+    if (!pArchive->EnsureBuffered(nSize))
+        return false;
     pArchive->m_pCur += nSize;
+    return true;
 }
 
 } // namespace
@@ -422,16 +423,18 @@ BOOL CMapLoader::FindNvmObject(SNvmObjEntry* pOut, DWORD dwID)
     sprintf_s(szPath, sizeof(szPath), "navmesh\\nv_%04x.nvm", HIWORD(dwID));
     if (!m_pFileManager->OpenArchive(&ar, szPath, GENERIC_READ, 0))
         return FALSE;
-    Archive_SkipBuffered(&ar, 12);              // the file header
     WORD wCount;
-    ar.ReadValue(wCount);
+    if (!Archive_SkipBuffered(&ar, 12) || !ar.TryReadValue(wCount))
+        return FALSE;
     for (int i = 0; i < (int)wCount; ++i)
     {
-        ar.Read((char*)pOut, sizeof(SNvmObjEntry));
+        if (ar.Read((char*)pOut, sizeof(SNvmObjEntry)) != sizeof(SNvmObjEntry))
+            return FALSE;
         if (pOut->wUID == LOWORD(dwID))
             return TRUE;
         WORD wLinks;
-        ar.ReadValue(wLinks);
+        if (!ar.TryReadValue(wLinks))
+            return FALSE;
         ar.Skip(6 * (int)wLinks);
     }
     return FALSE;
@@ -886,9 +889,8 @@ CRTNavMeshTerrain* CMapLoader::LoadTerrainMesh(WORD wRegionID)
     if (!m_pFileManager->OpenArchive(&ar, szPath, GENERIC_READ, 0))
         return NULL;
     // The 12-byte header is skipped (an inline refill and step of the read position).
-    if (ar.m_pCur + 12 > ar.m_pEnd)
-        ar.Refill((UINT)(ar.m_pCur - ar.m_pEnd + 12));
-    ar.m_pCur += 12;
+    if (!Archive_SkipBuffered(&ar, 12))
+        return NULL;
     CRTNavMeshTerrain* pMesh = g_poolNavMeshTerrain.Alloc();
     pMesh->m_w08 = wRegionID;
     if (!pMesh->Load(&ar))
