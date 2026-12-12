@@ -375,7 +375,7 @@ void CEDA_ObjSpawner::SpawnMonsters(int nTick, int nTickCount)
         // it has no effect.
         spawnPlace.pos.y = (float)(spawnPlace.pos.y + 15.0);
         float fAngle = (float)((double)rand() / 32767.0);
-        fAngle = (float)(fAngle * 6.283185482025146 + 0.0);
+        fAngle = (float)(fAngle * 6.2831854820251465 + 0.0);
         GetRandomPlace(&genPlace, &spawnPlace, 50.0f);
         CGameWorldMgr* pWorldMgr = GetSingleton_CGameWorldMgr();
         GOBJ_POSITION pos;

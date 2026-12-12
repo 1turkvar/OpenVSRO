@@ -840,7 +840,7 @@ int CGObjPC::SpawnTradeRaiders(CGObjCOS* pCOS)
         if (!pMonster)
             continue;
         float fUnit = (float)((double)rand() / 32767.0);
-        float fAngle = (float)((double)fUnit * 6.283185482025146 + 0.0);
+        float fAngle = (float)((double)fUnit * 6.2831854820251465 + 0.0);
         byFlags = (BYTE)((byFlags & 0xF0) | ((rand() % 100 < 2) ? 1 : 0));
         if (!g_pGameWorldMgr)
             BSAssertFail();
