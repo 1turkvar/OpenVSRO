@@ -771,7 +771,7 @@ WORD CGShop::CheckBuy(CGObjPC* pPC, CGStorage* pStorage, int nFirst, STORAGE_UPD
     if (nFirst < 0)
         BSAssertFail();
     CGPackageItem* pPackageItem = GetPackageItem(pUpdate->m_by02, pUpdate->m_bySrcSlot);
-    if (!pPackageItem || !pPackageItem->m_pRef || pPackageItem->m_vecItems.empty())
+    if (!pPackageItem || !pPackageItem->HasValidScraps() || pPackageItem->m_vecItems.empty())
         return 0x1809;
     for (std::vector<CGItem*>::const_iterator it = pPackageItem->m_vecItems.begin();
          it != pPackageItem->m_vecItems.end(); ++it)
@@ -1045,6 +1045,11 @@ WORD CGShop::PayAndUpdateStock(STORAGE_UPDATE* pUpdate, CGObjPC* pPC, CGPackageI
     WORD wResult = CalcBuyPrice(&price, pPackageItem, pUpdate->m_wCount, pPC, TRUE);
     if (wResult != 1)
         return wResult;
+    // GS-696: reject depleted stock while BuyItem can still undo the reserved slots.
+    BYTE byCount = pPackageItem->ClampBuyCount((short)pUpdate->m_wCount);
+    CInstanceShopItemStockQuantity* pStock = pPackageItem->GetStockRecord();
+    if (pStock && (WORD)pStock->StockQuantity < byCount)
+        return 0x18CF;
     BYTE byReason = pPackageItem->m_pRef->m_bSpecialty ? 0x13 : 0;
     if (GetNPC())
     {
@@ -1059,13 +1064,9 @@ WORD CGShop::PayAndUpdateStock(STORAGE_UPDATE* pUpdate, CGObjPC* pPC, CGPackageI
     PayPrice(&price, pPC, pUpdate, byReason);
     pUpdate->m_adwParam[2] = (DWORD)(DWORD_PTR)GetNPC();
     pUpdate->m_dwGuildID = pPC->GetGuildID();
-    BYTE byCount = pPackageItem->ClampBuyCount((short)pUpdate->m_wCount);
-    if (!pPackageItem->GetStockRecord())
+    if (!pStock)
         return 1;
-    if ((WORD)pPackageItem->GetStockRecord()->StockQuantity < byCount)
-        BSAssertFail();
-    WORD wQuantity = pPackageItem->GetStockRecord() ? (WORD)pPackageItem->GetStockRecord()->StockQuantity : 0;
-    pPackageItem->SetStockQuantity((short)(wQuantity - byCount));
+    pPackageItem->ReduceStockQuantity(byCount);
     static_cast<CGShopAppGroup*>(GetGroup())->SendStockInfo(pPC);
     if (!GetNPC())
     {
@@ -1414,11 +1415,13 @@ WORD CGShop::SellItem(CGStorage* pStorage, CGObjPC* pPC, STORAGE_UPDATE* pUpdate
 int CGShopAppGroup::SendStockInfo(CGObjPC* pPC)
 {
     if (!pPC)
-        BSAssertFail();
+        return 0;
     BYTE byCount = (BYTE)m_mapStockQuantity.size();
     if (!byCount)
         return 0;
     CMsg* pMsg = pPC->AllocMsgForPeer(0xB121);
+    if (!pMsg)
+        return 0;
     BYTE byOne = 1;
     DWORD dwGroupID = m_pRef->ID;
     pMsg->WriteBytes(&byOne, 1);

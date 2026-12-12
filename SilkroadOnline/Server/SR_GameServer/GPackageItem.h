@@ -174,8 +174,8 @@ public:
     // sub_6199A0 (group in eax, player pushed; CGShop::PayAndUpdateStock, the 0x7046 / 0x7045
     // handlers of the player): the stock quantities of the group to the player (0xB121: 1,
     // WORD group ID, BYTE count, then DWORD package item ID and WORD stock quantity, 0 without
-    // a record, per package item of m_mapStockQuantity). Asserts without a player (and goes
-    // on); 0 without stock package items (the count is the low byte of the map size), else 1.
+    // a record, per package item of m_mapStockQuantity). Returns 0 without a player,
+    // stock entries or a peer message.
     // Former placeholder SilkmallShop_SendTo.
     int SendStockInfo(CGObjPC* pPC);                                        // 0x6199A0
     // sub_619AF0 (group in eax; CShopAppFactory::FindGroupByNPC; ShopAppFactory.cpp): the

@@ -180,6 +180,7 @@ public:
     // sub_4DE0F0 (goods in eax; sub_4E73D0, sub_617A50; GObjPC.cpp): the reference has exactly
     // one scrap item.
     BOOL IsSingleScrap() const;
+    bool HasValidScraps() const;
     // sub_4DE120 (quantity in cx, stock in esi; sub_4E73D0, sub_6186D0, sub_865D50;
     // GObjPC.cpp): the stock quantity of the record +18 (asserted without the update flag of
     // the table), then its dirty bits cleared; nothing without a record.

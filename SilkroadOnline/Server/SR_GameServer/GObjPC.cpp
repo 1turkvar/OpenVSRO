@@ -1326,12 +1326,13 @@ QUERY_RESULT OnPackageItemBought(CGObjPC* pPC, AQ_Base* pBase)
         LogPrintf(0x1000000, "Package purchase failed 0x%08X", dwResult);
         return QUERY_FAILED;
     }
+    // ClampBuyCount reads the single item and the purchase log reads every item.
+    if (!pOrder->HasValidScraps())
+        return QUERY_FAILED;
     BYTE byCount = pOrder->ClampBuyCount((short)pUpdate->m_wCount);
     if (pOrder->IsSingleScrap())
     {
         const RefScrapOfPackageItem* pScrap = pPackage->m_vecAssignedScrapOfPackageItems.at(0);
-        if (!pScrap || !pScrap->m_pRefObjItem)
-            return QUERY_FAILED;
         if (InstanceItem_IsTypeID(pScrap->m_pRefObjItem->TypeID, 3) && !pScrap->m_dwData)
         {
             if (pJob->m_vecItems.size() != 1)
@@ -11643,6 +11644,17 @@ void CPackageItem::ReduceStockQuantity(BYTE byCount)
         SetStockQuantity((short)(pRecord->StockQuantity - byCount));
     else
         SetStockQuantity((short)-byCount);
+}
+
+bool CPackageItem::HasValidScraps() const
+{
+    if (!m_pRef || m_pRef->m_vecAssignedScrapOfPackageItems.empty())
+        return false;
+    const std::vector<RefScrapOfPackageItem*>& vec = m_pRef->m_vecAssignedScrapOfPackageItems;
+    for (size_t i = 0; i < vec.size(); ++i)
+        if (!vec[i] || !vec[i]->m_pRefObjItem)
+            return false;
+    return true;
 }
 
 // sub_4DE170
