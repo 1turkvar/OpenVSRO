@@ -4316,7 +4316,9 @@ void CGObjPC::OnTeleportRelayReq(CMsg* pMsg)
                     break;
                 }
 
-                if (bRelay)
+                if (bRelay && !g_dwShardManagerSession)
+                    wResult = TELEPORT_ERROR_FAILED;
+                else if (bRelay)
                 {
                     CMsg* pRelay = g_pBSNet->AllocMsg(FALSE);
                     pRelay->SetOpcode(MSG_SM_TELEPORT_RELAY);
@@ -4327,8 +4329,8 @@ void CGObjPC::OnTeleportRelayReq(CMsg* pMsg)
                     pRelay->WriteBytes(&dwJID, 4);
                     pRelay->CopyPayloadFrom(pMsg, 0);
                     CMainProcess::SendToShardManager(pRelay);
-                    // BUG(GS-831): the relayed request falls through to the failure answer
-                    // with the error 1 (the result of the target search).
+                    pMsg->SkipRemaining();
+                    return;
                 }
             }
         }

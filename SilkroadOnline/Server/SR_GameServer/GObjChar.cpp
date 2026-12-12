@@ -628,12 +628,9 @@ void CGObjChar::OnRelationNotify(CGObjChar* pChar, DWORD dwFlags)
 {
     if (IsPC() != 1)
         BSAssertFail();
-    if (dwFlags & 2)
+    if ((dwFlags & 2) && pChar->IsPC() != 1)
     {
         // A COS only for its owner.
-        // BUG(GS-490): a player returns here, so bit 0 (the position) is never sent for it.
-        if (pChar->IsPC() == 1)
-            return;
         if (pChar->IsCOS() == 1 && static_cast<CGObjCOS*>(pChar)->GetOwner() != this)
             return;
         CMsg* pMsg = AllocMsgForPeer(0x3057);
