@@ -734,6 +734,31 @@ int CBasicQuest::FindNPCIndex(IGObj* pNPC)
     return i;
 }
 
+// x86 SHL uses the low five bits of CL even for a byte destination.
+static BYTE MissionBit(DWORD dwIndex)
+{
+    return (BYTE)(1u << (dwIndex & 31u));
+}
+
+// VC80 stores _Mylast at +8 even when clear() leaves allocated storage.
+// The NPC slots read it at 0x9271A9 and 0x9272F9, the handler loops at
+// 0x92218F and 0x90CF43.
+C_ASSERT(sizeof(std::vector<std::string>) == 0x10);
+C_ASSERT(sizeof(std::vector<CMissionBase*>) == 0x10);
+
+template <class T>
+static int QuestVectorEnd(const std::vector<T>& values)
+{
+    DWORD dwLast;
+    memcpy(&dwLast, (const BYTE*)&values + 8, sizeof(dwLast));
+    return (int)dwLast;
+}
+
+int CBasicQuest::MissionHandlerEnd() const
+{
+    return QuestVectorEnd(m_vecMissionHandler);
+}
+
 // The player event handlers of the missions (the switch slots 58 and 61 share; slot 61 also
 // marks the dialog missions in the quest data). The kinds 4, 9 and 10 register nothing; the
 // kinds 5, 7 and unknown ones assert.
@@ -786,7 +811,7 @@ void CBasicQuest::RegisterMissionHandlers(IGObj* pPlayer, sBasicQuestHandlers* p
             break;
         case QUEST_MISSION_DIALOG:
             if (bMarkMissions)
-                pData->m_byMissionMask |= (BYTE)(1 << (*it)->m_by08);
+                pData->m_byMissionMask |= MissionBit((*it)->m_by08);
             break;
         case QUEST_MISSION_CATCH_MONSTER:
         {
@@ -1232,12 +1257,6 @@ void CBasicQuest::Clear()
     // The NPC list and the catch block are freed but the pointers stay (the binary's).
     operator delete(m_pNPCList);
     operator delete(m_pCatchMonster);
-}
-
-// x86 SHL uses the low five bits of CL even for a byte destination.
-static BYTE MissionBit(DWORD dwIndex)
-{
-    return (BYTE)(1u << (dwIndex & 31u));
 }
 
 // vf57: the binary leaves the quest in eax.
@@ -2149,11 +2168,7 @@ int CBasicQuest::OnEvent61(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther)
             return CheckComplete(pPlayer, 0, 1, NULL, 0);
         }
     }
-    // eax: the end pointer of the handler vector (an empty vector with storage leaves its
-    // _Mylast there; NULL here)
-    return m_vecMissionHandler.empty()
-               ? 0
-               : (int)(DWORD_PTR)(&m_vecMissionHandler.back() + 1);
+    return MissionHandlerEnd();
 }
 
 // vf03: an accepted quest in progress with quest data resumes (slot 58). eax: the slot's or
@@ -2206,7 +2221,7 @@ int CBasicQuest::UpdateMissionResult(IGObj* pPlayer, DWORD dwArg, BYTE byBit, in
     if (!pData)
         return 0;
     BYTE byKey = pData->m_byRewardKey;
-    if ((BYTE)(1u << (byBit & 31)) & byKey)
+    if (MissionBit(byBit) & byKey)
         return pPlayer->SetEventResultInfo(m_dwID, dwArg, 2);
     if (bForce)
         return pPlayer->SetEventResultInfo(m_dwID, dwArg, 1);
@@ -3180,7 +3195,7 @@ int CBasicQuest::UpdateSpots(IGObj* pPlayer, IGObj* pNPC)
             (IGObj*)m_apNPC[i] != pNPC)
             continue;
         IGObj* pOther = m_apNPC[i];
-        DWORD dwKind = (pData->m_byRewardKey & (BYTE)(1 << (i - 1))) ? 2 : 1;
+        DWORD dwKind = (pData->m_byRewardKey & MissionBit(i - 1)) ? 2 : 1;
         pPlayer->RegisterSpot_Object(m_dwID, pOther->GetGameID(), 1, dwKind, 1);
     }
     // eax: the NPC list (read by the loop condition)
@@ -3397,16 +3412,6 @@ int CBasicQuest::SetupNPCs2(DWORD /*dwUnused*/)
     return 1;
 }
 
-// VC80 stores _Mylast at +8. Both NPC slots return it even after erase has
-// emptied a vector that still owns storage (0x9271A9, 0x9272F9).
-C_ASSERT(sizeof(std::vector<std::string>) == 0x10);
-static int QuestNpcVectorEnd(const std::vector<std::string>& names)
-{
-    DWORD dwLast;
-    memcpy(&dwLast, (const BYTE*)&names + 8, sizeof(dwLast));
-    return (int)dwLast;
-}
-
 // vf75: log a missing NPC and return the assert result. The player may be NULL.
 int CBasicQuest::SendMissionNpcIDs(IGObj* pPlayer)
 {
@@ -3424,7 +3429,7 @@ int CBasicQuest::SendMissionNpcIDs(IGObj* pPlayer)
         }
         pPlayer->UpdateQuestNpcID(m_dwID, (DWORD)pRef->ID);
     }
-    return QuestNpcVectorEnd(m_vecMissionNPC);
+    return QuestVectorEnd(m_vecMissionNPC);
 }
 
 // vf76: a missing NPC object asserts and ends the slot. eax as in slot 75.
@@ -3439,7 +3444,7 @@ int CBasicQuest::SendNpcIDs2(IGObj* pPlayer)
         }
         pPlayer->UpdateQuestNpcID(m_dwID, (DWORD)pRef->ID);
     }
-    return QuestNpcVectorEnd(m_vecNPC2);
+    return QuestVectorEnd(m_vecNPC2);
 }
 
 // vf80 / vf81: the quest ID inserted into the set; TRUE when it was not there yet.

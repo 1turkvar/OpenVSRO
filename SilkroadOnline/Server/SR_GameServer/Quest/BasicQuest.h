@@ -506,6 +506,7 @@ protected:
     // The index of the NPC the code name of pNPC is (m_pNPCList), m_nCount without one
     // (also used by CQNO_RM_OLDWOMAN_4).
     int FindNPCIndex(IGObj* pNPC);
+    int MissionHandlerEnd() const;
 
 private:
     // The quest's code name as a C string (the short-string buffer below 16 characters).
