@@ -32,7 +32,8 @@ void __stdcall IBUVData::Release()
 IBUVData* IBUVData::Alloc()
 {
     IBUVData* pData = g_IBUVDataPool.Alloc();
-    pData->m_bInUse = 1;
+    if (pData)
+        pData->m_bInUse = 1;
     return pData;
 }
 

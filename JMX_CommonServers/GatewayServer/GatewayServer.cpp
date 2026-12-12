@@ -76,9 +76,9 @@ void IPv4ToString(std::string* pstrOut, DWORD dwIP)
 
 DWORD GatewayStat_TakeAverage()
 {
+    CSingleLockBS lock(&g_CertifierProcessPool.csStat, TRUE);
     if (!g_CertifierProcessPool.dwElapsedCount)
         return 0;
-    CSingleLockBS lock(&g_CertifierProcessPool.csStat, TRUE);
     DWORD dwAverage = g_CertifierProcessPool.dwElapsedSum / g_CertifierProcessPool.dwElapsedCount;
     g_CertifierProcessPool.dwElapsedSum = 0;
     g_CertifierProcessPool.dwElapsedCount = 0;
