@@ -733,11 +733,10 @@ int CQNO_EU_IVY_3::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPla
         }
         if (!QuestScript::InquireItem(pPlayer, s_pszIvy3Proof, 2, (DWORD)-1))
         {
-            // BUG(GS-3754): the return skips
-            // TerminateMenu / UpdateSpots, the menu stays open.
-            return g_pEventGameServer->Log(
+            g_pEventGameServer->Log(
                 0x2000000, "fail pay quest. because don`t have Catch Mob : %s[%d] - >%s",
                 m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
+            break;  // GS-3754: close the menu and refresh spots without paying.
         }
         pPayData->m_byPayStep = 1;
         pPlayer->SaveQuestNow(m_dwID);

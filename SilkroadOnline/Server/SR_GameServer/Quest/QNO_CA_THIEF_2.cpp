@@ -324,17 +324,16 @@ int CQNO_CA_GORIA_6::OnEvent14(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IG
                                       "SN_TALK_QNO_CA_GORIA_6_16", "SN_TALK_QNO_CA_GORIA_6_17");
 }
 
-// vf39 (0x8C1330; event 25, group Q041). BUG(GS-3850): m_w0A 0 and the seconds 5 (the other
-// quests of the group store 5 and 0): the hand-in leaves the timer running.
+// vf39 (0x8C1330; event 25, group Q041). Stop the timer on successful hand-in.
 int CQNO_CA_GORIA_6::OnEvent25(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* pOther)
 {
     return QuestScript::HandInTimedItem(this, pPlayer, pOther, s_pszGoria6Item,
-                                        "SN_TALK_QNO_CA_GORIA_6_14", 0, 5);
+                                        "SN_TALK_QNO_CA_GORIA_6_14");
 }
 
 // vf22 (0x8C1410; pNPC, event, the answer kind, player). Kind 0: status 4 the progress page 1;
-// running: with a reward or the made item (BUG(GS-3851): "or", the other quests of the shape
-// need both) the pay step 1, saved, the reward window (page 3) or the fail text "_10" (page 0);
+// running: with a reward and the made item, set and save pay step 1, then show
+// the reward window (page 3) or the fail text "_10" (page 0);
 // else holding the fetch item the "cannot" text, the same game day "_08" (page 0), otherwise
 // page 20 with "_05" (the answer "_06"; the day in m_w0C, saved). Kind 1: the spots. Kind 2,
 // status 4: page 1 accepts (answer 5; the mission items of kind 8 first, the day in m_w0C),
@@ -361,7 +360,7 @@ int CQNO_CA_GORIA_6::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pP
         if (QuestScript::IsInProgress(pPlayer, m_dwID))
         {
             int nCount = QuestScript::InquireItem(pPlayer, s_pszGoria6Item, 2, (DWORD)-1);
-            if (HasReward(pPlayer) || nCount > 0)
+            if (HasReward(pPlayer) && nCount > 0)
             {
                 pData->m_byPayStep = 1;
                 pPlayer->SaveQuestNow(m_dwID);

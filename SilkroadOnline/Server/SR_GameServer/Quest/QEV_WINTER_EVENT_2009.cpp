@@ -670,8 +670,8 @@ int CQEV_WINTER_EVENT_2009::SetupConfig()
 
 // vf30 (0x877A10; the NPC, event, kind, player; checked in the asm). No NPC or no menu context:
 // an assert. Kind 0: the offer _A with the answers _B / exit (page 0). Kind 2, page 0 with the
-// answer 5: fewer than ten snowflakes or no pine show _E (page 1) and the talk goes on
-// (BUG(GS-3853)); a full inventory (the FindEmptySlotNum DWORD 0x1807) _D; else slot 25: _C when
+// answer 5: fewer than ten snowflakes or no pine show _E (page 1) and return.
+// Then a full inventory (the FindEmptySlotNum DWORD 0x1807) _D; else slot 25: _C when
 // it gave, else _E (page 1). Page 0 with the answer 6 or page 1 close the menu. eax: the call's,
 // else the value tested last (0 here).
 int CQEV_WINTER_EVENT_2009::OnEvent30(IGObj* pObj, int /*nEvent*/, int nKind, IGObj* pPlayer)
@@ -705,12 +705,12 @@ int CQEV_WINTER_EVENT_2009::OnEvent30(IGObj* pObj, int /*nEvent*/, int nKind, IG
         (unsigned int)QuestScript::InquireItem(pPlayer, m_apszDropItem[0], 2, (DWORD)-1))
     {
         pContext->m_dwPage = 1;
-        pPlayer->ShowMenu(m_dwID, 4, (DWORD)(DWORD_PTR)m_psz854, dwAnswer, 1, dwHandler, 0, 0);
+        return pPlayer->ShowMenu(m_dwID, 4, (DWORD)(DWORD_PTR)m_psz854, dwAnswer, 1, dwHandler, 0, 0);
     }
     if (!QuestScript::InquireItem(pPlayer, m_apszDropItem[1], 2, (DWORD)-1))
     {
         pContext->m_dwPage = 1;
-        pPlayer->ShowMenu(m_dwID, 4, (DWORD)(DWORD_PTR)m_psz854, dwAnswer, 1, dwHandler, 0, 0);
+        return pPlayer->ShowMenu(m_dwID, 4, (DWORD)(DWORD_PTR)m_psz854, dwAnswer, 1, dwHandler, 0, 0);
     }
     pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwResult);
     if ((WORD)dwResult == 0x1807)

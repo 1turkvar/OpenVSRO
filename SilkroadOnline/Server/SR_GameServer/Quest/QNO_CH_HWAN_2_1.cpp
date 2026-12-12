@@ -287,9 +287,9 @@ const sQHwan141Text CQNO_EU_HWAN_1_4_1::s_Text =
         "SN_TALK_QNO_EU_HWAN_1_4_1_13",
         "SN_TALK_QNO_EU_HWAN_1_4_1_14"
     },
-    "SN_TALK_QNO_EU_EASTEU_14_1_11",
+    "SN_TALK_QNO_EU_HWAN_1_4_1_11",
     "ITEM_QNO_EU_HWAN_1_4_10",
-    TRUE        // BUG(GS-3871): every item but _04 is taken as the fetch item
+    FALSE       // GS-3871: only the registered _04 fetch item
 };
 
 // ---------------------------------------------------------------------------------------------

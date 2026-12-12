@@ -346,7 +346,7 @@ int CQHwan141<TQuest>::OnEvent29(IGObj* pPlayer, int /*nEvent*/, int nKind, IGOb
     return pPlayer->SaveQuestNow(m_dwID);
 }
 
-// vf01 (player, item). The fetch item _04 used (EU: any other item, see bOtherItemRings) by a
+// vf01 (player, item). The fetch item _04 used by a
 // player with quest data: without a free slot pszNoSlot; with _01 held pszFetchHeld (an item
 // code name sent as the message text, as the binary). Always 0.
 template <class TQuest>
@@ -356,7 +356,6 @@ int CQHwan141<TQuest>::CheckRaise(DWORD dwPlayer, DWORD dwItem)
     IGObj* pPlayer = (IGObj*)(DWORD_PTR)dwPlayer;
     IGObj* pItem = (IGObj*)(DWORD_PTR)dwItem;
     int nOther = g_pEventGameServer->CompareText(s_pszHwan141Fetch, pItem->GetCodeName());
-    // BUG(GS-3871): the EU copy goes on for every item but _04 (bOtherItemRings).
     if (t.bOtherItemRings ? !nOther : nOther)
         return 0;
     if (!pPlayer->GetQuestData(m_dwID))
