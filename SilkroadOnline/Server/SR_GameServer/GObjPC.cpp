@@ -1323,6 +1323,13 @@ QUERY_RESULT OnPackageItemBought(CGObjPC* pPC, AQ_Base* pBase)
     if (!pPackage)
         return QUERY_FAILED;
     const DWORD dwResult = (DWORD)pJob->m_n68;
+    // GS-696: even a full set of rows cannot authorize a failed purchase.
+    // The shop has already applied payment and stock, so use the failure path.
+    if (dwResult == PACKAGE_RESULT_80010002 || dwResult == PACKAGE_RESULT_80010003)
+    {
+        LogPrintf(0x1000000, "Package purchase failed 0x%08X", dwResult);
+        return QUERY_FAILED;
+    }
     BYTE byCount = pOrder->ClampBuyCount((short)pUpdate->m_wCount);
     if (pOrder->IsSingleScrap())
     {
@@ -1339,10 +1346,6 @@ QUERY_RESULT OnPackageItemBought(CGObjPC* pPC, AQ_Base* pBase)
         }
         else if (pJob->m_vecItems.size() != byCount)
         {
-            // GS-696: these are DWORD errors. Payment and stock have already been
-            // applied, so a partial reply still needs a resync, never a partial grant.
-            if (dwResult == PACKAGE_RESULT_80010002 || dwResult == PACKAGE_RESULT_80010003)
-                LogPrintf(0x1000000, "Incomplete package result 0x%08X", dwResult);
             LogQueryLine(7275);
             return QUERY_FAILED;
         }
@@ -1360,11 +1363,18 @@ QUERY_RESULT OnPackageItemBought(CGObjPC* pPC, AQ_Base* pBase)
         LogQueryLine(7295);
         return QUERY_FAILED;
     }
+    // PutBoughtItem records one destination slot per clone, in purchase order.
+    // SQL may return these slots in any order, but must return each exactly once.
+    if (pUpdate->m_vec64.size() != pJob->m_vecItems.size())
+        return QUERY_FAILED;
+    bool expected[256] = { false };
+    for (size_t i = 0; i < pUpdate->m_vec64.size(); ++i)
+        expected[pUpdate->m_vec64[i]] = true;
     CGItem* items[256] = { NULL };
     for (RowVector::iterator it = pJob->m_vecItems.begin(); it != pJob->m_vecItems.end(); ++it)
     {
         const PACKAGE_ITEM_ROW* pRow = *it;
-        if (!pRow || pRow->dwSlot >= 256 || items[pRow->dwSlot])
+        if (!pRow || pRow->dwSlot >= 256 || !expected[pRow->dwSlot] || items[pRow->dwSlot])
             return QUERY_FAILED;
         CGItem* pItem = pDest->m_Inventory.GetItem(pRow->dwSlot);
         items[pRow->dwSlot] = pItem;
@@ -1413,17 +1423,12 @@ QUERY_RESULT OnPackageItemBought(CGObjPC* pPC, AQ_Base* pBase)
 
     if (pUpdate->m_byOperation == 0x2B)
     {
-        if (dwResult == PACKAGE_RESULT_80010003)
-        {
-            pPC->ReleaseTokens();
-            return QUERY_FAILED;
-        }
         unsigned int nRows = (unsigned int)pJob->m_vec48.size();
         BOOL bMatch = nRows != 0 && nRows == pUpdate->m_vecSub.size();
         for (unsigned int i = 0; bMatch && i < nRows; ++i)
         {
             const PACKAGE_ITEM_ROW* pRow = pJob->m_vec48.at(i);
-            if (pRow->dwSlot != pUpdate->m_vecSub.at(i).m_bySrcSlot ||
+            if (!pRow || pRow->dwSlot != pUpdate->m_vecSub.at(i).m_bySrcSlot ||
                 *(const DWORD*)pRow->ab15 != pUpdate->m_vecSub.at(i).m_adwParam[1] ||
                 *(const __int64*)pRow->ab05 != (__int64)(short)pUpdate->m_vecSub.at(i).m_wCount)
             {
@@ -1433,7 +1438,6 @@ QUERY_RESULT OnPackageItemBought(CGObjPC* pPC, AQ_Base* pBase)
         if (!bMatch)
         {
             BSAssertFail();
-            pPC->ReleaseTokens();
             return QUERY_FAILED;
         }
     }
@@ -6225,6 +6229,13 @@ void CGObjPC::OnQuerySucceeded(AQ_Base* pJob)
     case 18:
     case 22:
         eResult = OnPackageItemBought(this, pJob);
+        if (eResult == QUERY_FAILED)
+        {
+            AQ_StorageUpdaterForPacakageItem* pPackage =
+                static_cast<AQ_StorageUpdaterForPacakageItem*>(pJob);
+            if (pPackage->m_Update.m_byOperation == 0x2B && pPackage->m_dwCharID == GetCharID())
+                ReleaseTokens();
+        }
         break;
     case 25:
         eResult = OnWhisperBlocked(this, pJob);
