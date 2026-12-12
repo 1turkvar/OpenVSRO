@@ -1,4 +1,5 @@
 #include "SR_GameServer/GItem.h"
+#include "EngineCommon/EngineMath.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -700,7 +701,7 @@ int CGItem::DropToGround(DWORD dwWorldRegion, DWORD dwPlace00, DWORD dwPlace04, 
             break;
         }
     }
-    float fAngle = (float)((float)(rand() / 32767.0) * 6.283185482025146 + 0.0);
+    float fAngle = (float)((float)(rand() / 32767.0) * EngineAngle::TwoPi + 0.0);
     float fRandom = (float)(rand() / 32767.0);
     float fDistance = fMin + (fMax - fMin) * fRandom;
     float fDX = (float)cos(fAngle) * fDistance;
@@ -731,14 +732,14 @@ int CGItem::DropToGround(DWORD dwWorldRegion, DWORD dwPlace00, DWORD dwPlace04, 
     place2.x = x;
     place2.y = y;
     place2.z = z;
-    float fDir = (float)((float)(rand() / 32767.0) * 6.283185482025146 + 0.0);
+    float fDir = (float)((float)(rand() / 32767.0) * EngineAngle::TwoPi + 0.0);
     int nResult = EnterWorld(dwWorldRegion, place, place2, fDir, dwFlag);
     if (nResult)
         return nResult;
 
     place = *(GOBJ_PLACE*)&m_WorldContext.m_dw08;
     place2 = place;
-    fDir = (float)((float)(rand() / 32767.0) * 6.283185482025146 + 0.0);
+    fDir = (float)((float)(rand() / 32767.0) * EngineAngle::TwoPi + 0.0);
     return EnterWorld(dwWorldRegion, place, place2, fDir, dwFlag);
 }
 

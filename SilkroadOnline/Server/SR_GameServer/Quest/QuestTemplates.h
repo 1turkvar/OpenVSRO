@@ -1,6 +1,7 @@
 #pragma once
 
 #include "BSLib/BSDebug.h"
+#include "EngineCommon/EngineMath.h"
 #include "SR_GameServer/EventHandlers.h"
 #include "SR_GameServer/GameEventArg.h"
 #include "SR_GameServer/GObj.h"
@@ -440,7 +441,7 @@ int QEV_AllBasicTalkMenu(CBasicQuest* pQuest, IGObj* pPlayer);
             place.y = (fY);                                                                 \
             place.z = (fZ);                                                                 \
             float fUnit = (float)((double)rand() / 32767.0);                                \
-            float fAngle = (float)(fUnit * 6.283185482025146 + 0.0);                        \
+            float fAngle = (float)(fUnit * EngineAngle::TwoPi + 0.0);                       \
             std::string strMob(Mob);                                                        \
             const RefObjCommon* pRef = (const RefObjCommon*)(\
                 GetSingleton_CGameReferenceData())->FindObjByCodeName(std::string(strMob.c_str()));            \
@@ -792,7 +793,7 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
         place.y = (fY);                                                                     \
         place.z = (fZ);                                                                     \
         float fUnit = (float)((double)rand() / 32767.0);                                    \
-        float fAngle = (float)(fUnit * 6.283185482025146 + 0.0);                            \
+        float fAngle = (float)(fUnit * EngineAngle::TwoPi + 0.0);                           \
         fUnit = (float)((double)rand() / 32767.0);                                          \
         float fRadius = (float)(fUnit * 10.0 + 90.0);                                       \
         std::string strMob(Mob);                                                            \
@@ -1631,7 +1632,7 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
         fUnit = (float)((double)rand() / 32767.0);                                          \
         place.z = (float)(fUnit * 80.0 + 20.0 + entry.vPos.z);                              \
         fUnit = (float)((double)rand() / 32767.0);                                          \
-        float fAngle = (float)((fUnit * 360.0 + 0.0) * 0.01745329238474369);                \
+        float fAngle = (float)((fUnit * 360.0 + 0.0) * EngineAngle::RadiansPerDegree);      \
         if (!pStruct->EnterWorld(*(DWORD*)pDead->GetWorldID(&pos), place, place, fAngle, 1)) \
         {                                                                                   \
             pStruct->SetLifeState(3, 0xFF, 0.0f);                                           \
@@ -1740,7 +1741,7 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
         place.w0A = 0;      /* not written by the binary (stack leftovers) */               \
         place.pos = entry.vPos;                                                             \
         float fUnit = (float)((double)rand() / 32767.0);                                    \
-        float fAngle = (float)(fUnit * 6.283185482025146 + 0.0);                            \
+        float fAngle = (float)(fUnit * EngineAngle::TwoPi + 0.0);                           \
         fUnit = (float)((double)rand() / 32767.0);                                          \
         float fRadius = (float)(fUnit * 80.0 + 20.0);                                       \
         const RefObjCommon* pRef = (const RefObjCommon*)(\
@@ -2095,7 +2096,7 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
                 place.w0A = 0;      /* not written by the binary (stack leftovers) */       \
                 place.pos = entry.vPos;                                                     \
                 float fUnit = (float)((double)rand() / 32767.0);                            \
-                float fAngle = (float)(fUnit * 6.283185482025146 + 0.0);                    \
+                float fAngle = (float)(fUnit * EngineAngle::TwoPi + 0.0);                   \
                 float fRadius;                                                              \
                 RadiusSetup                                                                 \
                 const char* pszMob;                                                         \
@@ -2344,7 +2345,7 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
         fUnit = (float)((double)rand() / 32767.0);                                          \
         place.z = (float)(fUnit * 80.0 + 20.0 + entry.vPos.z);                              \
         fUnit = (float)((double)rand() / 32767.0);                                          \
-        float fAngle = (float)((fUnit * 360.0 + 0.0) * 0.01745329238474369);                \
+        float fAngle = (float)((fUnit * 360.0 + 0.0) * EngineAngle::RadiansPerDegree);      \
         if (!pStruct->EnterWorld(*(DWORD*)pDead->GetWorldID(&pos), place, place, fAngle, 1)) \
         {                                                                                   \
             pStruct->SetLifeState(3, 0xFF, 0.0f);                                           \

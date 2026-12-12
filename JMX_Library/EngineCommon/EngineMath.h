@@ -193,6 +193,19 @@ struct NavTriangle
 
 C_ASSERT(sizeof(NavTriangle) == 0x40);
 
+// Radians. The server multiplies by single-precision factors widened to double.
+namespace EngineAngle
+{
+    extern const double Pi;
+    extern const double TwoPi;
+    extern const double HalfPi;
+    extern const double QuarterPi;
+    extern const float PiOver6;
+    extern const float PiOver12;
+    extern const double RadiansPerDegree;
+    extern const double DegreesPerRadian;
+}
+
 // The direction of an object (0x02): 0 .. 0xFFFF for 0 .. 2 pi.
 typedef WORD ObjAngle;
 

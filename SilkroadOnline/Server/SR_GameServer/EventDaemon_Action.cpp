@@ -1,4 +1,5 @@
 #include "SR_GameServer/EventDaemon_Action.h"
+#include "EngineCommon/EngineMath.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -191,7 +192,7 @@ BOOL CEDA_ObjSpawner::GetRandomPlace(const NavPlace* pFrom, NavPlace* pOut, floa
     fRand = fRand * fThird;
     float fDist = fRand + fBase;
     float fAngle = (float)((double)rand() / 32767.0);
-    fAngle = (float)(fAngle * 6.2831854820251465 + 0.0);
+    fAngle = (float)(fAngle * EngineAngle::TwoPi + 0.0);
     GameMath_OffsetXZ(&pOut->pos, fAngle, fDist);
     if (!g_pRegionManager->ResolveMove(0, 1, const_cast<NavPlace*>(pFrom), pOut, NULL, NULL))
         return TRUE;
@@ -375,7 +376,7 @@ void CEDA_ObjSpawner::SpawnMonsters(int nTick, int nTickCount)
         // it has no effect.
         spawnPlace.pos.y = (float)(spawnPlace.pos.y + 15.0);
         float fAngle = (float)((double)rand() / 32767.0);
-        fAngle = (float)(fAngle * 6.2831854820251465 + 0.0);
+        fAngle = (float)(fAngle * EngineAngle::TwoPi + 0.0);
         GetRandomPlace(&genPlace, &spawnPlace, 50.0f);
         CGameWorldMgr* pWorldMgr = GetSingleton_CGameWorldMgr();
         GOBJ_POSITION pos;

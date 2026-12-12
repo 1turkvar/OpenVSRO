@@ -1,4 +1,5 @@
 #include "SR_GameServer/QuestScriptLua.h"
+#include "EngineCommon/EngineMath.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -1493,7 +1494,7 @@ int LuaMobSpawn(lua_State* L)
     vPos.y = (float)ArgNum(6);
     vPos.z = (float)ArgNum(7);
     float fUnit = (float)((double)rand() / 32767.0);
-    float fAngle = (float)(fUnit * 6.283185482025146 + 0.0);
+    float fAngle = (float)(fUnit * EngineAngle::TwoPi + 0.0);
     fUnit = (float)((double)rand() / 32767.0);
     float fRadius = (float)(fUnit * 10.0 + 90.0);
     std::string strCodeName(pszCodeName);

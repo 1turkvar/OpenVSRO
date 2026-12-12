@@ -1,15 +1,26 @@
 #include "EngineCommon/EngineMath.h"
 
+// Only this translation unit needs the SDK macros. No D3DX functions are linked.
+#include "../../ThirdParty/DirectX/DX90/Include/d3dx9.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "BSLib/BSDebug.h"
 
-namespace
+namespace EngineAngle
 {
-
-}  // namespace
+    // TestIn SR_GameServer 0xB45C20, 0xB45C18 and 0xB460E0.
+    const double Pi = D3DX_PI;
+    const double TwoPi = 2.0 * D3DX_PI;
+    const double HalfPi = D3DX_PI / 2.0;
+    const double QuarterPi = D3DX_PI / 4.0;
+    const float PiOver6 = D3DX_PI / 6.0f;
+    const float PiOver12 = D3DX_PI / 12.0f;
+    const double RadiansPerDegree = D3DXToRadian(1.0f);  // 0xB45E00
+    // 0xB45C38. D3DXToDegree(1.0f) rounds one float step lower.
+    const double DegreesPerRadian = 57.29578f;
+}
 
 // One edge test of NavTriangle::IntersectSegment: the side of pPoint against the edge pFrom - pTo
 // (the cross product of the normal and the edge, dotted with pPoint - pFrom; the floats are
@@ -277,11 +288,11 @@ BOOL NavTriangle::HasMinAngles(const Vector3* pA, const Vector3* pB, const Vecto
     Vector3::Angle(&vBA, &vAC);
     Vector3::Angle(&vCB, &vBA);
     // 30 degrees (0.5235988f); a NaN angle passes.
-    if (Vector3::Angle(&vAC, &vCB) < 0.52359879f)
+    if (Vector3::Angle(&vAC, &vCB) < EngineAngle::PiOver6)
         return FALSE;
-    if (Vector3::Angle(&vBA, &vAC) < 0.52359879f)
+    if (Vector3::Angle(&vBA, &vAC) < EngineAngle::PiOver6)
         return FALSE;
-    if (Vector3::Angle(&vCB, &vBA) < 0.52359879f)
+    if (Vector3::Angle(&vCB, &vBA) < EngineAngle::PiOver6)
         return FALSE;
     return TRUE;
 }

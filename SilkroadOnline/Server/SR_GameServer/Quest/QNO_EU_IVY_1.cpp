@@ -1,4 +1,5 @@
 #include "SR_GameServer/Quest/QNO_EU_IVY_1.h"
+#include "EngineCommon/EngineMath.h"
 
 #include "SR_GameServer/Quest/QuestTemplates.h"
 
@@ -146,7 +147,7 @@ int CQNO_EU_IVY_1::OnEvent14(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGOb
         place.y = pPos->y;
         place.z = pPos->z;
         float fUnit = (float)((double)rand() / 32767.0);
-        float fAngle = (float)(fUnit * 6.283185482025146 + 0.0);
+        float fAngle = (float)(fUnit * EngineAngle::TwoPi + 0.0);
         fUnit = (float)((double)rand() / 32767.0);
         float fRadius = (float)(fUnit * 20.0 + 0.0);
         const BYTE* pRefMob = GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string(s_pszIvy1Punisher));

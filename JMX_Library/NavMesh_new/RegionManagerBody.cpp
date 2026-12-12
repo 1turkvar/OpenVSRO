@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"
+#include "EngineCommon/EngineMath.h"
 
 #include <ctype.h>
 #include <math.h>
@@ -680,7 +681,7 @@ SNavCallBack2* CRegionManagerBody::RegisterObjectInfo(std::string strName, DWORD
         {
             pInfo->m_dwID = m_dwNextObjectID++;
             _strlwr_s(&strName[0], strName.size() + 1);
-            fYaw = (float)((double)nDegree * (double)0.017453292f);
+            fYaw = (float)((double)nDegree * EngineAngle::RadiansPerDegree);
         }
         pInfo->m_fYaw = fYaw;
         m_mapObjectInfo[strName] = pInfo;
@@ -1232,7 +1233,7 @@ void CRegionManagerBody::RegisterInstanceZone(CRTNavMeshTerrain* pTerrain, SNavM
         pObj->m_fZ = pInst->m_vPos.z;
     }
     // The float pi / 2 widened to double (1.570796370506287).
-    pObj->m_fRadius = (float)(pInst->m_fYaw - (double)1.5707964f + pInfo->m_fYaw);
+    pObj->m_fRadius = (float)(pInst->m_fYaw - EngineAngle::HalfPi + pInfo->m_fYaw);
     pObj->m_pInst = pInst;
     rm.m_mapZoneObject[*pstrName] = pObj;
     rm.m_mapObjectValue[dwKey] = &pObj->m_dwFlag;

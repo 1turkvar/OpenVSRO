@@ -1,4 +1,5 @@
 #include "SR_GameServer/Object/GObjPC_MsgHandler_SpecialCommand.h"
+#include "EngineCommon/EngineMath.h"
 
 #include <list>
 #include <string>
@@ -227,7 +228,7 @@ void GMSummonMonster(CMsg* pMsg, CGObjPC* pPC, CMsg* pAck, WORD wCommand, char* 
     for (int i = 0; i < (int)byCount; ++i)
     {
         float fAngle = (float)((double)rand() / 32767.0);
-        fAngle = (float)(fAngle * 6.283185482025146 + 0.0);
+        fAngle = (float)(fAngle * EngineAngle::TwoPi + 0.0);
         if (!g_pGameWorldMgr)
             BSAssertFail();
         CGameWorldMgr* pWorldMgr = g_pGameWorldMgr;

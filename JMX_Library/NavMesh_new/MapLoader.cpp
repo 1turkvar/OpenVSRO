@@ -1,4 +1,5 @@
 #include "NavMesh_new/MapLoader.h"
+#include "EngineCommon/EngineMath.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -1024,7 +1025,7 @@ void CMapLoader::TransformObjectPlacement(SNavMeshInst* pInst, SEventObjMarker* 
     std::string strName(pMarker->strName.c_str());
     int nDegrees = CRegionManagerBody::CutRotationSuffix(&strName);
     if (nDegrees >= 0)
-        pMarker->fYaw = (float)(nDegrees * 0.01745329238474369) + pInst->m_fYaw;
+        pMarker->fYaw = (float)(nDegrees * EngineAngle::RadiansPerDegree) + pInst->m_fYaw;
     pMarker->strName.assign(strName.c_str());
 
     // The first ID (n | 0xFFFF0000) no placed marker has.

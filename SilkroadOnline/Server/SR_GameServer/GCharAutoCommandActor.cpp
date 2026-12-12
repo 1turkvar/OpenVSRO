@@ -1591,7 +1591,7 @@ void CGCharAutoNavigator::Update()
         // Already heading there (15 degrees at most).
         float fDot = (float)(vOffset.x * m_pOwner->m_vDir.x + m_pOwner->m_vDir.y * 0.0
                              + m_pOwner->m_vDir.z * vOffset.z);
-        if (acos(fDot) < 0.2617994f)
+        if (acos(fDot) < EngineAngle::PiOver12)
             return;
     }
     float fStep = fDist > (float)m_wMinRange ? fDist - (float)m_wMinRange : fDist;

@@ -134,7 +134,7 @@ BOOL CGObjMoverByDest::IsTurning()
     vDest.z = (float)m_pMove->z;
     // BUG(GS-394): the difference is not wrapped; facings across +-pi count as off.
     float fDegree = (float)((fAngle - m_pOwner->GetAngleTo(&vDest, m_pMove->wRegionID))
-                            * 57.295780181884766);
+                            * EngineAngle::DegreesPerRadian);
     return (float)fabs(fDegree) > 5.0f;
 }
 

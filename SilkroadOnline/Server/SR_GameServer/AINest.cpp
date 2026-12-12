@@ -1,4 +1,5 @@
 #include "SR_GameServer/AINest.h"
+#include "EngineCommon/EngineMath.h"
 
 #include <stdlib.h>
 #include <vector>
@@ -283,18 +284,18 @@ DWORD AI::CNest::Spawn(WORD wWorldID, WORD wInstanceID, AI_NEST_SLOT* pSlot)
         if (*(pRefObj + 0x89) == 3)
         {
             float fDir = (float)((double)m_pRef->InitialDir / 65535.0 * 360.0
-                                 * 0.01745329238474369);
+                                 * EngineAngle::RadiansPerDegree);
             fAngle = fDir;
         }
         else
         {
             float fRandom = (float)((double)rand() / 32767.0);
-            fAngle = (float)(fRandom * 6.283185482025146 + 0.0);
+            fAngle = (float)(fRandom * EngineAngle::TwoPi + 0.0);
         }
     }
     else
     {
-        fAngle = (float)((double)m_pRef->InitialDir / 65535.0 * 360.0 * 0.01745329238474369);
+        fAngle = (float)((double)m_pRef->InitialDir / 65535.0 * 360.0 * EngineAngle::RadiansPerDegree);
     }
 
     GOBJ_PLACE place = m_Place;

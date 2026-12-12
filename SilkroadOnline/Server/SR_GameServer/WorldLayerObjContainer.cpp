@@ -461,7 +461,7 @@ void CMap::FitPlace(GOBJ_PLACE* pPlace2, DWORD* pdwWorldRegion, int nOne, GOBJ_P
     float fDist = vOffset.Length();
     for (int i = 0; i < 8; ++i)
     {
-        float fAngle = (float)((double)i * 0.7853981852531433);
+        float fAngle = (float)((double)i * EngineAngle::QuarterPi);
         GOBJ_PLACE test = *pPlace2;
         GameMath_OffsetXZ(&test.pos, fAngle, fDist);
         RegionID::Normalize(&test.pos, &test.wRegionID);
@@ -516,7 +516,7 @@ void CMap::RandomOffset(Vector3* pPos, float fRadius, WORD* pwRegionID, float fM
     if (fMin > fDist)
         fDist = fMin;
     float fAngle = (float)((double)rand() / 32767.0);
-    fAngle = (float)(fAngle * 6.2831854820251465 + 0.0);
+    fAngle = (float)(fAngle * EngineAngle::TwoPi + 0.0);
     GameMath_OffsetXZ(pPos, fAngle, fDist);
     RegionID::Normalize(pPos, pwRegionID);
 }

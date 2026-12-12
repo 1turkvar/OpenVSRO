@@ -4614,7 +4614,7 @@ void Skill::sSkillActor::SummonMonsters(CGObjChar* pChar)
         place.z = placeOwn.z;
         float fRand = (float)((double)rand() / 32767.0);
         BYTE byFlags = pEntry->byFlags & 0x0F;
-        float fAngle = (float)((double)fRand * 6.283185482025146 + 0.0);
+        float fAngle = (float)((double)fRand * EngineAngle::TwoPi + 0.0);
         if (pEntry->dwMax < pEntry->dwMin)
             BSAssertFail();
         DWORD dwMin = pEntry->dwMin;

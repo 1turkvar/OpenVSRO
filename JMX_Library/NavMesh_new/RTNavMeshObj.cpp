@@ -1,4 +1,5 @@
 #include "NavMesh_new/RTNavMeshObj.h"
+#include "EngineCommon/EngineMath.h"
 
 #include <math.h>
 #include <string.h>
@@ -1419,7 +1420,7 @@ BOOL __stdcall CRTNavMeshObj::ComputeVertexDirections(CRTNavMeshObj* pMesh)
         vNormal.y = fDZ * 0.0f - 0.0f * fDX;
         vNormal.z = fDX - 0.0f * 0.0f;
         vNormal.Normalize();
-        if (Vector3::Angle(&vNormal, &vToCenter) <= 1.570796370506287)
+        if (Vector3::Angle(&vNormal, &vToCenter) <= EngineAngle::HalfPi)
         {
             vNormal.x = vNormal.x * -1.0f;
             vNormal.y = vNormal.y * -1.0f;

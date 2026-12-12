@@ -56,7 +56,7 @@ namespace
 // (WORD)angle / 65535 * 360 degrees in radians (0xB45C28, 0xB45C30, (float)pi / 180 0xB45E00).
 inline float WordToAngle(WORD wAngle)
 {
-    return (float)((double)wAngle / 65535.0 * 360.0 * (double)0.017453292f);
+    return (float)((double)wAngle / 65535.0 * 360.0 * EngineAngle::RadiansPerDegree);
 }
 
 }  // namespace
@@ -209,7 +209,7 @@ int CGObjChar::OnMoveRequest(CMsg* pMsg)
         vDir.z = m_vDir.z;
         vDest.Normalize();
         float fDot = vDir.y * vDest.y + vDir.x * vDest.x + vDir.z * vDest.z;
-        if (!(acos(fDot) > (double)0.78539819f))
+        if (!(acos(fDot) > EngineAngle::QuarterPi))
             bySource = 0;
     }
     pAnswer->WriteBytes(&bySource, 1);

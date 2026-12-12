@@ -1,4 +1,5 @@
 #include "SR_GameServer/Quest/QNO_EU_GENERAL_1.h"
+#include "EngineCommon/EngineMath.h"
 
 #include "SR_GameServer/Quest/QuestTemplates.h"
 
@@ -415,7 +416,7 @@ int CQNO_EU_GENERAL_2::CheckRaise(DWORD dwPlayer, DWORD dwItem)
     }
     DWORD dwAI = g_pEventGameServer->GetAIOfCodeName(std::string(s_pszGeneral2Mob), 0);
     float fUnit = (float)((double)rand() / 32767.0);
-    float fAngle = (float)(fUnit * 6.283185482025146 + 0.0);
+    float fAngle = (float)(fUnit * EngineAngle::TwoPi + 0.0);
     fUnit = (float)((double)rand() / 32767.0);
     float fRadius = (float)(fUnit * 80.0 + 20.0);
     GOBJ_POSITION pos;
@@ -434,7 +435,7 @@ int CQNO_EU_GENERAL_2::CheckRaise(DWORD dwPlayer, DWORD dwItem)
     for (int nLeft = 4; nLeft; --nLeft)
     {
         fUnit = (float)((double)rand() / 32767.0);
-        fAngle = (float)(fUnit * 6.283185482025146 + 0.0);
+        fAngle = (float)(fUnit * EngineAngle::TwoPi + 0.0);
         fUnit = (float)((double)rand() / 32767.0);
         fRadius = (float)(fUnit * 80.0 + 20.0);
         GOBJ_POSITION posClone;

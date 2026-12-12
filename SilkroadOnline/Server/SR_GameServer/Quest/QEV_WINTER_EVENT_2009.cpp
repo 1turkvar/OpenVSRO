@@ -1,4 +1,5 @@
 #include "SR_GameServer/Quest/QEV_CH_EVENT_KISAENG_070919.h"
+#include "EngineCommon/EngineMath.h"
 #include "SR_GameServer/Quest/QEV_PANDORA_BOX_100LV.h"
 #include "SR_GameServer/Quest/QEV_WINTER_EVENT_2009_Event.h"
 #include "SR_GameServer/Quest/QEV_CH_EVENT_KISAENG_081201.h"
@@ -1059,7 +1060,7 @@ int CQEV_PANDORA_BOX_100LV::GetLevelMonsters(int nLevel, DWORD* pdwRefObj, BYTE*
 IGObj* CQEV_PANDORA_BOX_100LV::SpawnPandoraBox(GOBJ_ENTRY_POINT* pPos, IGObj* pPlayer)
 {
     float fUnit = (float)((double)rand() / 32767.0);
-    float fAngle = (float)(fUnit * 6.283185482025146 + 0.0);
+    float fAngle = (float)(fUnit * EngineAngle::TwoPi + 0.0);
     GOBJ_PLACE place;
     QuestScript::ClearPlace(&place);
     place.wRegionID = pPos->wRegionID;

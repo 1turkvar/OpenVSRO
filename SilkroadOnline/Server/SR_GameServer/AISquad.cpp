@@ -206,7 +206,7 @@ int AI_GetDirectionSlot(const Vector3* pvOffset)
     vAxis.x = 1.0f;
     vAxis.y = 0.0f;
     vAxis.z = 0.0f;
-    float fDegree = (float)(Vector3::Angle(&vAxis, &vReversed) * 57.295780181884766);
+    float fDegree = (float)(Vector3::Angle(&vAxis, &vReversed) * EngineAngle::DegreesPerRadian);
     // BUG(GS-1050): the 0 .. 180 degrees are divided by 180, not by the 22.5 / 45 of a slot:
     // the slot is 0 (1 only at exactly 180 degrees).
     int nSlot = (int)(fDegree / 180.0);

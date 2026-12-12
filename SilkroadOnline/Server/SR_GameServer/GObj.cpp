@@ -1221,11 +1221,11 @@ int CGObj::IsChinsTombMonster()
 GOBJ_POS_ANGLE::GOBJ_POS_ANGLE(const Vector3* pPos, float fAngle)
 {
     if (fAngle < 0.0f)
-        fAngle = (float)(fAngle + 6.283185482025146);
+        fAngle = (float)(fAngle + EngineAngle::TwoPi);
     pos.x = pPos->x;
     pos.y = pPos->y;
     pos.z = pPos->z;
-    float fDegree = (float)(fAngle * 57.295780181884766);
+    float fDegree = (float)(fAngle * EngineAngle::DegreesPerRadian);
     wAngle = (WORD)(int)(fDegree / 360.0 * 65535.0);
 }
 

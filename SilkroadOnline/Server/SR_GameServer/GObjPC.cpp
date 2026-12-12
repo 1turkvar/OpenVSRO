@@ -260,9 +260,6 @@ inline int GuildMember_GetInt(void* pGuildMember, int nOffset)
     return *(int*)((BYTE*)pGuildMember + nOffset);
 }
 
-// 57.295780181884766 (dbl_B45C38): radians to degrees.
-const double RAD_TO_DEG = 57.295780181884766;
-
 inline CInstancePC* PCRecord(CGObjPC* pPC)
 {
     return (CInstancePC*)pPC->m_pRecord;
@@ -4415,7 +4412,7 @@ BOOL CGObjPC::RandomizeSpawnPlace(GOBJ_PLACE* pPlace, BYTE byRace, GOBJ_PLACE* p
     fRand = (float)(fRand * 10.0);
     float fDist = fRand + fBase;
     float fAngle = (float)(rand() / 32767.0);
-    fAngle = (float)(fAngle * 6.2831854820251465 + 0.0);    // dbl_B45C18 (float)(2 pi)
+    fAngle = (float)(fAngle * EngineAngle::TwoPi + 0.0);    // dbl_B45C18 (float)(2 pi)
     GameMath_OffsetXZ(&pOut->pos, fAngle, fDist);
     if (g_pRegionManager->ResolveMove(1, 1, pPlace, pOut, 0, NULL))
     {
@@ -8662,7 +8659,7 @@ int CGObjPC::DeleteMobForCatchQuest(DWORD dwArg1, DWORD dwArg2)
         return 0;
     *(GOBJ_PLACE*)dwArg1 = pTarget->GetPlace();
     float fAngle = (float)atan2(pTarget->m_vDir.z, pTarget->m_vDir.x);
-    *(WORD*)dwArg2 = (WORD)(int)(fAngle * RAD_TO_DEG);
+    *(WORD*)dwArg2 = (WORD)(int)(fAngle * EngineAngle::DegreesPerRadian);
     pTarget->SetLifeState(3, 0xFF, 0.0f);
     return 1;
 }

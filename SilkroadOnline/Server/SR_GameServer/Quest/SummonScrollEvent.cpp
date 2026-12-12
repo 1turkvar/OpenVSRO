@@ -1,4 +1,5 @@
 #include "SR_GameServer/Quest/SummonScrollEvent.h"
+#include "EngineCommon/EngineMath.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -114,7 +115,7 @@ void SpawnAround(const DWORD* pdwWorldInstance, DWORD dwRefObjID, DWORD dwAI,
     for (int i = nCount; i > 0; --i)
     {
         float fRand = (float)((double)rand() / 32767.0);
-        float fAngle = (float)(fRand * 6.283185482025146 + 0.0);
+        float fAngle = (float)(fRand * EngineAngle::TwoPi + 0.0);
         fRand = (float)((double)rand() / 32767.0);
         float fRadius = (float)(fRand * 80.0 + 20.0);
         GOBJ_PLACE place;

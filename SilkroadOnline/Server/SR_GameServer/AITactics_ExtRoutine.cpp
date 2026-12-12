@@ -230,7 +230,7 @@ int AI_ChaseToSquadPlace(AI::CTactics* pTactics, CGObjChar* pTarget, bool bDetou
     if (bDetour && !pTactics->m_pOwner->IsMoving())
         pTactics->CheckDetour(&vDir, &ownerPlace, &fLen);
     pTactics->m_pSkill->Slot09(1);
-    float fAngle = (float)(Vector3::Angle(&pTactics->m_pOwner->m_vDir, &vDir) * 57.295780181884766);
+    float fAngle = (float)(Vector3::Angle(&pTactics->m_pOwner->m_vDir, &vDir) * EngineAngle::DegreesPerRadian);
     return AI_FinishChase(pTactics, &vDir, fLen, fAngle, &ownerPlace, true,
                           AI_MOVE_CHECK_NEAR_3D);
 }
@@ -614,7 +614,7 @@ BYTE AI::CTactics::GetWanderDirection(Vector3* pvDir, float* pfDist)
     float fBase = (float)atan2((double)m_pOwner->m_vDir.z, (double)m_pOwner->m_vDir.x);
     int nDegree = abs(rand()) % 91 + 45;
     int nTurn = (rand() % 2 != 0) ? 1 : -1;
-    float fTurn = (float)((double)(nDegree * nTurn) * (double)0.017453292f);
+    float fTurn = (float)((double)(nDegree * nTurn) * EngineAngle::RadiansPerDegree);
     const Vector3* pvOwnerDir = &m_pOwner->m_vDir;
     float fAngle = fBase + fTurn;
     float fCos = (float)cos(fAngle);
@@ -1999,7 +1999,7 @@ int AI::CTactics::Act_549AC0(DWORD dwParam1, DWORD dwParam2)
                        &place.wRegionID);
     float fLen = AI_LengthXZ(&vDir);
     vDir.Normalize();
-    float fAngle = (float)(Vector3::Angle(&vHeading, &vDir) * 57.295780181884766);
+    float fAngle = (float)(Vector3::Angle(&vHeading, &vDir) * EngineAngle::DegreesPerRadian);
     UpdateRunMode(fLen);
     return AI_FinishChase(this, &vDir, fLen, fAngle, &ownerPlace, false, AI_MOVE_CHECK_XZ);
 }
@@ -2064,7 +2064,7 @@ int AI::CTactics::Act_549F80(DWORD dwParam1, DWORD dwParam2)
             fLen = fLen + fMasterWay;
     }
     vDir.Normalize();
-    float fAngle = (float)(Vector3::Angle(&m_pOwner->m_vDir, &vDir) * 57.295780181884766);
+    float fAngle = (float)(Vector3::Angle(&m_pOwner->m_vDir, &vDir) * EngineAngle::DegreesPerRadian);
     return AI_FinishChase(this, &vDir, fLen, fAngle, &ownerPlace, true, AI_MOVE_CHECK_NEAR_XZ);
 }
 

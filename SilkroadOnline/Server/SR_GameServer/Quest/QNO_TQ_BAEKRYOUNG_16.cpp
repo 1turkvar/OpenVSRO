@@ -1,4 +1,5 @@
 #include "SR_GameServer/Quest/QNO_TQ_BAEKRYOUNG_16.h"
+#include "EngineCommon/EngineMath.h"
 
 #include "SR_GameServer/Quest/QuestTemplates.h"
 
@@ -432,7 +433,7 @@ int QNO_TQ_BAEKRYEOUNG_14::OnUpdate::Handle(CGameEventArg* pArg)
             for (int nThief = 0; nThief < 2; ++nThief)
             {
                 float fUnit = (float)((double)rand() / 32767.0);
-                float fAngle = (float)(fUnit * 6.283185482025146 + 0.0);
+                float fAngle = (float)(fUnit * EngineAngle::TwoPi + 0.0);
                 fUnit = (float)((double)rand() / 32767.0);
                 float fRadius = (float)(fUnit * 10.0 + 90.0);
                 std::string strMob;
@@ -922,7 +923,7 @@ int QNO_TQ_BAEKRYEOUNG_16::OnUpdate::Handle(CGameEventArg* pArg)
                 placeNear.w0A = 0;   // not written by the binary (stack leftovers)
                 placeNear.pos = here.vPos;
                 float fUnit = (float)((double)rand() / 32767.0);
-                float fAngle = (float)(fUnit * 6.283185482025146 + 0.0);
+                float fAngle = (float)(fUnit * EngineAngle::TwoPi + 0.0);
                 fUnit = (float)((double)rand() / 32767.0);
                 float fRadius = (float)(fUnit * 10.0 + 90.0);
                 std::string strMob;
@@ -2330,7 +2331,7 @@ int QNO_TQ_BAEKRYOUNG_17::OnDeadForWhiteSnake::Handle(CGameEventArg* pArg)
     fUnit = (float)((double)rand() / 32767.0);
     place.z = (float)(fUnit * 80.0 + 20.0 + entry.vPos.z);
     fUnit = (float)((double)rand() / 32767.0);
-    float fAngle = (float)((fUnit * 360.0 + 0.0) * 0.01745329238474369);
+    float fAngle = (float)((fUnit * 360.0 + 0.0) * EngineAngle::RadiansPerDegree);
     if (!pStruct->EnterWorld(*(DWORD*)pDead->GetWorldID(&pos), place, place, fAngle, 1))
     {
         pStruct->SetLifeState(3, 0xFF, 0.0f);
@@ -2568,7 +2569,7 @@ int QNO_TQ_BAEKRYOUNG_17::OnUpdate::Handle(CGameEventArg* pArg)
             place.w0A = 0;      // not written by the binary (stack leftovers)
             place.pos = entry.vPos;
             float fUnit = (float)((double)rand() / 32767.0);
-            float fAngle = (float)(fUnit * 6.283185482025146 + 0.0);
+            float fAngle = (float)(fUnit * EngineAngle::TwoPi + 0.0);
             fUnit = (float)((double)rand() / 32767.0);
             float fRadius = (float)(fUnit * 10.0 + 90.0);
             const char* pszMob;

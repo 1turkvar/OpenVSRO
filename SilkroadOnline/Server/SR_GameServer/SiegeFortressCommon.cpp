@@ -1,4 +1,5 @@
 #include "SR_GameServer/SiegeFortressCommon.h"
+#include "EngineCommon/EngineMath.h"
 
 #include "ServerFramework/ServerBody.h"           // g_pSelfBody
 #include "ServerCommon/ByteStream.h"
@@ -1706,7 +1707,7 @@ BOOL CSiegeFortress::GetStructTeleportPos(DWORD dwGuildID, WORD* pwWorld, WORD* 
         return FALSE;
     NavPlace dest = place;
     float fRandom = (float)((double)rand() / 32767.0);
-    float fAngle = (float)(fRandom * 6.2831854820251465 + 0.0);
+    float fAngle = (float)(fRandom * EngineAngle::TwoPi + 0.0);
     GameMath_OffsetXZ(&dest.pos, fAngle, 250.0f);
     g_pRegionManager->ResolveMove(0, 1, &place, &dest, NULL, NULL);
     *pwRegion = dest.wRegionID;

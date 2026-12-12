@@ -840,7 +840,7 @@ CGObj* CBattleArenaManager::SpawnArenaMonster(const char* pszCodeName, GOBJ_PLAC
         byKindFlags = byFlags;
     void* pAI = GetSingleton_CGameAI()->FindForRef(
         reinterpret_cast<const RefObjCommon*>(pRefObj), byKindFlags);
-    float fAngle = (float)((dDegrees + 0.0) * 0.01745329238474369);
+    float fAngle = (float)((dDegrees + 0.0) * EngineAngle::RadiansPerDegree);
     return (CGObj*)GetSingleton_CGameWorldMgr()->SpawnMonster(
         pPlace, *(const DWORD*)pwWorldID, 0, pRefObj, 0, (int)(INT_PTR)pAI, fAngle, fRadius,
         (BYTE)(byKindFlags & 0x0F), 0, 0, 0.0f, 1);

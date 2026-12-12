@@ -1,4 +1,5 @@
 #include "SR_GameServer/TriggeredActor.h"
+#include "EngineCommon/EngineMath.h"
 
 #include <deque>
 #include <map>
@@ -194,7 +195,7 @@ CGObj* CTriggeredWaveSpawner::SpawnMonster(const DWORD* pdwWorldLayer, DWORD dwR
     }
     float fRandom = (float)((double)rand() / 32767.0);
     BYTE byRarity = ((const BYTE*)pRef)[0x89];
-    float fAngle = (float)((fRandom * 360.0 + 0.0) * 0.01745329238474369);
+    float fAngle = (float)((fRandom * 360.0 + 0.0) * EngineAngle::RadiansPerDegree);
     void* pAI = GetSingleton_CGameAI()->FindForRef(pRef, byRarity);
     return (CGObj*)GetSingleton_CGameWorldMgr()->SpawnMonster(
         &place, *pdwWorldLayer, 0, (const BYTE*)pRef, 0, (int)(INT_PTR)pAI, fAngle, fRadius,
@@ -282,7 +283,7 @@ CGObjChar* CTriggeredPortalSpawner::CreatePortal(DWORD dwWorldLayer, WORD wRegio
     place.y = y;
     place.z = z;
     float fRand = (float)((double)rand() / 32767.0);
-    float fAngle = (float)((fRand * 360.0 + 0.0) * 0.01745329238474369);
+    float fAngle = (float)((fRand * 360.0 + 0.0) * EngineAngle::RadiansPerDegree);
     CGObj* pGObj = (CGObj*)pObj;
     if (!pGObj->EnterWorld(dwWorldLayer, place, place, fAngle, 1))
     {
@@ -2067,7 +2068,7 @@ CGObj* CFlagWorldManager::SpawnMonsterAt(const char* pszCodeName, GOBJ_PLACE* pP
     float fRandom = (float)((double)rand() / 32767.0);
     BYTE byFlags = pRefObj[0x89];
     double dDegrees = fRandom * 360.0;
-    float fAngle = (float)((dDegrees + 0.0) * 0.01745329238474369);
+    float fAngle = (float)((dDegrees + 0.0) * EngineAngle::RadiansPerDegree);
     void* pAI = GetSingleton_CGameAI()->FindForRef(
         reinterpret_cast<const RefObjCommon*>(pRefObj), byFlags);
     return (CGObj*)GetSingleton_CGameWorldMgr()->SpawnMonster(
