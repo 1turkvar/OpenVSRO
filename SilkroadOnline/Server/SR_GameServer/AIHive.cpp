@@ -269,12 +269,8 @@ BYTE AI::CAIHive::OnNestLeave(AI_HIVE_SLOT* pSlot)
     {
         // The hive was full: every nest restarts; with a count of 1 a random one becomes the
         // spawn nest.
-        DWORD dwCount = (DWORD)m_mapNest.size();
-        DWORD dwPick = (DWORD)abs(rand()) % (dwCount + 1);
-        // BUG(GS-1071): the pick of 0 .. count is clamped to count - 1; the last nest is
-        // picked twice as often.
-        if (dwPick >= dwCount - 1)
-            dwPick = dwCount - 1;
+        DWORD dwCount = (DWORD)m_vecNest.size();
+        DWORD dwPick = dwCount ? (DWORD)rand() % dwCount : 0;
         DWORD i = 0;
         for (std::vector<CNest*>::iterator it = m_vecNest.begin(); it != m_vecNest.end();
              ++it, ++i)
@@ -298,18 +294,10 @@ BYTE AI::CAIHive::OnNestLeave(AI_HIVE_SLOT* pSlot)
 
 AI::CNest* AI::CAIHive::GetSlotValue()
 {
-    DWORD dwCount = (DWORD)m_mapNest.size();
-    if (!m_pRef || m_pRef->OverwriteMaxTotalCount != 1 || dwCount < 1)
+    DWORD dwCount = (DWORD)m_vecNest.size();
+    if (!m_pRef || m_pRef->OverwriteMaxTotalCount != 1 || !dwCount)
         return NULL;
-    if (dwCount == 1)
-        return *m_vecNest.begin();
-    int nPick = (int)((DWORD)abs(rand()) % dwCount);
-    // BUG(GS-1070): 55F05D loops back to the increment at 55F051. Every
-    // multi-nest draw falls through to NULL after advancing the iterator.
-    std::vector<CNest*>::iterator it = m_vecNest.begin();
-    for (int i = 0; i < nPick; ++i)
-        ++it;
-    return NULL;
+    return m_vecNest[dwCount == 1 ? 0 : (DWORD)rand() % dwCount];
 }
 
 AI::CNest* AI::CAIHive::FindNest(DWORD dwNestID)

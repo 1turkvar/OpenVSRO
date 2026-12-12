@@ -372,9 +372,6 @@ void CEDA_ObjSpawner::SpawnMonsters(int nTick, int nTickCount)
     memset(&moveTarget, 0, sizeof(moveTarget));
     for (int i = 0; i < pSpawn->m_by19; ++i)
     {
-        // BUG(GS-2333): the height step is overwritten by GetRandomPlace's copy of the place;
-        // it has no effect.
-        spawnPlace.pos.y = (float)(spawnPlace.pos.y + 15.0);
         float fAngle = (float)((double)rand() / 32767.0);
         fAngle = (float)(fAngle * EngineAngle::TwoPi + 0.0);
         GetRandomPlace(&genPlace, &spawnPlace, 50.0f);

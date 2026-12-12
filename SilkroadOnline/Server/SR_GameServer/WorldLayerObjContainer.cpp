@@ -769,10 +769,8 @@ void CMsgBlock::SendToLayerPCs(WORD wLayerID, CMsg* pMsg)
             if (i >= m_Layers.m_vecLayer.size() + 1)
                 break;
             WORLD_LAYER_OBJS* pLayer = m_Layers.GetLayer((WORD)i);
-            // BUG(GS-930): the first layer without players ends the loop; the players of the
-            // layers after it do not get the message.
             if (pLayer->mapPC.empty())
-                break;
+                continue;
             s_BlockAgentMsg.Reset();
             SendToPCs(pLayer, pMsg);
         }

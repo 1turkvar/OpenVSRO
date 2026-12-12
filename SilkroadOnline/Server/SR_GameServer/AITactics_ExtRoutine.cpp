@@ -1735,9 +1735,9 @@ int AI::CTactics::Act_5488B0(DWORD dwParam1, DWORD dwParam2)
 int AI::CTactics::Act_548950(DWORD dwParam1, DWORD dwParam2)
 {
     DWORD dwKind = m_pRef->dw90;
-    // BUG(GS-991): the HP grade is never negative, so the call for help never happens.
+    // Only the lowest HP grade (below 20 percent) requests help.
     if ((dwKind & 4) || (dwKind & 0x80) || m_pRef->ab20[1] == 2 || m_bAC
-        || !FindValidTarget(m_aTarget[0].dwID) || GetHPGrade() >= 0)
+        || !FindValidTarget(m_aTarget[0].dwID) || GetHPGrade() > 0)
     {
         return 1;
     }
