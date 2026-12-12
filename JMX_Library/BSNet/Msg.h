@@ -67,7 +67,7 @@ C_ASSERT(sizeof(CMsgException) == 0xC);
 
 #define MSG_READ_FAILED() throw CMsgException()
 #else
-#define MSG_READ_FAILED() BS_CRASH()
+#define MSG_READ_FAILED() throw 0  // Same failure as ReadBytes on legacy builds.
 #endif
 
 class CMsg
@@ -116,8 +116,7 @@ public:
     // pSrc as read. Throws (int)0 when this message has no room.
     void CopyPayloadFrom(CMsg* pSrc, int nMode);
 
-    // BUG(BSNET-002): a short packet crashes the process here and in PopBack (2011: throws
-    // CMsgException).
+    // Use the framework read exception so the dispatch loop can reject a short message.
     template <typename T> CMsg& Read(T& v)
     {
         if (m_bReadForward)
@@ -135,15 +134,11 @@ public:
     }
 
     // Forward read that ignores m_bReadForward (SR_ShardManager 0x40aa40 / 0x40b3a0 / 0x41b550,
-    // GlobalManager 0x40e2a0, inlined in application code): a short packet asserts and crashes
-    // in every framework version (no CMsgException).
+    // GlobalManager 0x40e2a0, inlined in application code).
     template <typename T> T ReadForwardOnly()
     {
         if (m_wReadPos + sizeof(T) > m_wWritePos)
-        {
-            BSAssertFail();
-            BS_CRASH();
-        }
+            MSG_READ_FAILED();
         T v = *(T*)(m_pData + m_wReadPos);
         m_wReadPos += sizeof(T);
         return v;
