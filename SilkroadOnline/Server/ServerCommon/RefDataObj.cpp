@@ -611,7 +611,10 @@ void RefObjItemLinkTables::ParseDataStreams(const std::string& strDesc)
 BOOL RefObjItem::IsWithinMaxStack(WORD wCount) const
 {
     if (!this)
+    {
         BSAssertFail();
+        return FALSE;
+    }
     return (int)wCount <= this->MaxStack;
 }
 
