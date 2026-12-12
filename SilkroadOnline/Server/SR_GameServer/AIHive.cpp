@@ -304,13 +304,12 @@ AI::CNest* AI::CAIHive::GetSlotValue()
     if (dwCount == 1)
         return *m_vecNest.begin();
     int nPick = (int)((DWORD)abs(rand()) % dwCount);
-    // BUG(GS-1070): a pick of 0 gives no spawn nest instead of the first one.
-    if (nPick <= 0)
-        return NULL;
+    // BUG(GS-1070): 55F05D loops back to the increment at 55F051. Every
+    // multi-nest draw falls through to NULL after advancing the iterator.
     std::vector<CNest*>::iterator it = m_vecNest.begin();
-    for (int i = 0; i != nPick; ++i)
+    for (int i = 0; i < nPick; ++i)
         ++it;
-    return *it;
+    return NULL;
 }
 
 AI::CNest* AI::CAIHive::FindNest(DWORD dwNestID)
@@ -349,9 +348,11 @@ void AI::CAIHive::UpdateSpawnRate(DWORD dwPCCount, AI_HIVE_SLOT* pSlot)
         pSlot->dwPCSamples = 0;
     }
     pSlot->dwPCCount = pSlot->dwPCAverage;
-    // BUG(GS-1073): a hive whose nests have a MaxTotalCount of 0 divides by 0 here (the x87
-    // integer indefinite in the original; undefined in C++).
-    DWORD dwSteps = (int)((double)pSlot->dwPCAverage / (double)m_dwMaxCount);
+    // BUG(GS-1073): with a zero divisor the x87 FISTP at 55F224 stores
+    // the 64-bit integer indefinite. The multiply uses its low DWORD (zero).
+    DWORD dwSteps = m_dwMaxCount
+        ? (DWORD)(__int64)((double)pSlot->dwPCAverage / (double)m_dwMaxCount)
+        : 0;
     float fRate = (float)(m_pRef->SpawnSpeed * dwSteps);
 
     // CLAMP(fRate, 0, MaxIncrease) of the original file, line 572.

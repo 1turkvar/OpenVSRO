@@ -65,13 +65,13 @@ DWORD AI::NestSlot_SetDelay(DWORD dwMin, DWORD dwMax, AI_NEST_SLOT* pSlot)
     if (dwTo > dwFrom)
     {
         float fRandom = (float)((double)rand() / 32767.0);
-        dwDelay = (int)(fRandom * (double)(dwTo - dwFrom)) + dwFrom;
+        dwDelay = (DWORD)(__int64)(fRandom * (double)(dwTo - dwFrom)) + dwFrom;
     }
     else
     {
         dwDelay = dwFrom;
     }
-    DWORD dwRateDelay = (int)((double)pSlot->fRate * (double)dwDelay / 100.0);
+    DWORD dwRateDelay = (DWORD)(__int64)((double)pSlot->fRate * (double)dwDelay / 100.0);
     pSlot->dwRateDelay = dwRateDelay;
     pSlot->dwDelay = dwDelay - dwRateDelay;
     return dwDelay - dwRateDelay;

@@ -167,7 +167,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-991](GS-991.md) | SR_GameServer AI | wrong | AI action 9 tests GetHPGrade() >= 0, always true, so monsters never call for help |
 | [GS-1031](GS-1031.md) | SR_GameServer AI navigation | wrong | CRefBlock::GetPortalPoints returns the current cell ID for an out-of-range cell instead of -1 |
 | [GS-1050](GS-1050.md) | SR_GameServer AI | wrong | AI_GetDirectionSlot divides the angle by 180, so the slot is always 0 and places are handed out in a fixed order |
-| [GS-1070](GS-1070.md) | SR_GameServer AI hive | minor | GetSlotValue: a random pick of 0 gives no spawn nest |
+| [GS-1070](GS-1070.md) | SR_GameServer AI hive | minor | GetSlotValue returns no initial nest for multi-nest hives |
 | [GS-1071](GS-1071.md) | SR_GameServer AI hive | minor | OnNestLeave clamps a pick % (n+1), so the last nest is chosen twice as often |
 | [GS-1073](GS-1073.md) | SR_GameServer AI hive | wrong | UpdateSpawnRate divides by a MaxCount of 0 |
 | [GS-1171](GS-1171.md) | SR_GameServer quest manager | crash | sub_580240 erases inside a ++ loop; erasing the last value steps past the end and throws out_of_range |
