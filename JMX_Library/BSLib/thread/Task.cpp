@@ -45,6 +45,8 @@ BOOL CTask::StartThreads(int nCount, int nPriority, unsigned nStackSize, DWORD d
     if (m_listThreadIDs.size() != 0)
         return TRUE;
 
+    if (nCount <= 0 || !m_pThreadManager)
+        return FALSE;
     m_desc.nPriority = nPriority;
     m_desc.dwStackSize = nStackSize;
     DWORD* pdwThreadIDs = new DWORD[nCount];
@@ -53,16 +55,18 @@ BOOL CTask::StartThreads(int nCount, int nPriority, unsigned nStackSize, DWORD d
 
     BOOL bResult = m_pThreadManager->CreateThreads(pAffinity, nCount, pdwThreadIDs, &m_desc,
                                                    dwCreateFlag);
-    if (bResult == TRUE)
-    {
-        for (int i = 0; i < nCount; ++i)
-            m_listThreadIDs.push_back(pdwThreadIDs[i]);
-    }
-    else
-    {
-        m_pThreadManager->StopThreads(this);
-    }
+    // CreateThreads fills a contiguous prefix before reporting a failed spawn.
+    for (int i = 0; i < nCount && pdwThreadIDs[i]; ++i)
+        m_listThreadIDs.push_back(pdwThreadIDs[i]);
     delete[] pdwThreadIDs;
+    if (!bResult && !m_listThreadIDs.empty())
+    {
+        // An already running worker can be blocked in Pop(INFINITE).
+        lock.Unlock();
+        if (m_pQueue)
+            m_pQueue->Stop();
+        StopThreads();
+    }
     return bResult;
 }
 
