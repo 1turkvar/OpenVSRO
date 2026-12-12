@@ -1121,7 +1121,8 @@ void CTriggeredActorMgr::Trigger(const std::string& strTrigger, const std::strin
 // match lookup (the folded find of 0x645BE0) of the DWORD; neg / sbb / neg gives 1 or 0.
 BOOL CFlagWorldManager::HasWorld(const DWORD* pdwWorldLayer)
 {
-    return m_mapMatch.find(*pdwWorldLayer) != m_mapMatch.end();
+    MatchMap::iterator it = m_mapMatch.find(*pdwWorldLayer);
+    return it != m_mapMatch.end() && it->second != NULL;
 }
 
 namespace
