@@ -196,9 +196,8 @@ bool AQ_CharDataEditor::ReadRequest(CMsg* pMsg, DWORD dwRelayID)
         else
             throw 0;
 
-        // A failed allocation asserts and then calls through the NULL editor.
         if (!m_pEditor)
-            BSAssertFail();
+            return false;
         if (!m_pEditor->ReadRequest(pMsg, m_dwRequestID, &m_strOperator))
         {
             m_byResult = m_pEditor->m_byResult;
@@ -244,7 +243,8 @@ bool AQ_CharDataEditor::OnComplete()
 
 bool AQ_CharDataEditor::OnFail()
 {
-    m_pResponse->WriteString(m_pEditor->m_strMessage.c_str());
+    // A request can fail before the mode selects an editor. Keep the text field.
+    m_pResponse->WriteString(m_pEditor ? m_pEditor->m_strMessage.c_str() : "");
     return AQ_Base::OnFail();
 }
 

@@ -1140,18 +1140,21 @@ bool CCharDataEditor::BuildReply()
     {
         // The web DB keeps the character names: 0x6210 {shard, JID, new name, old name} to the
         // GlobalManager.
-        CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
-        pMsg->SetOpcode(0x6210);
-        // The shard ID of the body of this server (g_pSelfBody 0x8588B4).
-        pMsg->WriteBytes(&g_pSelfBody->pShard->wID, 2);
-        pMsg->WriteBytes(&m_dwJID, 4);
-        *pMsg << m_strNewName;
-        *pMsg << m_strOldName;
-        if (!g_pMainProcess)
-            BSAssertFail();
-        WORD wGlobalManagerID = g_pSelfBody->pDivision->wGlobalManagerID;
-        if (!ServerFramework::RelayMsgToBody_6008(g_pMainProcess, pMsg, wGlobalManagerID,
-                                                  0, 0, 0))
+        CMsg* pMsg = g_pMainProcess ? g_pBSNet->AllocMsg(FALSE) : NULL;
+        bool sent = false;
+        if (pMsg)
+        {
+            pMsg->SetOpcode(0x6210);
+            // The shard ID of the body of this server (g_pSelfBody 0x8588B4).
+            pMsg->WriteBytes(&g_pSelfBody->pShard->wID, 2);
+            pMsg->WriteBytes(&m_dwJID, 4);
+            *pMsg << m_strNewName;
+            *pMsg << m_strOldName;
+            WORD wGlobalManagerID = g_pSelfBody->pDivision->wGlobalManagerID;
+            sent = ServerFramework::RelayMsgToBody_6008(g_pMainProcess, pMsg, wGlobalManagerID,
+                                                        0, 0, 0);
+        }
+        if (!sent)
         {
             LogPrintf(0x2000001, "Failed To Change Character Name of WebDB[JID: %d, Old: %s, "
                       "New: %s]", m_dwJID, m_strOldName.c_str(), m_strNewName.c_str());
