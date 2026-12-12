@@ -136,8 +136,7 @@ int CQNO_TQ_ORNAMENT_3::SetupConfig()
 // Kind 2, status 4: page 1 accepts with a free slot (30 _01 given; the AddItem_EXT result goes
 // in the slot count's DWORD), page 2 closes; otherwise page 3 pays and removes _01 / _02, page
 // 10 gives 30 _01 again ("_07", the BYTE of the game day in m_w06), pages 0 / 2 close and update
-// the spots twice; then the menu closed, COMMON_END after a pay and the spots. The binary returns
-// void: eax is the last call's result here (0 otherwise).
+// the spots twice; then the menu closed, COMMON_END after a pay and the spots.
 int CQNO_TQ_ORNAMENT_3::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)
 {
     if (!m_bReady)
@@ -187,22 +186,23 @@ int CQNO_TQ_ORNAMENT_3::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj*
             return QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkFail, &m_apszAnswer[0], 1,
                                          dwHandler);
         }
-        if (pPlayer->GetQuestStatus(m_dwID) != 2)
-            return 0;
+        BYTE byStatus = pPlayer->GetQuestStatus(m_dwID);
+        if (byStatus != 2)
+            return byStatus;
         pMenu->m_dwPage = 3;
         return pPlayer->ShowRewardWindow(m_dwID, 4, (DWORD)(DWORD_PTR)m_pszTalkReward, dwHandler);
     }
     if (nKind == 1)
         return UpdateSpots(pPlayer, pNPC);
     if (nKind != 2)
-        return 0;
+        return (int)((DWORD)nKind - 2);
     if (pPlayer->GetQuestStatus(m_dwID) == 4)
     {
         DWORD dwPage = pMenu->m_dwPage;
         if (dwPage != 1)
         {
             if (dwPage != 2)
-                return 0;
+                return (int)(dwPage - 2);
             pPlayer->TerminateMenu();
             return UpdateSpots(pPlayer, pNPC);
         }
@@ -215,9 +215,12 @@ int CQNO_TQ_ORNAMENT_3::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj*
         if ((BYTE)pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwResult) < 1)
             return QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkFail, &m_apszAnswer[0], 1,
                                          dwHandler);
-        pPlayer->AddItem_EXT(0, s_pszOrn3Source, 30, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
-        if ((WORD)dwResult != 1 || pPlayer->PrepareQuestData(m_dwID, 0, 0) != 1)
-            return 0;
+        int nAdded = pPlayer->AddItem_EXT(0, s_pszOrn3Source, 30, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
+        if ((WORD)dwResult != 1)
+            return nAdded;
+        int nPrepared = pPlayer->PrepareQuestData(m_dwID, 0, 0);
+        if (nPrepared != 1)
+            return nPrepared;
         StartQuest(pPlayer);
         return QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkAccept, &m_apszAnswer[0], 1,
                                      dwHandler);
@@ -260,9 +263,9 @@ int CQNO_TQ_ORNAMENT_3::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj*
         if (!(BYTE)pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwResult))
             return QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkFail, &m_apszAnswer[0], 1,
                                          dwHandler);
-        pPlayer->AddItem_EXT(0, s_pszOrn3Source, 30, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
+        int nAdded = pPlayer->AddItem_EXT(0, s_pszOrn3Source, 30, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
         if ((WORD)dwResult != 1)
-            return 0;
+            return nAdded;
         if (pPlayer->PrepareQuestData(m_dwID, 0, 0) == 1)
         {
             QuestScript::ShowMenu(pPlayer, m_dwID, "SN_TALK_QNO_TQ_ORNAMENT_3_07",

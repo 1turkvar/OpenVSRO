@@ -315,7 +315,7 @@ int CQNO_TQ_FINDTHIEF_2::CheckRaise(DWORD dwPlayer, DWORD dwItem)
     GetObjPlace(pTarget, &placeTarget);
     if (!g_pEventGameServer->IsInRange(&placePlayer, &placeTarget, 300))
     {
-        SendThief2Message(pPlayer, "UIIT_MSG_QUEST_ERR_TOO_FAR_FROM_CATCH_MONSTER");
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"UIIT_MSG_QUEST_ERR_TOO_FAR_FROM_CATCH_MONSTER", 0, 1);
         return 0;
     }
     if (!pPlayer->IsCatchMob((DWORD)(DWORD_PTR)s_pszThief2Mob))
