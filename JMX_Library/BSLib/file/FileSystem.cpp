@@ -170,6 +170,8 @@ IFile* CFileSystem::GetFile(DWORD dwHandle)
 DWORD CFileSystem::RegisterOpenFile(IFile* pFile)
 {
     DWORD dwHandle = m_IDPool.Alloc();
+    if (!dwHandle)
+        return 0;
     pFile->m_dwHandle = dwHandle;
     m_mapOpenFile.insert(OpenFileMap::value_type(dwHandle, pFile));
 
