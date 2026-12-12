@@ -324,8 +324,12 @@ int CRefRow::Read(RefRentItem& r, std::string& strKey)
         return 0;
     BYTE bCount;
     *this >> strKey >> r.dw00 >> r.b04 >> r.b05 >> r.dwFlags >> r.ts0C >> r.ts1C >> bCount;
-    if ((r.dwFlags & 2) != 0 && bCount && bCount <= 5)
+    if ((r.dwFlags & 2) != 0)
     {
+        // GS 0x6AD795, SM 0x4993A5: reject the entire row for an invalid count.
+        if (!bCount || bCount > 5)
+            return 0;
+
         for (int i = 0; i < 5; ++i)
         {
             DWORD dwValue = 0;
