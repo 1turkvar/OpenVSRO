@@ -20,17 +20,6 @@ static CDateTime NextDay(CDateTime& d)
     return CDateTime(nYear, nMonth, nDay, nHour, nMin, nSec);
 }
 
-static CDateTime PrevDay(CDateTime& d)
-{
-    int nSec = d.GetSecond();
-    int nMin = d.GetMinute();
-    int nHour = d.GetHour();
-    int nDay = d.GetDay() - 1;
-    int nMonth = d.GetMonth();
-    int nYear = d.GetYear();
-    return CDateTime(nYear, nMonth, nDay, nHour, nMin, nSec);
-}
-
 // ---------------------------------------------------------------------------------------------
 // Helpers
 
@@ -151,39 +140,9 @@ CDateTime FindNthWeekdayAfter(CDateTime& t, int nWeeks, int nDayOfWeek)
 
 CDateTime FindNthWeekdayBefore(CDateTime& t, int nWeeks, int nDayOfWeek)
 {
-    CDateTime d(t.GetTime());
-    int nSec = d.GetSecond();
-    int nMin = d.GetMinute();
-    int nHour = d.GetHour();
-    int nDay = d.GetDay() - 7 * (nWeeks + 1);
-    int nMonth = d.GetMonth();
-    int nYear = d.GetYear();
-    CDateTime limit(nYear, nMonth, nDay, nHour, nMin, nSec);
-    int nCount = 0;
-    __time32_t tLow = limit.GetTime();
-    while (d.GetTime() >= tLow)
-    {
-        if (nCount == nWeeks && d.GetDayOfWeek() == 1)
-            break;
-        if (d.GetDayOfWeek() == 1 && d.GetTime() != t.GetTime())
-            ++nCount;
-        d = PrevDay(d);
-    }
-    nSec = d.GetSecond();
-    nMin = d.GetMinute();
-    nHour = d.GetHour();
-    nDay = d.GetDay() + 7;
-    nMonth = d.GetMonth();
-    nYear = d.GetYear();
-    limit = CDateTime(nYear, nMonth, nDay, nHour, nMin, nSec);
-    __time32_t tHigh = limit.GetTime();
-    while (d.GetTime() <= tHigh)
-    {
-        if (d.GetDayOfWeek() == nDayOfWeek)
-            return d;
-        d = NextDay(d);
-    }
-    return d;
+    // Week zero starts on the Sunday of t, including when t itself is Sunday.
+    int day = t.GetDay() - (t.GetDayOfWeek() - 1) - 7 * nWeeks + nDayOfWeek - 1;
+    return CDateTime(t.GetYear(), t.GetMonth(), day, t.GetHour(), t.GetMinute(), t.GetSecond());
 }
 
 CDateTime* ToStartOfWeek(CDateTime& src, CDateTime* pOut)
@@ -255,6 +214,12 @@ ISchedule::ISchedule()
 ISchedule* ISchedule::CreateByType(const SCHEDULE_DATA* pData)
 {
     if (!pData)
+        return NULL;
+    if ((pData->nType == SCHEDULE_TYPE_EVERYWEEKS_DAYOFWEEK ||
+         pData->nType == SCHEDULE_TYPE_SOMEWEEKS_DAYOFWEEK ||
+         pData->nType == SCHEDULE_TYPE_EVERYMONTHS_DAYOFWEEK ||
+         pData->nType == SCHEDULE_TYPE_SOMEMONTHS_DAYOFWEEK) &&
+        (pData->byDayOfWeek < 1 || pData->byDayOfWeek > 7))
         return NULL;
     // Apply the scheduler editor's interval rules to rows loaded directly from the DB.
     if ((pData->nType == SCHEDULE_TYPE_SOMEDAYS ||
@@ -521,8 +486,9 @@ BOOL CSchedule_Somedays::GetPrevPeriod(CDateTime t, sSchedulePeriod* pPeriod)
 BOOL CSchedule_Somedays::CheckCurrentPeriod(CDateTime& start, CDateTime& t, int nDays,
                                             sSchedulePeriod* pCur)
 {
+    // Counts include the first day. The last day still belongs to the current cycle.
     int nInterval = m_Data.nInterval;
-    CDateTime d(start.GetTime() + SECONDS_PER_DAY * (nInterval * (nDays / nInterval)));
+    CDateTime d(start.GetTime() + SECONDS_PER_DAY * (nInterval * ((nDays - 1) / nInterval)));
     int nDay = d.GetDay() + m_Data.byDay - 1;
     d = CDateTime(d.GetYear(), d.GetMonth(), nDay, m_Data.byHour, m_Data.byMinute,
                   m_Data.bySecond);
@@ -556,7 +522,7 @@ void CSchedule_Somedays::FillPeriodAtDayOffset(sSchedulePeriod* pPeriod, CDateTi
 sSchedulePeriod CSchedule_Somedays::MakePeriodAt(int nOffset, CDateTime t)
 {
     sSchedulePeriod period;
-    period.dwScheduleID = m_Data.dwScheduleID;
+    SetPeriodIdAndName(&period);
     CDateTime d(t.GetYear(), t.GetMonth(), t.GetDay(), m_Data.byHour, m_Data.byMinute,
                 m_Data.bySecond + nOffset);
     __time32_t tBegin = d.GetTime();
@@ -665,9 +631,11 @@ BOOL CSchedule_Everyweeks_Dayofweek::GetPrevPeriod(CDateTime t, sSchedulePeriod*
 
 BOOL CSchedule_Everyweeks_Dayofweek::CheckCurrentPeriod(CDateTime& t, sSchedulePeriod* pCur)
 {
+    if (m_Data.byDayOfWeek < 1 || m_Data.byDayOfWeek > 7)
+        return FALSE;
     CDateTime d;
     ToStartOfWeek(t, &d);
-    while (d.GetDayOfWeek() != m_Data.byDayOfWeek)
+    for (int day = 1; day < m_Data.byDayOfWeek; ++day)
         d = NextDay(d);
     CDateTime begin(d.GetYear(), d.GetMonth(), d.GetDay(), m_Data.byHour, m_Data.byMinute,
                     m_Data.bySecond);
@@ -699,7 +667,7 @@ void CSchedule_Everyweeks_Dayofweek::FillPeriodAtDayOffset(sSchedulePeriod* pPer
 sSchedulePeriod CSchedule_Everyweeks_Dayofweek::MakePeriodAt(int nOffset, CDateTime t)
 {
     sSchedulePeriod period;
-    period.dwScheduleID = m_Data.dwScheduleID;
+    SetPeriodIdAndName(&period);
     CDateTime d(t.GetYear(), t.GetMonth(), t.GetDay(), m_Data.byHour, m_Data.byMinute,
                 m_Data.bySecond + nOffset);
     __time32_t tBegin = d.GetTime();
@@ -846,7 +814,7 @@ BOOL CSchedule_Someweeks_Dayofweek::CheckCurrentPeriod(CDateTime& start, CDateTi
                                                        int nWeeks, sSchedulePeriod* pCur)
 {
     int nInterval = m_Data.nInterval;
-    CDateTime d = FindNthWeekdayAfter(start, nInterval * (nWeeks / nInterval) + m_Data.byWeek - 1,
+    CDateTime d = FindNthWeekdayAfter(start, nInterval * ((nWeeks - 1) / nInterval) + m_Data.byWeek - 1,
                                       m_Data.byDayOfWeek);
     d = CDateTime(d.GetYear(), d.GetMonth(), d.GetDay(), m_Data.byHour, m_Data.byMinute,
                   m_Data.bySecond);
@@ -876,7 +844,7 @@ void CSchedule_Someweeks_Dayofweek::FillPeriodAtDayOffset(sSchedulePeriod* pPeri
 sSchedulePeriod CSchedule_Someweeks_Dayofweek::MakePeriodAt(CDateTime t)
 {
     sSchedulePeriod period;
-    period.dwScheduleID = m_Data.dwScheduleID;
+    SetPeriodIdAndName(&period);
     CDateTime d(t.GetYear(), t.GetMonth(), t.GetDay(), m_Data.byHour, m_Data.byMinute,
                 m_Data.bySecond);
     __time32_t tBegin = d.GetTime();
@@ -900,26 +868,12 @@ BOOL CSchedule_Everymonths_Dayofweek::GetCurrentPeriod(CDateTime& t, sSchedulePe
         return FALSE;
     if (pNext)
         SetPeriodIdAndName(pNext);
-    int nWeekOfMonth = GetWeekOfMonth(t);
     BOOL bRet = CheckCurrentPeriod(t, pCur);
-    int nWeek = m_Data.byWeek;
-    if (nWeekOfMonth == nWeek)
-    {
-        if (t.GetDayOfWeek() == m_Data.byDayOfWeek)
-        {
-            GetPeriodOnMatchingDay(t, pCur, pNext);
-            return bRet;
-        }
-        if (t.GetDayOfWeek() < m_Data.byDayOfWeek)
-            FillPeriodNthWeekdayOfMonth(this, pNext, 0, t);
-        else
-            FillPeriodNthWeekdayOfMonth(this, pNext, 1, t);
-        return bRet;
-    }
-    if (nWeekOfMonth < nWeek)
-        FillPeriodNthWeekdayOfMonth(this, pNext, 0, t);
+    CDateTime day = FindNthWeekdayOfMonth(t, this, m_Data.byWeek);
+    if (day.GetMonth() == t.GetMonth() && day.GetDay() == t.GetDay())
+        GetPeriodOnMatchingDay(t, pCur, pNext);
     else
-        FillPeriodNthWeekdayOfMonth(this, pNext, 1, t);
+        FillPeriodNthWeekdayOfMonth(this, pNext, day > t ? 0 : 1, t);
     return bRet;
 }
 
@@ -966,40 +920,18 @@ BOOL CSchedule_Everymonths_Dayofweek::GetPrevPeriod(CDateTime t, sSchedulePeriod
     if (!pPeriod)
         return FALSE;
     t = ClampToEndTime(t);
-    SetPeriodIdAndName(pPeriod);
-    CDateTime begin(t.GetYear(), t.GetMonth(), t.GetDay(), m_Data.byHour, m_Data.byMinute,
-                    m_Data.bySecond);
-    CDateTime end(begin.GetTime() + m_Data.nDuration);
-    int nOffset;
-    int nWeekOfMonth = GetWeekOfMonth(t);
-    if (nWeekOfMonth == m_Data.byWeek)
-    {
-        if (t.GetDayOfWeek() == m_Data.byDayOfWeek)
-        {
-            if (t > begin && !(t < end))
-                nOffset = 0;
-            else
-                nOffset = -1;
-        }
-        else if (t.GetDayOfWeek() < m_Data.byDayOfWeek)
-        {
-            nOffset = -1;
-        }
-        else
-        {
-            nOffset = 0;
-        }
-    }
-    else if (nWeekOfMonth < m_Data.byWeek)
-    {
-        nOffset = -1;
-    }
-    else
-    {
-        nOffset = 0;
-    }
-    *pPeriod = MakePeriodAt(nOffset, t);
-    return TRUE;
+    // Select the latest completed occurrence even if the activity continued past midnight.
+    __int64 latest = (__int64)t.GetTime() - m_Data.nDuration;
+    CDateTime start = GetStartTime();
+    if (latest < start.GetTime())
+        return FALSE;
+    CDateTime cutoff((__time32_t)latest);
+    int interval = 1;
+    int offset = 0;
+    *pPeriod = MakePeriodAt(offset, cutoff);
+    if (pPeriod->tBegin > cutoff.GetTime())
+        *pPeriod = MakePeriodAt(offset - interval, cutoff);
+    return pPeriod->tBegin >= start.GetTime() && pPeriod->tEnd <= t.GetTime();
 }
 
 BOOL CSchedule_Everymonths_Dayofweek::CheckCurrentPeriod(CDateTime& t, sSchedulePeriod* pCur)
@@ -1022,7 +954,7 @@ BOOL CSchedule_Everymonths_Dayofweek::CheckCurrentPeriod(CDateTime& t, sSchedule
 sSchedulePeriod CSchedule_Everymonths_Dayofweek::MakePeriodAt(int nMonthOffset, CDateTime t)
 {
     sSchedulePeriod period;
-    period.dwScheduleID = m_Data.dwScheduleID;
+    SetPeriodIdAndName(&period);
     int nMonth = t.GetMonth() + nMonthOffset;
     CDateTime d(t.GetYear(), nMonth, 1, 0, 0, 0);
     d = FindNthWeekdayOfMonth(d, this, m_Data.byWeek);
@@ -1189,24 +1121,11 @@ BOOL CSchedule_Somemonths_Dayofweek::GetCurrentPeriod(CDateTime& t, sSchedulePer
     int nMonth = m_Data.byMonth;
     if (nPhase == nMonth)
     {
-        int nWeekOfMonth = GetWeekOfMonth(t);
-        if (nWeekOfMonth == m_Data.byWeek)
-        {
-            if (t.GetDayOfWeek() == m_Data.byDayOfWeek)
-            {
-                GetPeriodOnMatchingDay(t, pCur, pNext);
-                return bRet;
-            }
-            if (t.GetDayOfWeek() < m_Data.byDayOfWeek)
-                FillPeriodNthWeekdayOfMonth(this, pNext, 0, t);
-            else
-                FillPeriodNthWeekdayOfMonth(this, pNext, m_Data.nInterval, t);
-            return bRet;
-        }
-        if (nWeekOfMonth < m_Data.byWeek)
-            FillPeriodNthWeekdayOfMonth(this, pNext, 0, t);
+        CDateTime day = FindNthWeekdayOfMonth(t, this, m_Data.byWeek);
+        if (day.GetMonth() == t.GetMonth() && day.GetDay() == t.GetDay())
+            GetPeriodOnMatchingDay(t, pCur, pNext);
         else
-            FillPeriodNthWeekdayOfMonth(this, pNext, m_Data.nInterval, t);
+            FillPeriodNthWeekdayOfMonth(this, pNext, day > t ? 0 : m_Data.nInterval, t);
         return bRet;
     }
     if (nPhase < nMonth)
@@ -1259,73 +1178,35 @@ BOOL CSchedule_Somemonths_Dayofweek::GetPrevPeriod(CDateTime t, sSchedulePeriod*
     if (!pPeriod)
         return FALSE;
     t = ClampToEndTime(t);
-    SetPeriodIdAndName(pPeriod);
+    // Select the latest completed occurrence even if the activity continued past midnight.
+    __int64 latest = (__int64)t.GetTime() - m_Data.nDuration;
     CDateTime start = GetStartTime();
-    CDateTime begin(t.GetYear(), t.GetMonth(), t.GetDay(), m_Data.byHour, m_Data.byMinute,
-                    m_Data.bySecond);
-    CDateTime end(begin.GetTime() + m_Data.nDuration);
-    int nInterval = m_Data.nInterval;
-    int nPhase = CountMonths(start, t) % nInterval;
-    if (nPhase == 0)
-        nPhase = nInterval;
-    int nMonth = m_Data.byMonth;
-    int nOffset;
-    if (nPhase == nMonth)
-    {
-        int nWeekOfMonth = GetWeekOfMonth(t);
-        if (nWeekOfMonth == m_Data.byWeek)
-        {
-            if (t.GetDayOfWeek() == m_Data.byDayOfWeek)
-            {
-                if (t > begin && !(t < end))
-                    nOffset = 0;
-                else
-                    nOffset = -nInterval;
-            }
-            else if (t.GetDayOfWeek() < m_Data.byDayOfWeek)
-            {
-                nOffset = -nInterval;
-            }
-            else
-            {
-                nOffset = 0;
-            }
-        }
-        else if (nWeekOfMonth < m_Data.byWeek)
-        {
-            nOffset = -nInterval;
-        }
-        else
-        {
-            nOffset = 0;
-        }
-    }
-    else if (nPhase < nMonth)
-    {
-        nOffset = nMonth - nInterval - nPhase;
-    }
-    else
-    {
-        nOffset = nMonth - nPhase;
-    }
-    *pPeriod = MakePeriodAt(nOffset, t);
-    return TRUE;
+    if (latest < start.GetTime())
+        return FALSE;
+    CDateTime cutoff((__time32_t)latest);
+    int interval = m_Data.nInterval;
+    int phase = (CountMonths(start, cutoff) - 1) % interval + 1;
+    int offset = m_Data.byMonth - phase;
+    if (offset > 0)
+        offset -= interval;
+    *pPeriod = MakePeriodAt(offset, cutoff);
+    if (pPeriod->tBegin > cutoff.GetTime())
+        *pPeriod = MakePeriodAt(offset - interval, cutoff);
+    return pPeriod->tBegin >= start.GetTime() && pPeriod->tEnd <= t.GetTime();
 }
 
 BOOL CSchedule_Somemonths_Dayofweek::CheckCurrentPeriod(int nMonths, CDateTime& start,
                                                         CDateTime& t, sSchedulePeriod* pCur)
 {
-    int nCycles = nMonths / m_Data.nInterval;
-    int nSec = start.GetSecond();
-    int nMin = start.GetMinute();
-    int nHour = start.GetHour();
-    int nDay = start.GetDay();
+    if (nMonths <= 0)
+        return FALSE;
+    int nCycles = (nMonths - 1) / m_Data.nInterval;
     int nMonth = start.GetMonth() + m_Data.byMonth + m_Data.nInterval * nCycles - 1;
-    CDateTime d(start.GetYear(), nMonth, nDay, nHour, nMin, nSec);
+    CDateTime d(start.GetYear(), nMonth, 1, 0, 0, 0);
     d = FindNthWeekdayOfMonth(d, this, m_Data.byWeek);
     d = CDateTime(d.GetYear(), d.GetMonth(), d.GetDay(), m_Data.byHour, m_Data.byMinute,
                   m_Data.bySecond);
-    nSec = d.GetSecond() + m_Data.nDuration;
+    int nSec = d.GetSecond() + m_Data.nDuration;
     CDateTime end(d.GetYear(), d.GetMonth(), d.GetDay(), d.GetHour(), d.GetMinute(), nSec);
     BOOL bRet = IsBetween(t, d, end);
     if (bRet == TRUE)
@@ -1340,7 +1221,7 @@ BOOL CSchedule_Somemonths_Dayofweek::CheckCurrentPeriod(int nMonths, CDateTime& 
 sSchedulePeriod CSchedule_Somemonths_Dayofweek::MakePeriodAt(int nMonthOffset, CDateTime t)
 {
     sSchedulePeriod period;
-    period.dwScheduleID = m_Data.dwScheduleID;
+    SetPeriodIdAndName(&period);
     int nMonth = t.GetMonth() + nMonthOffset;
     CDateTime d(t.GetYear(), nMonth, 1, 0, 0, 0);
     d = FindNthWeekdayOfMonth(d, this, m_Data.byWeek);
@@ -1435,51 +1316,29 @@ BOOL CSchedule_Somemonths_Date::GetPrevPeriod(CDateTime t, sSchedulePeriod* pPer
     if (!pPeriod)
         return FALSE;
     t = ClampToEndTime(t);
-    SetPeriodIdAndName(pPeriod);
+    // Select the latest completed occurrence even if the activity continued past midnight.
+    __int64 latest = (__int64)t.GetTime() - m_Data.nDuration;
     CDateTime start = GetStartTime();
-    CDateTime begin(t.GetYear(), t.GetMonth(), t.GetDay(), m_Data.byHour, m_Data.byMinute,
-                    m_Data.bySecond);
-    CDateTime end(begin.GetTime() + m_Data.nDuration);
-    int nInterval = m_Data.nInterval;
-    int nPhase = CountMonths(start, t) % nInterval;
-    if (nPhase == 0)
-        nPhase = nInterval;
-    int nMonth = m_Data.byMonth;
-    int nOffset;
-    if (nPhase == nMonth)
-    {
-        if (t.GetDay() == m_Data.byDay)
-        {
-            if (t > begin && !(t < end))
-                nOffset = 0;
-            else
-                nOffset = -nInterval;
-        }
-        else if (t.GetDay() < m_Data.byDay)
-        {
-            nOffset = -nInterval;
-        }
-        else
-        {
-            nOffset = 0;
-        }
-    }
-    else if (nPhase < nMonth)
-    {
-        nOffset = nMonth - nInterval - nPhase;
-    }
-    else
-    {
-        nOffset = nMonth - nPhase;
-    }
-    *pPeriod = MakePeriodAt(nOffset, t);
-    return TRUE;
+    if (latest < start.GetTime())
+        return FALSE;
+    CDateTime cutoff((__time32_t)latest);
+    int interval = m_Data.nInterval;
+    int phase = (CountMonths(start, cutoff) - 1) % interval + 1;
+    int offset = m_Data.byMonth - phase;
+    if (offset > 0)
+        offset -= interval;
+    *pPeriod = MakePeriodAt(offset, cutoff);
+    if (pPeriod->tBegin > cutoff.GetTime())
+        *pPeriod = MakePeriodAt(offset - interval, cutoff);
+    return pPeriod->tBegin >= start.GetTime() && pPeriod->tEnd <= t.GetTime();
 }
 
 BOOL CSchedule_Somemonths_Date::CheckCurrentPeriod(int nMonths, CDateTime& start, CDateTime& t,
                                                    sSchedulePeriod* pCur)
 {
-    int nCycles = nMonths / m_Data.nInterval;
+    if (nMonths <= 0)
+        return FALSE;
+    int nCycles = (nMonths - 1) / m_Data.nInterval;
     int nMonth = start.GetMonth() + m_Data.byMonth + m_Data.nInterval * nCycles - 1;
     CDateTime begin(start.GetYear(), nMonth, m_Data.byDay, m_Data.byHour, m_Data.byMinute,
                     m_Data.bySecond);
@@ -1512,7 +1371,7 @@ void CSchedule_Somemonths_Date::FillPeriodAtMonthOffset(sSchedulePeriod* pPeriod
 sSchedulePeriod CSchedule_Somemonths_Date::MakePeriodAt(int nMonthOffset, CDateTime t)
 {
     sSchedulePeriod period;
-    period.dwScheduleID = m_Data.dwScheduleID;
+    SetPeriodIdAndName(&period);
     int nMonth = t.GetMonth() + nMonthOffset;
     CDateTime d(t.GetYear(), nMonth, m_Data.byDay, m_Data.byHour, m_Data.byMinute,
                 m_Data.bySecond);
