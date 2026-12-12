@@ -283,15 +283,15 @@ void CServerProcessMain::OnMsg_6003(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 
 void CServerProcessMain::OnMsg_A003(CMsg*, DWORD, DWORD, CMassiveMsg* pMassive)
 {
-    BYTE bResult;
-    pMassive->Read(&bResult, 1);
-    if (bResult == 2)
+    BYTE bResult = 0;
+    if (pMassive && pMassive->GetUnreadSize() > 0)
+        pMassive->Read(&bResult, 1);
+    if (bResult != 1 || !CServerProcessMain_ParseA003CertArchAndBuildTargets(pMassive))
     {
+        LogPrintf(0x1000000, "Server certification failed or architecture incomplete");
         CServerApp::PostQuit();
         return;
     }
-
-    CServerProcessMain_ParseA003CertArchAndBuildTargets(pMassive);
     LogPrintf(0, "successfully server certificated");
     g_pServerApp->SetServerState(g_pServerApp->m_nPendingState);
 
