@@ -188,7 +188,7 @@ int CQNO_RM_OLDWOMAN_2::OnEvent04(IGObj* pPlayer, int nEvent, int nKind, IGObj* 
 }
 
 // vf69 (0x89E3B0; player, the status flag, bNoMission, the item code name or NULL, unread).
-// With a code name, the first gather mission of it with +0x245 set resets the player's key and
+// With a code name, the first gather mission of it with +0x249 set resets the player's key and
 // the status to 1. Without bNoMission the handlers refresh the contents of the chosen missions
 // (flag 1: not the gather missions after the timed choice (menu BYTE 2), not the time missions
 // after the gather choice (1); else by the data +4: the gather or the time missions skipped).
@@ -212,7 +212,7 @@ int CQNO_RM_OLDWOMAN_2::CheckComplete(IGObj* pPlayer, int nArg, int bNoMission,
             if (pMission->m_dw09 == QUEST_MISSION_GATHER_FROM_MONSTER &&
                 !g_pEventGameServer->CompareText((const char*)(DWORD_PTR)pMission->m_dwItemCodeName,
                                                  pszCodeName) &&
-                pMission->m_dw245)
+                pMission->m_bTakeAll)
             {
                 pData->m_byRewardKey = 0;
                 pPlayer->UpdateQuestStatus(m_dwID, 1, 1, 1);

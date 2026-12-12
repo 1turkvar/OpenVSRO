@@ -199,7 +199,7 @@ int CQNO_RM_FLYSHIP1_3::OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPl
         {
             if (!HasReward(pPlayer))
             {
-                if (QuestScript::InquireItem(pPlayer, s_pszFlyshipItem, 2, (DWORD)-1) > 0)
+                if (QuestScript::InquireItem(pPlayer, s_pszFlyshipItem, 2, (DWORD)-1) != 0)
                 {
                     pMenu->m_dwPage = 0;
                     return ShowFlyshipMenu(pPlayer, m_dwID, m_pszTalkCannot, &m_apszAnswer[0], 1,
@@ -400,12 +400,9 @@ int CQNO_RM_FLYSHIP1_3::OnEvent30(IGObj* pPlayer, int nEvent, int nKind, IGObj* 
     }
     sBasicQuestData* pData = FlyshipQuestData(pPlayer, m_dwID);
     if (!pData || pData->m_w0A != 10)
-        return 0;
+        return (int)(DWORD_PTR)pData;
     if (pPlayer->SearchHaveCatchMob(m_pCatchMonster->m_dwRefObjID) == 1)
-    {
-        BSAssertFail();
-        return 0;
-    }
+        return BSAssertFail();
     GOBJ_PLACE place;
     place.dw00 = 0;
     place.dw04 = 0;
