@@ -2235,9 +2235,8 @@ void trs_wait_response::Fail(WORD wError)
         CGuildManager::OnTrsFailed(this, wError);
         break;
     case 9:
-        // BUG(GS-311): the error is cut to its low byte (0x680E of the timeout becomes 0x0E).
         GetSingleton_CTrainingCampManager();
-        CTrainingCampManager::OnTrsFailed(this, (WORD)(BYTE)wError);
+        CTrainingCampManager::OnTrsFailed(this, wError);
         break;
     default:
         BSAssertFail();
