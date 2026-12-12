@@ -220,31 +220,8 @@ int CQNO_EU_EASTEU_1::TakeQuestItems(IGObj* pPlayer)
 // Only the zero-timer path keeps the upper bytes of the data pointer.
 int CQNO_EU_EASTEU_1::OnEvent24(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* /*pOther*/)
 {
-    DWORD dwResult = 0;
-    sBasicQuestData* pData = East1Data(pPlayer, m_dwID);
-    if (!pData)
-        return 0;
-    DWORD dwHigh = (DWORD)(DWORD_PTR)pData & ~0xFFu;
-    BYTE byLeft = pData->m_byRemainTime;
-    if (!byLeft)
-        return (int)dwHigh;
-    pData->m_byRemainTime = byLeft - 1;
-    int nResult = pPlayer->SaveQuestNow(m_dwID);
-    if (pData->m_byRemainTime)
-        return nResult;
-    if (rand() % 101 <= 50)
-    {
-        nResult = pPlayer->AddItem_EXT(0, s_pszEast1Item, 1, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
-        // The item code name goes in the fifth (unread) argument of slot 69, not the fourth.
-        if ((WORD)dwResult == 1)
-            nResult = CheckComplete(pPlayer, 0, 0, NULL, (int)(DWORD_PTR)s_pszEast1Item);
-    }
-    else
-    {
-        nResult = pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_QNO_EU_EASTEU_1_12",
-                                                     1, 0);
-    }
-    return nResult;
+    return QuestScript::TimeBarItemRoll(this, pPlayer, 50, s_pszEast1Item,
+                                       "SN_TALK_QNO_EU_EASTEU_1_12");
 }
 
 // vf01 (0x8AA700; player, item). The target place's WORD +0x0A is not set by the binary (a

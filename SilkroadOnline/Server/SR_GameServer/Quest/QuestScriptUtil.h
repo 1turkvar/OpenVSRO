@@ -1056,14 +1056,10 @@ inline int ClearTimeBar(CBasicQuest* pQuest, IGObj* pPlayer)
     return pPlayer->SaveQuestNow(pQuest->m_dwID);
 }
 
-// Event 24 of the time bar item quests (slot 38, group Q073: CQNO_EU_EASTEU_1 (inline there,
-// C127), CQNO_TQ_ORNAMENT_3, C131 CQNO_CA_WAREHOUSE_1; one copy per quest): the time bar (+4)
-// counted down and saved; at 0 rand() % 101 at most nChance gives one pszItem (a WORD result 1:
-// slot 69 with the item code name in its fifth, unread argument), else pszMiss. The binary
-// returns a BYTE in al over the quest data pointer: eax is (pData & ~0xFF) | the low byte of the
-// last call's result. nChance -1 (C131 CQNO_EU_EASTEU_19): no roll, the item always;
-// bAtLeast (C131 CQNO_EU_IVY_2, the CQNO_CA_WAREHOUSE_3 test): the item when the roll is at
-// least nChance.
+// Event 24 decrements the time bar and saves it. On expiry, roll at most nChance
+// (at least nChance for Ivy 2) or always give the item for -1. Slot 69 receives the
+// item name in its fifth argument. Only an already idle timer leaves the upper
+// bytes of the quest data pointer in EAX. Later calls replace EAX entirely.
 inline int TimeBarItemRoll(CBasicQuest* pQuest, IGObj* pPlayer, int nChance, const char* pszItem,
                            const char* pszMiss, BOOL bAtLeast = FALSE)
 {
@@ -1076,9 +1072,9 @@ inline int TimeBarItemRoll(CBasicQuest* pQuest, IGObj* pPlayer, int nChance, con
     if (!byLeft)
         return (int)dwHigh;
     pData->m_byRemainTime = byLeft - 1;
-    BYTE byLow = (BYTE)pPlayer->SaveQuestNow(pQuest->m_dwID);
+    int nResult = pPlayer->SaveQuestNow(pQuest->m_dwID);
     if (pData->m_byRemainTime)
-        return (int)(dwHigh | byLow);
+        return nResult;
     BOOL bHit = TRUE;
     if (nChance >= 0)
     {
@@ -1087,15 +1083,15 @@ inline int TimeBarItemRoll(CBasicQuest* pQuest, IGObj* pPlayer, int nChance, con
     }
     if (bHit)
     {
-        byLow = (BYTE)pPlayer->AddItem_EXT(0, pszItem, 1, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
+        nResult = pPlayer->AddItem_EXT(0, pszItem, 1, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
         if ((WORD)dwResult == 1)
-            byLow = (BYTE)pQuest->CheckComplete(pPlayer, 0, 0, NULL, (int)(DWORD_PTR)pszItem);
+            nResult = pQuest->CheckComplete(pPlayer, 0, 0, NULL, (int)(DWORD_PTR)pszItem);
     }
     else
     {
-        byLow = (BYTE)pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)pszMiss, 1, 0);
+        nResult = pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)pszMiss, 1, 0);
     }
-    return (int)(dwHigh | byLow);
+    return nResult;
 }
 
 // A place with the members the catch quests zero (w0A is a stack value in the binary; 0 here).
