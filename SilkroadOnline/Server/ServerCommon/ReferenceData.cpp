@@ -589,15 +589,15 @@ int CRefInstanceGenerator::LoadSiegeVector(CDBRecord* pRecord)
 
 // LoadSiegeFortressGuard (0x4a4b50), LoadSiegeFortressItemForge (0x4a4bf0): keyed by
 // FortressID; a row without one is freed.
-template <class TRec, class T, std::multimap<int, T*> CReferenceData::*pMap>
+template <class TRec, class T, std::multimap<DWORD, T*> CReferenceData::*pMap>
 int CRefInstanceGenerator::LoadSiegeByFortress(CDBRecord* pRecord)
 {
     CReferenceData* pData = this;
     T* pRow = new T;
     // BUG(SM-009): the Service column is not looked at.
-    int nFortressID = RefRec_Read(*static_cast<TRec*>(pRecord), *pRow);
-    if (nFortressID)
-        (pData->*pMap).insert(std::make_pair(nFortressID, pRow));
+    DWORD dwFortressID = (DWORD)RefRec_Read(*static_cast<TRec*>(pRecord), *pRow);
+    if (dwFortressID)
+        (pData->*pMap).insert(std::make_pair(dwFortressID, pRow));
     else
         delete pRow;
     return 1;

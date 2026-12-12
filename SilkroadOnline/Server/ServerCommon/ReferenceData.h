@@ -1581,8 +1581,8 @@ public:
     typedef std::map<int, RefGameWorldGroup*>                   RefGameWorldGroupMap;
     typedef std::multimap<std::string, RefGameWorldGroupConfig*> RefGameWorldGroupConfigMap;
     typedef std::vector<RefSiegeFortress*>                      RefSiegeFortressVector;
-    typedef std::multimap<int, RefSiegeFortressGuardData*>      RefSiegeFortressGuardMap;
-    typedef std::multimap<int, RefSiegeFortressItemForgeData*>  RefSiegeFortressItemForgeMap;
+    typedef std::multimap<DWORD, RefSiegeFortressGuardData*>    RefSiegeFortressGuardMap;
+    typedef std::multimap<DWORD, RefSiegeFortressItemForgeData*> RefSiegeFortressItemForgeMap;
     typedef std::vector<RefSiegeFortressBattleRank*>            RefSiegeFortressBattleRankVector;
     typedef std::vector<RefSiegeStructUpgrade*>                 RefSiegeStructUpgradeVector;
     typedef std::vector<RefSiegeLvlSummonMonsterData*>          RefSiegeSummonByLevelVector;
