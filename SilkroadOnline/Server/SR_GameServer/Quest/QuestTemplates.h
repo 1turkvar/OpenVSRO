@@ -1576,11 +1576,12 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
 #define QUEST_PARTY_LEAVE_REQ   pPlayer->LeaveWorldReq()
 
 // OnDead::Handle (kind 0, event 2 of the quest's unique monster; 0x8A1290 / 0x8B3280 /
-// 0x8BBF10): {dead object, killer}: another monster than Mob: 0. Without a killer 2. Else the
+// 0x8BBF10 / 0x8C1EF0): {dead object, killer}: another monster than Mob: 0. Without a killer 2. Else the
 // killer's layer gets <quest>_Step 3, the monster says Talk and a structure INS_QUEST_TELEPORT
-// (CreateNPCByCodeName in the monster's world) enters the world near the monster (x and z
-// rand() / 32767 * 80 + 20 off, a random angle in radians); a missing structure: 9999; a failed
-// entry kills it again (SetLifeState 3, 0xFF, 0) and 9999. Every user of the killer's instance
+// (CreateNPCByCodeName in the monster's world) enters the world near the monster (random offsets
+// of 20..100 on X and Z, also Y for IVY and GORIA, then a random angle in radians).
+// A missing structure returns 9999. Failed entry kills it again (SetLifeState 3, 0xFF, 0)
+// and returns 9999. Every user of the killer's instance
 // world that is in the quest's world clears the character state 13, gets the kill (RaiseEvent
 // quest, 4, 0, monster) when it is in a shared party and the quest is not closed (4), joins the
 // teleport's set (the low DWORD of slot 224) and, by nTimeLimit (1 always, 2 at status 8 only, 0
@@ -1589,7 +1590,7 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
 // (one zero point, kind GOBJ_SPAWN_IN_SET) is attached (a failure: 9999) and the handler unlinks
 // itself; 0.
 // In the binary <quest>_Step is passed as an 8-byte value with an unwritten high DWORD.
-#define QUEST_ON_DEAD_TELEPORT(NS, Mob, Talk, nTimeLimit, bKeepElapsed)                     \
+#define QUEST_ON_DEAD_TELEPORT(NS, Mob, Talk, nTimeLimit, bKeepElapsed, bOffsetY)           \
     int NS::OnDead::Handle(CGameEventArg* pArg)                                             \
     {                                                                                       \
         IGObj* pDead = NULL;                                                                \
@@ -1618,7 +1619,13 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
         place.wRegionID = entry.wRegionID;                                                  \
         float fUnit = (float)((double)rand() / 32767.0);                                    \
         place.x = (float)(fUnit * 80.0 + 20.0 + entry.vPos.x);                              \
-        place.y = entry.vPos.y;                                                             \
+        if (bOffsetY)                                                                       \
+        {                                                                                   \
+            fUnit = (float)((double)rand() / 32767.0);                                      \
+            place.y = (float)(fUnit * 80.0 + 20.0 + entry.vPos.y);                          \
+        }                                                                                   \
+        else                                                                                \
+            place.y = entry.vPos.y;                                                         \
         fUnit = (float)((double)rand() / 32767.0);                                          \
         place.z = (float)(fUnit * 80.0 + 20.0 + entry.vPos.z);                              \
         fUnit = (float)((double)rand() / 32767.0);                                          \
