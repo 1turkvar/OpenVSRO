@@ -57,7 +57,7 @@ BOOL CFileSystem::Initialize(DWORD dwCacheLimit)
 }
 
 int CFileSystem::OpenFile(DWORD* pdwHandle, int nType, std::string& strPath, DWORD dwSize,
-                          DWORD dwContext)
+                          DWORD dwContext, DWORD dwOffset)
 {
     if (nType == -1)
         return 0;
@@ -89,7 +89,9 @@ int CFileSystem::OpenFile(DWORD* pdwHandle, int nType, std::string& strPath, DWO
         return FILE_ERR_TYPE_MISMATCH;
     }
 
-    int nResult = pFile->Open(strPath, dwSize, dwContext);
+    int nResult = dwSize && dwOffset && nType == FILE_TYPE_LEGACY
+        ? static_cast<CFileLegacy*>(pFile)->OpenAt(strPath, dwSize, dwContext, dwOffset)
+        : pFile->Open(strPath, dwSize, dwContext);
     if (nResult == 0)
     {
         BS_ASSERT(pFile->m_nMode != -1);

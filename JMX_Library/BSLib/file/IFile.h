@@ -65,6 +65,7 @@ public:
     int Write(DWORD dwContext, const void* pBuffer, int nSize);
     // Only checks that the context has the file open: 0 or FILE_ERR_UNKNOWN_USER.
     int Seek(DWORD dwContext);
+    bool Seek(DWORD dwContext, DWORD dwOffset);
     // Position of the context, 0 if it has not opened the file.
     DWORD GetPosition(DWORD dwContext);
     // Number of contexts that have the file open.

@@ -49,10 +49,19 @@ BOOL CSession::OpenTransferFile(DWORD dwSize, int nFileType, std::string& strPat
 
     CFileSystem* pFS = CFileSystem::GetInstance();
     DWORD dwHandle = 0;
-    int nResult = pFS->OpenFile(&dwHandle, nFileType, strPath, dwSize, m_dwID);
+    if (dwSize && dwOffset)
+    {
+        // A new memory buffer has no previous data. Disk resumes require an existing prefix.
+        WIN32_FILE_ATTRIBUTE_DATA attr;
+        if (dwOffset >= dwSize || nFileType == FILE_TYPE_MEMORY ||
+            !GetFileAttributesExA(strPath.c_str(), GetFileExInfoStandard, &attr) ||
+            attr.nFileSizeHigh || attr.nFileSizeLow < dwOffset || attr.nFileSizeLow > dwSize)
+            return FALSE;
+    }
+    int nResult = pFS->OpenFile(&dwHandle, nFileType, strPath, dwSize, m_dwID, dwOffset);
     if (nResult == FILE_ERR_CREATE_FILE)
     {
-        if (!dwSize || !CreateDirectoryTreeForPath(strPath))
+        if (!dwSize || dwOffset || !CreateDirectoryTreeForPath(strPath))
             return FALSE;
         nResult = pFS->OpenFile(&dwHandle, nFileType, strPath, dwSize, m_dwID);
     }
@@ -63,16 +72,13 @@ BOOL CSession::OpenTransferFile(DWORD dwSize, int nFileType, std::string& strPat
     if (!m_pFile)
         return FALSE;
     m_dwTransferred = 0;
-    if ((int)dwOffset > 0)
+    if (dwOffset)
     {
-        if (dwOffset >= m_pFile->GetSize())
+        if (dwOffset >= m_pFile->GetSize() || !m_pFile->Seek(m_dwID, dwOffset))
         {
             CloseTransferFile();
             return FALSE;
         }
-        // BUG(NET-008): IFile::Seek only checks the context; the file position stays at 0
-        // while the transfer count starts at dwOffset.
-        m_pFile->Seek(m_dwID);
         m_dwTransferred = dwOffset;
     }
     return TRUE;

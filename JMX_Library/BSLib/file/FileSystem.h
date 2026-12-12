@@ -50,7 +50,7 @@ public:
     // Lower-cases strPath in place, then opens it for dwContext with the implementation nType
     // (FILE_TYPE_*). dwSize != 0 opens for writing. Returns 0 or a FILE_ERR_* / IFile code.
     int OpenFile(DWORD* pdwHandle, int nType, std::string& strPath, DWORD dwSize,
-                 DWORD dwContext);
+                 DWORD dwContext, DWORD dwOffset = 0);
     // Removes dwContext from the file; returns the number of remaining users.
     int CloseFile(DWORD dwHandle, DWORD dwContext);
     IFile* GetFile(DWORD dwHandle);

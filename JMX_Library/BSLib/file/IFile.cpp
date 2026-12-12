@@ -235,6 +235,16 @@ int IFile::Write(DWORD dwContext, const void* pBuffer, int nSize)
     return (int)dwWritten;
 }
 
+bool IFile::Seek(DWORD dwContext, DWORD dwOffset)
+{
+    CSingleLockBS lock(&m_cs, TRUE);
+    DWORD* pdwPos = FindPosition(dwContext);
+    if (!pdwPos || dwOffset > m_dwSize)
+        return false;
+    *pdwPos = dwOffset;
+    return true;
+}
+
 int IFile::Seek(DWORD dwContext)
 {
     CSingleLockBS lock(&m_cs, TRUE);
