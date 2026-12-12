@@ -111,7 +111,7 @@ int CQHwan141<TQuest>::SetupConfig()
 // otherwise: page 0 closes (the spots), 2 closes, 3 pays (_01 needed), 10 gives the fetch item
 // (the day saved; a refused give sets page 0), 20 shows "SN_TALK_QNO_EU_EASTEU_14_1_13" (page
 // 10); then the menu closed, COMMON_END after a pay, and the spots. Every ShowMenu answer list
-// is m_apszAnswer. The binary returns void: eax is the last call's result here (0 otherwise).
+// is m_apszAnswer. Early exits preserve the status, kind/page difference or item result.
 // The running paths use the quest data read at the start (NULL is dereferenced as in the
 // binary).
 template <class TQuest>
@@ -189,21 +189,22 @@ int CQHwan141<TQuest>::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* 
             pData->m_w0C = wDay;
             return pPlayer->SaveQuestNow(m_dwID);
         }
-        if (pPlayer->GetQuestStatus(m_dwID) != 2)
-            return 0;
+        BYTE byStatus = pPlayer->GetQuestStatus(m_dwID);
+        if (byStatus != 2)
+            return byStatus;
         pMenu->m_dwPage = 3;
         return pPlayer->ShowRewardWindow(m_dwID, 4, (DWORD)(DWORD_PTR)m_pszTalkReward, dwSecond);
     }
     if (nKind == 1)
         return UpdateSpots(pPlayer, pNPC);
     if (nKind != 2)
-        return 0;
+        return (int)((DWORD)nKind - 2);
     if (pPlayer->GetQuestStatus(m_dwID) == 4)
     {
         if (pMenu->m_dwPage != 1)
         {
             if (pMenu->m_dwPage != 2)
-                return 0;
+                return (int)(pMenu->m_dwPage - 2);
             pPlayer->TerminateMenu();
             return UpdateSpots(pPlayer, pNPC);
         }
@@ -214,7 +215,7 @@ int CQHwan141<TQuest>::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* 
                                          dwFirst);
         BYTE byKinds = GetMissionKinds(pPlayer);
         if ((byKinds & 8) && GiveMissionItems(pPlayer, (IGObj*)(DWORD_PTR)dwFirst, byKinds) == 2)
-            return 0;
+            return 2;
         if (pPlayer->PrepareQuestData(m_dwID, 0, 0) == 1)
         {
             StartQuest(pPlayer);

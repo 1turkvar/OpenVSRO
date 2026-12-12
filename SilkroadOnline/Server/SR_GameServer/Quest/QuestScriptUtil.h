@@ -1770,9 +1770,8 @@ inline int ResendInstanceTime(CBasicQuest* pQuest, IGObj* pPlayer)
 // by identical code folding, QNO_EU_HWAN_2_5.cpp by address; the slots forward here): event 14
 // in the quest's instance world (GetWorldID against m_570; no NULL test of the player, unlike
 // CQNO_CH_HWAN_2_1's vf32): a set mission mask and the seconds left are each counted down by one
-// and saved. eax (a char in the binary): 0 without quest data; the world WORD on another world
-// (the high bytes are the stack address GetWorldID returns; dropped here); else the low byte the
-// seconds BYTE over the last result, or the second save's result.
+// and saved. The world load replaces AX in the GetWorldID result. An idle timer clears
+// only AL of that value or the first save result. A running timer returns the full last save.
 //
 // sub_9055D0 (C132; slot 32 of CQNO_CH_HWAN_1_5 / 2_5 and CQNO_EU_HWAN_1_5, folded, in
 // QNO_EU_HWAN_2_1.cpp by address) is the same with pszTick: the seconds left 0, 10 or 5 after
@@ -1785,8 +1784,10 @@ inline int CountDownInWorld(CBasicQuest* pQuest, IGObj* pPlayer, const char* psz
     if (!pData)
         return 0;
     GOBJ_POSITION pos;
-    int nResult = pPlayer->GetWorldID(&pos)->wGameWorldID;
-    if ((WORD)nResult != pQuest->m_570.wValue)
+    GOBJ_POSITION* pWorld = pPlayer->GetWorldID(&pos);
+    WORD wWorld = pWorld->wGameWorldID;
+    int nResult = (int)(((DWORD)(DWORD_PTR)pWorld & 0xFFFF0000u) | wWorld);
+    if (wWorld != pQuest->m_570.wValue)
         return nResult;
     if (pData->m_byMissionMask)
     {
