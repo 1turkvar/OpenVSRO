@@ -55,13 +55,21 @@ void SetIdentity(Matrix44* pMatrix)
 // sub_998360 (pOut1 in ebx, pOut2 in edi, line in esi; cdecl floats): the crossings of the line
 // with the circle (x - fCX)^2 + (z - fCZ)^2 = fRadiusSq; only x and z of the outputs are
 // written. 0 for no crossing, else 2 (pOut1 the larger root).
-// BUG(GS-2150): a vertical line (a move without x extent) never crosses, so ClipMove lets such
-// moves through every circle.
 static int IntersectLineCircle(Vector3* pOut1, Vector3* pOut2, const SNavLine2D* pLine,
                                float fCX, float fCZ, float fRadiusSq)
 {
     if (pLine->bVertical)
-        return 0;
+    {
+        const float fDX = pLine->fX - fCX;
+        const float fZSq = fRadiusSq - fDX * fDX;
+        if (fZSq < 0.0f)
+            return 0;
+        const float fDZ = (float)sqrt(fZSq);
+        pOut1->x = pOut2->x = pLine->fX;
+        pOut1->z = fCZ + fDZ;
+        pOut2->z = fCZ - fDZ;
+        return 2;
+    }
     float fOffset = pLine->fIntercept - fCZ;
     float fA = pLine->fSlope * pLine->fSlope + 1.0f;
     double dOffset = fOffset;

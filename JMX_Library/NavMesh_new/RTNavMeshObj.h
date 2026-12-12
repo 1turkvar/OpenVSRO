@@ -195,15 +195,15 @@ struct SNavCollapseState
     std::vector<DWORD>          VNewMapsV;          // old vertex index -> new vertex index
 };
 
-// sub_9B6310 (a0 in ecx, b2 in ebx, a2 in edi, a1 in esi, b0 / b1 pushed): meant as "the two
-// triangles have the same corners". See BUG(GS-1970).
+// sub_9B6310 (a0 in ecx, b2 in ebx, a2 in edi, a1 in esi, b0 / b1 pushed): the two
+// triangles have the same corners, in any order.
 BOOL NavBuild_SameCorners(DWORD dwA0, DWORD dwA1, DWORD dwA2, DWORD dwB0, DWORD dwB1,
                           DWORD dwB2);
 
 // sub_9B6350 (pB1 in eax, pA1 in edx, pB0 in ecx, pA0 in esi): the segments A and B cross in
 // the X-Z plane (Line2D_Intersect 2). FALSE for a segment of length 0, for a shared end point
-// (A0 / B0, A0 / B1, B0 / A1, B1 / A1); collinear segments count as crossing when B0 lies in
-// the x (else z) range of A. See BUG(GS-2451).
+// (A0 / B0, A0 / B1, B0 / A1, B1 / A1); collinear segments count as crossing when
+// their x (else z) ranges overlap.
 BOOL NavBuild_SegmentsCross(const Vector3* pA0, const Vector3* pA1, const Vector3* pB0,
                             const Vector3* pB1);
 // sub_9B65B0 (__cdecl): the edge nIndex of pEdges crosses no edge of pOther and no other edge

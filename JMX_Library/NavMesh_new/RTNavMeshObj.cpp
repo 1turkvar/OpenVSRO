@@ -115,40 +115,14 @@ BOOL NavBuild_SegmentsCross(const Vector3* pA0, const Vector3* pA1, const Vector
     {
     case 0:
     {
-        // BUG(GS-2451): collinear segments: only B0 is tested against the range of A.
-        float fMin;
-        float fMax;
-        if (ptA1.x > ptA0.x)
-        {
-            fMin = ptA0.x;
-            fMax = ptA1.x;
-        }
-        else if (ptA1.x < ptA0.x)
-        {
-            fMin = ptA1.x;
-            fMax = ptA0.x;
-        }
-        else
-        {
-            // A vertical in X-Z: the z range (equal z cannot happen here, A has a length; the
-            // binary would compare with stale locals then).
-            if (ptA1.z > ptA0.z)
-            {
-                fMin = ptA0.z;
-                fMax = ptA1.z;
-            }
-            else
-            {
-                fMin = ptA1.z;
-                fMax = ptA0.z;
-            }
-            if (fMin > ptB0.z)
-                return FALSE;
-            return !(fMax < ptB0.z);
-        }
-        if (fMin > ptB0.x)
-            return FALSE;
-        return !(fMax < ptB0.x);
+        // Project onto the nonconstant axis of A. Either segment can contain the other.
+        const bool bVertical = ptA0.x == ptA1.x;
+        const float a0 = bVertical ? ptA0.z : ptA0.x;
+        const float a1 = bVertical ? ptA1.z : ptA1.x;
+        const float b0 = bVertical ? ptB0.z : ptB0.x;
+        const float b1 = bVertical ? ptB1.z : ptB1.x;
+        return (a0 < a1 ? a0 : a1) <= (b0 > b1 ? b0 : b1)
+            && (b0 < b1 ? b0 : b1) <= (a0 > a1 ? a0 : a1);
     }
     case 2:
         return TRUE;
@@ -294,11 +268,10 @@ BOOL NavBuild_MoveKeepsMinAngles(const std::vector<CRTNavCellTri>* pCells,
 BOOL NavBuild_SameCorners(DWORD dwA0, DWORD dwA1, DWORD dwA2, DWORD dwB0, DWORD dwB1,
                           DWORD dwB2)
 {
-    // BUG(GS-1970): every corner is compared with every corner and all tests are joined with
-    // "and", so only six equal values match (a test per corner joined with "or" was meant).
-    return dwB0 == dwA0 && dwB0 == dwA1 && dwB0 == dwA2
-        && dwB1 == dwA0 && dwB1 == dwA1 && dwB1 == dwA2
-        && dwB2 == dwA0 && dwB2 == dwA1 && dwB2 == dwA2;
+    // The candidate B has three distinct corners. Winding and starting corner can differ.
+    return (dwB0 == dwA0 || dwB0 == dwA1 || dwB0 == dwA2)
+        && (dwB1 == dwA0 || dwB1 == dwA1 || dwB1 == dwA2)
+        && (dwB2 == dwA0 || dwB2 == dwA1 || dwB2 == dwA2);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -879,7 +852,7 @@ void CRTNavMeshObj::CollapseRebuildCells(SNavCollapseState* pState,
 
     // The cells again: a marked cell is always kept; another one only with three different
     // inner edges and three different corners, and not when an earlier kept cell has the same
-    // corners (NavBuild_SameCorners, see BUG(GS-1970)).
+    // corners (NavBuild_SameCorners).
     m_vecCell.clear();
     dwCellID = 0;
     for (std::vector<SNavCellIdData>::iterator it = CellIdDatas.begin();
