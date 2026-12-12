@@ -188,7 +188,8 @@ COverlapJob_InitializeLocalData* COverlapJob_InitializeLocalData::Alloc()
 COverlapJob_RelayMsg* COverlapJob_RelayMsg::Alloc()
 {
     COverlapJob_RelayMsg* pJob = g_OverlapJobRelayMsgPool.Alloc();
-    pJob->AcquireId();
+    if (pJob)
+        pJob->AcquireId();
     return pJob;
 }
 

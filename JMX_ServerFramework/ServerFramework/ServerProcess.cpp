@@ -604,13 +604,23 @@ bool RelayMsgToBody_6008(CServerProcessBase* pProcess, CMsg* pMsg, WORD wTargetB
         return false;
     }
 
-    COverlapJob_RelayMsg* pJob = COverlapJob_RelayMsg::Alloc();
+    CMsg* pRelay = g_pBSNet->AllocMsg(FALSE);
+    COverlapJob_RelayMsg* pJob = NULL;
+    if (pRelay && pMsg->GetUnreadSize() + MSG_HEADER_SIZE + 8 <= pRelay->m_nCapacity)
+        pJob = COverlapJob_RelayMsg::Alloc();
+    if (!pJob)
+    {
+        if (pRelay)
+            g_pBSNet->ReleaseMsg(pRelay);
+        pMsg->SkipRemaining();
+        g_pBSNet->ReleaseMsg(pMsg);
+        return false;
+    }
     pJob->Setup((CTask*)pProcess->m_pOwner, wTargetBody, pMsg->GetOpcode(), wSourceBody,
                 dwSourceJobID, dwContext);
     COverlapJobManager* pManager = &pProcess->m_OverlapJobManager;
     pManager->Insert(pJob);
 
-    CMsg* pRelay = g_pBSNet->AllocMsg(FALSE);
     pRelay->SetOpcode(SERVER_MSG_RELAY_REQ);
     DWORD dwRelayID = pJob->m_dwID;
     WORD wOpcode = pMsg->GetOpcode();
@@ -645,6 +655,11 @@ bool RelayMassiveMsgToBody_6008(CMassiveMsg* pMassive, CServerProcessBase* pProc
     }
 
     COverlapJob_RelayMsg* pJob = COverlapJob_RelayMsg::Alloc();
+    if (!pJob)
+    {
+        pMassive->Free();
+        return false;
+    }
     pJob->Setup((CTask*)pProcess->m_pOwner, wTargetBody, pMassive->m_wOpcode, wSourceBody,
                 dwSourceJobID, dwContext);
     pProcess->m_OverlapJobManager.Insert(pJob);

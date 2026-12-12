@@ -303,9 +303,10 @@ bool ServerBody_SendMsg(WORD wBodyID, CMsg* pMsg)
     DWORD dwSessionID = pRoute->dwSessionID;
     if (!dwSessionID)
         return false;
-    int nResult = g_pBSNet->SendMsg(dwSessionID, pMsg);
+    if (g_pBSNet->SendMsg(dwSessionID, pMsg) & 0x8000)
+        return false;
     g_pBSNet->ReleaseMsg(pMsg);
-    return (nResult & 0x8000) == 0;
+    return true;
 }
 
 SERVER_CORD* ServerCord_OnEstablished(DWORD dwSessionID, const char* pszModuleName,
