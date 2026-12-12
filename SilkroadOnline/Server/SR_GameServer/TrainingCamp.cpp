@@ -1039,29 +1039,43 @@ BOOL CTrainingCampManager::Load()
     return TRUE;
 }
 
-// CTrainingCampManager::vf02 (0x5DEC40): the board packet is released, both maps are emptied
-// (the camps are not freed; the base's Clear is not called).
+// CTrainingCampManager::vf02 (0x5DEC40). AddCamp owns the camps in the derived ID map.
 void CTrainingCampManager::Clear()
 {
-    // BUG(GS-2790): the camps of the map +0x14 are dropped, not deleted.
     if (m_pBoardMsg)
     {
         g_pBSNet->ReleaseMsg(m_pBoardMsg);
         m_pBoardMsg = NULL;
     }
-    m_mapCampByID.clear();
     m_mapCampByChar.clear();
+    for (std::map<DWORD, void*>::iterator it = m_mapCampByID.begin(); it != m_mapCampByID.end();
+         ++it)
+    {
+        CTrainingCamp* pCamp = static_cast<CTrainingCamp*>(it->second);
+        for (TrainingCampMemberMap::iterator member = pCamp->m_mapMember.begin();
+             member != pCamp->m_mapMember.end(); ++member)
+        {
+            CGObjPC* pPC = (CGObjPC*)member->second->m_pUser;
+            if (pPC && pPC->m_pTrainingCamp == pCamp)
+                pPC->m_pTrainingCamp = NULL;
+        }
+        delete pCamp; // ~CTrainingCampCommon returns the members and DB record.
+    }
+    m_mapCampByID.clear();
 }
 
-// CTrainingCampManager::vf03 (0x5DEBD0): both maps emptied (the camps are not freed), then
-// ClearAndLoad (0x441900, shared body); the process ends when that fails.
+// CTrainingCampManager::vf03 (0x5DEBD0). ClearAndLoad calls virtual Clear before Load.
 BOOL CTrainingCampManager::Reload()
 {
-    // BUG(GS-2790): the camps of the map +0x14 are dropped, not deleted.
-    m_mapCampByID.clear();
-    m_mapCampByChar.clear();
     if (!ClearAndLoad())
         exit(0);
+    for (TrainingCampCharMap::iterator it = m_mapCampByChar.begin(); it != m_mapCampByChar.end();
+         ++it)
+    {
+        CGObjPC* pPC = CGame::FindPCByCharID(it->first);
+        if (pPC)
+            static_cast<CTrainingCamp*>(it->second)->AttachPC(pPC);
+    }
     return TRUE;
 }
 
