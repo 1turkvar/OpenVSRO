@@ -196,9 +196,9 @@ public:
     // m_pfnLoad when it is not; NULL when the load fails); a mesh coming back from the unused
     // list leaves it.
     CRTNavMesh* Acquire(const std::string* pstrName);
-    // sub_9AC0C0 (name in ecx; cache, outputs pushed; no caller in the binary): Acquire that also
-    // reports the new reference count in *pnRef (-1 when the load fails) and in *pbFromUnused
-    // whether the mesh came back from the unused list.
+    // sub_9AC0C0 (name in ecx, cache and outputs pushed), called by LoadInstance at 0x9AA3D6.
+    // AcquireEx also reports the new reference count in *pnRef (-1 on load failure) and
+    // sets *pbFromUnused to 1 only when the mesh came back from the unused list.
     CRTNavMesh* AcquireEx(const std::string* pstrName, int* pnRef, int* pbFromUnused);
     // sub_9AC050 (__stdcall) is the implicit destructor: the map, then the list.
     // sub_98DA60 (name in eax, cache pushed): one user less; the reference count left. The name
