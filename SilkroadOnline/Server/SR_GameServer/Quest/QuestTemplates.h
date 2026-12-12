@@ -668,9 +668,11 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
                 return 0;   /* eax: InquireSameItem's / HasReward's 0 */                    \
             }                                                                               \
         }                                                                                   \
-        else if (pPlayer->GetQuestStatus(m_dwID) != 2)                                      \
+        else                                                                                \
         {                                                                                   \
-            return 0;       /* eax: the status */                                           \
+            BYTE byStatus = pPlayer->GetQuestStatus(m_dwID);                                \
+            if (byStatus != 2)                                                              \
+                return byStatus;                                                            \
         }                                                                                   \
         pContext->m_dwPage = 3;                                                             \
         return pPlayer->ShowRewardWindow(m_dwID, 4, (DWORD)(DWORD_PTR)m_pszTalkReward,      \
@@ -679,7 +681,7 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
     if (nKind == 1)                                                                         \
         return UpdateSpots(pPlayer, pNPC);                                                  \
     if (nKind != 2)                                                                         \
-        return 0;           /* eax: nKind - 2 */                                            \
+        return (int)((DWORD)nKind - 2);                                                     \
     if (pPlayer->GetQuestStatus(m_dwID) == 4)                                               \
     {                                                                                       \
         if (pContext->m_dwPage == 1)                                                        \
@@ -705,7 +707,7 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
             return pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)m_pszChatDeliver, 1, 0); \
         }                                                                                   \
         if (pContext->m_dwPage != 2)                                                        \
-            return 0;       /* eax: the page - 1 */                                         \
+            return (int)(pContext->m_dwPage - 2);                                           \
         pPlayer->TerminateMenu();                                                           \
         return UpdateSpots(pPlayer, pNPC);                                                  \
     }                                                                                       \

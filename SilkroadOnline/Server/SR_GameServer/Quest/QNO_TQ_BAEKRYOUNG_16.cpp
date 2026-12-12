@@ -1127,7 +1127,7 @@ int CQNO_TQ_BAEKRYOUNG_17::OnEvent04(IGObj* pPlayer, int nEvent, int nKind, IGOb
 // achievement, status 4 saved and slot 62), 10 gives the mission items of kind 8, 20 in a
 // shared party: the leader whose start state is 5 gets _28 (page 2); otherwise (also a member
 // that is not the leader: _18, or without party info: _26) m_bStarted 1 and slot 104 enter
-// the instance, the menu closed. The binary returns void: eax is the last call's result here.
+// the instance, the menu closed. Early exits preserve the last result or kind/page subtraction.
 int CQNO_TQ_BAEKRYOUNG_17::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)
 {
     if (!m_bReady)
@@ -1182,21 +1182,22 @@ int CQNO_TQ_BAEKRYOUNG_17::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGO
                                   dwHandler);
             return pPlayer->SaveQuestNow(m_dwID);
         }
-        if (pPlayer->GetQuestStatus(m_dwID) != 2)
-            return 0;
+        BYTE byStatus = pPlayer->GetQuestStatus(m_dwID);
+        if (byStatus != 2)
+            return byStatus;
         pMenu->m_dwPage = 3;
         return pPlayer->ShowRewardWindow(m_dwID, 4, (DWORD)(DWORD_PTR)m_pszTalkReward, dwHandler);
     }
     if (nKind == 1)
         return UpdateSpots(pPlayer, pNPC);
     if (nKind != 2)
-        return 0;
+        return (int)((DWORD)nKind - 2);
     if (pPlayer->GetQuestStatus(m_dwID) == 4)
     {
         if (pMenu->m_dwPage != 1)
         {
             if (pMenu->m_dwPage != 2)
-                return 0;
+                return (int)(pMenu->m_dwPage - 2);
             pPlayer->TerminateMenu();
             return UpdateSpots(pPlayer, pNPC);
         }
@@ -1211,8 +1212,9 @@ int CQNO_TQ_BAEKRYOUNG_17::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGO
         if ((WORD)dwResult != 1)
             return g_pEventGameServer->Log(0x2000000, "Failed to add item to player [JID: %d]",
                                            pPlayer->GetJID());
-        if (pPlayer->PrepareQuestData(m_dwID, 0, 0) != 1)
-            return 0;
+        int nPrepared = pPlayer->PrepareQuestData(m_dwID, 0, 0);
+        if (nPrepared != 1)
+            return nPrepared;
         StartQuest(pPlayer);
         return ShowBaek17Menu(this, pPlayer, m_pszTalkAccept);
     }
