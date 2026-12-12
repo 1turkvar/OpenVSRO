@@ -1,4 +1,5 @@
 #include "IPCountryTable.h"
+#include <new>
 
 #include <stdlib.h>
 #include <string.h>
@@ -17,7 +18,10 @@ static inline DWORD SwapBytes(DWORD dw)
 CIPCountryTable* CIPCountryTable::GetInstance()
 {
     if (!g_pIPCountryTable)
+    {
         g_pIPCountryTable = new CIPCountryTable;
+        g_pIPCountryTable->Reset();
+    }
     return g_pIPCountryTable;
 }
 
@@ -85,34 +89,38 @@ int CIPCountryTable::ReadWholeFile(char** ppBuffer, HANDLE* phFile, const char* 
 {
     *phFile = CreateFileA(pszPath, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
     if (*phFile == INVALID_HANDLE_VALUE)
-        BSAssertFail();
-    if (*phFile == INVALID_HANDLE_VALUE)
-        return 0;
-    GetFileSizeEx(*phFile, pliSize);
-    // One byte more for the terminator the parser's lstrlenA needs.
-    *ppBuffer = (char*)operator new(pliSize->LowPart + 1);
-    if (!*ppBuffer)
-        BSAssertFail();
-    if (!*ppBuffer)
-        return 0;
-    (*ppBuffer)[pliSize->LowPart] = 0;
-    char szBuffer[0x1000] = { 0 };
-    DWORD dwRead = 0;
-    ULONGLONG qwPos = 0;
-    for (;;)
     {
-        if (!ReadFile(*phFile, szBuffer, sizeof(szBuffer), &dwRead, NULL))
+        *phFile = NULL;
+        return 0;
+    }
+    LARGE_INTEGER size = { 0 };
+    char* buffer = NULL;
+    DWORD total = 0;
+    if (GetFileSizeEx(*phFile, &size) && !size.HighPart && size.LowPart < MAXDWORD)
+    {
+        buffer = (char*)operator new(size.LowPart + 1, std::nothrow);
+        while (buffer && total < size.LowPart)
         {
-            BSAssertFail();
-            break;
+            DWORD count = size.LowPart - total;
+            if (count > 0x10000)
+                count = 0x10000;
+            DWORD read = 0;
+            if (!ReadFile(*phFile, buffer + total, count, &read, NULL) || !read)
+                break;
+            total += read;
         }
-        memcpy(*ppBuffer + (DWORD)qwPos, szBuffer, dwRead);
-        qwPos += dwRead;
-        if (!dwRead)
-            break;
     }
     CloseHandle(*phFile);
     *phFile = NULL;
+    if (!buffer || total != size.LowPart)
+    {
+        operator delete(buffer);
+        return 0;
+    }
+    buffer[total] = 0;
+    operator delete(*ppBuffer);
+    *ppBuffer = buffer;
+    *pliSize = size;
     return 1;
 }
 
@@ -214,6 +222,7 @@ int CIPCountryTable::LoadRIRFile(const char* pszPath)
 
 void CIPCountryTable::CloseFile()
 {
+    m_pCursor = NULL;
     if (m_pRIRBuffer)
     {
         operator delete(m_pRIRBuffer);
