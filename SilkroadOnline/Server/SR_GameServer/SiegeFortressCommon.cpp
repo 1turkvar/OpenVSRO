@@ -3668,7 +3668,14 @@ int CSiegeFortress::CreditPartyKills(CGObjPC* pKiller)
         const WORD* pKillerRegion = GObj_Cast(pKiller)->GetRegionID(&wKillerRegion);
         Vector3 vOffset;
         RegionID::GetOffsetXZ(&vOffset, &vKiller, &vMember, pKillerRegion, pMemberRegion);
-        if (vOffset.Length() <= 1000.0 && AddBattleKill(pPC) == 1)
+        // 0x405270 rounds the sum once before the float square root.
+        const double x = vOffset.x;
+        const double y = vOffset.y;
+        const double z = vOffset.z;
+        const float fSquare = (float)(y * y + x * x + z * z);
+        const float fDistance = (float)sqrt((double)fSquare);
+        // 0x61F520 skips only ordered distances above 1000.
+        if (!(fDistance > 1000.0f) && AddBattleKill(pPC) == 1)
             pPC->SendFortressInfoC(GetFortressID());
     }
     return 1;
