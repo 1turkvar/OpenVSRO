@@ -122,8 +122,6 @@ struct MapDataCleaner
     ~MapDataCleaner() { MapData_Clear(); }
 };
 
-MapDataCleaner s_MapDataCleaner;
-
 }  // namespace
 
 // The regions of a game world (the world map +8 of the world, its map +0xC).
@@ -147,6 +145,8 @@ WORD CRegion::GetBodyID() const
 // The data 0xCD7DF0
 
 MapDataMap g_mapMapData;
+// Construct after the map so its entries are cleared before the map destructor.
+static MapDataCleaner s_MapDataCleaner;
 
 void MAP_DATA_ENTRY::FreeItems()
 {
