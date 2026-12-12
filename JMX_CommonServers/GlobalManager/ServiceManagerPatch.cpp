@@ -145,6 +145,8 @@ bool CServiceManagerProcess::SendPatchToDownloadServers()
         target.bB = 0;
         m_mapPatchTarget.insert(SMPatchTargetMap::value_type(pCord->dwSessionID, target));
     }
+    if (m_mapPatchTarget.empty())
+        return false;
     ModuleVersionFileList* pFiles = g_pModuleVersionFileList;
     for (SMPatchTargetMap::iterator it = m_mapPatchTarget.begin(); it != m_mapPatchTarget.end();
          ++it)
@@ -171,8 +173,8 @@ void CServiceManagerProcess::OnFileDone(DWORD dwSessionID)
     if (m_nPatchStep == 0)
     {
         // a file of the SMC was received
-        if (m_wPatchFilesLeft == 0)
-            BSAssertFail();
+        if (dwSessionID != m_pPatchUser->dwSessionID || !m_wPatchFilesLeft)
+            return;
         if (--m_wPatchFilesLeft)
             return;
         CMsg* pMsg = NewProgressMsg(m_pPatchUser, 0x3101);
@@ -192,11 +194,9 @@ void CServiceManagerProcess::OnFileDone(DWORD dwSessionID)
         return;
     // a DownloadServer received a file
     SMPatchTargetMap::iterator it = m_mapPatchTarget.find(dwSessionID);
-    if (it == m_mapPatchTarget.end())
-        BSAssertFail();
+    if (it == m_mapPatchTarget.end() || !it->second.wFilesLeft)
+        return;
     SM_PATCH_TARGET& target = it->second;
-    if (target.wFilesLeft == 0)
-        BSAssertFail();
     --target.wFilesLeft;
     if (!IsPatchDelivered())
     {
@@ -266,14 +266,17 @@ static void SendPrepareResult(DWORD dwSessionID, BYTE byReason)
 
 void CServiceManagerProcess::OnMsg_7104(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
-    *pMsg >> m_byPrepareModule;
-    *pMsg >> m_byPrepare181;
+    BYTE byModule, byPrepare181;
+    *pMsg >> byModule;
+    *pMsg >> byPrepare181;
     if (m_bPreparingPatch || m_bPatchUploading)
     {
         LogPrintf(0x2000000, "another patch process is in progress...try later...");
         SendPrepareResult(pMsg->m_dwSessionID, 1);
         return;
     }
+    m_byPrepareModule = byModule;
+    m_byPrepare181 = byPrepare181;
     m_bPreparingPatch = 1;
     m_setPrepareBody.clear();
     m_dwPrepareSession = pMsg->m_dwSessionID;
@@ -305,6 +308,11 @@ void CServiceManagerProcess::OnMsg_7104(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
             return;
         }
     }
+    if (m_setPrepareBody.empty())
+    {
+        m_bPreparingPatch = 0;
+        SendPrepareResult(m_dwPrepareSession, 2);
+    }
 }
 
 // sub_469890: the other end of a cord of this server.
@@ -334,6 +342,13 @@ void CServiceManagerProcess::OnMsg_A308(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
                   "invalid 'prepare_patch_ack', currently patch process is not working...");
         return;
     }
+    std::set<WORD>::iterator it = m_setPrepareBody.find(PeerBodyID(pCord));
+    if (it == m_setPrepareBody.end())
+    {
+        LogPrintf(0x2000000, "'prepare_patch_req' faild! check configuration setting of Server "
+                             "Cord from _Certification DB ... (contact to Joymax server team)");
+        return;
+    }
     if (byResult == 2)
     {
         m_bPreparingPatch = 0;
@@ -341,13 +356,6 @@ void CServiceManagerProcess::OnMsg_A308(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         LogPrintf(0x2000000, "an associated front server has returned 'prepare_patch_ack' with "
                              "fail... check it out!");
         SendPrepareResult(m_dwPrepareSession, 2);
-        return;
-    }
-    std::set<WORD>::iterator it = m_setPrepareBody.find(PeerBodyID(pCord));
-    if (it == m_setPrepareBody.end())
-    {
-        LogPrintf(0x2000000, "'prepare_patch_req' faild! check configuration setting of Server "
-                             "Cord from _Certification DB ... (contact to Joymax server team)");
         return;
     }
     m_setPrepareBody.erase(it);
