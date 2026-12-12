@@ -119,10 +119,7 @@ int CQNO_CA_WAREHOUSE_2::OnEvent11(IGObj* pNPC, int /*nEvent*/, int /*nKind*/, I
         return pPlayer->EnableTalkMenuItem((DWORD)(DWORD_PTR)g_pEventGameServer->GetQuestName(m_dwID), 0);
     CReferenceData* pRefData = GetSingleton_CGameReferenceData();
     if (!pRefData->FindRefObj((int)pPlayer->GetRefObjID()))
-    {
-        BSAssertFail();
-        return 0;   // eax: the assert's
-    }
+        return BSAssertFail();
     if (!pPlayer->GetQuestAchievementCount(
             g_pEventGameServer->GetQuestIDByCodeName("QNO_CA_WAREHOUSE_1")) ||
         pPlayer->GetQuestAchievementCount(m_dwID) >= 1)
@@ -394,8 +391,12 @@ int CQNO_CA_WAREHOUSE_2::OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pP
             return QuestScript::ShowMenu(pPlayer, m_dwID, "SN_TALK_QNO_CA_WAREHOUSE_2_01", &pszAnswer,
                                          1, dwHandler);
         }
-        if (!QuestScript::IsInProgress(pPlayer, m_dwID))
-            return 0;   // eax: the status compared last (1 / 7 / 8 failed)
+        if (pPlayer->GetQuestStatus(m_dwID) != 1 && pPlayer->GetQuestStatus(m_dwID) != 7)
+        {
+            BYTE byStatus = pPlayer->GetQuestStatus(m_dwID);
+            if (byStatus != 8)
+                return byStatus;
+        }
         nResult = HasReward(pPlayer);
         if (nResult)
             return nResult;
@@ -405,7 +406,7 @@ int CQNO_CA_WAREHOUSE_2::OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pP
     if (nKind == 1)
         return UpdateSpots(pPlayer, pNPC);
     if (nKind != 2)
-        return nResult;
+        return (int)((DWORD)nKind - 2);
     if (pPlayer->GetQuestStatus(m_dwID) == 4)
     {
         DWORD dwPage = pMenu->m_dwPage;
@@ -451,7 +452,7 @@ int CQNO_CA_WAREHOUSE_2::OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pP
                                          m_adwNPCHandler01[0]);
         }
         if (dwPage != 2)
-            return (int)dwPage - 2;
+            return (int)(dwPage - 2);
         pPlayer->TerminateMenu();
         return UpdateSpots(pPlayer, pNPC);
     }
