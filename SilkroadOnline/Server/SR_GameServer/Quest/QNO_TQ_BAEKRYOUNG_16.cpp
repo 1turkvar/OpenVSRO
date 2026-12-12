@@ -1589,8 +1589,8 @@ int CQNO_TQ_BAEKRYOUNG_13::OnEvent26(IGObj* pPlayer, int /*nEvent*/, int /*nKind
 // and ends) and starts the quest (the accept text), another answer the no-reward text; page 2
 // closes and the spots. Kind 2 otherwise: page 0 with the answer 5 deletes one _01 (its slot;
 // a failure asserts, is logged and ends), marks the teleport position and enters the instance
-// (slot 106); page 2 only closes the menu; then closed and the spots. The binary returns void:
-// eax is the last call's here (0 where it ends on a test).
+// (slot 106); page 2 only closes the menu; then closed and the spots. Early exits preserve
+// the last call result or the kind/page subtraction.
 int CQNO_TQ_BAEKRYOUNG_13::OnFirstNPCTalk(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)
 {
     if (!m_bReady)
@@ -1614,8 +1614,9 @@ int CQNO_TQ_BAEKRYOUNG_13::OnFirstNPCTalk(IGObj* pNPC, int /*nEvent*/, int nKind
             return QuestScript::ShowMenu(pPlayer, m_dwID, "SN_TALK_QNO_TQ_BAEKRYEONG_10_15", &pszAnswer,
                                          1, dwHandler);
         }
-        if (pPlayer->GetQuestStatus(m_dwID) != 2)
-            return 0;
+        BYTE byStatus = pPlayer->GetQuestStatus(m_dwID);
+        if (byStatus != 2)
+            return byStatus;
         pMenu->m_dwPage = 0;
         const char* apszAnswer[2] = { "SN_TALK_QNO_TQ_BAEKRYEONG_13_03", "SN_TALK_COMMON_DENY" };
         return QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkAccept, apszAnswer, 2, dwHandler);
@@ -1623,7 +1624,7 @@ int CQNO_TQ_BAEKRYOUNG_13::OnFirstNPCTalk(IGObj* pNPC, int /*nEvent*/, int nKind
     if (nKind == 1)
         return UpdateSpots(pPlayer, pNPC);
     if (nKind != 2)
-        return 0;
+        return (int)((DWORD)nKind - 2);
     DWORD dwPage = pMenu->m_dwPage;
     if (pPlayer->GetQuestStatus(m_dwID) == 4)
     {
@@ -1652,7 +1653,7 @@ int CQNO_TQ_BAEKRYOUNG_13::OnFirstNPCTalk(IGObj* pNPC, int /*nEvent*/, int nKind
                                          dwHandler);
         }
         if (dwPage != 2)
-            return 0;
+            return (int)(dwPage - 2);
         pPlayer->TerminateMenu();
         return UpdateSpots(pPlayer, pNPC);
     }
@@ -1690,8 +1691,8 @@ int CQNO_TQ_BAEKRYOUNG_13::OnFirstNPCTalk(IGObj* pNPC, int /*nEvent*/, int nKind
 // vf104 (0x8E6900; pNPC, event, the answer kind, player; checked in the asm). Kind 0: running
 // with a reward the pay step 1 and the reward window "_08" (handler 0, page 3). Kind 2 (any
 // page and status): the pay step 1, saved, slot 65 with 1; paid: "_09", else logged (or
-// "don`t have QuestData" without quest data). The binary returns void: eax is the last call's
-// here (0 where it ends on a test).
+// "don`t have QuestData" without quest data). Early exits preserve the status or the
+// kind subtraction.
 int CQNO_TQ_BAEKRYOUNG_13::OnSecondNPCTalk(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)
 {
     if (!m_bReady)
@@ -1700,7 +1701,13 @@ int CQNO_TQ_BAEKRYOUNG_13::OnSecondNPCTalk(IGObj* pNPC, int /*nEvent*/, int nKin
     sBasicQuestData* pData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
     if (nKind == 0)
     {
-        if (!QuestScript::IsInProgress(pPlayer, m_dwID) || !HasReward(pPlayer))
+        if (pPlayer->GetQuestStatus(m_dwID) != 1 && pPlayer->GetQuestStatus(m_dwID) != 7)
+        {
+            BYTE byStatus = pPlayer->GetQuestStatus(m_dwID);
+            if (byStatus != 8)
+                return byStatus;
+        }
+        if (!HasReward(pPlayer))
             return 0;
         pData->m_byPayStep = 1;
         pPlayer->SaveQuestNow(m_dwID);
@@ -1711,7 +1718,7 @@ int CQNO_TQ_BAEKRYOUNG_13::OnSecondNPCTalk(IGObj* pNPC, int /*nEvent*/, int nKin
         return nResult;
     }
     if (nKind != 2)
-        return 0;
+        return (int)((DWORD)nKind - 2);
     sBasicQuestData* pPay = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
     if (!pPay)
         return g_pEventGameServer->Log(0x2000000,

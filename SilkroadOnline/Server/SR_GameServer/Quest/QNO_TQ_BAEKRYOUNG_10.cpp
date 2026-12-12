@@ -227,8 +227,8 @@ int CQNO_TQ_BAEKRYOUNG_10::SetupConfig()
 // entered (slot 104); else closed), page 2 closes (no spots), page 3 pays, page 20 shows "_11"
 // with the answer "_12" (page 30), page 30 the reward window "_13" (page 3); then the menu
 // closed, COMMON_END after a pay, and the spots. The 7-argument ShowMenu pushes the decompiler
-// cut are the usual (0, 0). The binary returns void: eax is the last call's result here (0
-// otherwise).
+// cut are the usual (0, 0). The early exits preserve the last call result or the
+// kind/page subtraction.
 int CQNO_TQ_BAEKRYOUNG_10::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)
 {
     if (!m_bReady)
@@ -258,21 +258,22 @@ int CQNO_TQ_BAEKRYOUNG_10::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGO
             return QuestScript::ShowMenu(pPlayer, m_dwID, "SN_TALK_QNO_TQ_BAEKRYEONG_10_15",
                                          &pszAnswer, 1, dwHandler);
         }
-        if (pPlayer->GetQuestStatus(m_dwID) != 2)
-            return 0;
+        BYTE byStatus = pPlayer->GetQuestStatus(m_dwID);
+        if (byStatus != 2)
+            return byStatus;
         pMenu->m_dwPage = 3;
         return pPlayer->ShowRewardWindow(m_dwID, 4, (DWORD)(DWORD_PTR)m_pszTalkReward, dwHandler);
     }
     if (nKind == 1)
         return UpdateSpots(pPlayer, pNPC);
     if (nKind != 2)
-        return 0;
+        return (int)((DWORD)nKind - 2);
     if (pPlayer->GetQuestStatus(m_dwID) == 4)
     {
         if (pMenu->m_dwPage != 1)
         {
             if (pMenu->m_dwPage != 2)
-                return 0;
+                return (int)(pMenu->m_dwPage - 2);
             pPlayer->TerminateMenu();
             return UpdateSpots(pPlayer, pNPC);
         }
@@ -281,8 +282,9 @@ int CQNO_TQ_BAEKRYOUNG_10::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGO
         if (dwResponse != 5)
             return QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkNoReward, &m_apszAnswer[0], 1,
                                          dwHandler);
-        if (pPlayer->PrepareQuestData(m_dwID, 0, 0) != 1)
-            return 0;
+        int nPrepared = pPlayer->PrepareQuestData(m_dwID, 0, 0);
+        if (nPrepared != 1)
+            return nPrepared;
         StartQuest(pPlayer);
         return QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkAccept, &m_apszAnswer[0], 1,
                                      dwHandler);
