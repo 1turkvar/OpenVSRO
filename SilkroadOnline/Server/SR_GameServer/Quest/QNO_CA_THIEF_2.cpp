@@ -219,14 +219,10 @@ int CQNO_CA_THIEF_2::OnMissionTalk(IGObj* pNPC, int nEvent, int nKind, IGObj* pP
     {
         if (!pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwResult))
         {
-            // BUG(GS-3831): the fail path writes through the wrong locals: the count (WORD +0C)
-            // and the mission bit (+2) go to the menu context instead of the quest data, and the
-            // page 150 goes to [iterator + 1], the bytes 1 .. 4 of this mission's handler pointer
-            // in m_vecMissionHandler (the next talk of the mission calls a broken pointer).
-            BYTE* pbyMenu = (BYTE*)pMenu;
-            *(WORD*)(pbyMenu + 0x0C) = 4;
-            pbyMenu[2] ^= (BYTE)(1 << pMission->m_by08);
-            *(DWORD*)((BYTE*)&*it + 1) = 150;
+            // GS-3831: undo only this player's step, leaving the shared handler intact.
+            pData->m_w0C = 4;
+            pData->m_byMissionMask &= (BYTE)~(1 << pMission->m_by08);
+            pMenu->m_dwPage = 150;
             QuestScript::ShowMenu(pPlayer, m_dwID, "SN_TALK_QNO_CA_THIEF_2_09", &m_apszAnswer[0], 1,
                                   m_adwNPCHandler01[pMission->m_by08 + 1]);
             return 0;
