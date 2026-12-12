@@ -63,16 +63,6 @@
 // ---------------------------------------------------------------------------------------------
 // AI::CSquad
 
-namespace
-{
-
-// The extra skills of the reference objects (CReferenceData +AB0, by RefObjID; the key is
-// compared unsigned).
-typedef std::map<DWORD, RefObjCharExtraSkill*> GameRefExtraSkillMap;
-
-}  // namespace
-
-
 // The bits of the monster types (0xC64060, index GetMonsterType) and of the monster classes
 // (0xC64068, index GetMonsterClass) a skill's masks are tested with. They are one table in the
 // original: a type above 1 reads the class bits.
@@ -766,9 +756,9 @@ RefTacticsRow* AI::CTactics::SetupSkills()
             AddSkill(pSkill);
     }
 
-    GameRefExtraSkillMap& mapExtra = reinterpret_cast<GameRefExtraSkillMap&>(
-        GetSingleton_CGameReferenceData()->m_mapObjCharExtraSkill);
-    GameRefExtraSkillMap::iterator it = mapExtra.find((DWORD)pRefObj->ID);
+    const CReferenceData::RefObjCharExtraSkillMap& mapExtra =
+        GetSingleton_CGameReferenceData()->m_mapObjCharExtraSkill;
+    CReferenceData::RefObjCharExtraSkillMap::const_iterator it = mapExtra.find((DWORD)pRefObj->ID);
     if (it != mapExtra.end())
     {
         const RefObjCharExtraSkill* pExtra = it->second;

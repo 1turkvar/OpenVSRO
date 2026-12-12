@@ -1594,7 +1594,7 @@ public:
     typedef std::multimap<DWORD, RefSiegeQuestRewardData*>      RefSiegeQuestRewardMap;
     typedef std::vector<RefGameWorldNPCEntry>                   RefGameWorldNPCVector;
     typedef std::map<std::string, RefGameWorldNPCVector>        RefGameWorldNPCMap;
-    typedef std::map<int, RefObjCharExtraSkill*>                RefObjCharExtraSkillMap;
+    typedef std::map<DWORD, RefObjCharExtraSkill*>              RefObjCharExtraSkillMap;
     // A multimap: a group has many values (the readers walk lower_bound .. upper_bound).
     typedef std::multimap<std::string, RefGameWorldConfig*>     RefGameWorldConfigMap;
     typedef std::vector<RefObjCommonRow*>                       RefSpecialItemVector;
