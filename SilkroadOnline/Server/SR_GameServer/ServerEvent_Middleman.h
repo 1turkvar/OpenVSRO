@@ -197,16 +197,14 @@ public:
     // ProcessingNotifyMsg_RegisterRemainRewardTime (0x6710B0; middleman in eax; 0x34F2 type 7):
     // the exp / SP bonus of every reward with a remaining time (only the reward class 1,
     // ExpUPForPlayers). 1, 0 at a NULL entry or a missing event / reward (logged, asserted).
-    int RegisterRemainRewardTime();
+    // Only publish the rebuilt totals after validating all remaining entries.
+    int RegisterRemainRewardTime(const RemainServerEventRewardTime* pExclude = NULL);
 
-    // sub_671680 (target in al, reward in ecx, event ID pushed): the reward's rates are added to
-    // g_fServerEventExpBonus / g_fServerEventSPBonus (each clamped to [0, 1]); only the target
-    // 1 (the players), else logged, asserted, 0.
+    // sub_671680: accumulate a player reward into the proposed totals, capped at 100%.
     static int ExpUpForPlayers(BYTE byTarget, const RefServerEventReward_ExpUPForPlayers* pReward,
-                               DWORD dwServerEventID);
-    // sub_671B50 (reward in eax; the completion / rollback): the rates are taken off again
-    // (clamped to [0, 1]).
-    static void RollbackExpUpForPlayers(const RefServerEventReward_ExpUPForPlayers* pReward);
+                               DWORD dwServerEventID, float& fExp, float& fSP);
+    // sub_671B50: recompute without the expiring reward before removing it.
+    int RollbackExpUpForPlayers(DWORD dwServerEventID, DWORD dwRewardID);
     // sub_671740 (target in al; event ID, JID, reward pushed): target 2 (one player): the buff
     // skill of the reward (+0x10) on the player of the JID (a buff of it that is on counts as
     // done); 1 also when the player is offline. Other targets, a JID of 0, an unknown skill or a
