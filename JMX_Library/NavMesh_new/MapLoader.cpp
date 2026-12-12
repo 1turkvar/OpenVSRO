@@ -754,9 +754,11 @@ CRTNavMesh* CMapLoader::LoadDungeonMesh(const std::string* pstrName)
         }
     }
     CRTNavMeshDungeon* pMesh = new CRTNavMeshDungeon;
-    // BUG(GS-3650): the result of Load is not checked; a file with a bad header gives a dungeon
-    // mesh without blocks and cells, which the cache keeps as loaded.
-    pMesh->Load(&ar);
+    if (!pMesh->Load(&ar))
+    {
+        delete pMesh;
+        return NULL;
+    }
     return pMesh;
 }
 
@@ -897,17 +899,26 @@ CRTNavMeshTerrain* CMapLoader::LoadTerrainMesh(WORD wRegionID)
     return pMesh;
 }
 
-// sub_9AA330. The index is asserted, then checked (at); the objext entry is looked up with
-// find (the end iterator asserts 1285, then is dereferenced as in the binary).
+// sub_9AA330. Validate the object and its dungeon entrance before publishing the instance.
 SNavMeshInst* CMapLoader::LoadInstance(const SNvmObjEntry* pEntry)
 {
-    if (pEntry->dwObjIndex >= m_vecObjInfo.size()
-        && !BSAssertDialog(1247, s_szMapLoaderFile, "obj.dwID < m_sObjectInfo.size()"))
-    {
-        DebugBreak();
-    }
+    if (pEntry->dwObjIndex >= m_vecObjInfo.size())
+        return NULL;
     SObjInfo* pInfo = &m_vecObjInfo.at(pEntry->dwObjIndex);
+    if (pInfo->strName.empty())
+        return NULL;
     bool bDungeon = pInfo->strName.c_str()[pInfo->strName.size() - 1] == 'f';
+    SDungeonInfo* pDungeonInfo = NULL;
+    const std::string* pEntrance = NULL;
+    if (bDungeon)
+    {
+        DungeonInfoNameMap::iterator info = m_sDungeonInfoH.find(pInfo->strName);
+        ObjExtInfoMap::iterator ext = m_sObjExtInfo.find(MAKELONG(pEntry->wUID, pEntry->wIDHigh));
+        if (info == m_sDungeonInfoH.end() || !info->second || ext == m_sObjExtInfo.end())
+            return NULL;
+        pDungeonInfo = info->second;
+        pEntrance = &ext->second.strName2;
+    }
     int nRef = 0;
     int bFromUnused;
     CRTNavMesh* pMesh = m_ObjMeshCache.AcquireEx(&pInfo->strName, &nRef, &bFromUnused);
@@ -930,15 +941,13 @@ SNavMeshInst* CMapLoader::LoadInstance(const SNvmObjEntry* pEntry)
     if (bDungeon)
     {
         CRTNavMeshDungeon* pDungeon = static_cast<CRTNavMeshDungeon*>(pInst->m_pMesh);
-        DWORD dwKey = MAKELONG(pEntry->wUID, pEntry->wIDHigh);
-        pDungeon->SetDungeonID(GetDungeonInfo(&pInfo->strName)->wDungeonID);
-        ObjExtInfoMap::iterator it = m_sObjExtInfo.find(dwKey);
-        if (it == m_sObjExtInfo.end()
-            && !BSAssertDialog(1285, s_szMapLoaderFile, "it != m_sObjExtInfo.end()"))
+        pDungeon->SetDungeonID(pDungeonInfo->wDungeonID);
+        pInst->m_pBlock = pDungeon->FindBlock(pEntrance);
+        if (!pInst->m_pBlock)
         {
-            DebugBreak();
+            ReleaseInstance(pInst);
+            return NULL;
         }
-        pInst->m_pBlock = pDungeon->FindBlock(&it->second.strName2);
     }
     return pInst;
 }

@@ -306,9 +306,7 @@ public:
     // unless m_dw14): the resource file named at the header's offset, NULL when the file does
     // not open, the offset is 0 or the name is empty.
     CRTNavMesh* LoadCompoundMesh(const std::string* pstrName);
-    // sub_9AA920 (__thiscall): a new dungeon mesh loaded from the .dof file (CRTNavMeshDungeon::
-    // Load; see BUG(GS-3650)); NULL when the file does not open (assert 1416 with the "data\\"
-    // name).
+    // sub_9AA920: NULL if the dungeon file cannot be opened or parsed.
     CRTNavMesh* LoadDungeonMesh(const std::string* pstrName);
     // sub_9AAED0 (__stdcall loader, name): a "JMXVRES 0109" file: the object mesh named at the
     // header's offset (LoadBmsMesh). A missing file is listed in m_list28C8 when m_dw28C4 is 1,
@@ -325,12 +323,8 @@ public:
     // for a disabled region, a file that does not open or a failed load (the mesh back to the
     // pool).
     CRTNavMeshTerrain* LoadTerrainMesh(WORD wRegionID);
-    // sub_9AA330 (__stdcall loader, entry; CRTNavMeshTerrain::Load): a new instance of the object
-    // of the .nvm entry: the object mesh of the object.ifo name (asserts 1247 for a bad index;
-    // AcquireEx), the entry copied in, the world matrix (rotation about Y, then the position)
-    // and its inverse. A dungeon mesh (name ending in 'f') gets the dungeon ID of its name and
-    // the instance the block named by the objext.ifo entrance (asserts 1285 without the entry).
-    // NULL (and a "Load Fail(NavMesh Obj)" message box) when the mesh does not load.
+    // sub_9AA330: resolve the object mesh and transforms of a .nvm entry.
+    // Missing objects, dungeon metadata or entrance blocks fail the terrain load.
     SNavMeshInst* LoadInstance(const SNvmObjEntry* pEntry);
 
     // sub_9AA620 (__stdcall-like, this unused; the unload callback of m_ObjMeshCache): a

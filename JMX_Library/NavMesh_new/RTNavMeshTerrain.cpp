@@ -322,7 +322,11 @@ void CRTNavMeshTerrain::ResetForPool(int nValue)
     {
         SNavMeshInst* pInst = *it;
         if (CMapLoader::GetInstance())
+        {
+            if (pInst->m_pMesh->m_pLinkedMesh == this)
+                pInst->m_pMesh->m_pLinkedMesh = NULL;
             CMapLoader::GetInstance()->ReleaseInstance(pInst);
+        }
     }
     m_vecObject.erase(m_vecObject.begin(), m_vecObject.end());
 }
@@ -445,14 +449,23 @@ BOOL CRTNavMeshTerrain::Load(CJArchiveFm* pArchive)
         SNvmObjEntry entry;
         pArchive->Read((char*)&entry, sizeof(entry));
         SNavMeshInst* pInst = CMapLoader::GetInstance()->LoadInstance(&entry);
-        // BUG(GS-3652): after the assert a NULL instance (an object mesh that does not load) is
-        // dereferenced.
-        if (!pInst && !BSAssertDialog(105, s_szRTNavMeshTerrainFile, "pNMI"))
-            DebugBreak();
+        if (!pInst)
+        {
+            // Links use file indices. Fail the region and let the pool release the loaded prefix.
+            m_vecObject.resize(i);
+            return FALSE;
+        }
         pInst->m_pTerrain = this;
         m_vecObject.at(i) = pInst;
         if (pInst->m_pMesh->m_nType == 3)
+        {
             pInst->m_pBlock->LoadMesh();
+            if (!pInst->m_pBlock->m_pNMO)
+            {
+                m_vecObject.resize(i + 1);
+                return FALSE;
+            }
+        }
         else
             pInst->m_pMesh->m_pLinkedMesh = this;
         WORD wLinkCount;
