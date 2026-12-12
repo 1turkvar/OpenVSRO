@@ -1735,15 +1735,12 @@ public:
     // special item (m_vecSpecialItem, the 3-3-10-4 items) of the grade
     // (RefObjItem::IsGradeItemOf; std::find_if 0x6E26C0), NULL without one.
     RefObjItem* FindGradeItem(const ITEM_GRADE_INFO* pInfo);                // 0x6BF4D0
-    // The game server's sub_6BF560 (reference data in ecx, category in ebx; group, value
-    // pushed; AlchemyMeritOp::GetMerit / GetItemMerit; formerly the placeholder
-    // GameReferenceData_GetAlchemyMerit): the merit row of the value in a copy of the group's
-    // map of m_vecGameWorldPosition (the _RefAlchemyMerit rows; the index checked like at()):
-    // the row of the value, else the first one above it, else the last one. The float +0x20 of
-    // the category, 0 from category 4 on (signed compare). The binary returns it in st0.
+    void ClearAlchemyMerit();
+    // The exact value or next higher row, capped at the last row. Missing groups,
+    // empty tables and invalid categories contribute zero.
     float GetAlchemyMerit(int nCategory, DWORD dwGroup, BYTE byValue);      // 0x6BF560
     // sub_6BBDE0 (level in eax, reference data in ecx; CEDA_ObjSpawner::DecideMonsterToSpawn):
-    // a random monster of the level (1 .. 140, asserted) from m_vecMonsterByLevel; NULL when
+    // a random monster of the level (1 .. 140) from m_vecMonsterByLevel; NULL when
     // the level has none.
     RefObjCommonRow* PickMonsterByLevel(int nLevel);                        // 0x6BBDE0
     // sub_6BF080 (__stdcall reference data, code name; CBattleArenaInfo::GetGatePosition): the

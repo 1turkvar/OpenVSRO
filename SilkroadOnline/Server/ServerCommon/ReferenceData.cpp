@@ -1773,9 +1773,11 @@ void RefMagicOptTables::BuildMagicOptAssignTables(CDBRecordList& listRows)
             if (RefData_StrEqualNoCase(strName.c_str(), s_szUnusedName))
                 break;
             RefMagicOptGroupByName* pGroup = FindMagicOptByCodeName(strName);
-            // An unknown name asserts and is then dereferenced.
             if (!pGroup)
+            {
                 BSAssertFail();
+                continue;
+            }
             pSlots->AddUnique(pGroup);
         }
     }
@@ -1786,7 +1788,10 @@ MagOptEachLevelSlots* RefData_GetMagicOptAssignForItem(const RefObjCommonRow* pO
     if (!RefObj_IsEquipItem(pObj))
         return NULL;
     if (pObj->Country >= MAGOPT_EACH_LEVEL_TABLE_COUNT)
+    {
         BSAssertFail();
+        return NULL;
+    }
     return MagOptEachLevelTable_Find(g_aMagOptEachLevelTable[pObj->Country],
                                      RefObj_GetMagOptAssignKey(pObj));
 }
@@ -1795,11 +1800,12 @@ BOOL RefData_FindAssignedMagicOptEntry(WORD wID, const RefObjCommonRow* pObj,
                                        RefMagicOptGroupByName*& pGroup,
                                        RefMagicOptLevel*& pLevel, DWORD& dwIndex)
 {
-    if (!pObj)
+    if (!pObj || pObj->Country >= MAGOPT_EACH_LEVEL_TABLE_COUNT)
+    {
         BSAssertFail();
+        return FALSE;
+    }
     DWORD dwKey = RefObj_GetMagOptAssignKey(pObj);
-    if (pObj->Country >= MAGOPT_EACH_LEVEL_TABLE_COUNT)
-        BSAssertFail();
     MagOptEachLevelSlots* pSlots =
         MagOptEachLevelTable_Find(g_aMagOptEachLevelTable[pObj->Country], dwKey);
     if (!pSlots)
@@ -1828,7 +1834,10 @@ BOOL RefData_FindAssignedMagicOptEntry(WORD wID, const RefObjCommonRow* pObj,
 BOOL RefData_IsMagicOptEntryAllowed(const RefObjCommonRow* pObj, WORD wID)
 {
     if (!pObj)
+    {
         BSAssertFail();
+        return FALSE;
+    }
     if (!RefObj_IsEquipItem(pObj))
         return wID == 0;
     if (!RefData_GetMagicOptAssignForItem(pObj))
@@ -2164,6 +2173,13 @@ CReferenceData::CReferenceData()
     m_pTables = NULL;
 }
 
+void CReferenceData::ClearAlchemyMerit()
+{
+    for (size_t i = 0; i < m_vecGameWorldPosition.size(); ++i)
+        RefData_DeleteValues(m_vecGameWorldPosition[i]);
+    m_vecGameWorldPosition.clear();
+}
+
 // The containers below own their rows only here: everything else is either freed by its member
 // destructor (CRefOwnerMap) or left to the end of the process.
 CReferenceData::~CReferenceData()
@@ -2216,19 +2232,7 @@ CReferenceData::~CReferenceData()
             }
         }
     }
-    // Each map of positions is copied and the rows are freed through the copy.
-    for (unsigned int nWorld = 0; nWorld < m_vecGameWorldPosition.size(); ++nWorld)
-    {
-        RefGameWorldPositionMap mapPosition = m_vecGameWorldPosition[nWorld];
-        for (RefGameWorldPositionMap::iterator it = mapPosition.begin(); it != mapPosition.end();
-             ++it)
-        {
-            if (it->second)
-                delete it->second;
-        }
-        mapPosition.clear();
-    }
-    m_vecGameWorldPosition.clear();
+    ClearAlchemyMerit();
     if (!m_mapServerEvent.empty())
         RefData_DeleteValues(m_mapServerEvent);
     // The event ID -> reward ID index is only cleared together with the rewards.

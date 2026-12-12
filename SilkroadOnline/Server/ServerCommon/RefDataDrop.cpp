@@ -352,7 +352,13 @@ int CRefInstanceGenerator::BuildDropClassTables(RefTableEntry* pTable, unsigned 
             int nDropClass = RefDrop_GetDropClass(assign.pItem);
             if (nDropClass >= 0)
             {
-                (tables.m_aDropClass[nGroup * REF_DROP_CLASS_PER_GROUP + nDropClass]).AddItem((unsigned int)nClass, assign);
+                if ((unsigned int)nClass >= s_abDropClassCount[nDropClass])
+                {
+                    BSAssertFail();
+                    break;
+                }
+                tables.m_aDropClass[nGroup * REF_DROP_CLASS_PER_GROUP + nDropClass]
+                    .AddItem((unsigned int)nClass, assign);
                 break;
             }
             LogPrintf(0x2000000, "unknown item of drop assign table!!! [RefID: %d]",
