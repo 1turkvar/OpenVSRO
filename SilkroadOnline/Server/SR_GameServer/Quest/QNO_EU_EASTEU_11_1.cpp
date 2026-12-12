@@ -382,10 +382,7 @@ int CQNO_EU_EASTEU_11_1::OnEvent30(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/
     if (pData->m_w0A != 10)
         return nVolatile;
     if (pPlayer->SearchHaveCatchMob(m_pCatchMonster->m_dwRefObjID) == 1)
-    {
-        BSAssertFail();
-        return 0;
-    }
+        return BSAssertFail();
     GOBJ_PLACE place;
     ClearEast11Place(&place);
     GetObjPlace(pPlayer, &place);
