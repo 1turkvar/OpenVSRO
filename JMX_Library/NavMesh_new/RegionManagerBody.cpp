@@ -56,8 +56,12 @@ inline BYTE RegionZ(WORD wRegionID)
 // sub_98CFF0 (__fastcall): x and z of the position lie inside the rectangle.
 BOOL RegionArea_Contains(const Vector3* pPos, const int* pnRect)
 {
-    return (double)pnRect[0] <= pPos->x && (double)pnRect[2] >= pPos->x
-        && (double)pnRect[1] <= pPos->z && (double)pnRect[3] >= pPos->z;
+    // 0x98CFF0 / 0x414510 reject only ordered coordinates outside the bounds.
+    if ((double)pnRect[0] > pPos->x || (double)pnRect[2] < pPos->x)
+        return FALSE;
+    if ((double)pnRect[1] > pPos->z || (double)pnRect[3] < pPos->z)
+        return FALSE;
+    return TRUE;
 }
 
 } // namespace
@@ -108,11 +112,11 @@ int CRegionMeshCache::Release(const WORD* pwRegionID)
     {
         if (entry.nRef == 1)
         {
-            entry.itUnused = m_listUnused.insert(m_listUnused.end(), it->first);
+            entry.itUnused = m_listUnused.insert(m_listUnused.end(), &it->first);
             while (m_listUnused.size() >= m_nMaxUnused)
             {
-                std::list<WORD>::iterator itOldest = m_listUnused.begin();
-                EntryMap::iterator itMesh = m_sRegionList.find(*itOldest);
+                UnusedList::iterator itOldest = m_listUnused.begin();
+                EntryMap::iterator itMesh = m_sRegionList.find(**itOldest);
                 (m_pOwner->*m_pfnUnload)(itMesh->second.pMesh);
                 m_sRegionList.erase(itMesh);
                 m_listUnused.erase(itOldest);
@@ -133,8 +137,7 @@ void CRegionMeshCache::FlushUnused()
 {
     while (m_listUnused.size())
     {
-        WORD wRegionID = m_listUnused.front();
-        EntryMap::iterator it = m_sRegionList.find(wRegionID);
+        EntryMap::iterator it = m_sRegionList.find(*m_listUnused.front());
         (m_pOwner->*m_pfnUnload)(it->second.pMesh);
         m_sRegionList.erase(it);
         m_listUnused.pop_front();
@@ -641,14 +644,13 @@ SNavCallBack* CRegionManagerBody::FindNearestZoneObject(const NavPlace* pPlace)
          ++it)
     {
         SNavCallBack* pObj = it->second;
-        float fDX = (float)((double)(RegionX(pObj->m_wRegionID) - RegionX(pPlace->wRegionID))
-                                * REGION_SIZE
-                            + pObj->m_fX - pPlace->x);
+        // 0x98D7D6 / 0x414D65 subtract local coordinates before adding the region offset.
+        int nDX = RegionX(pObj->m_wRegionID) - RegionX(pPlace->wRegionID);
+        int nDZ = RegionZ(pObj->m_wRegionID) - RegionZ(pPlace->wRegionID);
+        float fDX = (float)(nDX * REGION_SIZE + ((double)pObj->m_fX - pPlace->x));
         float fDY = pObj->m_fY - pPlace->y;
-        float fDZ = (float)(REGION_SIZE
-                                * (double)(RegionZ(pObj->m_wRegionID) - RegionZ(pPlace->wRegionID))
-                            + pObj->m_fZ - pPlace->z);
-        float fDist2 = fDY * fDY + fDX * fDX + fDZ * fDZ;
+        float fDZ = (float)(nDZ * REGION_SIZE + ((double)pObj->m_fZ - pPlace->z));
+        float fDist2 = (float)((double)fDY * fDY + (double)fDX * fDX + (double)fDZ * fDZ);
         float fDist = (float)sqrt(fDist2);
         if (fDist < (double)fNearest)
         {

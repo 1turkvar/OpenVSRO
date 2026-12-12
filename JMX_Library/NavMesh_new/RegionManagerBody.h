@@ -166,11 +166,14 @@ public:
     typedef bool (CRegionManagerBody::*PFN_LOAD)(const WORD* pwRegionID, CRTNavMesh** ppMesh);
     typedef void (CRegionManagerBody::*PFN_MESH)(CRTNavMesh* pMesh);
 
+    // The unused list borrows keys from m_sRegionList until their entries are erased.
+    typedef std::list<const WORD*> UnusedList;
+
     struct Entry
     {
         int                         nRef;       // +00
         CRTNavMesh*                 pMesh;      // +04
-        std::list<WORD>::iterator   itUnused;   // +08 valid while nRef is 0
+        UnusedList::iterator        itUnused;   // +08 valid while nRef is 0
     };
 
     typedef std::map<WORD, Entry> EntryMap;
@@ -195,7 +198,7 @@ public:
     void ForEach(PFN_MESH pfn);
 
 public:
-    std::list<WORD>         m_listUnused;   // +00 oldest first
+    UnusedList              m_listUnused;   // +00 oldest first
     EntryMap                m_sRegionList;  // +0C
     CRegionManagerBody*     m_pOwner;       // +18
     PFN_LOAD                m_pfnLoad;      // +1C sub_98A9A0
