@@ -631,10 +631,12 @@ BS_IMPLEMENT_RUNTIME_CLASS(CDBRecStream, NULL, NULL, &CDBRecord::classCDBRecord)
 
 CDBRecord::CDBRecord()
 {
+#ifndef JMX_FRAMEWORK_2011_08
     m_dw04 = 0;
+    m_dw14 = 0;
+#endif
     m_qwDirty = 0;
     m_pOwner = NULL;
-    m_dw14 = 0;
 }
 
 CDBRecord::~CDBRecord()
