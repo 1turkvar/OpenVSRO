@@ -251,7 +251,7 @@ void AI::CTactics::GetSquadPlace(int nSlot, GOBJ_PLACE* pPlace, CGObjChar* pTarg
         RegionID::GetOffset(&vOffset, pvTarget, &pPlace->pos, &pPlace->wRegionID, pTargetRegion);
         float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x
                       + vOffset.z * vOffset.z;
-        if (!(sqrt((double)fSquare) > (double)fRadius) && bValid)
+        if (!((float)sqrt((double)fSquare) > fRadius) && bValid)
             break;
         vOffset.Normalize();
         float fStepX = (float)(vOffset.x * 0.699999988079071);
