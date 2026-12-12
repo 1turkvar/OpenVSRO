@@ -963,13 +963,13 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
     }
     catch (...)
     {
-        // The opcode is read but the log gets 0.
+        unsigned int uOpcode = 0;
         if (pMsg)
         {
             pMsg->SkipRemaining();
-            pMsg->GetOpcode();
+            uOpcode = pMsg->GetOpcode();
         }
-        LogPrintf(0x2000001, " An Exception occurred in CGame::ProcessMessage() MsgID : %x", 0);
+        LogPrintf(0x2000001, " An Exception occurred in CGame::ProcessMessage() MsgID : %x", uOpcode);
     }
 }
 
