@@ -234,7 +234,7 @@ bool CertArch_BuildServerNotifyTargets(CertContentList* pContent, CertDivisionLi
                            "assigned shard or not...)");
         LogPrintf(0x2000000, "There is no server notify target!!! (check whether Farm has "
                              "assigned shard or not...)");
-        return false;
+        // GatewayServer 0x43FF52 continues startup after this warning.
     }
     return true;
 }
