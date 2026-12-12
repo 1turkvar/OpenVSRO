@@ -513,12 +513,8 @@ JOB_RETURN_TO_POOL(COverlapJob_ConcurrentUserLogJob, g_ConcurrentUserLogJobPool)
 
 bool COverlapJob_ModuleVersionData::Prepare()
 {
-    if (g_pBSNet->GetSessionSocketState(m_dwSessionID) == -1)
-    {
-        m_pReply->Free();
-        return false;
-    }
-    return true;
+    // A failed Prepare still posts an acknowledgement. OnFail owns the reply.
+    return g_pBSNet->GetSessionSocketState(m_dwSessionID) != -1;
 }
 
 int COverlapJob_ModuleVersionData::OnModuleRow(DWORD dwQuery, DWORD)
@@ -796,7 +792,7 @@ bool COverlapJob_RecordPatchData::OnComplete()
             continue;
         }
         SERVER_CORD* pCord = ServerBody_Find(pBody->wID);
-        if (pCord->dwSessionID)
+        if (pCord && pCord->dwSessionID)
         {
             COverlapJob_ModuleVersionData* pJob = COverlapJob_ModuleVersionData::Alloc();
             pJob->Setup(m_pOwner, pCord->dwSessionID);
