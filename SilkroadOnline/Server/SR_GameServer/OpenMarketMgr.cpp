@@ -718,14 +718,14 @@ WORD COpenMarketMgr::CheckPutonItemList(GoodsList* pGoods, CGObjPC* pPC)
             if (pEntry->SellCnt != 1)
                 return 0x7018;
         }
-        else if (GObj_Cast(pItem)->IsExpendables() && pEntry->SellCnt != (int)(WORD)pItem->GetStockCount())
+        else if (GObj_Cast(pItem)->IsExpendables() && pEntry->SellCnt != pItem->GetStockCount())
         {
             LogPrintf(0x2000001,
                       "##%s %d## Invalid stock count used! : CharID[%I64d] Slot[%d] RefItemID[%d] "
                       "Recv Count[%d] Stock Count[%d]",
                       "COpenMarketMgr::CheckPutonItemList", 1981, pPC->GetCharID64(),
                       (int)pEntry->m_bySlot, pEntry->RefItemID, pEntry->SellCnt,
-                      (int)(WORD)pItem->GetStockCount());
+                      pItem->GetStockCount());
             return 0x7018;
         }
     }

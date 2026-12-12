@@ -197,8 +197,8 @@ WORD FMARKET_SLOT::Set(CGObjPC* pOwner, BYTE byInvSlot, const FMARKET_INFO* pInf
         bySlot = byInvSlot;
         nSerial = nItemSerial;
         pMsg->Read(wCount);
-        if (wCount != (WORD)pItem->GetStockCount() || wCount > pItem->GetMaxStack()
-            || wCount > (WORD)pItem->GetStockCount())
+        if (wCount != pItem->GetStockCount() || wCount > pItem->GetMaxStack()
+            || wCount > pItem->GetStockCount())
         {
             wResult = 0x3C07;
         }
@@ -547,13 +547,13 @@ WORD CFleaMarket::OnChangeRequest(CMsg* pReq, CMsg* pAns)
             if (!slot.pItem)
                 return 0x3C10;
             WORD wCount = pReq->ReadForwardOnly<WORD>();
-            if ((int)wCount != (int)(WORD)slot.pItem->GetStockCount())
+            if ((int)wCount != slot.pItem->GetStockCount())
                 return 0x3C07;
             __int64 nPrice = pReq->ReadForwardOnly<__int64>();
             if ((unsigned __int64)nPrice > (unsigned __int64)FMARKET_MAX_PRICE)
                 return 0x3C08;
             if ((int)wCount > slot.pItem->GetMaxStack()
-                || (int)wCount > (int)(WORD)slot.pItem->GetStockCount())
+                || (int)wCount > slot.pItem->GetStockCount())
                 return 0x3C07;
             __int64 nOldPrice = slot.nPrice;
             slot.nPrice = nPrice;

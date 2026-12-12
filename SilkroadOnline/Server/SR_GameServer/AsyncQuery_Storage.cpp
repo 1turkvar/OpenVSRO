@@ -103,12 +103,12 @@ void CheckOptLevel(CGItem* pItem, CGObjPC* pPC)
 void LogAddItemFailure(CGItem* pItem, BYTE bySlot)
 {
     const char* pszCreater = pItem->GetRecord()->CreaterName.c_str();
-    WORD wCount = (WORD)pItem->GetStockCount();
+    int nCount = pItem->GetStockCount();
     const char* pszName = GObj_Cast((CGObj*)pItem)->GetCodeName();
     LogPrintf(0x2000000,
               "BuildQuery_AddItem():: TargetSlot: %d, ItemName: %s, stock_count: %d, "
               "CreaterName: %s",
-              bySlot, pszName, wCount, pszCreater);
+              bySlot, pszName, nCount, pszCreater);
 }
 
 // The twelve magic parameters of a statement: "%s,<value>" for the used ones, "%s,0" for the
@@ -1828,7 +1828,7 @@ BOOL AQ_SlotUpdater::Init(STORAGE_UPDATE* pUpdate)
             // A stack that is not full yet keeps no statement.
             pItem = ((CGObjChar*)pOwner)->GetInventoryItem(m_Update.m_bySlot);
             if (pItem && !GObj_Cast(pItem)->IsCashItem() && !GObj_Cast(pItem)->IsQuest_n_EventItem() && !GObj_Cast(pItem)->IsGoldType1() &&
-                (WORD)pItem->GetStockCount() < pItem->GetMaxStack())
+                pItem->GetStockCount() < pItem->GetMaxStack())
             {
                 pItem = NULL;
             }
