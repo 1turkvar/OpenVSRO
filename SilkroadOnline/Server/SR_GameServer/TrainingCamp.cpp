@@ -1197,9 +1197,8 @@ BOOL CTrainingCampManager::OnSaveUpBuffChanged(DWORD dwCharID, BYTE byKind)
     AQ_TrainingCampQuery* pJob;
     {
         char szPoint[0x10] = { 0 };
-        // BUG(GS-1752): the string is the one character _itoa_s returns (0), not szPoint.
-        std::string strPoint;
-        strPoint.assign(1, (char)_itoa_s(nOldPoint, szPoint, sizeof(szPoint), 10)); // sub_5E25A0
+        _itoa_s(nOldPoint, szPoint, sizeof(szPoint), 10);
+        std::string strPoint(szPoint);
         pJob = AQ_TrainingCampQuery::Alloc();                           // sub_441480
         if (pJob->Init(CAMP_QUERY_SAVE_UP_BUFF, dwCharID, 0, byKind, &strPoint, -1))
         {
@@ -2311,10 +2310,8 @@ int CTrainingCampManager::UpdateExpBuff(CGObjPC* pPC, DWORD dwCharID, BYTE byKin
     AQ_TrainingCampQuery* pJob;
     {
         char szValue[0x10] = { 0 };
-        // BUG(GS-1752): the same one-character string (_itoa_s's result) as in
-        // OnSaveUpBuffChanged.
-        std::string strValue;
-        strValue.assign(1, (char)_itoa_s(nValue, szValue, sizeof(szValue), 10));   // sub_5E25A0
+        _itoa_s(nValue, szValue, sizeof(szValue), 10);
+        std::string strValue(szValue);
         pJob = AQ_TrainingCampQuery::Alloc();                           // sub_441480
         if (pJob->Init(CAMP_QUERY_EXP_BUFF, dwCharID, dwDonorCharID, byKind, &strValue, nValue))
         {

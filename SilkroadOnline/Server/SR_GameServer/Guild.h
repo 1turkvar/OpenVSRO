@@ -125,8 +125,7 @@ public:
     int GetChestSize();
     // sub_5C4BB0 (__stdcall guild, changes; sub_5CAA20): every (CharID, permission) pair sets the
     // member's permission; the member gets 0x38F5 {6, CharID, 0x10, permission}, the online
-    // master the list {22, count, 0x10, the pairs}. BUG(GS-1730): an unknown member asserts and
-    // ends the function; the master's list is neither sent nor freed.
+    // master the list {22, count, 0x10, the pairs}. Skip former members in both the count and list.
     void ApplyPermissions(const GuildValuePairVector& vecChange);
     // sub_5C4F20 / sub_5C4F60 (guild in eax, amount pushed; sub_5CB1E0 / sub_5CB9A0): Booty plus
     // / minus the amount.

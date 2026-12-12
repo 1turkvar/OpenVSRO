@@ -534,7 +534,6 @@ void COpenMarketMgr::OnReceiptReq(DWORD dwObjectID, CMsg* pMsg)
                 do
                 {
                     pMsg->Read(dwPersnalID);
-                    // BUG(GS-333): goods received before a failing one keep status 0xFF unpaid.
                     wResult = pAgent->ReceiptGoods(dwPersnalID, &nGold, &list);
                     if (wResult != 1)
                         break;
@@ -542,12 +541,17 @@ void COpenMarketMgr::OnReceiptReq(DWORD dwObjectID, CMsg* pMsg)
                 } while (byIndex < byCount);
                 if (wResult == 1)
                 {
-                    pPC->ChangeGold(nGold, 0x2D, 1, 0);
-                    pPC->ClearRecordDirty(3);
                     wResult = PostAsyncQeury(pPC, &list, OPEN_MARKET_OP_RECEIPT, 0);
                     if (wResult == 1)
+                    {
+                        pPC->ChangeGold(nGold, 0x2D, 1, 0);
+                        pPC->ClearRecordDirty(3);
                         return;
+                    }
                 }
+                // ReceiptGoods reserves sold entries with 0xFF. No job owns a failed batch.
+                for (GoodsList::iterator it = list.begin(); it != list.end(); ++it)
+                    (*it)->SetStatus(1);
             }
         }
     }

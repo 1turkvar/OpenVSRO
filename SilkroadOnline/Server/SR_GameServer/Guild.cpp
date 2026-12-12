@@ -2206,7 +2206,7 @@ int CGuild::GetChestSize()
 // sub_5C4BB0
 void CGuild::ApplyPermissions(const GuildValuePairVector& vecChange)
 {
-    if (!m_pRecord)
+    if (!m_pRecord || !m_pMasterRecord || vecChange.size() > 255)
         return;
     GuildMember* pMaster = FindMember(m_pMasterRecord->CharID);
     if (!pMaster)
@@ -2214,24 +2214,32 @@ void CGuild::ApplyPermissions(const GuildValuePairVector& vecChange)
         BSAssertFail();
         return;
     }
+    // Members may leave while the permission update is in flight.
+    std::vector<GuildMember*> members;
+    BYTE byCount = 0;
+    for (GuildValuePairVector::const_iterator it = vecChange.begin(); it != vecChange.end(); ++it)
+    {
+        GuildMember* pMember = FindMember(it->first);
+        members.push_back(pMember);
+        if (pMember && pMember->m_pRecord)
+            ++byCount;
+    }
+    if (!byCount)
+        return;
     CGObjPC* pMasterPC = Member_PC(pMaster);
     CMsg* pList = NULL;
     if (pMasterPC)
     {
         pList = pMasterPC->AllocMsgForPeer(MSG_GUILD_NOTIFY);
         Msg_WriteByte(pList, GUILD_NOTIFY_MEMBER_LIST);
-        Msg_WriteByte(pList, (BYTE)vecChange.size());
+        Msg_WriteByte(pList, byCount);
         Msg_WriteByte(pList, GUILD_MEMBER_PERMISSION);
     }
     for (GuildValuePairVector::const_iterator it = vecChange.begin(); it != vecChange.end(); ++it)
     {
-        GuildMember* pMember = FindMember(it->first);
-        if (!pMember)
-        {
-            // BUG(GS-1730): the list for the master is neither sent nor freed.
-            BSAssertFail();
-            return;
-        }
+        GuildMember* pMember = members[it - vecChange.begin()];
+        if (!pMember || !pMember->m_pRecord)
+            continue;
         pMember->m_pRecord->SetColumn(&InstanceGuildMemberData::Permission, (int)it->second);
         if (pList)
         {
