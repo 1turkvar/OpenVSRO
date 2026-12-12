@@ -1183,12 +1183,19 @@ bool COverlapJob_QueryPunishment::Execute()
         if (query.ExecuteFormat("exec _GetUserInfo %d", dwJID) >= 0)
         {
             m_pReply->Write(&dwJID, 4);
-            m_pReply->WriteString((const char*)info.ab);
-            // BUG(GM-006): the second text of the account is written twice.
-            m_pReply->WriteString((const char*)info.ab + 0x14);
-            m_pReply->WriteString((const char*)info.ab + 0x14);
-            m_pReply->WriteString((const char*)info.ab + 0x2A);
-            m_pReply->WriteString((const char*)info.ab + 0x3A);
+            // Packed SQL text can fill its entire field without a terminator.
+            // GM-006: keep the native TelP/Tel mapping until the second offset is known.
+            static const size_t bounds[] = { 0, 0x14, 0x2A, 0x3A, sizeof(info.ab) };
+            char field[sizeof(info.ab) + 1];
+            for (size_t i = 0; i + 1 < _countof(bounds); ++i)
+            {
+                const size_t width = bounds[i + 1] - bounds[i];
+                memcpy(field, info.ab + bounds[i], width);
+                field[width] = 0;
+                m_pReply->WriteString(field);
+                if (i == 1)
+                    m_pReply->WriteString(field);
+            }
             SM_PUNISHMENT_ROW row;
             memset(&query, 0, sizeof(query));
             query.m_pTrigger = &trigger;
