@@ -256,6 +256,15 @@ ISchedule* ISchedule::CreateByType(const SCHEDULE_DATA* pData)
 {
     if (!pData)
         return NULL;
+    // Apply the scheduler editor's interval rules to rows loaded directly from the DB.
+    if ((pData->nType == SCHEDULE_TYPE_SOMEDAYS ||
+         pData->nType == SCHEDULE_TYPE_SOMEWEEKS_DAYOFWEEK ||
+         pData->nType == SCHEDULE_TYPE_SOMEMONTHS_DAYOFWEEK ||
+         pData->nType == SCHEDULE_TYPE_SOMEMONTHS_DATE) && pData->nInterval <= 0)
+        return NULL;
+    if (pData->nType == SCHEDULE_TYPE_REPEAT_SOMETIME &&
+        (pData->nRepeatInterval <= 0 || pData->nRepeatLength <= 0 || pData->nDuration <= 0))
+        return NULL;
     switch (pData->nType)
     {
     case SCHEDULE_TYPE_EVERYDAYS:
@@ -1524,178 +1533,103 @@ CSchedule_Repeat_Sometime::CSchedule_Repeat_Sometime()
 BOOL CSchedule_Repeat_Sometime::GetCurrentPeriod(CDateTime& t, sSchedulePeriod* pCur,
                                                  sSchedulePeriod* pNext)
 {
-    if (!pCur)
+    if (!pCur || m_Data.nRepeatInterval <= 0 || m_Data.nRepeatLength <= 0 || m_Data.nDuration <= 0)
         return FALSE;
-    if (pNext)
+    CDateTime start(t.GetYear(), t.GetMonth(), t.GetDay(), m_Data.byHour, m_Data.byMinute,
+                    m_Data.bySecond);
+    if (t < start)
     {
-        SetPeriodIdAndName(pNext);
-        SetPeriodIdAndName(pCur);
-    }
-    CDateTime dayStart(t.GetYear(), t.GetMonth(), t.GetDay(), m_Data.byHour, m_Data.byMinute,
-                       m_Data.bySecond);
-    __time32_t tBegin;
-    if (t >= dayStart)
-    {
-        int nMinutes = (t - dayStart).GetTotalMinutes();
-        int nInterval = m_Data.nRepeatInterval;
-        if (nInterval <= 0)
-            return FALSE;
-        int nIntoSlot = nMinutes % nInterval;
-        if (nIntoSlot == 0)
-            nIntoSlot = nInterval;
-        if (nIntoSlot == nInterval)
-        {
-            CheckCurrentPeriod(pCur, pNext, 0, t);
-            return TRUE;
-        }
-        if (nIntoSlot < m_Data.nRepeatLength)
-        {
-            CheckCurrentPeriod(pCur, pNext, nIntoSlot, t);
-            return TRUE;
-        }
-        int nMinute = m_Data.byMinute + (nInterval - nIntoSlot + nMinutes);
-        CDateTime slot(t.GetYear(), t.GetMonth(), t.GetDay(), m_Data.byHour, nMinute,
-                       m_Data.bySecond);
-        tBegin = slot.GetTime();
-        int nEndMinute = slot.GetMinute() + m_Data.nRepeatLength;
-        CDateTime end(slot.GetYear(), slot.GetMonth(), slot.GetDay(), slot.GetHour(), nEndMinute,
-                      0);
-        SetPeriodRange(pNext, tBegin, end.GetTime());
-        FillPeriod(pNext, t);
+        if (pNext)
+            *pNext = MakePeriodAt(0, start);
         return FALSE;
     }
-    tBegin = dayStart.GetTime();
-    int nEndMinute = dayStart.GetMinute() + m_Data.nRepeatLength;
-    CDateTime end(dayStart.GetYear(), dayStart.GetMonth(), dayStart.GetDay(), dayStart.GetHour(),
-                  nEndMinute, 0);
-    SetPeriodRange(pNext, tBegin, end.GetTime());
-    FillPeriod(pNext, t);
-    return FALSE;
+
+    // A start must fall inside the daily window. The last slot may finish after it.
+    int elapsed = (t - start).GetTotalSeconds();
+    int last = (m_Data.nDuration - 1) / 60;
+    int minutes = elapsed / 60;
+    if (minutes > last)
+        minutes = last;
+    int offset = minutes - minutes % m_Data.nRepeatInterval;
+    sSchedulePeriod candidate;
+    CheckCurrentPeriod(&candidate, pNext, offset, start);
+    if (t.GetTime() >= candidate.tEnd)
+        return FALSE;
+    *pCur = candidate;
+    return TRUE;
 }
 
-BOOL CSchedule_Repeat_Sometime::AdvanceToNextPeriod(CDateTime& t)
+BOOL CSchedule_Repeat_Sometime::AdvanceToNextPeriod(CDateTime& /*t*/)
 {
-    CDateTime d(m_Period.tBegin);
-    int nSec = d.GetSecond();
-    int nMin = d.GetMinute() + m_Data.nRepeatInterval;
-    int nHour = d.GetHour();
-    d = CDateTime(d.GetYear(), d.GetMonth(), d.GetDay(), nHour, nMin, nSec);
-    m_Period.tBegin = d.GetTime();
-    nSec = d.GetSecond();
-    nMin = d.GetMinute() + m_Data.nRepeatLength;
-    nHour = d.GetHour();
-    d = CDateTime(d.GetYear(), d.GetMonth(), d.GetDay(), nHour, nMin, nSec);
-    m_Period.tEnd = d.GetTime();
-    FillPeriod(&m_Period, t);
+    if (m_Data.nRepeatInterval <= 0 || m_Data.nDuration <= 0)
+        return FALSE;
+    CDateTime begin(m_Period.tBegin);
+    m_Period = MakePeriodAt(m_Data.nRepeatInterval, begin);
+    FillPeriod(&m_Period, begin);
     return TRUE;
 }
 
 BOOL CSchedule_Repeat_Sometime::GetPrevPeriod(CDateTime t, sSchedulePeriod* pPeriod)
 {
-    if (!pPeriod)
+    if (!pPeriod || m_Data.nRepeatInterval <= 0 || m_Data.nRepeatLength <= 0 || m_Data.nDuration <= 0)
         return FALSE;
     t = ClampToEndTime(t);
-    SetPeriodIdAndName(pPeriod);
-    SetPeriodIdAndName(pPeriod);
-    CDateTime dayStart(t.GetYear(), t.GetMonth(), t.GetDay(), m_Data.byHour, m_Data.byMinute,
-                       m_Data.bySecond);
-    if (t > dayStart)
-    {
-        int nMinutes = (t - dayStart).GetTotalMinutes();
-        int nInterval = m_Data.nRepeatInterval;
-        if (nInterval <= 0)
-            return FALSE;
-        int nIntoSlot = nMinutes % nInterval;
-        if (nIntoSlot == 0)
-            nIntoSlot = nInterval;
-        if (nIntoSlot == nInterval)
-            *pPeriod = MakePeriodAt(-nInterval, t);
-        else if (nIntoSlot < m_Data.nRepeatLength)
-            *pPeriod = MakePeriodAt(-(nInterval + nIntoSlot), t);
-        else
-            *pPeriod = MakePeriodAt(-nIntoSlot, t);
-        CDateTime begin(pPeriod->tBegin);
-        if (begin < dayStart)
-            *pPeriod = MakePeriodAt(0, AlignToSlot(t));
-        return TRUE;
-    }
-    *pPeriod = MakePeriodAt(0, AlignToSlot(t));
+    // Search only starts whose full active time has elapsed.
+    __int64 latest = (__int64)t.GetTime() - (__int64)60 * m_Data.nRepeatLength;
+    if (latest < 0)
+        return FALSE;
+    *pPeriod = MakePeriodAt(0, AlignToSlot(CDateTime((__time32_t)latest)));
     return TRUE;
 }
 
 void CSchedule_Repeat_Sometime::CheckCurrentPeriod(sSchedulePeriod* pCur, sSchedulePeriod* pNext,
-                                                   int nOffset, CDateTime t)
+                                                   int nOffset, CDateTime start)
 {
-    if (!pNext || !pCur)
-        return;
-    int nMin = t.GetMinute() - nOffset;
-    if (t.GetSecond() < m_Data.bySecond)
-        --nMin;
-    CDateTime slot(t.GetYear(), t.GetMonth(), t.GetDay(), t.GetHour(), nMin, m_Data.bySecond);
-    pCur->tBegin = slot.GetTime();
-    nMin = slot.GetMinute() + m_Data.nRepeatLength;
-    CDateTime end(slot.GetYear(), slot.GetMonth(), slot.GetDay(), slot.GetHour(), nMin, slot.GetSecond());
-    pCur->tEnd = end.GetTime();
-    int nSec = slot.GetSecond();
-    nMin = slot.GetMinute() + m_Data.nRepeatInterval;
-    int nHour = slot.GetHour();
-    slot = CDateTime(slot.GetYear(), slot.GetMonth(), slot.GetDay(), nHour, nMin, nSec);
-    pNext->tBegin = slot.GetTime();
-    nSec = slot.GetSecond();
-    nMin = slot.GetMinute() + m_Data.nRepeatLength;
-    nHour = slot.GetHour();
-    end = CDateTime(slot.GetYear(), slot.GetMonth(), slot.GetDay(), nHour, nMin, nSec);
-    pNext->tEnd = end.GetTime();
-    FillPeriod(pNext, t);
+    *pCur = MakePeriodAt(nOffset, start);
+    if (pNext)
+    {
+        *pNext = MakePeriodAt(m_Data.nRepeatInterval, CDateTime(pCur->tBegin));
+        FillPeriod(pNext, start);
+    }
 }
 
 void CSchedule_Repeat_Sometime::FillPeriod(sSchedulePeriod* pPeriod, CDateTime t)
 {
     if (!pPeriod)
         return;
-    CDateTime begin(pPeriod->tBegin);
-    CDateTime windowEnd(t.GetYear(), t.GetMonth(), t.GetDay(), m_Data.byHour, m_Data.byMinute,
-                        m_Data.bySecond);
-    windowEnd = windowEnd.GetTime() + m_Data.nDuration;
-    if (begin.GetTime() >= windowEnd.GetTime())
-    {
-        int nDay = t.GetDay() + 1;
-        CDateTime nextDay(t.GetYear(), t.GetMonth(), nDay, 0, 0, 0);
-        sSchedulePeriod cur;
-        GetCurrentPeriod(nextDay, &cur, pPeriod);
-    }
+    CDateTime start(t.GetYear(), t.GetMonth(), t.GetDay(), m_Data.byHour, m_Data.byMinute,
+                    m_Data.bySecond);
+    CDateTime tomorrow(t.GetYear(), t.GetMonth(), t.GetDay() + 1, m_Data.byHour, m_Data.byMinute,
+                       m_Data.bySecond);
+    // Direct rollover avoids recursively querying the same midnight rule on every following day.
+    if ((__int64)pPeriod->tBegin >= (__int64)start.GetTime() + m_Data.nDuration ||
+        pPeriod->tBegin >= tomorrow.GetTime())
+        *pPeriod = MakePeriodAt(0, tomorrow);
 }
 
 sSchedulePeriod CSchedule_Repeat_Sometime::MakePeriodAt(int nOffset, CDateTime t)
 {
     sSchedulePeriod period;
-    period.dwScheduleID = m_Data.dwScheduleID;
-    int nMin = t.GetMinute() + nOffset;
-    CDateTime d(t.GetYear(), t.GetMonth(), t.GetDay(), t.GetHour(), nMin, 0);
-    period.tBegin = d.GetTime();
-    nMin = t.GetMinute() + m_Data.nRepeatInterval + nOffset;
-    d = CDateTime(t.GetYear(), t.GetMonth(), t.GetDay(), t.GetHour(), nMin, 0);
-    period.tEnd = d.GetTime();
+    SetPeriodIdAndName(&period);
+    __int64 begin = (__int64)t.GetTime() + (__int64)60 * nOffset;
+    __int64 end = begin + (__int64)60 * m_Data.nRepeatLength;
+    period.tBegin = (__time32_t)(begin > 0x7FFFFFFF ? 0x7FFFFFFF : begin);
+    period.tEnd = (__time32_t)(end > 0x7FFFFFFF ? 0x7FFFFFFF : end);
     return period;
 }
 
 CDateTime CSchedule_Repeat_Sometime::AlignToSlot(CDateTime t)
 {
-    int nDay = t.GetDay() - 1;
-    CDateTime d(t.GetYear(), t.GetMonth(), nDay, m_Data.byHour, m_Data.byMinute, m_Data.bySecond);
-    CDateTime limit(d.GetTime() + m_Data.nDuration);
-    while (d < limit)
-    {
-        int nSec = d.GetSecond();
-        int nMin = d.GetMinute() + m_Data.nRepeatInterval;
-        int nHour = d.GetHour();
-        d = CDateTime(d.GetYear(), d.GetMonth(), d.GetDay(), nHour, nMin, nSec);
-    }
-    int nSec = d.GetSecond();
-    int nMin = d.GetMinute() - m_Data.nRepeatInterval;
-    int nHour = d.GetHour();
-    d = CDateTime(d.GetYear(), d.GetMonth(), d.GetDay(), nHour, nMin, nSec);
-    return d;
+    CDateTime start(t.GetYear(), t.GetMonth(), t.GetDay(), m_Data.byHour, m_Data.byMinute,
+                    m_Data.bySecond);
+    if (t < start)
+        start = CDateTime(t.GetYear(), t.GetMonth(), t.GetDay() - 1, m_Data.byHour,
+                          m_Data.byMinute, m_Data.bySecond);
+    int minutes = (t - start).GetTotalMinutes();
+    int last = (m_Data.nDuration - 1) / 60;
+    if (minutes > last)
+        minutes = last;
+    return CDateTime(start.GetTime() + (minutes - minutes % m_Data.nRepeatInterval) * 60);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1717,14 +1651,10 @@ BOOL CSchedule_Once_Date::GetCurrentPeriod(CDateTime& t, sSchedulePeriod* pCur,
     CDateTime end(m_Data.stEnd.wYear, m_Data.stEnd.wMonth, m_Data.stEnd.wDay,
                   m_Data.stEnd.wHour, m_Data.stEnd.wMinute, m_Data.stEnd.wSecond);
     BOOL bRet = FillPeriodIfBetween(pCur, begin, end, this, t);
+    if (!pNext)
+        return bRet;
     if (t > begin)
     {
-        if (t < end)
-        {
-            pCur->tBegin = begin.GetTime();
-            pCur->tEnd = end.GetTime();
-        }
-        // pNext is used without a check here.
         int nSec = end.GetSecond();
         int nMin = end.GetMinute() + 30;
         int nHour = end.GetHour();

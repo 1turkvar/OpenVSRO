@@ -83,8 +83,7 @@ inline void ZeroScheduleStruct(sSchedulePeriod& period)
     period.strName.clear();
 }
 
-// ISchedule (vftable 0x79ab78): the rule base class. Not a virtual destructor, like the
-// original; the rule classes add no members.
+// ISchedule (vftable 0x79ab78). Keep the four rule operations in their original slots.
 class ISchedule
 {
 public:
@@ -104,6 +103,8 @@ public:
     virtual BOOL AdvanceToNextPeriod(CDateTime& t) = 0;                         // 2
     // The last period before t (for most rules the last one that ended by t) into *pPeriod.
     virtual BOOL GetPrevPeriod(CDateTime t, sSchedulePeriod* pPeriod) = 0;      // 3
+
+    virtual ~ISchedule() {}
 
     CDateTime GetStartTime();                                                   // 0x6d7200
     // t later than the start / the end of validity.
