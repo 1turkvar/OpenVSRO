@@ -412,9 +412,6 @@ WORD CEnchant_SocketStoneInserter::BlessItem(DWORD* pdwFlags)
                   dwGroupID);
         return 2;
     }
-    // BUG(GS-793): the global random generator is seeded with the time on every insertion.
-    srand(1);
-    srand((unsigned int)time(NULL));
     // The lowest MLevel of the last row and three random rows; the row count is cut to a BYTE
     // (an empty group throws in at()).
     BYTE byLast = (BYTE)(vecRow.size() - 1);
