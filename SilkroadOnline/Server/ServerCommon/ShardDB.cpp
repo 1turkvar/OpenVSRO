@@ -756,6 +756,8 @@ BYTE CInstanceItem::CreatePackedRentInfo(CDBTable* pTable, const RefRentItem* pR
         return 0;
     }
     CInstanceRentItemInfo* pInfo = (CInstanceRentItemInfo*)pTable->CreateRecord();
+    if (!pInfo)
+        return 0;
     pInfo->InitData();
     pInfo->SetFromPackedRentItem(pRent);
     DBRecord_SetColumn(pInfo, CInstanceRentItemInfo::s_TableInfo, pInfo->nItemDBID, ID64, 0);
