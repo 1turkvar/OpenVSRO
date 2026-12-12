@@ -11,7 +11,7 @@ const DWORD g_adwGuildWarVictoryPoint[8] =
     0, 5000, 10000, 50000, 100000, 150000, 250000, 300000
 };
 
-CChunkAllocatorST<GuildMember> GuildMember::s_Pool;
+CChunkAllocatorST<GuildMember> GuildMember::s_Pool(NULL, 0, 500, "GuildMember");
 
 // ---------------------------------------------------------------------------------------------
 // Record serialisation
