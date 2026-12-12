@@ -1417,11 +1417,7 @@ DWORD RefMagicOpt::IsKnownParamCode(DWORD dwCode)
         RefMagicOpt_IsCodeIn(dwCode, s_adwRangeCodes, REF_COUNT_OF(s_adwRangeCodes)) ||
         RefMagicOpt_IsCodeIn(dwCode, s_adwSingleValueCodes, REF_COUNT_OF(s_adwSingleValueCodes)))
         return 1;
-    // The search leaves the code in EAX, except in the branch that subtracts its way through
-    // 'jtni' and 'vtni'.
-    if (dwCode > 0x696E7461 && dwCode < 0x6C756361)
-        return dwCode - 0x696E7476;
-    return dwCode;
+    return 0;
 }
 
 void RefMagicOptGroupByName::LoadFromRow(const RefMagicOpt& row)
