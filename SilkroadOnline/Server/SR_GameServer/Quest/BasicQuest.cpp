@@ -1326,10 +1326,11 @@ int CBasicQuest::RaiseEvent(DWORD dwArg1, DWORD dwEvent, DWORD dwKind, DWORD dwP
     case 60: return OnEvent60(pObj, 60, nKind, pOther);
     case 61: return OnEvent61(pObj, 61, nKind, pOther);
     default:
+        static char s_szBasicQuestDebugText[0x400];  // 0xD6D980
         BSAssertFail();
-        StringCchPrintfA(g_szQuestDebugText, sizeof(g_szQuestDebugText),
+        StringCchPrintfA(s_szBasicQuestDebugText, sizeof(s_szBasicQuestDebugText),
                          "UNHANDLED QUEST EVENT!! EVENTID[%d]", dwEvent);
-        OutputDebugStringA(g_szQuestDebugText);
+        OutputDebugStringA(s_szBasicQuestDebugText);
         return 0;
     }
 }

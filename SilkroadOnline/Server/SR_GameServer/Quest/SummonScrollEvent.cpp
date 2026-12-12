@@ -17,7 +17,7 @@
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/MapFind.h"
 #include "SR_GameServer/QuestGameServer.h"
-#include "SR_GameServer/Quest/NormalEvent.h"    // g_pEventGameServer, g_szQuestDebugText
+#include "SR_GameServer/Quest/NormalEvent.h"    // g_pEventGameServer
 
 // SummonScrollEvent.cpp: CSummonScrollEvent (0x933560 .. 0x934DA0).
 
@@ -161,10 +161,11 @@ int CSummonScrollEvent::RaiseEvent(DWORD dwArg1, DWORD dwEvent, DWORD dwKind, DW
     case 28:
         return OnEvent28(pObj, 28, nKind, pPlayer);
     default:
+        static char s_szSummonDebugText[0x400];  // 0xD6D180
         BSAssertFail();
-        StringCchPrintfA(g_szQuestDebugText, 0x400, "UNHANDLED QUEST EVENT!! EVENTID[%d]",
-                         dwEvent);
-        OutputDebugStringA(g_szQuestDebugText);
+        StringCchPrintfA(s_szSummonDebugText, sizeof(s_szSummonDebugText),
+                         "UNHANDLED QUEST EVENT!! EVENTID[%d]", dwEvent);
+        OutputDebugStringA(s_szSummonDebugText);
         // eax is what OutputDebugStringA left.
         return 0;
     }
@@ -325,7 +326,7 @@ int CSummonScrollEvent::OnEvent06(IGObj* pObj, int nEvent, int nKind, IGObj* pPl
         CReferenceData* pRef = GetSingleton_CGameReferenceData();
         int nGold = pRef->m_MagicOpt.PickDropGold(byLevel);
         if (nGold > 0)
-            pObj->ForceDropItem((DWORD)(DWORD_PTR)"ITEM_ETC_GOLD_03", (DWORD)(4 * nGold),
+            pObj->ForceDropItem((DWORD)(DWORD_PTR)"ITEM_ETC_GOLD_03", 4u * (DWORD)nGold,
                                 pPlayer->GetGameID(), 0, 1, 0, 0, 0);
     }
     int nIndex = PickPayItemIndex();
