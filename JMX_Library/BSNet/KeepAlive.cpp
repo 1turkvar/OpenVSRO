@@ -55,7 +55,10 @@ void CNetEngine::ClearKeepAliveSession(DWORD dwSessionID)
     for (KeepAliveList::iterator it = m_listKeepAlive.begin(); it != m_listKeepAlive.end(); ++it)
     {
         if (it->dwSessionID == dwSessionID)
+        {
             it->dwSessionID = 0;
+            break;
+        }
     }
 }
 
