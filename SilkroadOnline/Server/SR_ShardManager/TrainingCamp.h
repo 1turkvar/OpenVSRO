@@ -98,6 +98,9 @@ public:
         m_dwExpireMinutes = 60;
         m_dwSerial = 0;
     }
+    // 0x45a8d0 returns entries to the free list before destroying the pool. FreeAllBlocks
+    // already deletes every entry, including those in m_mapData. Cached messages belong
+    // to the net engine, which shuts down before CShardManager::OnShutdown.
     virtual ~CRegMatchMgr() {}                                              // 0
 
     // 0x45aa10
