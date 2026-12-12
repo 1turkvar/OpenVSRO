@@ -273,8 +273,6 @@ void __stdcall GameMsg_5BA170(CMsg* pMsg)
         return;
     }
 
-    // The answer byte is read into the low byte of the DWORD that held the packet pointer.
-    DWORD dwAnswer = (DWORD)(UINT_PTR)pMsg;
     DWORD dwWorldRegion = 0x10001;
     WORD wError = 2;
     DWORD dwJID;
@@ -283,7 +281,6 @@ void __stdcall GameMsg_5BA170(CMsg* pMsg)
     DWORD dwValue;
     BYTE byAnswer;
     *pMsg >> byAnswer;
-    dwAnswer = (dwAnswer & ~0xFFu) | byAnswer;
     *pMsg >> dwJID;
     *pMsg >> dwWorldRegion;
     *pMsg >> wRegionID;
@@ -299,8 +296,8 @@ void __stdcall GameMsg_5BA170(CMsg* pMsg)
     if (byAnswer != 1)
     {
         pMsg->SkipRemaining();
-        // BUG(GS-1753): the entry result is the DWORD whose upper bytes are those of the packet
-        // pointer, so the error code depends on the packet's address (mostly 2).
+        // 0x5BA2CB zero-extends the answer byte. ToErrorCode reads the low WORD.
+        DWORD dwAnswer = byAnswer;
         GetSingleton_CGameWorldMgr()->ToErrorCode(&wError, &dwAnswer);
         pPC->SendError(MSG_TELEPORT_3833_ACK, wError);
         return;
