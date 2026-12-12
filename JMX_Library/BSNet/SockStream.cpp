@@ -266,8 +266,8 @@ BOOL CSockStream::Connect(const sockaddr* pBindAddr, const sockaddr* pAddr)
     NETENGINE_SOCKET_CONFIG* pConfig = NetEngine_GetSocketConfig(g_pNetEngine, 1);
     if (!CreateSocket(SOCK_ROLE_CONNECTED))
         return FALSE;
-    if (pBindAddr)
-        bind(m_hSocket, pBindAddr, sizeof(sockaddr_in));
+    if (pBindAddr && bind(m_hSocket, pBindAddr, sizeof(sockaddr_in)) == SOCKET_ERROR)
+        return FALSE;
     if (connect(m_hSocket, pAddr, sizeof(sockaddr_in)) == SOCKET_ERROR)
         return FALSE;
     if (pConfig->dw4 == 1 && !Sock_Hook())
@@ -315,11 +315,13 @@ int CSockStream::AcceptPeer(SOCKET hListen)
 
     if (g_nNetIoModel == 1)
     {
+        CBaseSocket::Close();
         m_hSocket = accept(hListen, NULL, NULL);
         if (m_hSocket == INVALID_SOCKET)
             return SOCK_ERR_FAILED;
         int nLen = sizeof(m_PeerAddr);
-        getpeername(m_hSocket, (sockaddr*)&m_PeerAddr, &nLen);
+        if (getpeername(m_hSocket, (sockaddr*)&m_PeerAddr, &nLen) == SOCKET_ERROR)
+            return SOCK_ERR_ACCEPT;
     }
     else if (g_nNetIoModel == 0)
     {

@@ -241,6 +241,8 @@ DWORD CNetEngine::ConnectSockAddr(const sockaddr* pTo, const sockaddr* pBind, DW
             if (!dwTaskID)
                 dwTaskID = m_Config.aSocket[SOCK_ROLE_CONNECTED].dwSessionParam;
             dwSessionID = m_SessionTable.CreateNewSession(pSock, dwTaskID);
+            if (!dwSessionID)
+                pSock->ReleaseToConnectPool(this);
         }
     }
 
@@ -268,7 +270,8 @@ DWORD CNetEngine::Connect(const char* pszHost, u_short wPort, const char* pszBin
     to.sin_family = AF_INET;
     to.sin_port = htons(wPort);
     to.sin_addr.s_addr = ulHost;
-    // BUG(NET-003): the resolved bind address is never stored, so no bind address is passed.
+    bind.sin_family = AF_INET;
+    bind.sin_addr.s_addr = ulBind;
     return ConnectSockAddr((const sockaddr*)&to,
                            bind.sin_addr.s_addr ? (const sockaddr*)&bind : NULL, dwTaskID,
                            nKeepAlive);
@@ -676,7 +679,7 @@ void CNetEngine::SetDebugAsserted(BYTE bAsserted)
 
 void CNetEngine::CleanupDisconnectedSessions()
 {
-    CSingleLockBS lock(&m_csKeepAlive, TRUE);
+    // ReapClosedSessions locks the session table and visits accepted sockets only.
     m_SessionTable.ReapClosedSessions();
 }
 

@@ -99,22 +99,23 @@ void CSession::PostEvent(WORD wEvent, DWORD dwID, DWORD dwParam)
 BOOL CSession::Bind(CSockStream* pSock, DWORD dwID, DWORD dwTaskID)
 {
     CSingleLockBS lock(&m_cs, TRUE);
+    // OnIOCompletion also takes this lock. It must not dispatch a receive before CONNECTED.
+    CSingleLockBS socketLock(&pSock->m_cs, TRUE);
     m_pSocket = pSock;
     m_dwID = dwID;
     pSock->m_pSession = this;
-    if (!AttachTask(dwTaskID))
-        return FALSE;
-
-    CServiceObject* pProactor = CSession::FindTask(NETENGINE_TASK_IO)->GetJob();
-    m_Link.Link();
-    PostEvent(SESSION_EVENT_CONNECTED, dwID, m_pSocket->m_nRole);
-    // BUG(NET-007): when the socket cannot be attached the caller reports failure, but the
-    // session stays linked and in its slot and the connect event was already posted.
-    if (!m_pSocket->AttachToProactor(static_cast<CServiceObjectSock*>(pProactor),
-                                     (HANDLE)m_pSocket->m_hSocket))
+    CTask* pIO = CSession::FindTask(NETENGINE_TASK_IO);
+    if (!pIO || !AttachTask(dwTaskID) ||
+        !pSock->AttachToProactor(static_cast<CServiceObjectSock*>(pIO->GetJob()),
+                                 (HANDLE)pSock->m_hSocket))
     {
+        pSock->m_pSession = NULL;
+        pSock->m_pTask = NULL;
+        ResetIoFields();
         return FALSE;
     }
+    m_Link.Link();
+    PostEvent(SESSION_EVENT_CONNECTED, dwID, pSock->m_nRole);
     return TRUE;
 }
 
