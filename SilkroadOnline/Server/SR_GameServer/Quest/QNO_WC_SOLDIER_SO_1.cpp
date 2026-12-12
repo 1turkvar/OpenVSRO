@@ -198,7 +198,7 @@ int CQNO_WC_SOLDIER_SO_1::RaiseEvent(DWORD dwArg1, DWORD dwEvent, DWORD dwKind, 
         // ID of the event (dwKind, as CNormalEvent::OnEvent60 does); the choice is not marked.
         sQuestReward::ItemMap::iterator it = m_pReward->m_mapItem.find(m_dwID);
         if (it == m_pReward->m_mapItem.end())
-            return 0;   // the binary leaves the comparison's al here
+            return 1;   // 0x870EC0 leaves the iterator equality result in AL.
         sQuestRewardItem* pItem = it->second;
         if (pItem && m_pReward->m_byType == 1)
             pItem->m_dw08 = 1;

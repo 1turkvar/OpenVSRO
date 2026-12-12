@@ -350,15 +350,17 @@ int CQSP_ALL_POTION_3::RaiseEvent(DWORD dwArg1, DWORD dwEvent, DWORD dwKind, DWO
         // in QNO_WC_PRIEST3_1.
         sQuestReward::ItemMap::iterator it = m_pReward->m_mapItem.find(m_dwID);
         if (it == m_pReward->m_mapItem.end())
-            return 0;
+            return 1;   // 0x870EC0 leaves the iterator equality result in AL.
         sQuestRewardItem* pItem = it->second;
         if (pItem && m_pReward->m_byType == 1)
             pItem->m_dw08 = 1;
         return (int)(DWORD_PTR)pItem;
     }
     default:
-        // eax: dwEvent - 1 (its low byte is returned).
-        return (int)(dwEvent - 1);
+        // For events 1..60, AL holds the default dispatch index from 0x88F8C4.
+        if (dwEvent - 1 > 0x3B)
+            return (int)(dwEvent - 1);
+        return 10;
     }
 }
 

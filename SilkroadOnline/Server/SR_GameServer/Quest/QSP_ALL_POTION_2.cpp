@@ -428,8 +428,10 @@ int CQSP_ALL_POTION_2::RaiseEvent(DWORD dwArg1, DWORD dwEvent, DWORD dwKind, DWO
         return (int)(DWORD_PTR)pItem;
     }
     default:
-        // eax: dwEvent - 1 (its low byte is returned).
-        return (int)(dwEvent - 1);
+        // For events 1..60, AL holds the default dispatch index from 0x88DAE8.
+        if (dwEvent - 1 > 0x3B)
+            return (int)(dwEvent - 1);
+        return 9;
     }
 }
 
