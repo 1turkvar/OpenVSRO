@@ -106,9 +106,19 @@ int CFileLegacy::OpenAt(const std::string& strPath, DWORD dwSize, DWORD dwContex
         }
         else
         {
-            m_dwSize = GetFileSize(m_hFile, NULL);
-            if (m_dwSize == 0)
-                return FILE_ERR_EMPTY_FILE;     // the handle stays open
+            // Transfer sizes are DWORDs. Do not publish a failed or truncated size.
+            LARGE_INTEGER size;
+            if (!GetFileSizeEx(m_hFile, &size) || size.HighPart != 0)
+            {
+                Close();
+                return FILE_ERR_CREATE_FILE;
+            }
+            if (!size.LowPart)
+            {
+                Close();
+                return FILE_ERR_EMPTY_FILE;
+            }
+            m_dwSize = size.LowPart;
         }
     }
 
@@ -117,9 +127,10 @@ int CFileLegacy::OpenAt(const std::string& strPath, DWORD dwSize, DWORD dwContex
 
 BOOL CFileLegacy::SeekTo(DWORD* pdwPos)
 {
-    if (*pdwPos == 0)
-        return TRUE;
-    return SetFilePointer(m_hFile, (LONG)*pdwPos, NULL, FILE_BEGIN) != INVALID_SET_FILE_POINTER;
+    // FILE_BEGIN with a signed LONG rejects the upper half of a DWORD file offset.
+    LARGE_INTEGER pos;
+    pos.QuadPart = *pdwPos;
+    return SetFilePointerEx(m_hFile, pos, NULL, FILE_BEGIN);
 }
 
 BOOL CFileLegacy::Rewind()

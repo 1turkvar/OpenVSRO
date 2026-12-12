@@ -218,7 +218,8 @@ void CFileSystem::ReleaseFileEntry(IFile* pFile)
         std::string strName(pFile->m_strPath.c_str());
         it = m_mapCachedName.find(strName);
     }
-    if (it != m_mapCachedName.end())
+    // An uncached reader can predate a mapped reader of the same path.
+    if (it != m_mapCachedName.end() && it->second == pFile->m_dwHandle)
         m_mapCachedName.erase(it);
 
     DWORD dwHandle = pFile->m_dwHandle;
