@@ -277,7 +277,7 @@ public:
     BOOL LoadObjectExtInfo(HANDLE hSrc);
     // sub_9A9280 (file manager in ecx, handle in edx, loader pushed): "navmesh\tile2d.ifo" into
     // m_vecTile2D (per line: index, ID in hex, two quoted names; the second one is kept,
-    // lower-cased). The buffer has no terminator.
+    // lower-cased).
     BOOL LoadTile2D(IFileManager* pFileManager, HANDLE hSrc);
 
     // sub_9A9B40 (loader in eax): the 256 directions (cos, -sin) of the full circle; eax 1.

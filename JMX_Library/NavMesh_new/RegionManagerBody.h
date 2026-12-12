@@ -398,7 +398,7 @@ public:
     // value in hex, region x and z, x / y / z / radius as hex float bits, the quoted name);
     // unless bNoZoneObjects every definition also gets an event zone object (the name without
     // its "_r<degrees>" suffix) registered by name and as the object value of its ID. FALSE when
-    // the file does not open.
+    // the file cannot be opened or contains incomplete definitions.
     BOOL LoadEventZones(IFileManager* pFileManager, BOOL bNoZoneObjects);
 
     // sub_98ADD0 (__cdecl): strips a "_r<digits>" suffix and returns the number, -1 without

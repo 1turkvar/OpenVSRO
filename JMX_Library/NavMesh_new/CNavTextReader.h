@@ -58,3 +58,35 @@ inline BOOL NavLine_ReadToken(CStringProcess* pLine, std::string* pstrToken,
     return pLine->ReadToken(pstrToken, pSeparators);
 #endif
 }
+
+// An empty quoted field is valid in objext.ifo. A missing delimiter is not.
+inline bool NavLine_ReadQuoted(CStringProcess* pLine, std::string* pToken,
+                               STRING_SEPARATORS* pSeparators)
+{
+    pLine->SkipPast('"');
+    return NavLine_ReadToken(pLine, pToken, pSeparators) && pLine->GetData() == '"';
+}
+
+inline int NavLine_ReadCount(CStringProcess* pLine)
+{
+    if (!pLine)
+        return -1;
+    pLine->SkipBlanks();
+    int nCount = 0;
+    int nStart = pLine->m_nPos;
+    while (pLine->m_nPos < pLine->m_nLen)
+    {
+        char ch = pLine->m_pszLine[pLine->m_nPos];
+        if (ch < '0' || ch > '9')
+            break;
+        int nDigit = ch - '0';
+        if (nCount > (0x7FFFFFFF - nDigit) / 10)
+            return -1;
+        nCount = nCount * 10 + nDigit;
+        ++pLine->m_nPos;
+    }
+    if (pLine->m_nPos == nStart)
+        return -1;
+    pLine->SkipBlanks();
+    return pLine->GetData() == 0 ? nCount : -1;
+}

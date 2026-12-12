@@ -976,15 +976,11 @@ BOOL CRegionManagerBody::LoadEventZones(IFileManager* pFileManager, BOOL bNoZone
     }
     ar.m_hFile = INVALID_HANDLE_VALUE;
 
-    // A 12-byte file header, then the number of definitions (not used) and one line each.
+    // Validate all definitions before publishing pointers into the zone map.
     reader.Attach(pszText + 12, (int)nSize - 12);
-    CStringProcess* pCount = reader.NextNonEmptyLine();
-    if (!pCount)
-    {
-        ::operator delete(pszText);
-        return FALSE;
-    }
-    NavLine_ReadInt(pCount);
+    int nExpected = NavLine_ReadCount(reader.NextNonEmptyLine());
+    ZoneDefMap pending;
+    std::vector<DWORD> ids;
     for (CStringProcess* pLine = reader.NextNonEmptyLine(); pLine;
          pLine = reader.NextNonEmptyLine())
     {
@@ -994,19 +990,26 @@ BOOL CRegionManagerBody::LoadEventZones(IFileManager* pFileManager, BOOL bNoZone
         int nRegionZ;
         if (sscanf_s(pLine->m_pszLine + pLine->m_nPos, "%x %x %d %d %x %x %x %x", &dwID, &def.dw1C,
                      &nRegionX, &nRegionZ, (DWORD*)&def.fX, (DWORD*)&def.fY, (DWORD*)&def.fZ,
-                     (DWORD*)&def.fRadius) != 8)
-            continue;
+                     (DWORD*)&def.fRadius) != 8
+            || pending.find(dwID) != pending.end()
+            || !NavLine_ReadQuoted(pLine, &strToken, &separators) || strToken.empty())
+        {
+            ::operator delete(pszText);
+            return FALSE;
+        }
         def.wRegionID = MAKEWORD((BYTE)nRegionX, (BYTE)nRegionZ);
-        pLine->SkipPast('"');
-        strToken.clear();
-        NavLine_ReadToken(pLine, &strToken, &separators);
-        if (strToken.empty())
-            continue;
         def.strName.assign(strToken.c_str());
         _strlwr_s(&def.strName[0], def.strName.size() + 1);
-        pLine->SkipPast('"');
-        pLine->SkipPast('"');
-
+        pending[dwID] = def;
+        ids.push_back(dwID);
+    }
+    ::operator delete(pszText);
+    if (nExpected < 0 || ids.size() != (size_t)nExpected)
+        return FALSE;
+    for (size_t i = 0; i < ids.size(); ++i)
+    {
+        DWORD dwID = ids[i];
+        const SNavEventZoneDef& def = pending.find(dwID)->second;
         SNavEventZoneDef& rDef = m_mapZoneDef[dwID];
         rDef.strName.assign(def.strName, 0, std::string::npos);
         rDef.dw1C = def.dw1C;
@@ -1036,7 +1039,6 @@ BOOL CRegionManagerBody::LoadEventZones(IFileManager* pFileManager, BOOL bNoZone
         m_mapZoneObject[std::string(strName.c_str())] = pObj;
         m_mapObjectValue[dwID] = &pObj->m_dwFlag;
     }
-    ::operator delete(pszText);
     return TRUE;
 }
 
