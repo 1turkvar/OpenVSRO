@@ -490,6 +490,12 @@ public:
         m_nState = 1;
     }
 
+    // 0x5DB040: pool destruction also releases any retained record.
+    ~Friend()
+    {
+        ReleaseRecord();
+    }
+
     // Friend::vf00 (0x5DB0E0, chunk 107; TrainingCamp.cpp)
     virtual void Release();                                         // 0
 
