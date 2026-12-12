@@ -29,11 +29,9 @@ template <class TUncomp, class TPacker>
 int CFileTransMgr<TUncomp, TPacker>::OnFileDone(IFile* pFile, DWORD dwSessionID)
 {
     if (!pFile)
-        BSAssertFail();
+        return -1;
     int nResult = -1;
-    DWORD dwFileHandle = pFile ? pFile->GetFileHandle() : 0;
-    if (pFile->GetMode() == -1)
-        BSAssertFail();
+    DWORD dwFileHandle = pFile->GetFileHandle();
 
     switch (pFile->GetMode())
     {
@@ -43,6 +41,8 @@ int CFileTransMgr<TUncomp, TPacker>::OnFileDone(IFile* pFile, DWORD dwSessionID)
             if (m_pEngine->GetSessionSocketState(dwSessionID) != -1)
             {
                 CMsg* pMsg = m_pEngine->AllocMsg(FALSE);
+                if (!pMsg)
+                    break; // Release the completion reference below.
                 pMsg->SetOpcode(FILETRANS_OPCODE_ACK);
                 BYTE bDone = 1;
                 pMsg->WriteBytes(&bDone, 1);

@@ -77,13 +77,15 @@ void CSession::DisconnectSocketIfAny()
 }
 
 // Session_PostEvent (0x492320).
-void CSession::PostEvent(WORD wEvent, DWORD dwID, DWORD dwParam)
+BOOL CSession::PostEvent(WORD wEvent, DWORD dwID, DWORD dwParam)
 {
     CTask* pTask = CSession::FindTask(m_dwTaskID);
-    if (!pTask || !pTask->GetJob())
-        return;
+    if (!pTask || !pTask->GetJob() || !pTask->m_pQueue)
+        return FALSE;
 
     CMsg* pMsg = g_pNetEngine->AllocMsg(FALSE);
+    if (!pMsg)
+        return FALSE;
     pMsg->SetOpcode(wEvent);
     pMsg->m_dwSessionID = dwID;
     pMsg->WriteBytes(&dwID, 4);
@@ -91,8 +93,10 @@ void CSession::PostEvent(WORD wEvent, DWORD dwID, DWORD dwParam)
     if (pMsg->m_nCapacity >= MSG_HEADER_SIZE)
         pMsg->m_wReadPos = MSG_HEADER_SIZE;
     // A stopped queue refuses the event.
-    if (!pTask->m_pQueue->Push(pMsg))
-        g_pNetEngine->ReleaseMsg(pMsg);
+    if (pTask->m_pQueue->Push(pMsg))
+        return TRUE;
+    g_pNetEngine->ReleaseMsg(pMsg);
+    return FALSE;
 }
 
 // Session_BindAndPostConnect (0x4923b0).

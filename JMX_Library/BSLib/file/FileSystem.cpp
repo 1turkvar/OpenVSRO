@@ -121,6 +121,13 @@ int CFileSystem::OpenFile(DWORD* pdwHandle, int nType, std::string& strPath, DWO
     return nResult;
 }
 
+void CFileSystem::RetainCompletion(IFile* pFile)
+{
+    CSingleLockBS lock(&m_cs, TRUE);
+    pFile->RetainCompletion();
+    ++m_nOpenCount;
+}
+
 int CFileSystem::CloseFile(DWORD dwHandle, DWORD dwContext)
 {
     CSingleLockBS lock(&m_cs, TRUE);
