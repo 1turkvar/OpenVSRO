@@ -240,8 +240,12 @@ int CQSP_ALL_POTION_3::RaiseEvent(DWORD dwArg1, DWORD dwEvent, DWORD dwKind, DWO
         IGObj* pMonster = pArg4;
         if (!pPlayer->GetQuestData(m_dwID))
             return 0;
-        if (!IsInProgress(pPlayer, m_dwID))
-            return 0;
+        if (pPlayer->GetQuestStatus(m_dwID) != 1 && pPlayer->GetQuestStatus(m_dwID) != 7)
+        {
+            BYTE byStatus = pPlayer->GetQuestStatus(m_dwID);
+            if (byStatus != 8)
+                return byStatus;
+        }
         // The constant is the double of the float 0.05 (dbl_B45F60); x87 precision is not
         // reproduced.
         float fRate = (float)((double)g_pEventGameServer->GetExpLevelRate(
@@ -266,8 +270,12 @@ int CQSP_ALL_POTION_3::RaiseEvent(DWORD dwArg1, DWORD dwEvent, DWORD dwKind, DWO
         IGObj* pPlayer = pArg4;
         if (!pPlayer->GetQuestData(m_dwID))
             return 0;
-        if (!IsInProgress(pPlayer, m_dwID))
-            return 0;
+        if (pPlayer->GetQuestStatus(m_dwID) != 1 && pPlayer->GetQuestStatus(m_dwID) != 7)
+        {
+            BYTE byStatus = pPlayer->GetQuestStatus(m_dwID);
+            if (byStatus != 8)
+                return byStatus;
+        }
         if (!pPlayer->IsQuestByCompositeItem(m_dwID) || !pPlayer->IsUsingBunusTimeOfGoldTimeItem() ||
             !pPlayer->IsPremiumItemPlayState() ||
             !pPlayer->GetRemainCountOfQuestByCompositeItem(m_dwID))
