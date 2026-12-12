@@ -115,7 +115,8 @@ void CGlobalManagerSlave::DecodeText(char* pszText)
 static void PostToMainTask(CMsg* pMsg)
 {
     CTask* pTask = (CTask*)g_pGlobalManagerProcess->GetOwner();
-    pTask->m_pQueue->Push(pMsg);
+    if (!pTask->m_pQueue->Push(pMsg))
+        g_pBSNet->ReleaseMsg(pMsg);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -308,11 +309,9 @@ int CGlobalManagerSlave::OnIPStatisticsRow(DWORD dwQuery, DWORD)
         return 1;
     }
     const DWORD* pRow = (const DWORD*)pQuery->m_pBuffer;
-    std::string strCode;
-    strCode.clear();
-    char szCode[4] = { 0 };
+    char szCode[8] = { 0 };
     CIPCountryTable::GetInstance()->FindCountryCode(szCode, pRow[1]);
-    // BUG(GM-022): the code found is never put into strCode; every row counts for "".
+    std::string strCode(szCode);
     IPStatisticsMap::iterator it = m_mapIPStatistics.find(strCode);
     if (it == m_mapIPStatistics.end())
     {
@@ -376,7 +375,7 @@ void CGlobalManagerSlave::IPStatistics(CMsg* pMsg)
         pAnswer->WriteBytes(&byDetail, 1);
         pAnswer->WriteBytes(&dwRequest, 4);
         pAnswer->WriteBytes(&byError, 1);
-        // BUG(GM-023): the failure answer is never sent (nor released).
+        PostToMainTask(pAnswer);
         return;
     }
     DWORD dwCount = (DWORD)m_mapIPStatistics.size();
