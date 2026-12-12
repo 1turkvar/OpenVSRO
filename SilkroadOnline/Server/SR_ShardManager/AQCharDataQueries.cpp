@@ -255,8 +255,17 @@ bool AQ_CharDataSelector::QueryItems()
         byResult = AQ_DB_SelectItems((unsigned int)nOwnerID, nOwnerType, &listSlots, &listItems);
     }
     m_byResult = byResult;
-    if (byResult != 1)
+    // The item query can fail after slots were loaded. Never wrap the wire count.
+    if (byResult != 1 || listItems.size() > 0xFF)
+    {
+        if (!listSlots.empty())
+            CDBObjectList_DetachAndClear(&listSlots, pSlotTable);
+        if (!listItems.empty())
+            CDBObjectList_DetachAndClear(&listItems, GetTable(SHARD_TABLE_ITEMS));
+        if (byResult == 1)
+            m_byResult = AQ_RESULT_FAILED;
         return false;
+    }
 
     CMassiveMsg* pMsg = m_pResponse;
     BYTE byOK = 1;
@@ -583,9 +592,13 @@ bool AQ_CharDataSelector::QueryOpenMarketByChar()
 // they are).
 bool AQ_CharDataSelector::QueryOpenMarketByDate()
 {
-    if (!g_pShardDB)
+    CDBTable* pTable = g_pShardDB ? g_pShardDB->GetTable(SHARD_TABLE_OPEN_MARKET) : NULL;
+    if (!pTable)
+    {
         BSAssertFail();
-    CDBTable* pTable = g_pShardDB->GetTable(SHARD_TABLE_OPEN_MARKET);
+        m_byResult = AQ_RESULT_FAILED;
+        return false;
+    }
     CDBRecordList listRows;
     char szQuery[0xC00];
     memset(szQuery, 0, sizeof(szQuery));

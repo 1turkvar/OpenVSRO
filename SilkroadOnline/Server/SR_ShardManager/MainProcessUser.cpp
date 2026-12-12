@@ -582,9 +582,9 @@ WORD CMainProcess::OnCharLobbyDelete(DWORD dwJID, CMsg* pMsg)
     DWORD dwCharID = pChar->m_pRecord->CharID;
     if (GetSingleton_CGuildManager()->IsMemberMaster(pChar->m_pRecord->GuildID, dwCharID) == 1)
         return SHARD_ERR_INVALID_NAME;
-    CTrainingCampCommon* pCamp =
-        Asserted(g_pTrainingCampManager)->FindCamp(pUser->m_dwTrainingCampID);
-    if (pCamp && pCamp->IsMemberLeader(pChar->m_pRecord->CharID))
+    // Lobby users have no selected camp. Check the character being deleted.
+    CTrainingCampCommon* pCamp = Asserted(g_pTrainingCampManager)->FindCampByChar(dwCharID);
+    if (pCamp && pCamp->IsMemberLeader(dwCharID))
         return SHARD_ERR_INVALID_NAME;
     if (!GetSingleton_CClientManager()->DeleteCharTemporal(dwJID, strName.c_str()))
         return SHARD_ERR_INVALID_NAME;

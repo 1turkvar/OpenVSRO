@@ -211,7 +211,7 @@ void CShardMaintainer::ProcessExpiredBucket()
         DeletedChar* pEntry = itCur->second;
         CTimeSpan span = GetRemainUntilPermanentDelete(m_dtNow,
                                                                        pEntry->dtDeleted);
-        if (span.GetTotalSeconds() <= 1)
+        if (span.GetTotalSeconds() <= 0)
         {
             m_listDelete.push_back(pEntry);
             bucket.erase(itCur);

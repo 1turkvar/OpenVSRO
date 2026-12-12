@@ -156,7 +156,10 @@ BOOL CCharacter::SelectInventory()
         BSAssertFail();
     CDBTable* pItemTable = (Asserted(g_pShardDB))->GetTable(SHARD_TABLE_INVENTORY_ITEM);
     if (!pItemTable)
+    {
         BSAssertFail();
+        return FALSE;
+    }
     char szQuery[0xC00];
     if (StringCchPrintfA_wrap(szQuery, 0xC00,
                               "SELECT ITEM.* FROM _Inventory AS INV JOIN _ITEMS AS ITEM WITH "
@@ -174,6 +177,8 @@ BOOL CCharacter::SelectInventory()
     if (m_lstInventory.size() > MAX_LOBBY_INVENTORY)
         BSAssertFail();
     CDBTable* pOptionTable = (Asserted(g_pShardDB))->GetTable(SHARD_TABLE_BINDING_OPTION);
+    if (!pOptionTable)
+        return FALSE;
     if (StringCchPrintfA_wrap(szQuery, 0xC00,
                               "SELECT BIND.* FROM _Inventory INV JOIN _ITEMS IT ON "
                               "INV.ItemID=IT.ID64 JOIN _BindingOptionWithItem BIND ON "
@@ -197,9 +202,10 @@ BOOL CCharacter::SelectInventory()
     while (it != lstOption.end())
     {
         CInstanceBindingOptionWithItem* pOption = (CInstanceBindingOptionWithItem*)*it;
-        if (pOption->bOptType == 2)
+        // Only the first type-2 row for an item is owned by the map.
+        if (pOption->bOptType == 2 &&
+            m_mapBindingOption.insert(std::make_pair(pOption->nItemDBID, (CDBRecord*)pOption)).second)
         {
-            m_mapBindingOption.insert(std::make_pair(pOption->nItemDBID, (CDBRecord*)pOption));
             ++it;
         }
         else
@@ -217,7 +223,10 @@ BOOL CCharacter::SelectInventoryForAvatar()
         BSAssertFail();
     CDBTable* pTable = (Asserted(g_pShardDB))->GetTable(SHARD_TABLE_INVENTORY_ITEM);
     if (!pTable)
+    {
         BSAssertFail();
+        return FALSE;
+    }
     char szQuery[0xC00];
     if (StringCchPrintfA_wrap(szQuery, 0xC00,
                               "SELECT ITEM.* FROM _InventoryForAvatar AS INVAVA JOIN _ITEMS AS "
