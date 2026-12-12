@@ -3108,13 +3108,16 @@ WORD CGItemExpendable::UseResurrection(DWORD dwAmount, CGObjChar* pPC, DWORD dwE
     if (GObj_Cast(pPC)->GetLifeState() != 2)
         return 6279;
 
-    DWORD dwLostExp = (DWORD)abs((int)static_cast<CGObjPC*>(pPC)->m_dwLostExp); // +0x1CE0
+    DWORD dwLostExp = static_cast<CGObjPC*>(pPC)->m_dwLostExp;
+    if (dwLostExp & 0x80000000u)
+        dwLostExp = 0u - dwLostExp;
     pPC->ReturnToTown(1);
     float fRate = (float)((double)dwExpRate / 100.0);
     if (GObj_Cast(pPC)->m_pLifeState[0x0C] == 2)
         fRate = (float)(fRate * 0.5);
     float fExp = (float)((double)dwLostExp * fRate);
-    DWORD dwExp = (DWORD)(int)fExp;
+    // 0x49FFC2 truncates to a signed qword before taking the low DWORD.
+    DWORD dwExp = (DWORD)(__int64)fExp;
     float fRest = (float)(fExp - (double)dwExp);
     if (fRest > 0.000001f)
         ++dwExp;
