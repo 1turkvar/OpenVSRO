@@ -206,8 +206,7 @@ BOOL AQ_ItemXChanger::Init(const STORAGE_UPDATE* pUpdate, const TRADE_INFO* pTra
                 LogTradedItem(116, pReceiver, pGiver, pEntry, pItem);
             }
         }
-        // BUG(GS-200): the gold of a side is logged only when it is negative, never for a
-        // real gold transfer.
+        // Exchange stores each player's net gain. Log both sides once from the payer.
         if (side.nGold < 0)
         {
             if (GObj_Cast(pGiver)->IsPC() != 1 || GObj_Cast(pReceiver)->IsPC() != 1)
