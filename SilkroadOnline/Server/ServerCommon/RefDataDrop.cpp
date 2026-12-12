@@ -633,7 +633,7 @@ int CRefInstanceGenerator::BuildMonsterAssignedItemRndDrop(RefTableEntry* pTable
 // ---------------------------------------------------------------------------------------------
 // _RefCustomizingReservedItemDropForMonster
 
-// RefCustomizingReservedItemDrop::Read (0x492a10): the object; -1 for a group above 16 (with
+// RefCustomizingReservedItemDrop::Read (0x492a10): the object; -1 for a group outside 0..15 (with
 // a message box, the five values are then not read).
 static DWORD RefCustomizingReservedItemDrop_Read(CRefRow& row,
                                                  RefCustomizingReservedItemDropRow& r)
