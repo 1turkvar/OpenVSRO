@@ -881,6 +881,9 @@ C_ASSERT(sizeof(CSiegeFortress) == 0x100);
 // and frees into the pool of sub_62E550); earlier chunks had the two names swapped.
 struct sSiegeQuestPCStatus
 {
+    // 0x638B80: AddQuestKill increments the count on the first use of a pool entry.
+    sSiegeQuestPCStatus() : m_dwCharID(0), m_dwQuestType(0), m_byCount(0) {}
+
     // vf00 (0x62E580): an entry in use is cleared and goes back to the pool; else "why do you
     // about to delete already deleted !!! [sSiegeQuestPCStatus]" and an assert.
     virtual void Release();                                                 // 0
@@ -905,6 +908,9 @@ extern CChunkAllocatorST<sSiegeQuestPCStatus> g_SiegeQuestPCStatusPool;
 // C109: the RTTI name of this layout (vftable 0xB04544; see sSiegeQuestPCStatus).
 struct sSiegeQuestAccumulateDamage
 {
+    // 0x638EA0: initialize the three DWORDs when the pool allocates a block.
+    sSiegeQuestAccumulateDamage() : m_dwVictimGameID(0), m_dwAttackerID(0), m_dwDamage(0) {}
+
     // vf00 (0x62E600): the twin of sSiegeQuestPCStatus::Release (+04 .. +0C, in-use byte +10).
     virtual void Release();                                                 // 0
 
