@@ -703,7 +703,11 @@ BOOL CNetEngine::GetSessionLocalMacAddress(DWORD dwSessionID, BYTE* pMac)
         pAdapters = (IP_ADAPTER_INFO*)new BYTE[ulSize];
         if (!pAdapters)
             return FALSE;
-        GetAdaptersInfo(pAdapters, &ulSize);
+        if (GetAdaptersInfo(pAdapters, &ulSize) != ERROR_SUCCESS)
+        {
+            delete[] (BYTE*)pAdapters;
+            return FALSE;
+        }
     }
 
     for (IP_ADAPTER_INFO* p = pAdapters; p; p = p->Next)
