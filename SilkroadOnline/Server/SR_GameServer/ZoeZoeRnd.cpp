@@ -2625,7 +2625,9 @@ DWORD SkillArea_CollectChain(CGObjChar* pCaster, CGObjChar* pTarget, const RefSk
             if (it == g_vecSkillChain.end())
                 return 0;
             float fSquare = OffsetSquare(GObj_Cast(*it), pCasterObj);
-            if ((double)pArea->dwRadius >= sqrt((double)fSquare))
+            // 0x58C753 calls 0x405250, which rounds the distance to float before comparison.
+            const float fDistance = (float)sqrt((double)fSquare);
+            if ((double)pArea->dwRadius >= fDistance)
                 break;
         }
         pTarget = *it;
