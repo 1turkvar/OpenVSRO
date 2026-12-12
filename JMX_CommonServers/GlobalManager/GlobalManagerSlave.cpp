@@ -429,6 +429,8 @@ void CGlobalManagerSlave::GetSilkHistory(CMsg* pMsg)
     *pMsg >> wTargetBody;
     *pMsg >> req;
     CMsg* pAnswer = g_pBSNet->AllocMsg(FALSE);
+    if (!pAnswer)
+        return;
     pAnswer->SetOpcode(0xA31A);
     DWORD dwValue = 1;
     pAnswer->WriteBytes(&dwValue, 4);
@@ -446,15 +448,17 @@ void CGlobalManagerSlave::GetSilkHistory(CMsg* pMsg)
     query.m_dwParam = (DWORD)&row;
     query.m_pUserData = &vecEntry;
     query.m_nSession = 2;
-    if (query.ExecuteFormat("exec _GetSilkHistory %d, %d, %d", req.dw4, req.byC, req.byD) < 0)
+    // Leave room for the 6008 relay prefix, result byte and WORD entry count.
+    const size_t maxRows = (MSG_INLINE_BUF_SIZE - pAnswer->GetWritePos() - 8 - 3)
+                           / sizeof(SILK_HISTORY_ENTRY);
+    if (query.ExecuteFormat("exec _GetSilkHistory %d, %d, %d", req.dw4, req.byC, req.byD) < 0 ||
+        vecEntry.size() > maxRows)
     {
         BYTE byResult = 0xF6;
         pAnswer->WriteBytes(&byResult, 1);
     }
     else
     {
-        if (!vecEntry.empty() && vecEntry.size() > 0xFFFF)
-            BSAssertFail();
         dwValue = (WORD)vecEntry.size();
         BYTE byResult = 0;
         pAnswer->WriteBytes(&byResult, 1);
@@ -466,6 +470,8 @@ void CGlobalManagerSlave::GetSilkHistory(CMsg* pMsg)
     }
     if (m_pMainProcess)
         RelayMsgToBody_6008(m_pMainProcess, pAnswer, wTargetBody, 0, 0, 0);
+    else
+        g_pBSNet->ReleaseMsg(pAnswer);
 }
 
 void CGlobalManagerSlave::SetSilkHistoryParam(CMsg* pMsg)
@@ -491,7 +497,7 @@ BOOL CGlobalManagerSlave::IsSilkHistoryDue()
 
 void CGlobalManagerSlave::PollSilkHistory()
 {
-    if (!IsSilkHistoryDue() || !g_pSilkDBSession)
+    if (!m_pMainProcess || !IsSilkHistoryDue() || !g_pSilkDBSession)
         return;
     // A failed query waits for the poll interval too (the original ran it again on every pass
     // of the loop, because m_qwLastSilkPoll is set only after the queries).
@@ -532,15 +538,15 @@ void CGlobalManagerSlave::PollSilkHistory()
                   "You cannot support Silk History Function for User... (ErrCode:0x71)");
         return;
     }
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    if (!pMsg)
+        return;
     if (row.dwLastBuyNo)
         m_qwLastBuyNo = row.dwLastBuyNo;
     row.dwLastBuyNo = (DWORD)m_qwLastBuyNo;
-    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
     pMsg->SetOpcode(0x231B);
     pMsg->WriteBytes(&g_pSelfBody->byDivisionID, 1);
     pMsg->WriteBytes(&row, sizeof(row));
-    if (!m_pMainProcess)
-        return;
     m_qwLastSilkPoll = GMSlave_GetPerfCounterMs(GMSlave_GetPerfFrequency());
     s_dwLastFailTick = 0;
     if (!RelayMsgToBody_6008(m_pMainProcess, pMsg, g_pSelfBody->wParentID, 0, 0, 0))

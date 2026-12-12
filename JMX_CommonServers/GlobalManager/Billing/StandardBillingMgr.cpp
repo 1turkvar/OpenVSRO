@@ -212,8 +212,9 @@ void CStandardBillingMgr::OnDisconnected(DWORD, DWORD)
     if (m_nState != BILLING_STATE_STOPPING)
     {
         InterlockedExchange(&m_nState, BILLING_STATE_IDLE);
-        ActivateTimer(m_dwTimerIndex[eReconnectTimer]);
         DeactivateTimer(m_dwTimerIndex[eHeartBeatTimer]);
+        DeactivateTimer(m_dwTimerIndex[eHeartBeatAckTimer]);
+        ActivateTimer(m_dwTimerIndex[eReconnectTimer]);
     }
 }
 
