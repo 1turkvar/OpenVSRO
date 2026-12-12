@@ -205,6 +205,11 @@ void CRegMatchMgr<TCamp, TData>::RebuildListMsgs()
         }
         --dwLeft;
         it = itNext;
+        if (!dwLeft && !nCount)
+        {
+            g_pNetEngine->ReleaseMsg(pPage);
+            break;
+        }
         if (nCount == m_byPageSize - 1 || !dwLeft)
         {
             pPage->SetOpcode((WORD)nCount);
@@ -331,6 +336,8 @@ WORD CTrainingCamp::DBDelMember(BYTE byReason, DWORD dwCampID, DWORD dwCharID)
         BYTE byKicked = 0;
         if (byReason == 2)
         {
+            if (!m_pLeader)
+                return TRAINING_CAMP_ERR_NO_LEADER;
             CUser* pLeader =
                 GetSingleton_CClientManager()->FindUserByCharName(m_pLeader->CharName);
             if (pLeader && pLeader->GetCampRegID())
@@ -457,14 +464,17 @@ WORD CTrainingCamp::UpdateTextFields(std::string strTitle, std::string strCommen
     {
         return TRAINING_CAMP_ERR_TEXT_LENGTH;
     }
+    const std::string oldTitle = m_pCamp->CommentTitle;
+    const std::string oldComment = m_pCamp->Comment;
     TrainingCampRecord_SetCommentTitle(m_pCamp, strTitle);
     TrainingCampRecord_SetComment(m_pCamp, strComment);
     std::string strSql;
-    if (!m_pCamp->BuildUpdate(strSql, 4))
-        return 2;
-    if (CDatabase::ExecDirectWithReturnValue(GetSingleton_CShardDB()->GetSession(), 7,
-                                             strSql.c_str(), 0, NULL) & ~1)
+    if (!m_pCamp->BuildUpdate(strSql, 4) ||
+        (CDatabase::ExecDirectWithReturnValue(GetSingleton_CShardDB()->GetSession(), 7,
+                                              strSql.c_str(), 0, NULL) & ~1))
     {
+        TrainingCampRecord_SetCommentTitle(m_pCamp, oldTitle);
+        TrainingCampRecord_SetComment(m_pCamp, oldComment);
         return 2;
     }
     return 1;
@@ -509,11 +519,38 @@ BOOL CTrainingCampManager::Reload()
     m_mapCharCamp.clear();
     if (!ClearAndLoad())
         exit(0);
+    RefreshRecruitCamps();
     CMsg* pMsg = NewNotifyMsg(8);
     if (!g_pMainProcess)
         BSAssertFail();
     g_pMainProcess->BroadcastToAllGameServers(pMsg);
     return TRUE;
+}
+
+void CTrainingCampManager::RefreshRecruitCamps()
+{
+    // SendBoardJob stores the camp ID in m_dw04. ClearAndLoad replaces every camp,
+    // so resolve it by ID without reading the old camp through m_pCamp.
+    DataMap::iterator it = m_mapData.begin();
+    while (it != m_mapData.end())
+    {
+        DWORD dwID = it->first;
+        TrainingCampRegData* pReg = it->second;
+        ++it;
+        CUser* pUser = FindUserByJID(pReg->m_dwJID);
+        CTrainingCamp* pCamp = FindTrainingCamp(pReg->m_dw04);
+        if (pUser && pUser->GetCampRegID() == dwID && pCamp &&
+            pUser->GetTrainingCampID() == pReg->m_dw04 &&
+            pCamp->IsMemberLeader(pUser->GetCharID()))
+        {
+            pReg->m_pCamp = pCamp;
+            continue;
+        }
+        if (pUser && pUser->GetCampRegID() == dwID)
+            pUser->SetCampRegID(0);
+        Unregister(pReg->m_dwJID, dwID);
+    }
+    RebuildListMsgs();
 }
 
 CTrainingCampCommon* CTrainingCampManager::AddCamp(CInstanceTrainingCamp* pRecord)
@@ -560,9 +597,11 @@ CTrainingCamp* CTrainingCampManager::FindCampByChar(DWORD dwCharID)
 BOOL CTrainingCampManager::IsLeaderRecruiting(DWORD dwCampID)
 {
     CTrainingCamp* pCamp = FindTrainingCamp(dwCampID);
-    if (!pCamp)
+    if (!pCamp || !pCamp->m_pLeader)
         return FALSE;
     TrainingCampMember* pLeader = pCamp->FindMember(pCamp->m_pLeader->CharID);
+    if (!pLeader || !pLeader->m_pRecord)
+        return FALSE;
     std::string strName(pLeader->GetName());
     CUser* pUser = GetSingleton_CClientManager()->FindUserByCharName(strName);
     if (!pUser)
@@ -581,6 +620,7 @@ WORD CTrainingCampManager::DeleteCamp(DWORD dwCampID, DWORD dwCharID)
     {
         delete itCamp->second;
         m_mapCamp.erase(itCamp);
+        RefreshRecruitCamps();
     }
     return wResult;
 }
@@ -718,14 +758,15 @@ void CTrainingCampManager::ProcessMentorJob(trs_mentor_job* pJob, BYTE byAnswer)
             SendMentorError(pOther, TRAINING_CAMP_ERR_NO_USER);
         return;
     }
-    if (!pReg)
+    if (!pReg || pReg->m_dwJID != pLeader->GetJID() ||
+        pLeader->GetCampRegID() != pJob->m_Req.m_dwRegID)
     {
         SendMentorError(pApplicant, TRAINING_CAMP_ERR_NO_REG);
         SendMentorError(pLeader, TRAINING_CAMP_ERR_NO_REG);
         return;
     }
     CTrainingCamp* pCamp = FindTrainingCamp(pLeader->GetTrainingCampID());
-    if (!pCamp)
+    if (!pCamp || pCamp != pReg->m_pCamp || !pCamp->IsMemberLeader(pLeader->GetCharID()))
     {
         SendMentorError(pApplicant, TRAINING_CAMP_ERR_NO_CAMP);
         SendMentorError(pLeader, TRAINING_CAMP_ERR_NO_CAMP);
@@ -803,7 +844,7 @@ void CTrainingCampManager::OnCreateCamp(CMsg* pMsg)
     *pMsg >> dwRequestID >> dwJID >> dwCharID;
     WORD wResult;
     CUser* pUser = FindUserByJID(dwJID);
-    if (!pUser)
+    if (!pUser || !dwCharID || pUser->GetCharID() != dwCharID)
     {
         wResult = TRAINING_CAMP_ERR_NO_LEADER;
     }
@@ -863,8 +904,6 @@ void CTrainingCampManager::OnDisbandCamp(CMsg* pMsg)
         }
         else
         {
-            if (IsLeaderRecruiting(dwCampID))
-                RebuildListMsgs();
             wResult = DeleteCamp(dwCampID, dwCharID);
             if (wResult == 1)
             {
@@ -1062,7 +1101,11 @@ void CTrainingCampManager::OnRegisterRecruit(CMsg* pMsg)
     else
     {
         data.ReadFromMsg(pMsg);
-        if ((data.m_byFlags & 1) && pCamp->IsTraineeFull())
+        if (data.m_dw04 != pUser->GetTrainingCampID() || !pCamp->IsMemberLeader(pUser->GetCharID()))
+        {
+            wResult = TRAINING_CAMP_ERR_NOT_LEADER;
+        }
+        else if ((data.m_byFlags & 1) && pCamp->IsTraineeFull())
         {
             wResult = TRAINING_CAMP_ERR_TRAINEE_FULL;
         }
@@ -1178,7 +1221,7 @@ void CTrainingCampManager::OnRecruitListPage(CMsg* pMsg)
     if (!dwRegID && pUser->GetTrainingCampID())
     {
         CTrainingCamp* pCamp = FindTrainingCamp(pUser->GetTrainingCampID());
-        if (pCamp)
+        if (pCamp && pCamp->m_pLeader)
         {
             std::string strName(pCamp->m_pLeader->CharName);
             CUser* pLeader = GetSingleton_CClientManager()->FindUserByCharName(strName);
