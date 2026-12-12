@@ -1060,6 +1060,7 @@ BYTE CGameWorld_RocTop::OnObjectEnter(WORD wLayerID, CGObj* pObj)
             pObj->GetEventHandlers()->AddHandler(1, 31, pHandler, NULL);
             pHandler = new ROCTOP_WORLD_EVENT_HANDLERS::OnRocDead;
             pObj->GetEventHandlers()->AddHandler(0, 2, pHandler, NULL);
+            *pObj->GetWorldLayerData("RocTop_EscapeMessageStep") = 0;
             for (int i = 0; i < 6; ++i)
             {
                 pHandler = new ROCTOP_WORLD_EVENT_HANDLERS::OnTimer_Second_SendMessageTimeRemaining;
@@ -1213,8 +1214,6 @@ namespace ROCTOP_WORLD_EVENT_HANDLERS
 // ROCTOP_WORLD_EVENT_HANDLERS::OnTimer_Second_SendMessageTimeRemaining::vf01: on the Roc, the
 // layer gets the remaining minutes of EscapeMessageStep (SendToLayer kind 1) and the step goes
 // up (in place, no SetWorldLayerData). 2 without an object, else 4 (once).
-// BUG(GS-3073): the step indexes a 6-byte stack array without a bound; a seventh message would
-// send a byte of the stack beyond it (0 here).
 int OnTimer_Second_SendMessageTimeRemaining::Handle(CGameEventArg* pArg)
 {
     DWORD dwObj = 0;
@@ -1229,7 +1228,9 @@ int OnTimer_Second_SendMessageTimeRemaining::Handle(CGameEventArg* pArg)
         if (!g_pRocTopManager)
             BSAssertFail();
         GOBJ_POSITION pos;
-        BYTE byMinutes = *pdwStep < 6 ? s_abyRocTopMinutesLeft[*pdwStep] : 0;
+        if (*pdwStep >= _countof(s_abyRocTopMinutesLeft))
+            return 4;
+        BYTE byMinutes = s_abyRocTopMinutesLeft[*pdwStep];
         CManager_D6A9F8::SendToLayer(*(DWORD*)pObj->GetWorldID(&pos), 1, byMinutes, &strText);
         ++*pdwStep;
     }
@@ -1276,8 +1277,6 @@ int OnTimer_Second_WorldClosed::Handle(CGameEventArg* pArg)
 
 // ROCTOP_WORLD_EVENT_HANDLERS::OnSoulDead::vf01 (victim, killer): logged; the layer data
 // "RocTop_<spirit code name>" of the killer gets the elapsed time (in place). 2.
-// BUG(GS-3074): for a victim that is none of the four spirits the index runs one past the name
-// array and reads the zeroed format buffer behind it as a string: the value goes to "RocTop_".
 int OnSoulDead::Handle(CGameEventArg* pArg)
 {
     DWORD dwVictim = 0;
@@ -1296,17 +1295,14 @@ int OnSoulDead::Handle(CGameEventArg* pArg)
         "MOB_RM_SPIRITS", "MOB_RM_SPIRITS_CLON", "MOB_RM_SPIRITS_CLON2", "MOB_RM_SPIRITS_CLON3"
     };
     DWORD i = 0;
-    for (;;)
-    {
-        if (IsRocCodeName(pVictim, astrSpirit[i].c_str()))
-            break;
-        if (++i >= 4)
-            break;
-    }
+    while (i < _countof(astrSpirit) && !IsRocCodeName(pVictim, astrSpirit[i].c_str()))
+        ++i;
+    if (i == _countof(astrSpirit))
+        return 2;
     DWORD* pdwElapsed = GetRocData(pKiller, "RocTop_ElapsedTime");
     char szName[255];
     memset(szName, 0, sizeof(szName));
-    const char* pszSpirit = i < 4 ? astrSpirit[i].c_str() : "";
+    const char* pszSpirit = astrSpirit[i].c_str();
     if (FAILED(StringCchPrintfA(szName, 0xFF, "RocTop_%s", pszSpirit)))
         BSAssertFail();
     else

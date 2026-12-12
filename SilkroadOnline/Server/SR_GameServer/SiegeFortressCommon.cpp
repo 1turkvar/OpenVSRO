@@ -788,10 +788,10 @@ void CSiegeFortress::Save(BYTE byFlag)
         __int64 nDiff = AssertedRecord(m_pRecord)->Tax - m_nTaxIncome;
         if (nDiff >= 0 && nDiff > 10000)
         {
-            // BUG(GS-2075): the saved amount moves on even when the statement was not posted.
-            if (!PostTaxAccumulate())
+            if (PostTaxAccumulate())
+                m_nTaxIncome = AssertedRecord(m_pRecord)->Tax;
+            else
                 LogPrintf(0x2000001, "Failed Update Accumulated Tax[ACCUMUlATE_TAX]");
-            m_nTaxIncome = AssertedRecord(m_pRecord)->Tax;
         }
     }
     else if (byFlag == 1)
@@ -924,13 +924,18 @@ int CSiegeFortress::PostModifyIntroduction(CGObjPC* pPC, const std::string* pTex
         BSAssertFail();
         return 0;
     }
-    // BUG(GS-2074): m_str takes the text before the statement is posted; after a failure the
-    // same text is answered with 1 and never saved.
-    m_str.assign(*pText, 0, std::string::npos);
-    return InitAndPostJob(pJob, pPC, QUERY_SIEGE_MODIFY_GUILD_INTRODUCTION,
-                          (DWORD)AssertedRecord(m_pRecord)->FortressID, 0,
-                          "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_MODIFY_GUILD_INTRODUCTION",
-                          TRUE);
+    // The SQL formatter reads m_str during Init. Restore the old text on a rejected post.
+    std::string previous(*pText);
+    m_str.swap(previous);
+    if (!InitAndPostJob(pJob, pPC, QUERY_SIEGE_MODIFY_GUILD_INTRODUCTION,
+                        (DWORD)AssertedRecord(m_pRecord)->FortressID, 0,
+                        "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_MODIFY_GUILD_INTRODUCTION",
+                        TRUE))
+    {
+        m_str.swap(previous);
+        return 0;
+    }
+    return 1;
 }
 
 // sub_621640

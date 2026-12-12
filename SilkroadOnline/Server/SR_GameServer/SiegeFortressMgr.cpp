@@ -2247,19 +2247,14 @@ void CSiegeFortressMgr::Sub6352C0(DWORD dwFortressID, CGObjChar* pAttacker, int 
         return;
     }
     CGObjPC* pPC = static_cast<CGObjPC*>(pAttacker);
-    // BUG(GS-2352): the test is the stone state's AccumulateDamage, not the stone state itself:
-    // a guild whose stone state holds 0 damage gets one more stone state (and record) per hit.
-    if (!pFortress->GetStoneStateDamage(pPC->GetGuildID()))
+    SiegeFortressStoneState* pStoneState = pFortress->FindStoneState(pPC->GetGuildID());
+    if (!pStoneState)
     {
         pFortress->PostStoneStateAdd(nDamage, pPC);
         return;
     }
-    SiegeFortressStoneState* pStoneState = pFortress->FindStoneState(pPC->GetGuildID());
-    if (pStoneState)
-    {
-        pStoneState->AddDamage(nDamage);
-        pFortress->PostStoneStateUpdate(pStoneState);
-    }
+    pStoneState->AddDamage(nDamage);
+    pFortress->PostStoneStateUpdate(pStoneState);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2563,11 +2558,8 @@ int CSiegeFortressMgr::Sub6301A0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
     {
         wError = 0x280B;
     }
-    // BUG(GS-3071): the alliance IDs are compared first: a player whose guild has no alliance
-    // passes when the owner guild has none either (0 == 0), so any guild member gets the dungeon
-    // answer and may reset the count.
-    else if (pFortress->GetOwnerAllianceID() != pPC->GetAllianceID() &&
-             pFortress->GetGuildID() != pPC->GetGuildID())
+    else if (pFortress->GetGuildID() != pPC->GetGuildID() &&
+             (!pPC->GetAllianceID() || pFortress->GetOwnerAllianceID() != pPC->GetAllianceID()))
     {
         wError = 0x283D;
     }
@@ -2681,8 +2673,9 @@ int CSiegeFortressMgr::Sub630760(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
             dwError = 0x2806;
             goto SendError;
         }
+        DWORD dwAllianceID = pGuild->GetAllianceIDChecked();
         if (pGuild->GetID() != pFortress->GetGuildID()
-            && pGuild->GetAllianceIDChecked() != pFortress->GetOwnerAllianceID())
+            && (!dwAllianceID || dwAllianceID != pFortress->GetOwnerAllianceID()))
         {
             dwError = 0x283D;
             goto SendError;
