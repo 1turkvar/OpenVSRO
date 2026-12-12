@@ -837,12 +837,31 @@ BOOL CRegionManagerBody::LoadRegionInfo(IFileManager* pFileManager)
     {
         DebugBreak();
     }
+    if (hFile == INVALID_HANDLE_VALUE)
+        return FALSE;
     int nSize = (int)pFileManager->GetFileSize(hFile, NULL);
+    if (nSize <= 0)
+    {
+        pFileManager->Close(hFile);
+        return FALSE;
+    }
     char* pszText = (char*)::operator new(nSize + 1);
     pszText[nSize] = 0;
-    DWORD dwRead;
-    pFileManager->Read(hFile, pszText, nSize, &dwRead);
+    DWORD dwTotal = 0;
+    while (dwTotal < (DWORD)nSize)
+    {
+        DWORD dwRead = 0;
+        pFileManager->Read(hFile, pszText + dwTotal, nSize - dwTotal, &dwRead);
+        if (!dwRead)
+            break;
+        dwTotal += dwRead;
+    }
     pFileManager->Close(hFile);
+    if (dwTotal != (DWORD)nSize)
+    {
+        ::operator delete(pszText);
+        return FALSE;
+    }
 
     // sub_989A60(reader, 1, 1): single line breaks and leading blanks skipped.
     CNavTextReader reader;
@@ -940,10 +959,15 @@ BOOL CRegionManagerBody::LoadEventZones(IFileManager* pFileManager, BOOL bNoZone
         return FALSE;
 
     UINT nSize = ar.m_pFileManager->GetFileSize(ar.m_hFile, NULL);
+    if (nSize <= 12 || nSize > 0x7FFFFFFF)
+        return FALSE;
     char* pszText = (char*)::operator new(nSize + 1);
     pszText[nSize] = 0;
-    if (nSize)
-        ar.Read(pszText, nSize);
+    if (ar.Read(pszText, nSize) != nSize)
+    {
+        ::operator delete(pszText);
+        return FALSE;
+    }
     if (ar.m_hFile != INVALID_HANDLE_VALUE)
     {
         ar.Flush();
@@ -953,7 +977,13 @@ BOOL CRegionManagerBody::LoadEventZones(IFileManager* pFileManager, BOOL bNoZone
 
     // A 12-byte file header, then the number of definitions (not used) and one line each.
     reader.Attach(pszText + 12, (int)nSize - 12);
-    NavLine_ReadInt(reader.NextNonEmptyLine());
+    CStringProcess* pCount = reader.NextNonEmptyLine();
+    if (!pCount)
+    {
+        ::operator delete(pszText);
+        return FALSE;
+    }
+    NavLine_ReadInt(pCount);
     for (CStringProcess* pLine = reader.NextNonEmptyLine(); pLine;
          pLine = reader.NextNonEmptyLine())
     {
@@ -961,12 +991,16 @@ BOOL CRegionManagerBody::LoadEventZones(IFileManager* pFileManager, BOOL bNoZone
         SNavEventZoneDef def;
         int nRegionX;
         int nRegionZ;
-        sscanf_s(pLine->m_pszLine + pLine->m_nPos, "%x %x %d %d %x %x %x %x", &dwID, &def.dw1C,
-                 &nRegionX, &nRegionZ, (DWORD*)&def.fX, (DWORD*)&def.fY, (DWORD*)&def.fZ,
-                 (DWORD*)&def.fRadius);
+        if (sscanf_s(pLine->m_pszLine + pLine->m_nPos, "%x %x %d %d %x %x %x %x", &dwID, &def.dw1C,
+                     &nRegionX, &nRegionZ, (DWORD*)&def.fX, (DWORD*)&def.fY, (DWORD*)&def.fZ,
+                     (DWORD*)&def.fRadius) != 8)
+            continue;
         def.wRegionID = MAKEWORD((BYTE)nRegionX, (BYTE)nRegionZ);
         pLine->SkipPast('"');
+        strToken.clear();
         NavLine_ReadToken(pLine, &strToken, &separators);
+        if (strToken.empty())
+            continue;
         def.strName.assign(strToken.c_str());
         _strlwr_s(&def.strName[0], def.strName.size() + 1);
         pLine->SkipPast('"');
