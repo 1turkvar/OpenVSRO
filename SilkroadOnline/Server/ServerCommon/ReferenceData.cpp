@@ -2489,10 +2489,9 @@ BOOL RefRentItem::HasNoValueList() const
 DWORD RefRentItem::PickValue() const
 {
     DWORD dwCount = (DWORD)vecValue.size();
-    if (vecValue.empty() || !dwCount)
+    if (!dwCount)
         return 0;
-    // BUG(GS-2690): the branch is inverted; a count of at least 1 always takes index 0.
-    if (dwCount >= 1)
+    if (dwCount == 1)
         return vecValue[0];
     return vecValue[rand() % dwCount];
 }

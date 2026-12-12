@@ -477,8 +477,7 @@ struct RefRentItem
     // bit 1 of dwFlags (the value list) is clear; then the item may go onto an existing stack.
     BOOL HasNoValueList() const;
     // sub_6AD810 (row in eax; SR_GameServer CInstanceRentItemInfo::SetFromRentItem): 0 for an
-    // empty list, else the first value. BUG(GS-2690): the random pick (rand() % count) only
-    // runs for a count below 1, which cannot happen there; the first value is always taken.
+    // empty list, the sole value without a draw, or a random value for multiple entries.
     DWORD PickValue() const;
 };
 
