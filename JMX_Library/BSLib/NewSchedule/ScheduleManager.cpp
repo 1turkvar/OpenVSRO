@@ -44,7 +44,6 @@ static void TrimPeriodList(PeriodList& lstPeriod, int nCount)
 sScheduleInfo sScheduleEvent::ToScheduleInfo() const
 {
     sScheduleInfo info;
-    ZeroScheduleStruct(info);
     info.dwGroupID = pGroup->m_dwDefineID;
     info.dwScheduleID = dwScheduleID;
     info.bBegin = bBegin == 1;
@@ -271,21 +270,18 @@ void CScheduleManager::RebuildEventList()
              ++itPeriod)
         {
             sScheduleEvent event;
-            ZeroScheduleStruct(event);
             event.dwScheduleID = itPeriod->dwScheduleID;
             event.dwBegin = itPeriod->tBegin;
             event.dwEnd = itPeriod->tEnd;
             event.pGroup = pGroup;
             event.bBegin = 1;
             PeriodList lstPrev;
-            // BUG(FW11-024): without a previous period, begin and end of the event come from
-            // this uninitialised period.
-            sSchedulePeriod prev;
             GetPrevPeriods(lstPrev, pGroup->GetDefineName(), 1, now);
             if (!lstPrev.empty())
-                prev = lstPrev.front();
-            event.dwBegin = prev.tBegin;
-            event.dwEnd = prev.tEnd;
+            {
+                event.dwBegin = lstPrev.front().tBegin;
+                event.dwEnd = lstPrev.front().tEnd;
+            }
             OnServiceStartSchedule(event);
             ISchedule* pSchedule = pGroup->FindActiveSchedule(itPeriod->dwScheduleID);
             PushEvent(pGroup, itPeriod->tBegin, itPeriod->tEnd, 0, pSchedule);
@@ -463,7 +459,6 @@ void CScheduleManager::PushEvent(CScheduleGroup* pGroup, DWORD dwBegin, DWORD dw
     if (!pSchedule)
         return;
     sScheduleEvent event;
-    ZeroScheduleStruct(event);
     event.dwScheduleID = pSchedule->m_Data.dwScheduleID;
     event.dwEnd = dwEnd;
     event.dwBegin = dwBegin;

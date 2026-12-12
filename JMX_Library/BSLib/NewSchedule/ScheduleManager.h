@@ -42,6 +42,15 @@ struct sScheduleInfo
 C_ASSERT(FIELD_OFFSET(sScheduleInfo, dwScheduleID) == 0x20);
 C_ASSERT(sizeof(sScheduleInfo) == 0x4C);
 
+inline void ZeroScheduleStruct(sScheduleInfo& info)
+{
+    info.strDefine.clear();
+    info.strName.clear();
+    info.dwGroupID = info.dwScheduleID = 0;
+    info.dwBegin = info.dwEnd = 0;
+    info.bBegin = FALSE;
+}
+
 // An entry of the event queue: the begin (bBegin 1) or the end (0) of a period.
 struct sScheduleEvent
 {

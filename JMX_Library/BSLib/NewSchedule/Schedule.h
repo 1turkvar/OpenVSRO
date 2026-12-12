@@ -76,12 +76,11 @@ struct sSchedulePeriod
 
 C_ASSERT(sizeof(sSchedulePeriod) == 0x28);
 
-// BUG(FW11-023): the original clears periods, events and job infos after constructing them;
-// the string loses its capacity and the next short name it gets is a lost allocation.
-template <class T>
-inline void ZeroScheduleStruct(T& value)
+inline void ZeroScheduleStruct(sSchedulePeriod& period)
 {
-    memset(&value, 0, sizeof(value));
+    period.dwScheduleID = 0;
+    period.tBegin = period.tEnd = 0;
+    period.strName.clear();
 }
 
 // ISchedule (vftable 0x79ab78): the rule base class. Not a virtual destructor, like the

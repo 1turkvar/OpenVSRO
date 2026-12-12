@@ -1538,6 +1538,8 @@ BOOL CSchedule_Repeat_Sometime::GetCurrentPeriod(CDateTime& t, sSchedulePeriod* 
     {
         int nMinutes = (t - dayStart).GetTotalMinutes();
         int nInterval = m_Data.nRepeatInterval;
+        if (nInterval <= 0)
+            return FALSE;
         int nIntoSlot = nMinutes % nInterval;
         if (nIntoSlot == 0)
             nIntoSlot = nInterval;
@@ -1601,6 +1603,8 @@ BOOL CSchedule_Repeat_Sometime::GetPrevPeriod(CDateTime t, sSchedulePeriod* pPer
     {
         int nMinutes = (t - dayStart).GetTotalMinutes();
         int nInterval = m_Data.nRepeatInterval;
+        if (nInterval <= 0)
+            return FALSE;
         int nIntoSlot = nMinutes % nInterval;
         if (nIntoSlot == 0)
             nIntoSlot = nInterval;
@@ -1624,13 +1628,13 @@ void CSchedule_Repeat_Sometime::CheckCurrentPeriod(sSchedulePeriod* pCur, sSched
 {
     if (!pNext || !pCur)
         return;
-    // BUG(FW11-025): the running slot is taken to start nOffset minutes after t instead of
-    // before it.
-    int nMin = t.GetMinute() + nOffset;
-    CDateTime slot(t.GetYear(), t.GetMonth(), t.GetDay(), t.GetHour(), nMin, 0);
+    int nMin = t.GetMinute() - nOffset;
+    if (t.GetSecond() < m_Data.bySecond)
+        --nMin;
+    CDateTime slot(t.GetYear(), t.GetMonth(), t.GetDay(), t.GetHour(), nMin, m_Data.bySecond);
     pCur->tBegin = slot.GetTime();
-    nMin = slot.GetMinute() + m_Data.nRepeatLength - nOffset;
-    CDateTime end(slot.GetYear(), slot.GetMonth(), slot.GetDay(), slot.GetHour(), nMin, 0);
+    nMin = slot.GetMinute() + m_Data.nRepeatLength;
+    CDateTime end(slot.GetYear(), slot.GetMonth(), slot.GetDay(), slot.GetHour(), nMin, slot.GetSecond());
     pCur->tEnd = end.GetTime();
     int nSec = slot.GetSecond();
     nMin = slot.GetMinute() + m_Data.nRepeatInterval;
@@ -1710,9 +1714,8 @@ BOOL CSchedule_Once_Date::GetCurrentPeriod(CDateTime& t, sSchedulePeriod* pCur,
     if (pNext)
         SetPeriodIdAndName(pNext);
     CDateTime begin = GetStartTime();
-    // BUG(FW11-026): the end gets the second of the start.
     CDateTime end(m_Data.stEnd.wYear, m_Data.stEnd.wMonth, m_Data.stEnd.wDay,
-                  m_Data.stEnd.wHour, m_Data.stEnd.wMinute, m_Data.stBegin.wSecond);
+                  m_Data.stEnd.wHour, m_Data.stEnd.wMinute, m_Data.stEnd.wSecond);
     BOOL bRet = FillPeriodIfBetween(pCur, begin, end, this, t);
     if (t > begin)
     {
@@ -1738,9 +1741,8 @@ BOOL CSchedule_Once_Date::GetCurrentPeriod(CDateTime& t, sSchedulePeriod* pCur,
 
 BOOL CSchedule_Once_Date::AdvanceToNextPeriod(CDateTime& /*t*/)
 {
-    // BUG(FW11-026): the end minute goes into the second field.
     CDateTime after(m_Data.stEnd.wYear, m_Data.stEnd.wMonth, m_Data.stEnd.wDay,
-                    m_Data.stEnd.wHour, m_Data.stEnd.wMinute + 30, m_Data.stEnd.wMinute);
+                    m_Data.stEnd.wHour, m_Data.stEnd.wMinute + 30, m_Data.stEnd.wSecond);
     __time32_t tAfter = after.GetTime();
     m_Period.tBegin = tAfter;
     m_Period.tEnd = tAfter;
