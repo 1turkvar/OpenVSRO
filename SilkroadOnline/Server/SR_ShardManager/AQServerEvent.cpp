@@ -257,7 +257,7 @@ bool AQ_ServerEventLog::Execute()
     if (m_nMode == AQ_SERVER_EVENT_LOG_SELECT)
     {
         BeginResponse(AQ_OPCODE_SERVER_EVENT_LOG);
-        m_pResponse->WriteString(m_strDesc.c_str());
+        m_pResponse->WriteString(m_strDesc);
         if (!g_pShardDB)
             BSAssertFail();
         CDBTable* pTable = ShardDB_GetLogTable(SHARD_TABLE_LOG_SERVER_EVENT);
@@ -332,7 +332,7 @@ void AQ_ServerEventLog::WriteLogRows(CDBRecordList* pList, CMassiveMsg* pMsg)
         pMsg->Write(&pLast->EventTime, 16);
         pMsg->Write(&pLast->ServerEventID, 4);
         pMsg->Write(&pLast->LogType, 1);
-        pMsg->WriteString(pLast->strDesc.c_str());
+        pMsg->WriteString(pLast->strDesc);
     }
     if (!pLast)
         return;

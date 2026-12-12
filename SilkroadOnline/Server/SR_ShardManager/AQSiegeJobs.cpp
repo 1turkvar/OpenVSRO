@@ -55,7 +55,7 @@ bool AQ_SiegeDataSelector::ReadRequest(CMsg* pMsg, DWORD dwRelayID)
 bool AQ_SiegeDataSelector::Execute()
 {
     BeginResponse(AQ_OPCODE_SIEGE_DATA_SELECT);
-    m_pResponse->WriteString(m_strDesc.c_str());
+    m_pResponse->WriteString(m_strDesc);
     if (!g_pShardDB)
     {
         m_byResult = AQ_RESULT_FAILED;
@@ -205,7 +205,7 @@ bool AQ_SiegeLogSelector::ReadRequest(CMsg* pMsg, DWORD dwRelayID)
 bool AQ_SiegeLogSelector::Execute()
 {
     BeginResponse(AQ_OPCODE_SIEGE_LOG_SELECT);
-    m_pResponse->WriteString(m_strDesc.c_str());
+    m_pResponse->WriteString(m_strDesc);
 
     if (!g_pShardDB)
         BSAssertFail();

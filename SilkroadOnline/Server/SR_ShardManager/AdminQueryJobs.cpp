@@ -88,7 +88,7 @@ bool AQ_SiegeDataUpdater::ReadRequest(CMsg* pMsg, DWORD dwRelayID)
 bool AQ_SiegeDataUpdater::Execute()
 {
     BeginResponse(AQ_OPCODE_SIEGE_DATA_UPDATE);
-    m_pResponse->WriteString(m_strDesc.c_str());
+    m_pResponse->WriteString(m_strDesc);
     if (!g_pShardDB)
     {
         m_byResult = AQ_RESULT_FAILED;

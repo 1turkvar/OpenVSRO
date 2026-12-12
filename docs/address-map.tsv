@@ -14295,6 +14295,7 @@ SR_ShardManager	0x40b4e0	CGlobalManager::CGlobalManager	CShardManager::CShardMan
 SR_ShardManager	0x4cf2c0	RefData_BuildRefEventZone	CRefInstanceGenerator::BuildLoaded<&CRefInstanceGenerator::AddRowUniqueStream<RefTeleportLinkedEvent,CRefOwnerMap<std::map<unsigned long,RefTeleportLinkedEvent *,std::less<unsigned long>,std::allocator<std::pair<unsigned long const ,RefTeleportLinkedEvent *> > > >,208> >
 SR_ShardManager	0x4d2380	RefData_AddRowRefEventZone	CRefInstanceGenerator::AddRowUniqueStream<RefTeleportLinkedEvent,CRefOwnerMap<std::map<unsigned long,RefTeleportLinkedEvent *,std::less<unsigned long>,std::allocator<std::pair<unsigned long const ,RefTeleportLinkedEvent *> > > >,208>
 SR_ShardManager	0x402af0	CMsg::Read_BYTE	CMsg::Read<unsigned char>
+SR_ShardManager	0x403b20	CASChat_Helper_40B650	ServerFramework::CMassiveMsg::WriteString
 SR_ShardManager	0x403e50	CMsg::Read_4076C0	CMsg::Read<unsigned char>
 SR_ShardManager	0x403e70	CMsg::Read_4076C0_403E70	CMsg::Read<unsigned long>
 SR_ShardManager	0x40b2a0	CMsg::Read_Crest256	CMsg::Read<CREST_DATA>

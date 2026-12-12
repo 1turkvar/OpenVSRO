@@ -287,7 +287,7 @@ void CMainProcess::OnMsg_400A(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)
     Msg_ReadString(pMsg, strName);
     CMassiveMsg* pReply = CMassiveMsg::Alloc(MASSIVE_MODE_WRITE);
     pReply->SetOpcode(0x800A);
-    pReply->WriteString(std::string("QueryOnlineCharJidReq").c_str());
+    pReply->WriteString(std::string("QueryOnlineCharJidReq"));
     CUser* pUser = GetSingleton_CClientManager()->FindUserByCharName(strName);
     DWORD dwJID = pUser ? pUser->m_LoginInfo.dwJID : (DWORD)-1;
     pReply->Write(&by, 1);
@@ -310,7 +310,7 @@ void CMainProcess::OnMsg_4009(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)
     Msg_ReadString(pMsg, strName);
     CMassiveMsg* pReply = CMassiveMsg::Alloc(MASSIVE_MODE_WRITE);
     pReply->SetOpcode(0x8009);
-    pReply->WriteString(std::string("QueryCharOnlineStatusReq").c_str());
+    pReply->WriteString(std::string("QueryCharOnlineStatusReq"));
     BYTE byOnline = 0;
     CUser* pUser = GetSingleton_CClientManager()->FindUserByCharName(strName);
     if (pUser)
