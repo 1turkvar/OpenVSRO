@@ -1130,16 +1130,9 @@ QUERY_RESULT OnTrijobNickNameAssigned(CGObjPC* pPC, AQ_Trijob* pJob)
               dwFee);
     GetSingleton_CLogBuilder()->LogChar(szLog, pPC, 0x5F, 0, 0);
     if (lstrlenA(pPC->GetNickName()) > 0)
-    {
-        // BUG(GS-695): a player who had a nick name loses it from the name map, the new one is
-        // never added.
-        const char* pszOldName = pPC->GetNickName();
-        GetSingleton_CGame()->RemovePCName2(pszOldName);
-    }
-    else
-    {
+        GetSingleton_CGame()->RemovePCName2(pPC->GetNickName());
+    if (*pszNewName)
         GetSingleton_CGame()->AddPCName2(pszNewName, pPC);
-    }
     pPC->PassTextToRecord(pszNewName);
 
     CMsg* pMsg = pPC->AllocMsgForPeer(0xB0E3);
@@ -1680,9 +1673,6 @@ const int   SKILL_EXP_PER_POINT     = 400;
 const int   GUILD_SP_GATHER         = 10;
 
 const int   STAT_POINTS_PER_LEVEL   = 5;
-
-// The offset of the level row in the level vector that is compared (4 * index; never 0x1B6).
-const int   LEVEL_ROW_OFFSET_STOP   = 0x1B6;
 
 const WORD  MSG_LEVEL_UP            = 0x3054;
 
@@ -5356,21 +5346,20 @@ BOOL CGObjPC::OffsetExpPoint(int nArg1, DWORD dwValue, int nArg3, int nArg4, int
         else if (pRow)
         {
             int nIndex = nOldLevel - 1;
-            int nOffset = 4 * nOldLevel - 4;
             for (;;)
             {
                 __int64 nLevelExp = LevelRow_GetExp(pRow);
                 if (nRemain < nLevelExp)
                     break;
-                // BUG(GS-691): the offset is a multiple of 4 and never 0x1B6.
-                if (nOffset == LEVEL_ROW_OFFSET_STOP)
+                if (nNewLevel == LEVEL_CAP_EXP)
                 {
+                    // A single award can cross several levels. Report only the accepted gain.
+                    nExp -= nRemain - (nLevelExp - 1);
                     nRemain = nLevelExp - 1;
                     break;
                 }
                 nRemain -= nLevelExp;
                 ++nNewLevel;
-                nOffset += 4;
                 ++nIndex;
                 if (!g_pGameReferenceData)
                     BSAssertFail();
@@ -6407,11 +6396,11 @@ void CGObjPC::OnQueryFailed(AQ_Base* pBase)
     }
     case 18:
     {
-        // BUG(GS-694): the package item job is read as if its update were at +0x28 (the
-        // update of AQ_StorageUpdater); the bytes there are those of its item vectors.
-        const STORAGE_UPDATE* pUpdate = (const STORAGE_UPDATE*)((const BYTE*)pBase + 0x28);
-        if (pUpdate->m_byOperation == 0x2B && pUpdate->m_pPC)
-            pUpdate->m_pPC->ReleaseTokens();
+        // OnFail resolves this player by JID. The job's saved player pointer can be stale.
+        AQ_StorageUpdaterForPacakageItem* pJob =
+            static_cast<AQ_StorageUpdaterForPacakageItem*>(pBase);
+        if (pJob->m_Update.m_byOperation == 0x2B && pJob->m_dwCharID == GetCharID())
+            ReleaseTokens();
         break;
     }
     case 13:
@@ -7172,9 +7161,8 @@ void CGObjPC::SetGuild(CGuild* pGuild)
         dwGuildID = ((CGuildCommon*)pGuild)->GetID();
     if ((int)dwGuildID == nOld)
         return;
-    // BUG(GS-693): stored without the dirty bit of the column group.
     if (PCTableUpdatable())
-        pRecord->GuildID = (int)dwGuildID;
+        DBRecord_SetColumn(pRecord, CInstancePC::s_TableInfo, pRecord->GuildID, (int)dwGuildID, 1);
     else
         BSAssertFail();
     NotifyRelations(0x10);
@@ -8933,7 +8921,7 @@ void CGObjPC::RelayRequestB030(CMsg* pMsg)
 
 // 139 (0x4EE370): adds nCount items of the code name (a 3-x item) to the inventory (kind 0) or
 // to the pet (2). Unless bNewStack, a binding option set that does not allow it (sub_6AD800) or
-// there is no stack that takes them (sub_4B26C0), they go onto a stack of the player's inventory
+// there is no stack that takes them (sub_4B26C0), they go onto a stack in the selected inventory
 // (result 0x189A; the item unless nMode is set). Otherwise a new item record on the first empty
 // slot (0x1807 without one; nMode 1 only checks): equipment with the durability of the reference
 // and the plus nOptLevel (at most 12), expendables nCount (1 .. MaxStack), the plus of a 3-3-11-1
@@ -9038,16 +9026,33 @@ int CGObjPC::AddItem_EXT(int nArg1, const char* pszCodeName, int nCount, DWORD* 
 
     BYTE bySlot;
     if (!bNewStack && (!pBindingOptions || pBindingOptions->HasNoValueList()) &&
-        (bySlot = FindStackSlotByCodeName(pszCodeName, nCount)) != 0xFF)
+        (bySlot = pStorage->FindStackSlotByCodeName(pszCodeName, nCount)) != 0xFF)
     {
-        // BUG(GS-712): the stack is looked up in the player's inventory for a pet too.
         CGItem* pItem = NULL;
         if (!nMode)
         {
-            pItem = GetInventoryItem(bySlot);
+            pItem = pStorage->GetItem(bySlot);
             update.m_adwParam[0] = 1;
-            pItem->AddStockCount(nCount);
-            SendItemChange(NULL, bySlot, 8, 0, 0);
+            if (nArg1 == PC_ITEM_KIND_COS)
+            {
+                int nOldCount = pItem->GetStockCount();
+                pItem->AddStockCount(nCount);
+                // A COS stack already has a database ID. Save its changed count and
+                // send the COS slot and item via operation 0x15 (0x3040 is PC only).
+                if (!BackupData(4, pOwner->m_dwGameID))
+                {
+                    pItem->SetStockCount(nOldCount);
+                    *pwResult = 0x1811;
+                    return 0;
+                }
+                update.m_bySlot = bySlot;
+                SendStorageUpdate(pOwner->m_dwGameID, &update);
+            }
+            else
+            {
+                pItem->AddStockCount(nCount);
+                SendItemChange(NULL, bySlot, 8, 0, 0);
+            }
         }
         *pwResult = 0x189A;
         return (int)pItem;
