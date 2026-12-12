@@ -441,7 +441,6 @@ WORD CGObjNPCNPC::OnGachaRequest(CGObjChar* pPC, CMsg* pMsg)
     if (!pReward)
         return 2;
     BOOL bWin = wRoll < *(const WORD*)(pReward + 0x0C);
-    DWORD dwWinItemID = *(const DWORD*)(pReward + 8);
     if (!bWin)
     {
         WORD wLoseRoll = (WORD)(rand() % 10000);
@@ -450,14 +449,13 @@ WORD CGObjNPCNPC::OnGachaRequest(CGObjChar* pPC, CMsg* pMsg)
         if (!pReward)                                                   // sub_4CC5D0
             return 2;
     }
-    if (!static_cast<CGObjPC*>(pPC)->ExchangeGachaItem(bWin, bySlot, *(const DWORD*)(pReward + 8),
-                                  *(const WORD*)(pReward + 0x0E),
-                                  (const RefGachaItemSetRow*)pReward))  // sub_4EDD20
+    DWORD dwItemID = *(const DWORD*)(pReward + 8);
+    WORD wCount = *(const WORD*)(pReward + 0x0E);
+    if (!static_cast<CGObjPC*>(pPC)->ExchangeGachaItem(bWin, bySlot, dwItemID, wCount,
+                                                       (const RefGachaItemSetRow*)pReward))
         return 5;
-    // BUG(GS-592): the log names the win reward's item even when a lose reward was given.
-    GetSingleton_CLogBuilder()->LogItem(pPC, NULL, 0x70, bySlot, (BYTE)bWin,
-                                        *(const WORD*)(pReward + 0x0E), dwWinItemID, NULL, NULL,
-                                        0);
+    GetSingleton_CLogBuilder()->LogItem(pPC, NULL, 0x70, bySlot, (BYTE)bWin, wCount, dwItemID,
+                                        NULL, NULL, 0);
     return 1;
 }
 

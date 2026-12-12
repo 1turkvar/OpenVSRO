@@ -1047,29 +1047,29 @@ WORD CGObjPC::SelectPickReceiver(CGItem* pItem, STORAGE_UPDATE* pUpdate)
             DWORD dwJID = CParty::RotateMembers((BYTE*)m_pParty);
             if (!dwJID)
                 break;
-            // BUG(GS-874): a member found dead or in another world stays the receiver when the
-            // loop ends with him (only a member out of range is dropped).
-            pReceiver = CGame::FindPCByJID(dwJID);
-            if (!pReceiver || pReceiver->GetLifeState() != 1)
+            CGObjPC* pCandidate = CGame::FindPCByJID(dwJID);
+            if (!pCandidate || pCandidate->GetLifeState() != 1)
                 continue;
             GOBJ_POSITION posMember;
             GOBJ_POSITION posPC;
-            GOBJ_POSITION* pMemberWorld = pReceiver->GetWorldID(&posMember);
+            GOBJ_POSITION* pMemberWorld = pCandidate->GetWorldID(&posMember);
             if (*(DWORD*)pMemberWorld != *(DWORD*)GetWorldID(&posPC))
                 continue;
-            const GOBJ_PLACE& placeMember = pReceiver->GetPlace();
+            const GOBJ_PLACE& placeMember = pCandidate->GetPlace();
             const GOBJ_PLACE& placePC = GetPlace();
             Vector3 vTo = { placeMember.x, placeMember.y, placeMember.z };
             Vector3 vFrom = { placePC.x, placePC.y, placePC.z };
             WORD wMemberRegion;
             WORD wPCRegion;
-            const WORD* pMemberRegion = pReceiver->GetRegionID(&wMemberRegion);
+            const WORD* pMemberRegion = pCandidate->GetRegionID(&wMemberRegion);
             const WORD* pPCRegion = GetRegionID(&wPCRegion);
             Vector3 vOffset;
             RegionID::GetOffset(&vOffset, &vTo, &vFrom, pPCRegion, pMemberRegion);
             if (vOffset.Length() <= 1000.0)
+            {
+                pReceiver = pCandidate;
                 break;
-            pReceiver = NULL;
+            }
         }
     }
     if (!pReceiver)

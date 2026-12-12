@@ -1798,12 +1798,13 @@ void CGObjChar::DistributePartyEvent(GOBJ_PARTY_SHARE* pShare, CGObjChar* pTarge
         {
             for (int i = 0; i < (int)byCount; ++i)
             {
-                // BUG(GS-491): byNext only moves on for a member found on this server; a member
-                // whose turn it is and who is not here keeps the turn, so nobody gets the event.
                 CGObjChar* pMember =
                     (CGObjChar*)GObj_Cast(CGame::FindPCByJID(pShare->vecMemberJID.at(pShare->byNext)));
                 if (!pMember)
+                {
+                    pShare->byNext = NextShareIndex(pShare->byNext, byCount);
                     continue;
+                }
                 if (IsInShareRange(pTarget, pMember))
                 {
                     pMember->RaiseEvent2(byKind, dwEventID, this);

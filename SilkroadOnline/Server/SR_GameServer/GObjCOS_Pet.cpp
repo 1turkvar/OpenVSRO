@@ -409,19 +409,16 @@ WORD CGObjCOS_Pet::SelectPickReceiver(CGItem* pItem, STORAGE_UPDATE* pUpdate)
         DWORD dwJID = CParty::RotateMembers(pParty);
         if (!dwJID)
             break;
-        pReceiver = (CGObjChar*)CGame::FindPCByJID(dwJID);
-        if (!pReceiver)
-            continue;
-        // BUG(GS-631): a member that is not alive or in another world stays the candidate.
-        if (pReceiver->GetLifeState() != 1)
+        CGObjChar* pCandidate = (CGObjChar*)CGame::FindPCByJID(dwJID);
+        if (!pCandidate || pCandidate->GetLifeState() != 1)
             continue;
         GOBJ_POSITION ownerWorld;
         GOBJ_POSITION receiverWorld;
         const GOBJ_POSITION* pOwnerWorld = m_pOwner->GetWorldID(&ownerWorld);
-        if (*(const DWORD*)pReceiver->GetWorldID(&receiverWorld) != *(const DWORD*)pOwnerWorld)
+        if (*(const DWORD*)pCandidate->GetWorldID(&receiverWorld) != *(const DWORD*)pOwnerWorld)
             continue;
 
-        const GOBJ_PLACE& receiverPlace = pReceiver->GetPlace();
+        const GOBJ_PLACE& receiverPlace = pCandidate->GetPlace();
         const GOBJ_PLACE& petPlace = GetPlace();
         Vector3 vTo;
         Vector3 vFrom;
@@ -433,13 +430,15 @@ WORD CGObjCOS_Pet::SelectPickReceiver(CGItem* pItem, STORAGE_UPDATE* pUpdate)
         vFrom.z = petPlace.z;
         WORD wReceiverRegion;
         WORD wPetRegion;
-        const WORD* pReceiverRegion = pReceiver->GetRegionID(&wReceiverRegion);
+        const WORD* pReceiverRegion = pCandidate->GetRegionID(&wReceiverRegion);
         const WORD* pPetRegion = GetRegionID(&wPetRegion);
         Vector3 vOffset;
         RegionID::GetOffset(&vOffset, &vTo, &vFrom, pPetRegion, pReceiverRegion);
         if (vOffset.Length() <= 1000.0)
+        {
+            pReceiver = pCandidate;
             break;
-        pReceiver = NULL;
+        }
     }
 
     if (pReceiver && pReceiver != m_pOwner)
