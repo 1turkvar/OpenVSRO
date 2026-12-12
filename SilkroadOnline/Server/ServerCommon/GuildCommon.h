@@ -40,6 +40,12 @@ public:
         m_pUser = NULL;
     }
 
+    // GS 0x5CFE50, Shard 0x43FAD0: pool destruction also releases any retained record.
+    ~GuildMember()
+    {
+        ReleaseRecord();
+    }
+
     // GuildMember::vf00 (0x43fb40): back to the pool ("why do you about to delete already
     // deleted !!!" when it is not taken).
     virtual void Release();                                                 // 0
@@ -216,7 +222,7 @@ public:
     }
     // GuildMemberCursor_Find (0x440910) / GuildMemberCursor_Reset (0x440930): the member that
     // holds the guild lock (permission 8).
-    void SetLockMember(DWORD dwCharID);
+    BOOL SetLockMember(DWORD dwCharID);
     void ResetLockMember()
     {
         m_pLockMember = NULL;
