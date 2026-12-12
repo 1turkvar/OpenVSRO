@@ -114,14 +114,16 @@ void CMainProcess::OnMsg_7450(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
             if (!pChar)
                 break;
             AQ_CharDataEditor2* pJob = AQ_CharDataEditor2::Alloc();
+            if (!pJob)
+                break;
             if (!pJob->Init(strNewName, pMsg, dwJID, RENAME_CHAR,
                                          pChar->m_pRecord->CharID, strOldName))
             {
                 pJob->ReturnToPool();
                 break;
             }
-            GetSingleton_CMainProcess()->SendOverlapJob(
-                reinterpret_cast<COverlapJob_Local*>(pJob), m_pOverlapProcessTask);
+            if (!GetSingleton_CMainProcess()->SendOverlapJob(pJob, m_pOverlapProcessTask))
+                break;
             pUser->m_dwState = USER_STEP_RENAME;
             pUser->m_dwStateTime = 0;
             return;
@@ -163,14 +165,16 @@ void CMainProcess::OnMsg_7450(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
                 break;
             }
             AQ_CharDataEditor2* pJob = AQ_CharDataEditor2::Alloc();
+            if (!pJob)
+                break;
             if (!pJob->Init(strNewName, pMsg, dwJID, RENAME_GUILD, dwGuildID,
                                          strOldName))
             {
                 pJob->ReturnToPool();
                 break;
             }
-            GetSingleton_CMainProcess()->SendOverlapJob(
-                reinterpret_cast<COverlapJob_Local*>(pJob), m_pOverlapProcessTask);
+            if (!GetSingleton_CMainProcess()->SendOverlapJob(pJob, m_pOverlapProcessTask))
+                break;
             pUser->m_dwState = USER_STEP_RENAME;
             pUser->m_dwStateTime = 0;
             return;

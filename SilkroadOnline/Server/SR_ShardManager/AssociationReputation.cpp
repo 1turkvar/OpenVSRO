@@ -181,12 +181,15 @@ BOOL CAssociationReputationMgr::QueueDBUpdate(const ASSOC_TEMPLE_POINTS* pHaroer
                                               const ASSOC_TEMPLE_POINTS* pAnubis)
 {
     AQ_AssociationReputation* pJob = AQ_AssociationReputation::Alloc();
+    if (!pJob)
+        return FALSE;
     if (!DB_UpdateAssociationReputation(pJob, &pAnubis->nHunter, &pHaroeris->nHunter))
     {
         pJob->ReturnToPool();
         return FALSE;
     }
-    g_pMainProcess->SendOverlapJob(pJob, g_pMainProcess->m_pOverlapProcessTask);
+    if (!g_pMainProcess->SendOverlapJob(pJob, g_pMainProcess->m_pOverlapProcessTask))
+        return FALSE;
     m_SavedAnubis = *pAnubis;
     m_SavedHaroeris = *pHaroeris;
     return TRUE;

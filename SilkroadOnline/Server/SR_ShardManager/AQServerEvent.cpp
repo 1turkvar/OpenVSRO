@@ -518,6 +518,8 @@ BOOL DB_Insert_LogServerEvent(const std::string& strDesc, BYTE byType, AQ_Server
 bool AQ_ServerEventLog_HandleRequest(CMsg* pMsg, DWORD dwRelayID)
 {
     AQ_ServerEventLog* pJob = AQ_ServerEventLog::Alloc();
+    if (!pJob)
+        return false;
     if (pJob->ReadRequest(pMsg, dwRelayID))
     {
         if (!g_pMainProcess)
