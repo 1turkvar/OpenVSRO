@@ -570,13 +570,18 @@ bool CServerProcessBase::SendOverlapJob(COverlapJob_Local* pJob, CTask* pTask)
         return false;
     }
     CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    if (!pMsg)
+    {
+        pJob->ReturnToPool();
+        return false;
+    }
     pMsg->SetOpcode(SERVER_MSG_OVERLAP_JOB_REQ);
     COverlapJob_Local* pPointer = pJob;
     pMsg->WriteBytes(&pPointer, 4);
     m_OverlapJobManager.Insert(pJob);
     if (!pTask)
         pTask = m_pOverlapTask;
-    if (!pTask->m_pQueue->Push(pMsg))
+    if (!pTask || !pTask->m_pQueue || !pTask->m_pQueue->Push(pMsg))
     {
         m_OverlapJobManager.RemoveAndRelease(pJob);
         g_pBSNet->ReleaseMsg(pMsg);
@@ -675,11 +680,18 @@ void CServerProcessOverlap::InitMsgHandlers()
 
 static void PostOverlapJobAck(COverlapJob_Local* pJob)
 {
-    CMsg* pAck = g_pBSNet->AllocMsg(FALSE);
-    pAck->SetOpcode(SERVER_MSG_OVERLAP_JOB_ACK);
     DWORD dwID = pJob->m_dwID;
-    pAck->WriteBytes(&dwID, 4);
-    pJob->m_pOwner->m_pQueue->Push(pAck);
+    CMsg* pAck = g_pBSNet->AllocMsg(FALSE);
+    if (pAck)
+    {
+        pAck->SetOpcode(SERVER_MSG_OVERLAP_JOB_ACK);
+        pAck->WriteBytes(&dwID, 4);
+        if (pJob->m_pOwner && pJob->m_pOwner->m_pQueue && pJob->m_pOwner->m_pQueue->Push(pAck))
+            return;
+        g_pBSNet->ReleaseMsg(pAck);
+    }
+    // Only the owner may remove the job and invoke its callbacks.
+    LogPrintf(0x2000000, "Cannot queue local overlap job acknowledgement %u", dwID);
 }
 
 static int OverlapJobExceptionFilter(EXCEPTION_POINTERS* pExceptionInfo)
