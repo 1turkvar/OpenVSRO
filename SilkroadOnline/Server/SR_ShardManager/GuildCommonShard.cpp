@@ -124,16 +124,16 @@ BOOL CGuildCommon::Initialize(CInstanceGuild* pRecord)
         BSAssertFail();
         return FALSE;
     }
-    for (CDBRecordList::iterator it = list.begin(); it != list.end(); ++it)
+    while (!list.empty())
     {
-        CInstanceGPHistory* pHistory = dynamic_cast<CInstanceGPHistory*>(*it);
+        CInstanceGPHistory* pHistory = dynamic_cast<CInstanceGPHistory*>(list.front());
         if (!pHistory || !AddGPHistory(pHistory, 0))
         {
-            // The records already added to the history are released as well.
             CDBObjectList_DetachAndClear(&list, pHistoryTable);
             BSAssertFail();
             return FALSE;
         }
+        list.pop_front(); // The guild now owns this record.
     }
     memset(szSql, 0, sizeof(szSql));
     list.clear();
@@ -196,9 +196,13 @@ CInstanceGuildMember* CGuildCommon::LoadMemberRecord(DWORD dwCharID, DWORD dwGui
         BSAssertFail();
         return NULL;
     }
-    if (list.size() > 1)
-        BSAssertFail();
-    return static_cast<CInstanceGuildMember*>(list.front());
+    if (list.empty())
+        return NULL;
+    CInstanceGuildMember* pMember = static_cast<CInstanceGuildMember*>(list.front());
+    list.pop_front();
+    if (!list.empty())
+        CDBObjectList_DetachAndClear(&list, pTable);
+    return pMember;
 }
 
 BOOL CGuildCommon::HasMasterCandidate(BYTE bKey)

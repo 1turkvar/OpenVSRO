@@ -610,6 +610,9 @@ WORD CGuild::DBIsMasterCandidates(CVote* pVote)
         if (m_pMasterRecord->CharID != (int)dwCharID)
             pVote->AddChoice(dwCharID);
     }
+    // The candidate count is one byte in the vote-start message.
+    if (pVote->m_vecChoice.empty() || pVote->m_vecChoice.size() > 0xFF)
+        return GUILD_ERR_FAILED;
     PushCandidate(pVote);
     return GUILD_OK;
 }

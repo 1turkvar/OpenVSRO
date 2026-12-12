@@ -28,25 +28,24 @@ enum
     GUILD_MEMBER_GROUP_SIEGE_AUTHORITY = 10,
 };
 
-void CGuild::ResetSiegeAuthority()
+BOOL CGuild::ResetSiegeAuthority()
 {
     char szQuery[0xC00];
-    if (!m_pRecord ||
+    if (!m_pRecord || !g_pShardDB ||
         StringCchPrintfA(szQuery, 0xC00, "{?=CALL _Guild_ResetSiegeAuthority (%d)}",
                          GetID()) != S_OK)
     {
         BSAssertFail();
-        return;
+        return FALSE;
     }
-    if (!g_pShardDB)
-        BSAssertFail();
-    int nReturn = 0;
-    CDatabase::ExecDirectWithReturnValue(g_pShardDB->GetSession(), 7, szQuery, 3, &nReturn);
-    if (nReturn == -1)
+    int nReturn = -1;
+    int nStatus = CDatabase::ExecDirectWithReturnValue(g_pShardDB->GetSession(), 7, szQuery,
+                                                       DBEXEC_RETURN_INT, &nReturn);
+    if (!SQL_SUCCEEDED(nStatus) || nReturn == -1)
     {
         std::string strName(m_pRecord->Name);
         LogPrintf(0x2000000, "GUILD[%s] SIEGE AUTHORITY RESET FAILED!", strName.c_str());
-        return;
+        return FALSE;
     }
 
     // The procedure cleared the authorities in the table already: the records follow without
@@ -61,6 +60,7 @@ void CGuild::ResetSiegeAuthority()
             pMember->m_pRecord->m_qwDirty &= ~(unsigned __int64)0x400;
         }
     }
+    return TRUE;
 }
 
 WORD CGuild::SetMemberSiegeAuthority(DWORD dwCharID, BYTE byAuthority)
@@ -147,8 +147,8 @@ void CGuildManager::ResetSiegeAuthority(DWORD dwGuildID)
         BSAssertFail();
         return;
     }
-    pGuild->ResetSiegeAuthority();
-    CGuildManager::SendSiegeAuthorityReset(dwGuildID);
+    if (pGuild->ResetSiegeAuthority())
+        CGuildManager::SendSiegeAuthorityReset(dwGuildID);
 }
 
 void CGuildManager::OnSetSiegeAuthority(CMsg* pMsg)

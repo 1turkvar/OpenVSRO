@@ -128,7 +128,7 @@ public:
     void BroadcastToOnlineMembers(transaction* pTransaction);
     // CGuild::ResetSiegeAuthority (0x437b00, GuildSiegeAuthority.cpp): _Guild_ResetSiegeAuthority,
     // then the authorities above 2 are cleared in the records (not saved again).
-    void ResetSiegeAuthority();
+    BOOL ResetSiegeAuthority();
     // CGuild::SetMemberSiegeAuthority (0x437cb0, GuildSiegeAuthority.cpp): checks the change, sets
     // the record and saves it.
     WORD SetMemberSiegeAuthority(DWORD dwCharID, BYTE byAuthority);
