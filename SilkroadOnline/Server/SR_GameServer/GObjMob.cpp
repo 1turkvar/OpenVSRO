@@ -403,7 +403,7 @@ void CGObjMob::Update(float fElapsed)
     CGObjNPC::Update(fElapsed);
     if (m_dwLifeTime != 0xFFFFFFFF && GetLifeState() == 1)
     {
-        DWORD dwElapsed = (DWORD)(int)(fElapsed * 1000.0);
+        DWORD dwElapsed = (DWORD)(__int64)(fElapsed * 1000.0);
         if (m_dwLifeTime > dwElapsed)
         {
             m_dwLifeTime -= dwElapsed;
