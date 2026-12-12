@@ -1897,9 +1897,7 @@ int AI::CTactics::Act_5496C0(DWORD dwParam1, DWORD dwParam2)
     RegionID::GetOffsetXZ(&vPlaceHome, &m_Place16C.pos, &home.pos, &m_Place16C.wRegionID,
                        &home.wRegionID);
     float fOwnerHome = AI_LengthXZ(&vOwnerHome);
-    float fSquare = vPlaceHome.y * vPlaceHome.y + vPlaceHome.x * vPlaceHome.x
-                  + vPlaceHome.z * vPlaceHome.z;
-    if (sqrt((double)fSquare) > (double)fOwnerHome)
+    if (AI_LengthXZ(&vPlaceHome) > fOwnerHome)
         return 2;
     if (fOwnerHome > m_fHomeRadius)
     {
@@ -1957,9 +1955,7 @@ int AI::CTactics::Act_549AC0(DWORD dwParam1, DWORD dwParam2)
     Vector3 vOffset;
     RegionID::GetOffsetXZ(&vOffset, &ownerPlace.pos, &place.pos, &ownerPlace.wRegionID,
                        &place.wRegionID);
-    float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x
-                  + vOffset.z * vOffset.z;
-    if ((double)m_fBCRadius + 50.0 > sqrt((double)fSquare))
+    if ((double)m_fBCRadius + 50.0 > AI_LengthXZ(&vOffset))
         return 1;
 
     Vector3 vHeading;
