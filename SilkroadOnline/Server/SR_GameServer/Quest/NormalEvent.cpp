@@ -894,10 +894,8 @@ CQuestScriptData& EvData()
 }
 
 // The event of the ID in g_vecEventObject (the search over the vector 0xCE25EC the functions
-// inline, slot 6 GetID). BUG(GS-3670): without a match the original goes on with whatever value
-// its register held (a script argument, the event object); the callers pass that value as
-// pNotFound and mark the call.
-CNormalEvent* FindEventByID(DWORD dwID, CNormalEvent* pNotFound)
+// inline, slot 6 GetID). Script arguments are never fallback event pointers.
+CNormalEvent* FindEventByID(DWORD dwID)
 {
     for (std::vector<CQuestBase*>::iterator it = g_vecEventObject.begin();
          it != g_vecEventObject.end(); ++it)
@@ -905,7 +903,7 @@ CNormalEvent* FindEventByID(DWORD dwID, CNormalEvent* pNotFound)
         if ((*it)->GetID() == dwID)
             return static_cast<CNormalEvent*>(*it);
     }
-    return pNotFound;
+    return NULL;
 }
 
 // The key test of the string lists (CompareStringA, locale 0x400, flags 0; the key first).
@@ -933,6 +931,9 @@ int ShowEventMenu(IGObj* pPlayer, CNormalEvent* pEvent, DWORD dwID, DWORD dwText
     DWORD adwAnswer[5];
     if (nCount > 5)
         nCount = 5;
+    if (nCount < 0 || (nCount && (nFirst < 0 || nFirst > (int)_countof(pEvent->m_adw878) - nCount)) ||
+        (unsigned)(int)dHandlerIndex >= _countof(pEvent->m_aadwNPCHandler))
+        return 0;
     for (int i = 0; i < nCount; ++i)
         adwAnswer[i] = pEvent->GetValue878(i + nFirst);
     DWORD dwHandler = pEvent->GetNPCHandler((int)dHandlerIndex);
@@ -1353,7 +1354,9 @@ int LuaShowMenu(lua_State* L)
     int nFirst = EvInt(3);
     int nCount = EvInt(4);
     double dHandler = EvNum(5);
-    CNormalEvent* pEvent = FindEventByID(dwID, (CNormalEvent*)(DWORD_PTR)nMenu);   // GS-3670
+    CNormalEvent* pEvent = FindEventByID(dwID);
+    if (!pEvent || (unsigned)nMenu >= _countof(pEvent->m_apszMenu))
+        return 0;
     ShowEventMenu(pPlayer, pEvent, dwID, (DWORD)(DWORD_PTR)pEvent->m_apszMenu[nMenu], nFirst,
                   nCount, dHandler);
     return 0;
@@ -1370,7 +1373,9 @@ int LuaShowMenuCommon(lua_State* L)
     int nFirst = EvInt(4);
     int nCount = EvInt(5);
     double dHandler = EvNum(6);
-    CNormalEvent* pEvent = FindEventByID(dwID, (CNormalEvent*)pszText);   // GS-3670
+    CNormalEvent* pEvent = FindEventByID(dwID);
+    if (!pEvent)
+        return 0;
     ShowEventMenu(pPlayer, pEvent, dwID, (DWORD)(DWORD_PTR)pszText, nFirst, nCount, dHandler);
     return 0;
 }
@@ -1383,7 +1388,11 @@ int LuaShowEventRewardWindow(lua_State* L)
     int nMenu = EvInt(1);
     DWORD dwID = (DWORD)(__int64)EvNum(2);
     double dHandler = EvNum(3);
-    CNormalEvent* pEvent = FindEventByID(dwID, (CNormalEvent*)(DWORD_PTR)nMenu);   // GS-3670
+    CNormalEvent* pEvent = FindEventByID(dwID);
+    if (!pEvent || (unsigned)nMenu >= _countof(pEvent->m_apszMenu))
+        return 0;
+    if ((unsigned)(int)dHandler >= _countof(pEvent->m_aadwNPCHandler))
+        return 0;
     DWORD dwHandler = pEvent->GetNPCHandler((int)dHandler);
     pPlayer->ShowRewardWindow(dwID, 4, (DWORD)(DWORD_PTR)pEvent->m_apszMenu[nMenu], dwHandler);
     return 0;
@@ -1397,8 +1406,7 @@ int LuabSetPayEvent(lua_State* L)
     IGObj* pPlayer = EvData().m_pPlayer;
     IGObj* pObject = EvData().m_pObject;
     double dID = EvNum(1);
-    CNormalEvent* pEvent =
-        FindEventByID((DWORD)(__int64)dID, (CNormalEvent*)pObject);   // GS-3670
+    CNormalEvent* pEvent = FindEventByID((DWORD)(__int64)dID);
     if (pEvent)
         bResult = pEvent->GiveRewardOk(pObject, pPlayer);
     g_EventScriptState.PushNumber((double)bResult);
@@ -1480,7 +1488,12 @@ int LuaAddItem_EXT(lua_State* L)
     int n5 = EvInt(5);
     int n6 = EvInt(6);
     int nItem = EvInt(7);
-    CNormalEvent* pEvent = FindEventByID((DWORD)nID, (CNormalEvent*)(DWORD_PTR)nKind); // GS-3670
+    CNormalEvent* pEvent = FindEventByID((DWORD)nID);
+    if (!pEvent || nItem < 1 || nItem > (int)_countof(pEvent->m_apszPayItem))
+    {
+        g_EventScriptState.PushNumber(0.0);
+        return 1;
+    }
     const char* pszCodeName = pEvent->GetPayItem((BYTE)(nItem - 1));
     pPlayer->AddItem_EXT(nKind, pszCodeName, nCount, &dwResult, by4, n5, n6, 0, 0, 1, 0, 0);
     if ((WORD)dwResult != 1)
@@ -1576,7 +1589,9 @@ int LuaNpcMethodCanAchieveEvent(lua_State* L)
     IGObj* pNPC = EvData().m_pObject;
     int nID = EvInt(1);
     double dNPC = EvNum(2);
-    CNormalEvent* pEvent = FindEventByID((DWORD)nID, (CNormalEvent*)(DWORD_PTR)(int)dNPC); // GS-3670
+    CNormalEvent* pEvent = FindEventByID((DWORD)nID);
+    if (!pEvent || !pNPC || (int)dNPC < 1 || (int)dNPC > (int)_countof(pEvent->m_apszMenu) / 10)
+        return 0;
     CQuestScriptData& data = EvData();
     data.m_aadwNPCHandler[0][0] = (DWORD)(DWORD_PTR)pNPC->RegisterEventHandler(1, nID, 1);
     data.m_aadwNPCHandler[0][1] = (DWORD)(DWORD_PTR)pNPC->RegisterEventHandler(1, nID, 11);
@@ -1711,12 +1726,10 @@ int LuaSetNpcTalkMenu(lua_State* L)
 }
 
 // sub_9328C0 "LuaSetEventTimer" (event ID, interval): Quest::CGameServer slot 2 (AddTimer).
-// The event search has no use.
 int LuaSetEventTimer(lua_State* L)
 {
     DWORD dwID = (DWORD)(__int64)EvNum(1);
     double dInterval = EvNum(2);
-    FindEventByID(dwID, NULL);
     g_pEventGameServer->AddTimer(dwID, (DWORD)(__int64)dInterval);
     return 0;
 }
