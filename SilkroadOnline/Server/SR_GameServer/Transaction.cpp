@@ -1703,7 +1703,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         }
         else
         {
-            if (StringCchPrintfA(szText, sizeof(szText), "%d", (WORD)pFrom->GetStockCount()) != S_OK)
+            if (StringCchPrintfA(szText, sizeof(szText), "%d", pFrom->GetStockCount()) != S_OK)
                 return AssertFalse();
         }
         pLog->m_dwRefItemID = GObj_Cast(pFrom)->GetRefObjID();
