@@ -1717,9 +1717,9 @@ const WORD PARAM_KILL_PREMIUM_SP = 0xC2;
 
 // The share of the training camp bonus is at most 30% of the experience (0.3f, held as a
 // double constant 0xB45CE0) and the camp percent is 10% of the damage share (0.1f, 0xB45EC0).
-const double KILL_CAMP_CAP_RATE = 0.300000011920929;
+const double KILL_CAMP_CAP_RATE = (double)0.3f;
 
-const double KILL_CAMP_PERCENT_RATE = 0.1000000014901161;
+const double KILL_CAMP_PERCENT_RATE = (double)0.1f;
 
 const DWORD KILL_CAMP_PERCENT_MAX = 30;
 
