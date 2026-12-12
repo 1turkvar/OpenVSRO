@@ -377,11 +377,15 @@ void CServerProcessMain::OnMsg_A004(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     if (bResult == 1)
     {
         // ServerProcessMain_ForwardA004IfReady (0x45a9d0)
-        if (g_FileTransMgr.m_RecvQueue.size())
-            g_FileTransMgr.SendFrontQueuedFile();
+        if (pMsg->m_dwSessionID == g_FileTransMgr.m_dwServerSession &&
+            g_FileTransMgr.SendNextQueuedFile() < 0)
+            OnFileFailed(pMsg->m_dwSessionID);
         return;
     }
     LogPrintf(0x2000000, "file transfer failed : transfer server cannot send file");
+    if (pMsg->m_dwSessionID == g_FileTransMgr.m_dwServerSession &&
+        !g_FileTransMgr.m_RecvQueue.empty())
+        OnFileFailed(pMsg->m_dwSessionID);
 }
 
 void CServerProcessMain::OnMsg_2005(CMsg*, DWORD, DWORD, CMassiveMsg* pMassive)
@@ -694,8 +698,8 @@ void CServerProcessMain::OnMsg_1005(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     DWORD dwSessionID;
     DWORD dwFile;
     *pMsg >> dwSessionID >> dwFile;
-    g_FileTransMgr.OnFileDone((IFile*)(DWORD_PTR)dwFile, dwSessionID);
-    OnFileDone(dwSessionID, 0);
+    if (g_FileTransMgr.OnFileDone((IFile*)(DWORD_PTR)dwFile, dwSessionID) >= 0)
+        OnFileDone(dwSessionID, 0);
 }
 
 void CServerProcessMain::OnMsg_1006(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)

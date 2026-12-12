@@ -39,11 +39,21 @@ static void SendAndRelease(DWORD dwSessionID, CMsg* pMsg)
 
 // The progress messages to the uploading SMC. The original passes the session as the encryption
 // flag of the message.
-static CMsg* NewProgressMsg(sServiceManagerUser* pUser, WORD wOpcode)
+static void SendPatchProgress(sServiceManagerUser* pUser, WORD wOpcode, BYTE byStep,
+                              BYTE byResult, SM_PATCH_TARGET* pTarget = NULL)
 {
     CMsg* pMsg = g_pBSNet->AllocMsg((BOOL)pUser->dwSessionID);
+    if (!pMsg)
+        return;
     pMsg->SetOpcode(wOpcode);
-    return pMsg;
+    WriteByte(pMsg, byStep);
+    WriteByte(pMsg, byResult);
+    if (pTarget)
+    {
+        pMsg->WriteBytes(&pTarget->pBody->wID, 2);
+        pMsg->WriteBytes(&pTarget->wFilesLeft, 2);
+    }
+    SendAndRelease(pUser->dwSessionID, pMsg);
 }
 
 void CServiceManagerProcess::SendPatchBusy(DWORD dwSessionID)
@@ -86,23 +96,26 @@ void CServiceManagerProcess::OnMsg_7100(CMsg*, DWORD, DWORD, CMassiveMsg* pMassi
     m_wPatchFilesLeft = wCount;
     m_nPatchStep = 0;
     CMsg* pReply = g_pBSNet->AllocMsg(FALSE);
+    if (!pReply)
+    {
+        CancelPatchUpload();
+        return;
+    }
     pReply->SetOpcode(0xB100);
     WriteByte(pReply, 1);
     SendAndRelease(pMassive->m_dw36, pReply);
     char szSubDir[MAX_PATH];
     if (FAILED(StringCchPrintfA(szSubDir, MAX_PATH, "%d_%d", m_PatchModule.byModuleID,
-                                m_PatchModule.ab0[5])))
-    {
-        BSAssertFail();
-    }
-    g_FileTransMgr.BuildRecvQueueAndStart(pMassive->m_dw36, szSubDir, pFiles);
+                                m_PatchModule.ab0[5])) ||
+        !g_FileTransMgr.BuildRecvQueueAndStart(dwSessionID, szSubDir, pFiles))
+        OnFileFailed();
 }
 
 // {BYTE result}: 2 cancels the upload.
 void CServiceManagerProcess::OnMsg_A305(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
     if (!m_bPatchUploading || !m_pPatchUser)
-        BSAssertFail();
+        return;
     BYTE byResult;
     *pMsg >> byResult;
     if (byResult == 2)
@@ -177,16 +190,11 @@ void CServiceManagerProcess::OnFileDone(DWORD dwSessionID)
             return;
         if (--m_wPatchFilesLeft)
             return;
-        CMsg* pMsg = NewProgressMsg(m_pPatchUser, 0x3101);
-        WriteByte(pMsg, 1);
-        WriteByte(pMsg, 1);
-        SendAndRelease(m_pPatchUser->dwSessionID, pMsg);
+        FileXfer_ClearPendingFiles();
+        SendPatchProgress(m_pPatchUser, 0x3101, 1, 1);
         if (SendPatchToDownloadServers())
             return;
-        pMsg = NewProgressMsg(m_pPatchUser, 0x3102);
-        WriteByte(pMsg, 2);
-        WriteByte(pMsg, 1);
-        SendAndRelease(m_pPatchUser->dwSessionID, pMsg);
+        SendPatchProgress(m_pPatchUser, 0x3102, 2, 1);
         CancelPatchUpload();
         return;
     }
@@ -200,18 +208,10 @@ void CServiceManagerProcess::OnFileDone(DWORD dwSessionID)
     --target.wFilesLeft;
     if (!IsPatchDelivered())
     {
-        CMsg* pMsg = NewProgressMsg(m_pPatchUser, 0x3101);
-        WriteByte(pMsg, 1);
-        WriteByte(pMsg, 2);
-        pMsg->WriteBytes(&target.pBody->wID, 2);
-        pMsg->WriteBytes(&target.wFilesLeft, 2);
-        SendAndRelease(m_pPatchUser->dwSessionID, pMsg);
+        SendPatchProgress(m_pPatchUser, 0x3101, 1, 2, &target);
         return;
     }
-    CMsg* pMsg = NewProgressMsg(m_pPatchUser, 0x3101);
-    WriteByte(pMsg, 2);
-    WriteByte(pMsg, 1);
-    SendAndRelease(m_pPatchUser->dwSessionID, pMsg);
+    SendPatchProgress(m_pPatchUser, 0x3101, 2, 1);
     SM_JOB* pJob = COverlapJob_RecordPatchData::Alloc();
     static_cast<COverlapJob_RecordPatchData*>(pJob)->Setup(m_pTask, &m_PatchModule,
                                                            g_pModuleVersionFileList,
@@ -234,10 +234,7 @@ void CServiceManagerProcess::OnFileFailed()
 {
     if (!m_pPatchUser)
         return;
-    CMsg* pMsg = NewProgressMsg(m_pPatchUser, 0x3102);
-    WriteByte(pMsg, 2);
-    WriteByte(pMsg, 2);
-    SendAndRelease(m_pPatchUser->dwSessionID, pMsg);
+    SendPatchProgress(m_pPatchUser, 0x3102, 2, 2);
     CancelPatchUpload();
 }
 
@@ -245,10 +242,7 @@ void CServiceManagerProcess::OnCordClosed()
 {
     if (!m_bPatchUploading || !m_pPatchUser || m_nPatchStep != 1)
         return;
-    CMsg* pMsg = NewProgressMsg(m_pPatchUser, 0x3102);
-    WriteByte(pMsg, 2);
-    WriteByte(pMsg, 2);
-    SendAndRelease(m_pPatchUser->dwSessionID, pMsg);
+    SendPatchProgress(m_pPatchUser, 0x3102, 2, 2);
     CancelPatchUpload();
 }
 
