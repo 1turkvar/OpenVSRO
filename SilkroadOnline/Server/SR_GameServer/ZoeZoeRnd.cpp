@@ -6369,9 +6369,7 @@ void CGCharSkillBlock::SendCastStart(Skill::sSkillActorData* pParams, WORD wStat
     {
         if (!pParams->pMoveResult)
             BSAssertFail();
-        Skill::sMoveResult* pPlace = pParams->pMoveResult;
-        pMsg->WriteBytes(pPlace + 6, 2);
-        pMsg->WriteBytes(pPlace + 8, 12);
+        pParams->pMoveResult->Write(pMsg);
     }
     if (pTargets->byFlag & 0x40)
     {
