@@ -980,15 +980,15 @@ BOOL CRTNavMeshDungeon::Load(CJArchiveFm* pArchive)
                 for (size_t i = 0; i < vecBox.size(); ++i)
                 {
                     const NavBox& box = vecBox[i];
-                    if (box.vMax.x >= (double)cell.vMin.x && box.vMax.y >= (double)cell.vMin.y
-                        && box.vMax.z >= (double)cell.vMin.z && box.vMin.x <= (double)cell.vMax.x
-                        && box.vMin.y <= (double)cell.vMax.y && box.vMin.z <= (double)cell.vMax.z)
-                    {
-                        DWORD dwKey = z + m_nSizeZ * (y + x * m_nSizeY);
-                        m_mapCell[dwKey] = (DWORD)m_vecCell.size();
-                        m_vecCell.push_back(dwKey);
-                        break;
-                    }
+                    // 0x999504..0x999546 reject only ordered separation on an axis.
+                    if (box.vMax.x < cell.vMin.x || box.vMax.y < cell.vMin.y
+                        || box.vMax.z < cell.vMin.z || box.vMin.x > cell.vMax.x
+                        || box.vMin.y > cell.vMax.y || box.vMin.z > cell.vMax.z)
+                        continue;
+                    DWORD dwKey = z + m_nSizeZ * (y + x * m_nSizeY);
+                    m_mapCell[dwKey] = (DWORD)m_vecCell.size();
+                    m_vecCell.push_back(dwKey);
+                    break;
                 }
             }
         }
@@ -1014,22 +1014,38 @@ void CRTNavMeshDungeon::ResolveCell(NavPlace* pPlace)
         pBlock->LoadMesh();
         const Matrix44& inv = pBlock->m_matInvWorld;
         Vector3 vLocal;
+#ifdef SRO_CLIENT
         vLocal.x = inv._31 * vPos.z + inv._21 * vPos.y + vPos.x * inv._11 + inv._41;
         vLocal.y = inv._12 * vPos.x + inv._22 * vPos.y + inv._32 * vPos.z + inv._42;
         vLocal.z = vPos.z * inv._33 + vPos.y * inv._23 + vPos.x * inv._13 + inv._43;
+#else
+        // 0x999B42 and 0x999BDE accumulate the X/Y products before Z in both spaces.
+        TransformPoint(&vLocal, &vPos, &inv);
+#endif
         CRTNavCellTri* pCell = static_cast<CRTNavMeshObj*>(pBlock->m_pNMO)->FindCell(&vLocal);
         if (!pCell)
             continue;
         const Matrix44& w = pBlock->m_matWorld;
+#ifdef SRO_CLIENT
         float fY = w._22 * vLocal.y + w._12 * vLocal.x + w._32 * vLocal.z + w._42;
         float fZ = vLocal.x * w._13 + vLocal.y * w._23 + vLocal.z * w._33 + w._43;
+#else
+        Vector3 vWorld;
+        TransformPoint(&vWorld, &vLocal, &w);
+        float fY = vWorld.y;
+        float fZ = vWorld.z;
+#endif
         float fDist = fY - vPos.y;
         if (fDist < 0.0)
             fDist = -fDist;
         if (fBest > fDist)
         {
             fBest = fDist;
+#ifdef SRO_CLIENT
             pPlace->x = w._31 * vLocal.z + w._11 * vLocal.x + w._21 * vLocal.y + w._41;
+#else
+            pPlace->x = vWorld.x;
+#endif
             pPlace->dw00 = (DWORD)pCell;
             pPlace->y = fY;
             pPlace->z = fZ;
@@ -1089,7 +1105,12 @@ DWORD CRTNavMeshDungeon::ResolveMove(int nArg1, int nArg2, NavPlace* pCur, NavPl
             vUp.z = 0.0f;
             vDir.Normalize();
             float fDot = vDir.y * vEdge.y + vDir.x * vEdge.x + vDir.z * vEdge.z;
+#ifdef SRO_CLIENT
             if (fDot < 0.0)
+#else
+            // 0x999F54 tests C0, including an unordered dot product.
+            if (!(fDot >= 0.0))
+#endif
             {
                 vUp.x = -0.0f;
                 vUp.y = -1.0f;
