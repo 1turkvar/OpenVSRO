@@ -769,10 +769,6 @@ const __int64 PACKAGE_RESULT_OUT_OF_STOCK = 6351;
 
 const __int64 PACKAGE_RESULT_6352 = 6352;
 
-const DWORD PACKAGE_RESULT_80010002 = 0x80010002;
-
-const DWORD PACKAGE_RESULT_80010003 = 0x80010003;
-
 // The parameters of the kill experience (CParamKeeper IDs).
 const WORD PARAM_EXP_BONUS = 0x100;
 
@@ -1325,7 +1321,7 @@ QUERY_RESULT OnPackageItemBought(CGObjPC* pPC, AQ_Base* pBase)
     const DWORD dwResult = (DWORD)pJob->m_n68;
     // GS-696: even a full set of rows cannot authorize a failed purchase.
     // The shop has already applied payment and stock, so use the failure path.
-    if (dwResult == PACKAGE_RESULT_80010002 || dwResult == PACKAGE_RESULT_80010003)
+    if (pJob->IsPurchaseRejected())
     {
         LogPrintf(0x1000000, "Package purchase failed 0x%08X", dwResult);
         return QUERY_FAILED;

@@ -2224,7 +2224,9 @@ bool AQ_StorageUpdaterForPacakageItem::Execute()
         LogPrintf(0x2000000, "_STRG_ADD_PACKAGEITEM Failed (%d)", 2940);
         return false;
     }
-    if (IsCashItemOperation() != 1)
+    // GS-696: the query completed, but rejected rows must not update rental IDs
+    // or issue follow-up SQL. OnComplete still delivers the result to the player.
+    if (IsPurchaseRejected() || IsCashItemOperation() != 1)
         return true;
 
     CGObjPC* pOwner = m_Update.m_pPC2;
@@ -2307,6 +2309,9 @@ bool AQ_StorageUpdaterForPacakageItem::OnComplete()
         pPC->OnAsyncQueryResult((DWORD)this, TRUE);
         return true;
     }
+    // A disconnected player bypasses the normal purchase result check.
+    if (IsPurchaseRejected())
+        return true;
     const RefPrice& price = m_Update.GetPrice();
     DWORD dwMask = price.dwMask;
     RefPrice::GetCurrencyTypeTable();
