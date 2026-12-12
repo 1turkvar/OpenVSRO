@@ -176,7 +176,7 @@ public:
     DWORD Read(RefShopSlot36Row& r);                        // rewrite helper
     // RefSetItemGroup::Read (0x492b10): Service (BYTE), ID, four strings that are dropped, a BYTE that
     // is skipped, SetMagicMask; for a row in service the ten MagicOptGroupID columns. An unknown
-    // group is reported and kept; a bit of the mask without a group fails the row.
+    // group or a mask bit without a group fails the row.
     int Read(RefSetItemGroup& r);                           // rewrite helper
     // RefCollectionBookTheme::Read (0x499e10): Service (BYTE), ID, four strings, CompleteNum. The
     // Service column is the result.

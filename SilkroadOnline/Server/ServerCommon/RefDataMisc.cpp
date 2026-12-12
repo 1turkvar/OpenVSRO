@@ -96,6 +96,7 @@ int CRefRow::Read(RefSetItemGroup& r)
                 BSMessageBoxPrintf("Error data found : RefMagicOptGroup data is not exist. "
                                    "MagicOptGroupID[%d] is invalid value", dwGroupID);
                 ::BSAssertFail();
+                return 0;
             }
             r.mapMagicOptGroup.insert(std::make_pair(dwBit, dwGroupID));
         }
