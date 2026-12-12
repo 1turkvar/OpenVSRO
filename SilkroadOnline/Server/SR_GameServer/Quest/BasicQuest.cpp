@@ -1234,6 +1234,12 @@ void CBasicQuest::Clear()
     operator delete(m_pCatchMonster);
 }
 
+// x86 SHL uses the low five bits of CL even for a byte destination.
+static BYTE MissionBit(DWORD dwIndex)
+{
+    return (BYTE)(1u << (dwIndex & 31u));
+}
+
 // vf57: the binary leaves the quest in eax.
 int CBasicQuest::SetRewardKey(const sQuestReward* pReward)
 {
@@ -1243,7 +1249,7 @@ int CBasicQuest::SetRewardKey(const sQuestReward* pReward)
         m_byRewardKey = 0;
         do
         {
-            m_byRewardKey |= (BYTE)(1 << (BYTE)pReward->m_adw00[i]);
+            m_byRewardKey |= MissionBit(pReward->m_adw00[i]);
             ++i;
         }
         while (i < m_byRewardIndexCount);
@@ -1253,7 +1259,7 @@ int CBasicQuest::SetRewardKey(const sQuestReward* pReward)
         // without an index list the bits 0 .. m_dw484 - 1 are added (m_byRewardKey is not
         // cleared first)
         for (; i < (int)m_dw484; ++i)
-            m_byRewardKey |= (BYTE)(1 << i);
+            m_byRewardKey |= MissionBit(i);
     }
     return (int)(DWORD_PTR)this;
 }
@@ -1310,8 +1316,8 @@ int CBasicQuest::RaiseEvent(DWORD dwArg1, DWORD dwEvent, DWORD dwKind, DWORD dwP
 }
 
 // vf21 (event 2: the hour changed). Real-time quests use the local hour, the others the game
-// hour. The step 19 -> 20 (kind 1) or 3 -> 4 (kind 2) refills the repeat count. The binary
-// returns nothing.
+// hour. The step 19 -> 20 (kind 1) or 3 -> 4 (kind 2) refills the repeat count. Once ready,
+// both exits leave the hour in eax (0x91FC07 and 0x91FC3E).
 int CBasicQuest::OnEvent02(IGObj* pObj, int nEvent, int nKind, IGObj* pOther)
 {
     if (!m_bReady)
@@ -1322,13 +1328,13 @@ int CBasicQuest::OnEvent02(IGObj* pObj, int nEvent, int nKind, IGObj* pOther)
     else
         nHour = g_pEventGameServer->GetGameHour();
     if (m_pCondition->m_nLastHour == nHour)
-        return 0;
+        return nHour;
     int nKindOfTime = m_pCondition->m_nTimeKind;
     if ((nKindOfTime == 1 && m_pCondition->m_nLastHour == 19 && nHour == 20) ||
         (nKindOfTime == 2 && m_pCondition->m_nLastHour == 3 && nHour == 4))
         m_pCondition->m_nRepeatLeft = m_pCondition->m_nRepeatMax;
     m_pCondition->m_nLastHour = nHour;
-    return 0;
+    return nHour;
 }
 
 // vf85 (pNPC, event, kind, player): a deliver (3) or dialog (6) mission of the NPC the player
@@ -4225,7 +4231,7 @@ static WORD* MissionKillCounter(sBasicQuestData* pData, BYTE byCounter)
 static BYTE MissionSetDone(sQuestMissionHead* pMission, IGObj* pPlayer, sBasicQuestData* pData,
                            BOOL bFlag)
 {
-    BYTE byBit = (BYTE)(1 << pMission->m_by08);
+    BYTE byBit = MissionBit(pMission->m_by08);
     if ((pData->m_byRewardKey & byBit) || !bFlag)
         return 0;
     pData->m_byRewardKey |= byBit;
@@ -4879,7 +4885,7 @@ int CMissionDialog::OnEvent01(MISSION_EVENT_ARGS)
         return 0;
     }
     sQuestMenuContext* pMenu = MenuContext(pPlayer);
-    BYTE byBit = (BYTE)(1 << p->m_by08);
+    BYTE byBit = MissionBit(p->m_by08);
     if (nKind == 0)
     {
         if (byBit & pData->m_byMissionMask)
@@ -4941,7 +4947,7 @@ int CMissionDialog::OnEvent01(MISSION_EVENT_ARGS)
     if (p->m_dw6B)
     {
         pData->m_bStarted = 2;
-        pData->m_byMissionMask &= (BYTE)~(1 << p->m_by08);
+        pData->m_byMissionMask &= (BYTE)~MissionBit(p->m_by08);
         pPlayer->SaveQuestNow(p->m_dw04);
         UpdateContents(p, pPlayer, 0, 0, 0);
     }
@@ -4962,7 +4968,7 @@ BYTE CMissionDialog::CheckMission(sQuestMissionHead* pMission, IGObj* pPlayer, i
     }
     if ((BYTE)nArg == 1)
         return 1;
-    if ((BYTE)(1 << p->m_by08) & pData->m_byMissionMask)
+    if (MissionBit(p->m_by08) & pData->m_byMissionMask)
         return 1;
     return MissionSetDone(p, pPlayer, pData, p->m_dw6B);
 }
@@ -4984,7 +4990,7 @@ BYTE CMissionCatchMonster::CheckMission(sQuestMissionHead* pMission, IGObj* pPla
         return 1;
     }
     WORD wStep = pData->m_w0A;
-    BYTE byBit = (BYTE)(1 << p->m_by08);
+    BYTE byBit = MissionBit(p->m_by08);
     if (wStep == 5)
     {
         // BUG(GS-3694): the masked bit is compared with 1: only the mission of index 0 gets its
@@ -5047,7 +5053,7 @@ BYTE CMissionTalismanCollection::CheckMission(sQuestMissionHead* pMission, IGObj
         BSAssertFail();
         return 1;
     }
-    BYTE byBit = (BYTE)(1 << p->m_by08);
+    BYTE byBit = MissionBit(p->m_by08);
     if (pPlayer->IsAccomplishedCollectionBook_Theme2((DWORD)(DWORD_PTR)p->m_pszThemeCodeName) &&
         !(pData->m_byRewardKey & byBit) && p->m_dw1D)
     {
