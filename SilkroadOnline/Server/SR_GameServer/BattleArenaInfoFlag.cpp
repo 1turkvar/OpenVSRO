@@ -2126,8 +2126,7 @@ int CBattleArenaManager::RequestRegistration(CMsg* pMsg, DWORD dwJID, BYTE byKin
         pMsg->SkipRemaining();
         return 0;
     }
-    // BUG(GS-3395): byKind comes from the client and is not checked against the 4 entries.
-    if (!((const DWORD*)((const BYTE*)this + FIELD_OFFSET(CBattleArenaManager, m_adwD0)))[byKind])
+    if (byKind >= 4 || !m_adwD0[byKind])
     {
         CBattleArenaInfo::SendNotify(pPC, 4);
         pMsg->SkipRemaining();

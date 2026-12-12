@@ -1825,33 +1825,34 @@ void CGuild::WriteToMsg(CMsg* pMsg, BYTE bFlag)
         m_vecCandidate.at(i)->WriteInfo(pMsg);
 }
 
-// CGuild::vf08 (0x5C38A0): the hostile count (low byte of the map size), then per hostile entry
-// the war (CInstanceGuildWar::WriteToMsg with the seconds until its end: 0x7FFFFFFF when all six
-// fields of the end time are 0, negative values as 0) and the other guild's name. An unknown
-// other guild gives a DWORD 0 instead of both. The name string is reused between the entries.
+// CGuild::vf08 (0x5C38A0). A war entry requires both the record and the guild name.
 void CGuild::WriteHostileWars(CMsg* pMsg)
 {
-    BYTE byCount = (BYTE)m_mapHostile.size();
+    typedef std::pair<CInstanceGuildWar*, CGuild*> WarEntry;
+    std::vector<WarEntry> wars;
+    for (GuildHostileMap::iterator it = m_mapHostile.begin(); it != m_mapHostile.end() && wars.size() < 255; ++it)
+    {
+        CInstanceGuildWar* pWar = it->second.pWar;
+        if (!pWar)
+            continue;
+        DWORD dwOtherID = pWar->Guild[0];
+        if (dwOtherID == ((CGuildCommon*)this)->GetID())
+            dwOtherID = pWar->Guild[1];
+        CGuild* pOther = GetSingleton_CGuildManager()->FindGuild(dwOtherID);
+        if (pOther)
+            wars.push_back(WarEntry(pWar, pOther));
+    }
+    BYTE byCount = (BYTE)wars.size();
     pMsg->WriteBytes(&byCount, 1);
     std::string strName;
     DWORD dwPackedNow = 0;
     PackedDateTime_GetLocal(&dwPackedNow);
     CDateTime dtNow = PackedDateTime_ToDateTime(dwPackedNow);
 
-    for (GuildHostileMap::iterator it = m_mapHostile.begin(); it != m_mapHostile.end(); ++it)
+    for (size_t i = 0; i < wars.size(); ++i)
     {
-        CInstanceGuildWar* pWar = it->second.pWar;
-        DWORD dwOtherID = pWar->Guild[0];
-        if (dwOtherID == ((CGuildCommon*)this)->GetID())
-            dwOtherID = pWar->Guild[1];
-        CGuild* pOther = GetSingleton_CGuildManager()->FindGuild(dwOtherID);
-        if (!pOther)
-        {
-            // BUG(GS-2590): only a DWORD 0 stands for the entry; the count includes it.
-            DWORD dwZero = 0;
-            pMsg->WriteBytes(&dwZero, 4);
-            continue;
-        }
+        CInstanceGuildWar* pWar = wars[i].first;
+        CGuild* pOther = wars[i].second;
         pOther->GetName(strName);
         const TIMESTAMP_STRUCT& tEnd = pWar->WarEndTime;
         int nSecondsLeft;

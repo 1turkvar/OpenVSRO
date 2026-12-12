@@ -4688,7 +4688,7 @@ void CSiegeFortress::OnQuerySucceeded(AQ_Siege* pJob)
             return;
         }
         CGObjPC* pPC = pJob->GetPlayer();
-        if (pPC)
+        if (pPC && (pJob->m_nValue == 21 || pJob->m_nValue == 12))
         {
             CMsg* pMsg = pPC->AllocMsgForPeer(MSG_SIEGE_ANSWER);
             BYTE byResult = 1;
@@ -4719,11 +4719,6 @@ void CSiegeFortress::OnQuerySucceeded(AQ_Siege* pJob)
                 DWORD dwCharID = (DWORD)pPC->GetID64();
                 GetSingleton_CLogBuilder()->LogSiegeFortress(
                     GetFortressID(), pStruct->GetCodeName(), 7, dwCharID, 0, 0);
-            }
-            else
-            {
-                // BUG(GS-3372): another value is asserted and the empty packet is sent anyway.
-                BSAssertFail();
             }
             pPC->SendMsgToPeer(pMsg);
         }

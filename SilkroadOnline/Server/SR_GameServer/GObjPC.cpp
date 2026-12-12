@@ -2834,14 +2834,14 @@ int CGObjPC::OnTownGuardCreated()
             {
                 CMsg* pBuffMsg = AllocMsgForPeer(0xB483);
                 BYTE abHead[2];
+                if (nCount > 255)
+                    nCount = 255;
                 abHead[1] = (BYTE)nCount;
                 abHead[0] = 1;
                 pBuffMsg->WriteBytes(&abHead[0], 1);
                 pBuffMsg->WriteBytes(&abHead[1], 1);
                 int nWritten = 0;
-                // BUG(GS-671): the loop runs while the index is <= the size (at() throws
-                // out_of_range when the count is not reached inside the vector).
-                for (DWORD i = 0;; )
+                for (DWORD i = 1; i < pMember->m_vecBuff.size(); ++i)
                 {
                     TrainingCampMemberBuffData* pBuff = pMember->m_vecBuff.at(i);
                     CInstanceTrainingCampBuffStatus* pBuffRec = pBuff->m_pRecord;
@@ -2863,9 +2863,6 @@ int CGObjPC::OnTownGuardCreated()
                         if (nCount == ++nWritten)
                             break;
                     }
-                    ++i;
-                    if (i > (DWORD)pMember->m_vecBuff.size())
-                        break;
                 }
                 SendMsgToPeer(pBuffMsg);
             }
@@ -11552,10 +11549,9 @@ void CGObjPC::OnTeleportRequest(CMsg* pMsg)
                         {
                             request.Param.m_vecParam.push_back(GetJID());
                         }
-                        // BUG(GS-734): a refused instance world is answered with the error 1.
                         if (GetSingleton_CGameWorldMgr()->CreateInstanceWorld(
                                 this, (const DWORD*)&request, &request.Param) != 1)
-                            SendTeleportError(this, pMsg, wResult);
+                            SendTeleportError(this, pMsg, TELEPORT_ERROR_WORLD_REFUSED);
                         return;
                     }
                 }
