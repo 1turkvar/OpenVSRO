@@ -314,6 +314,8 @@ void CServerEventMgr::ProcessDelayJobs()
         }
         if (!pJob->IsDue(now))
             return;
+        // Remove before execution can enqueue another job or Release resets this one.
+        m_heapDelayJob.pop();
         if (!pJob->Execute())
         {
             LogPrintf(0x2000001, "Failed to Processing DelayJob[%d]. ServerEventID[%d]",
@@ -321,7 +323,6 @@ void CServerEventMgr::ProcessDelayJobs()
             BSAssertFail();
         }
         pJob->Release();
-        m_heapDelayJob.pop();
     }
 }
 
