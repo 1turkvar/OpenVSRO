@@ -1,26 +1,10 @@
 #include "EngineCommon/EngineMath.h"
 
-// Only this translation unit needs the SDK macros. No D3DX functions are linked.
-#include "../../ThirdParty/DirectX/DX90/Include/d3dx9.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "BSLib/BSDebug.h"
-
-namespace EngineAngle
-{
-    // TestIn SR_GameServer 0xB45C20, 0xB45C18 and 0xB460E0.
-    const double Pi = D3DX_PI;
-    const double TwoPi = 2.0 * D3DX_PI;
-    const double HalfPi = D3DX_PI / 2.0;
-    const double QuarterPi = D3DX_PI / 4.0;
-    const float PiOver6 = D3DX_PI / 6.0f;
-    const float PiOver12 = D3DX_PI / 12.0f;
-    const double RadiansPerDegree = D3DXToRadian(1.0f);  // 0xB45E00
-    // 0xB45C38. D3DXToDegree(1.0f) rounds one float step lower.
-    const double DegreesPerRadian = 57.29578f;
-}
 
 // One edge test of NavTriangle::IntersectSegment: the side of pPoint against the edge pFrom - pTo
 // (the cross product of the normal and the edge, dotted with pPoint - pFrom; the floats are
