@@ -1290,9 +1290,9 @@ inline int TombKill(CBasicQuest* pQuest, IGObj* pPlayer, int nEvent, int nKind, 
 // else once a game day (the BYTE m_by09 against the WORD of the day) the page 20; with a
 // reward the reward window (page 3) or the fail text; status 2 the reward window. Kind 2:
 // status 4 page 1 accepts with two free slots (the key and the use item given, the accept
-// page (t.pszAcceptAnswer), the game day); else by page. eax: the call results; the paths the
-// binary leaves without a call return 0. C131 CQNO_EU_EASTEU_21 (bMissionAccept /
-// bPayDeletesKey): the void slot's paths return 0 or the last call's result here.
+// page (t.pszAcceptAnswer), the game day); else by page. The three vf22 handlers preserve
+// the status, kind and page results on early exits. EASTEU_21 uses mission acceptance
+// and removes the key after payment.
 inline int TombTalk(CBasicQuest* pQuest, IGObj* pNPC, int nKind, IGObj* pPlayer,
                     const sTombQuestTexts& t)
 {
@@ -1353,8 +1353,9 @@ inline int TombTalk(CBasicQuest* pQuest, IGObj* pNPC, int nKind, IGObj* pPlayer,
             return ShowMenu(pPlayer, dwID, pQuest->m_pszTalkFail, &pQuest->m_apszAnswer[0], 1,
                             dwHandler);
         }
-        if (pPlayer->GetQuestStatus(dwID) != 2)
-            return 0;
+        BYTE byStatus = pPlayer->GetQuestStatus(dwID);
+        if (byStatus != 2)
+            return byStatus;
         pMenu->m_dwPage = 3;
         return pPlayer->ShowRewardWindow(dwID, 4, (DWORD)(DWORD_PTR)pQuest->m_pszTalkReward,
                                          dwHandler);
@@ -1362,13 +1363,13 @@ inline int TombTalk(CBasicQuest* pQuest, IGObj* pNPC, int nKind, IGObj* pPlayer,
     if (nKind == 1)
         return pQuest->UpdateSpots(pPlayer, pNPC);
     if (nKind != 2)
-        return 0;
+        return (int)((DWORD)nKind - 2);
     if (pPlayer->GetQuestStatus(dwID) == 4)
     {
         if (pMenu->m_dwPage != 1)
         {
             if (pMenu->m_dwPage != 2)
-                return 0;
+                return (int)(pMenu->m_dwPage - 2);
             pPlayer->TerminateMenu();
             return pQuest->UpdateSpots(pPlayer, pNPC);
         }
@@ -1382,7 +1383,7 @@ inline int TombTalk(CBasicQuest* pQuest, IGObj* pNPC, int nKind, IGObj* pPlayer,
             BYTE byKinds = pQuest->GetMissionKinds(pPlayer);
             if ((byKinds & 2) &&
                 pQuest->GiveMissionItems(pPlayer, (IGObj*)(DWORD_PTR)dwHandler, byKinds) == 2)
-                return 0;
+                return 2;
         }
         else
         {
@@ -1398,8 +1399,9 @@ inline int TombTalk(CBasicQuest* pQuest, IGObj* pNPC, int nKind, IGObj* pPlayer,
                 return g_pEventGameServer->Log(0x2000000, "Failed to add item to player [JID: %d]",
                                                pPlayer->GetJID());
         }
-        if (pPlayer->PrepareQuestData(dwID, 0, 0) != 1)
-            return 0;
+        int nPrepared = pPlayer->PrepareQuestData(dwID, 0, 0);
+        if (nPrepared != 1)
+            return nPrepared;
         pQuest->StartQuest(pPlayer);
         if (t.pszAcceptAnswer)
         {

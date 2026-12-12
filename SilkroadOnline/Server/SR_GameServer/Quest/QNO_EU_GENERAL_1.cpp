@@ -165,21 +165,22 @@ int CQNO_EU_GENERAL_1::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* 
             pData->m_w0C = wDay;
             return pPlayer->SaveQuestNow(m_dwID);
         }
-        if (pPlayer->GetQuestStatus(m_dwID) != 2)
-            return 0;
+        BYTE byStatus = pPlayer->GetQuestStatus(m_dwID);
+        if (byStatus != 2)
+            return byStatus;
         pMenu->m_dwPage = 3;
         return pPlayer->ShowRewardWindow(m_dwID, 4, (DWORD)(DWORD_PTR)m_pszTalkReward, dwHandler);
     }
     if (nKind == 1)
         return UpdateSpots(pPlayer, pNPC);
     if (nKind != 2)
-        return 0;
+        return (int)((DWORD)nKind - 2);
     if (pPlayer->GetQuestStatus(m_dwID) == 4)
     {
         if (pMenu->m_dwPage != 1)
         {
             if (pMenu->m_dwPage != 2)
-                return 0;
+                return (int)(pMenu->m_dwPage - 2);
             pPlayer->TerminateMenu();
             return UpdateSpots(pPlayer, pNPC);
         }
@@ -190,9 +191,10 @@ int CQNO_EU_GENERAL_1::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* 
                                          dwHandler);
         BYTE byKinds = GetMissionKinds(pPlayer);
         if ((byKinds & 8) && GiveMissionItems(pPlayer, (IGObj*)(DWORD_PTR)dwHandler, byKinds) == 2)
-            return 0;
-        if (pPlayer->PrepareQuestData(m_dwID, 0, 0) != 1)
-            return 0;
+            return 2;
+        int nPrepared = pPlayer->PrepareQuestData(m_dwID, 0, 0);
+        if (nPrepared != 1)
+            return nPrepared;
         StartQuest(pPlayer);
         QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkAccept, &m_apszAnswer[0], 1, dwHandler);
         sBasicQuestData* pNewData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
@@ -225,10 +227,9 @@ int CQNO_EU_GENERAL_1::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* 
         if (!QuestScript::InquireItem(pPlayer, s_pszGeneral1Item, 2, (DWORD)-1))
         {
             // The menu stays.
-            g_pEventGameServer->Log(0x2000000,
-                                    "fail pay quest. because don`t have Catch Mob : %s[%d] - >%s",
-                                    m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
-            return 0;
+            return g_pEventGameServer->Log(0x2000000,
+                                           "fail pay quest. because don`t have Catch Mob : %s[%d] - >%s",
+                                           m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
         }
         pPayData->m_byPayStep = 1;
         pPlayer->SaveQuestNow(m_dwID);
