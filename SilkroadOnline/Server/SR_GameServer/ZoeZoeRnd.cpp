@@ -3550,10 +3550,9 @@ void Skill::sSkillActorData::HitTargets(CGObjChar* pCaster,
             pHit->byBlockRate =
                 (BYTE)(int)(dBlockRate / (pCasterObj->GetParam(56) / 100.0 + 1.0));
         }
-        // BUG(GS-1334): the attack rate is lowered by every target's parameter 57 in turn; the
-        // later targets of an area attack get the rate the earlier ones left.
-        double dAttackRate = (double)byAttackRate;
-        byAttackRate = (BYTE)(int)(dAttackRate / (pTargetObj->GetParam(57) / 100.0 + 1.0));
+        // Apply this target's modifier once, without changing the caster rate for later hits.
+        BYTE byTargetRate = (BYTE)(int)((double)byAttackRate /
+                                         (pTargetObj->GetParam(57) / 100.0 + 1.0));
 
         // 'tcmd': the target loses MP ([0], plus [1] percent less of its maximum MP).
         const DWORD* pTcmd = pSkill->ParamValueAt(SKILLPTR_tcmd);
@@ -3613,7 +3612,7 @@ void Skill::sSkillActorData::HitTargets(CGObjChar* pCaster,
             // The flags: 1 normal / 2 critical (the caster's roll on the attack rate), 4 the
             // caster's body mode 1, 8 the target block's flag 0x10, 0x20 a player's roll on its
             // parameter 188 against a non-player.
-            if (bNoAttack || !pCaster->m_SkillBlock.Roll(byAttackRate,
+            if (bNoAttack || !pCaster->m_SkillBlock.Roll(byTargetRate,
                                                          HitRollFlags(0x43, pSkill)))
                 pSingle->byFlags = 1;
             else
