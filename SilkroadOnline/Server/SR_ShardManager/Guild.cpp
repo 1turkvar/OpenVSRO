@@ -430,6 +430,15 @@ WORD CGuild::LevelUp()
     return GUILD_OK;
 }
 
+// BuildUpdate clears the group before the SQL call has succeeded.
+static void RestoreDirtyGroup(CDBRecord* pRecord, int nGroup, BOOL wasDirty)
+{
+    if (wasDirty)
+        pRecord->m_qwDirty |= (unsigned __int64)1 << nGroup;
+    else
+        pRecord->ClearDirty(nGroup);
+}
+
 WORD CGuild::UpdateNotice(const std::string& strTitle, const std::string& strNotice)
 {
     if (!m_pRecord)
@@ -438,10 +447,18 @@ WORD CGuild::UpdateNotice(const std::string& strTitle, const std::string& strNot
         return GUILD_ERR_NOTICE_TITLE;
     if (!strNotice.size() || strNotice.size() > 0x800)
         return GUILD_ERR_NOTICE_BODY;
+    const BOOL wasDirty = m_pRecord->IsDirty(5);
+    std::string oldTitle(m_pRecord->MasterCommentTitle);
+    std::string oldNotice(m_pRecord->MasterComment);
     m_pRecord->SetColumn(&InstanceGuildData::MasterCommentTitle, strTitle);
     m_pRecord->SetColumn(&InstanceGuildData::MasterComment, strNotice);
     if (ExecRecordUpdate(m_pRecord, 5) != 1)
+    {
+        m_pRecord->MasterCommentTitle.swap(oldTitle);
+        m_pRecord->MasterComment.swap(oldNotice);
+        RestoreDirtyGroup(m_pRecord, 5, wasDirty);
         return GUILD_ERR_FAILED;
+    }
     return GUILD_OK;
 }
 
@@ -713,9 +730,17 @@ WORD CGuild::DBUpdateMember(DWORD dwCharID, const std::string& strNickname)
     if (!g_pShardDB->GetTable(SHARD_DB_TABLE_GUILDMEMBER))
         return GUILD_ERR_FAILED;
     GuildMember* pMember = it->second;
+    if (!pMember || !pMember->m_pRecord)
+        return GUILD_ERR_FAILED;
+    const BOOL wasDirty = pMember->m_pRecord->IsDirty(9);
+    std::string oldNickname(pMember->m_pRecord->Nickname);
     pMember->SetNickname(strNickname);
     if (ExecRecordUpdate(pMember->m_pRecord, 9) != 1)
+    {
+        pMember->m_pRecord->Nickname.swap(oldNickname);
+        RestoreDirtyGroup(pMember->m_pRecord, 9, wasDirty);
         return GUILD_ERR_FAILED;
+    }
     return GUILD_OK;
 }
 
