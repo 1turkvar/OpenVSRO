@@ -173,8 +173,7 @@ int CQNO_RM_MEETROC_6::DropAndResetMeetroc2(IGObj* pPlayer, BOOL* pbFound)
     if (!pData2)
     {
         *pbFound = FALSE;
-        BSAssertFail();
-        return 0;
+        return BSAssertFail();
     }
     *pbFound = TRUE;
     pData2->m_w0C = 0;
