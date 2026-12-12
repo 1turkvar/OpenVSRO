@@ -890,7 +890,7 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
         sGameWorldCreateParam param;
         param.m_dw0 = GetJID();
         param.m_b12 = 1;
-        *(DWORD*)&param.m_b4 = 2;
+        param.m_b4 = 2;
         DWORD dwKey = GameWorld_MakeKey(wWorld, wInstance);
         WORD wResult;
         if (!wInstance)
