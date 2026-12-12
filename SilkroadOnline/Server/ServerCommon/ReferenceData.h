@@ -1465,7 +1465,7 @@ public:
     DWORD                   m_adw00[36];         // +0   the first 23 are 8
     DropGoldMap             m_mapDropGold;       // +90  slot 0x28, by level
     DropOptLevelSelMap      m_mapDropOptLevelSel; // +9C  slot 0x29
-    std::map<int, int>      m_mapLevelBand;      // +A8  level -> band (42 entries)
+    std::map<DWORD, int>    m_mapLevelBand;      // +A8  level -> band (42 entries)
     DropClassSelMap         m_amapDropClassSel[REF_DROP_CLASS_SEL_COUNT]; // +B4  slots 0x2A..0x33
     RefDropClassSlot        m_aDropClass[REF_DROP_CLASS_SLOT_COUNT]; // +138  slot 0x34
     std::vector<RefMagicOptGroupByName*> m_vecMagicOptGroup; // +5B0  slot 7

@@ -228,10 +228,11 @@ int RefMagicOptTables::PickDropClass(int nSel, DWORD dwKey, float fRate, DWORD d
     float fDiff = (float)(fRate - 1.0);
     fDiff = (float)fabs(fDiff);
     DWORD dwValue;
-    if (fDiff <= 0.000001f)
-        dwValue = dwDraw;
-    else
+    // 0x724579: an unordered rate also keeps the unscaled draw.
+    if (fDiff > 0.000001f)
         dwValue = (DWORD)(__int64)((double)(int)dwDraw / fRate);
+    else
+        dwValue = dwDraw;
     RefDropClassSel::const_iterator it = pSel->lower_bound(dwValue);  // STL_tree_LowerBound_26
     if (it == pSel->end())
         return -1;
@@ -761,7 +762,7 @@ CInstanceItem* CRefDropData::CreateEquipItem(CDBTable* pItemTable, RefMagicOptTa
                                              const RefObjCommon** ppRef)
 {
     *ppRef = NULL;
-    std::map<int, int>::const_iterator itBand = pTables->m_mapLevelBand.lower_bound((int)dwLevel);
+    std::map<DWORD, int>::const_iterator itBand = pTables->m_mapLevelBand.lower_bound(dwLevel);
     if (itBand == pTables->m_mapLevelBand.end())
         return NULL;
     const RefDropItemAssign* pAssign =
@@ -1447,7 +1448,7 @@ int ItemVariance_InitStats(const ITEM_OPTION_BLOCK* pBlock, CInstanceItem* pItem
         ItemVariance_SetVariance(pItem, pBlock->nVariance);
         float fLow = pRef->Dur.L;
         float fScale = ItemVariance_ScaleRange((BYTE)(pItem->Variance & 0x1F), &pRef->Dur);
-        ItemVariance_SetDurability(pRef, pItem, (DWORD)(__int64)(fScale + fLow));
+        ItemVariance_SetDurability(pRef, pItem, (DWORD)(__int64)((double)fScale + fLow));
         return 1;
     }
     if (byFlags & 8)
@@ -1461,8 +1462,8 @@ int ItemVariance_InitStats(const ITEM_OPTION_BLOCK* pBlock, CInstanceItem* pItem
     for (int i = 0; i < nStats; ++i)
         ItemVariance_SetVariance(pItem, pItem->Variance | ((__int64)(anStat[i] & 0x1F) << (5 * i)));
     float fLow = pRef->Dur.L;
-    ItemVariance_SetData(pItem, (int)(__int64)(ItemVariance_ScaleRange((BYTE)anStat[0],
-                                                                       &pRef->Dur) + fLow));
+    float fScale = ItemVariance_ScaleRange((BYTE)anStat[0], &pRef->Dur);
+    ItemVariance_SetData(pItem, (int)(__int64)((double)fScale + fLow));
     return 1;
 }
 
@@ -1500,7 +1501,7 @@ void ItemVariance_SetDurability(const RefObjItem* pRef, CInstanceItem* pItem,
         dwValue = (DWORD)(__int64)fMin;
     }
     ItemVariance_SetData(pItem, (int)dwValue);
-    int nStat = (int)(((double)(unsigned int)pItem->Data - fMin) / (fMax - fMin) * 31.0);
+    int nStat = (int)(((double)(unsigned int)pItem->Data - fMin) / ((double)fMax - fMin) * 31.0);
     WORD wTypeID = pRef->TypeID;
     if (TypeID_IsArmor(&wTypeID))
     {
@@ -1576,9 +1577,11 @@ int ItemOptionBlock_CheckNoVariance(const ITEM_OPTION_BLOCK* pBlock)
 float ItemVariance_ScaleRange(BYTE byStat, const RefObjItemRange* pRange)
 {
     float fScale = (float)((double)byStat / 31.0);
-    if (pRange->L > (double)pRange->U)
+    if (!(pRange->L <= pRange->U))
         BSAssertFail();
-    return (float)((double)(unsigned int)(__int64)(pRange->U - pRange->L) * fScale);
+    // 0x728EFB: truncate the difference before any rounding to float.
+    DWORD dwWidth = (DWORD)(__int64)((double)pRange->U - pRange->L);
+    return (float)((double)dwWidth * fScale);
 }
 
 // sub_729280 (sub_7286C0, sub_7289E0, sub_728D50): the smallest of three rand() / 32767 draws
