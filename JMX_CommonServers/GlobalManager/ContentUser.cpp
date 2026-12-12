@@ -620,7 +620,8 @@ int ContentUser_LoadFranchiseIPs()
     pTrigger->m_pfnTrigger2 = &CContentUserManager::OnFranchiseIPRow;
     query.m_pTrigger = pTrigger;
     query.m_nSession = 1;
-    if (query.ExecuteFormat("select ip, capacity from SK_gamebang_ip") < 0)
+    strcpy_s(query.m_szQuery, sizeof(query.m_szQuery), "select ip, capacity from SK_gamebang_ip");
+    if (query.ExecuteSingleSelect() < 0)
     {
         delete query.m_pTrigger;
         return -1;
