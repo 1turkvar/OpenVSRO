@@ -267,6 +267,7 @@ public:
     WORD DBEndGuildWar(DWORD dwWinnerGuildID, DWORD dwWarID);
     // CGuildManager::DBAddGPHistory (0x43c5d0): _AddGPHistory, the new row to the front.
     WORD DBAddGPHistory(DWORD dwGuildID, DWORD dwJID, int nGP, BYTE bReason);
+    WORD AddGPHistoryForCharacter(CGuild* pGuild, DWORD dwCharID, int nGP, BYTE bReason);
     // CGuildManager::DBDeleteGPHistory (0x43c910): the number of rows deleted (and popped).
     static BYTE DBDeleteGPHistory(CGuild* pGuild);
 

@@ -390,17 +390,22 @@ WORD CGuild::LevelUp()
     if (!m_pRecord)
         return GUILD_ERR_NO_RECORD;
     BYTE bLevel = m_pRecord->Lvl;
-    if (bLevel == 5)
+    if (bLevel >= 5)
         return GUILD_ERR_MAX_LEVEL;
     if (bLevel < 1)
         return GUILD_ERR_FAILED;
     int nCost = g_anGuildLevelUpGP[bLevel];
     if (m_pRecord->GatheredSP < nCost)
         return GUILD_ERR_NOT_ENOUGH_GP;
+    const int nPreviousSP = m_pRecord->GatheredSP;
     m_pRecord->SetColumn(&InstanceGuildData::Lvl, (BYTE)(bLevel + 1));
     m_pRecord->SetColumn(&InstanceGuildData::GatheredSP, m_pRecord->GatheredSP - nCost);
     if (ExecRecordUpdate(m_pRecord, -1) != 1)
+    {
+        m_pRecord->SetColumn(&InstanceGuildData::Lvl, bLevel);
+        m_pRecord->SetColumn(&InstanceGuildData::GatheredSP, nPreviousSP);
         return GUILD_ERR_FAILED;
+    }
     return GUILD_OK;
 }
 
@@ -1038,7 +1043,12 @@ void CGuildManager::OnLevelUpGuild(CMsg* pMsg)
         SendAckResult(dwSessionID, dwRequestID, GUILD_ERR_GUILD_NOT_FOUND);
         return;
     }
-    int nCost = g_anGuildLevelUpGP[pGuild->GetLevel()];
+    if (!pGuild->m_pRecord)
+    {
+        SendAckResult(dwSessionID, dwRequestID, GUILD_ERR_NO_RECORD);
+        return;
+    }
+    const BYTE bOldLevel = pGuild->GetLevel();
     WORD wResult = pGuild->LevelUp();
     if (wResult != GUILD_OK)
     {
@@ -1046,31 +1056,15 @@ void CGuildManager::OnLevelUpGuild(CMsg* pMsg)
         return;
     }
     SendLevelUpResult(dwGuildID, pGuild->GetLevel(), pGuild->m_pRecord->GatheredSP);
-    // BUG(SM-200): without a master record or with the master offline the guild has levelled
-    // up (and was told so), but the GP history is skipped and the requester gets error 1.
-    CInstanceGuildMember* pMaster = pGuild->m_pMasterRecord;
-    CUser* pUser = NULL;
-    if (pMaster)
-    {
-        if (!g_pClientManager)
-            BSAssertFail();
-        pUser = g_pClientManager->FindUserByCharName(pMaster->CharName);
-    }
-    if (!pUser)
-    {
-        BSAssertFail();
-        CMsg* pAck = AllocAck(dwRequestID);
-        BYTE bResult = 2;
-        pAck->WriteBytes(&bResult, 1);
-        pAck->WriteBytes(&wResult, 2);
-        SendAck(dwSessionID, pAck);
-        return;
-    }
-    if (DBAddGPHistory(dwGuildID, pUser->GetJID(), nCost, 5) == GUILD_OK)
+    // SM-200: the stored master character ID also works when the master is offline.
+    // The level change has committed, so a missing history row cannot undo its result.
+    if (pGuild->m_pMasterRecord &&
+        AddGPHistoryForCharacter(pGuild, pGuild->m_pMasterRecord->CharID,
+                                 g_anGuildLevelUpGP[bOldLevel], 5) == GUILD_OK)
         SendGuildInfo53(dwGuildID);
     else
-        BSAssertFail();
-    if ((BYTE)pGuild->m_listGPHistory.size() > 100)
+        LogPrintf(0x2000001, "Failed to record level-up GP history for guild %d", dwGuildID);
+    if (pGuild->m_listGPHistory.size() > 100)
     {
         BYTE bCount = DBDeleteGPHistory(pGuild);
         if (bCount)
@@ -1796,14 +1790,16 @@ WORD CGuildManager::DBBeginGuildWar(DWORD dwGuildID1, DWORD dwGuildID2,
     *ppWar = NULL;
     CGuild* pGuild1 = FindGuildT(dwGuildID1);
     CGuild* pGuild2 = FindGuildT(dwGuildID2);
-    if (!pGuild1 || !pGuild2)
+    if (!pGuild1 || !pGuild2 || !pGuild1->m_pMasterRecord || !pGuild2->m_pMasterRecord)
         return GUILD_ERR_FAILED;
     if (pGuild1->FindHostileEntry(pGuild2->GetID()))
         return 0x4C3A;
     if (pGuild2->FindHostileEntry(pGuild1->GetID()))
         return 0x4C3A;
     CDBTable* pTable = GetSingleton_CShardDB()->GetTable(SHARD_DB_TABLE_GUILDWAR);
-    CInstanceGuildWar* pWar = static_cast<CInstanceGuildWar*>(pTable->CreateRecord());
+    CInstanceGuildWar* pWar = pTable ? static_cast<CInstanceGuildWar*>(pTable->CreateRecord()) : NULL;
+    if (!pWar)
+        return GUILD_ERR_FAILED;
     pWar->Update(dwGuildID1, request, dwGuildID2);
     DWORD dwMaster2 = pGuild2->m_pMasterRecord->CharID;
     DWORD dwMaster1 = pGuild1->m_pMasterRecord->CharID;
@@ -1828,6 +1824,7 @@ WORD CGuildManager::DBBeginGuildWar(DWORD dwGuildID1, DWORD dwGuildID2,
     }
     if (hr)
     {
+        pTable->FreeRecord(pWar);
         BSAssertFail();
         return GUILD_ERR_FAILED;
     }
@@ -2007,10 +2004,15 @@ WORD CGuildManager::DBAddGPHistory(DWORD dwGuildID, DWORD dwJID, int nGP, BYTE b
         BSAssertFail();
         return GUILD_ERR_MEMBER_NOT_FOUND;
     }
+    return AddGPHistoryForCharacter(pGuild, pUser->GetCharID(), nGP, bReason);
+}
+
+WORD CGuildManager::AddGPHistoryForCharacter(CGuild* pGuild, DWORD dwCharID, int nGP, BYTE bReason)
+{
     char szSql[0xC00];
     memset(szSql, 0, sizeof(szSql));
     if (StringCchPrintfA(szSql, 0xC00, "{CALL _AddGPHistory ( ?, ?, %d, %d, %d, %d )}",
-                         dwGuildID, pUser->GetCharID(), nGP, bReason))
+                         pGuild->GetID(), dwCharID, nGP, bReason))
     {
         BSAssertFail();
         return 0x4C08;
@@ -2081,7 +2083,7 @@ BYTE CGuildManager::DBDeleteGPHistory(CGuild* pGuild)
     int nResult = 0;
     if (!ExecProcedure(szSql, &nResult))
         return 0;
-    if (nResult >= -1001 && nResult <= -1000)
+    if (nResult < 0 || nResult > 0xFF)
     {
         BSAssertFail();
         return 0;
@@ -2276,15 +2278,14 @@ void CGuildManager::OnGuildWarBegin(CMsg* pMsg)
     GuildWarRequest_ReadFromMsg(request, pMsg);
     CInstanceGuildWar* pWar = NULL;
     WORD wResult = DBBeginGuildWar(dwGuildID1, dwGuildID2, request, &pWar);
-    // BUG(SM-203): "already at war" (0x4C0C) is answered as a success (with an empty 0x38F5
-    // subtype 25 skipped by the assert), every other failure gets no answer at all.
-    if (wResult != GUILD_OK && wResult != 0x4C0C)
+    if (wResult != GUILD_OK || !pWar)
     {
+        if (wResult == GUILD_OK)
+            wResult = GUILD_ERR_FAILED;
         LogPrintf(0x2000001, "failed to begin guild war!!! [error_code: %d]", wResult);
+        SendAckResult(dwSessionID, dwRequestID, wResult);
         return;
     }
-    if (!pWar)
-        BSAssertFail();
     SendGuildWarBegun(pWar);
     SendAckResult(dwSessionID, dwRequestID, GUILD_OK);
 }

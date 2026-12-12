@@ -97,13 +97,11 @@ BOOL CGuildCommon::Initialize(CInstanceGuild* pRecord)
         BSAssertFail();
         return FALSE;
     }
-    // BUG(SM-202): the result is zero-extended from its low byte before it is compared with
-    // -3 and -1, so neither failure is ever logged or stops the load.
-    int nResult = (BYTE)llValue;
+    int nResult = (int)llValue;
     if (nResult == -3)
     {
         LogPrintf(0x2000001, "Failed to delete gp history. Unknown DB Error[%d]. GuildID[%d]",
-                  nExec, m_pRecord->ID);
+                  nResult, m_pRecord->ID);
         BSAssertFail();
         return FALSE;
     }
