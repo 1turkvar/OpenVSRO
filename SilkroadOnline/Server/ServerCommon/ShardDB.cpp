@@ -888,9 +888,16 @@ int CPackageItem::Initialize(CShopApp* pOwner, const RefPackageItem* pRef)
 // and gives NULL for a short vector).
 void CPackageItem::Clear()
 {
-    CDBObjectList_DetachAndClear(&m_listRecord, GetSingleton_CShardDB()->GetTable(4));
-    if (m_pRecord18)
-        GetSingleton_CShardDB()->GetTable(0x23)->FreeRecord(m_pRecord18);   // sub_972210
+    // Static shop teardown can follow destruction of the instance tables.
+    if (g_pShardDB)
+    {
+        const std::vector<CDBTable*>& tables = g_pShardDB->GetInstanceTables();
+        if (!m_listRecord.empty() && tables.size() > 4 && tables[4])
+            CDBObjectList_DetachAndClear(&m_listRecord, tables[4]);
+        if (m_pRecord18 && tables.size() > 0x23 && tables[0x23])
+            tables[0x23]->FreeRecord(m_pRecord18);
+    }
+    m_listRecord.clear();
     m_pRecord18 = NULL;
     m_pStockPeriod = NULL;
 }

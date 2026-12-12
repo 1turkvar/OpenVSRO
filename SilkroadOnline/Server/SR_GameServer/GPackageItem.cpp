@@ -379,12 +379,11 @@ CGItem* CGPackageItem::GetFirstItem() const
 // ---------------------------------------------------------------------------------------------
 // CShopAppGroup (ServerCommon\ShopApp.h; its destructor lies in this file's range)
 
-// CShopAppGroup::dtor (0x616880, chunk 94): the stock quantity map is emptied in the body (the
-// inlined clear), then the members: the two maps and the vector's buffer (the shop
-// applications are not freed).
+// CShopAppGroup::dtor (0x616880). Build creates one shop for each reference row.
 CShopAppGroup::~CShopAppGroup()
 {
-    m_mapStockQuantity.clear();
+    for (std::vector<CShopApp*>::iterator it = m_vecShopApp.begin(); it != m_vecShopApp.end(); ++it)
+        delete *it;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -544,7 +543,7 @@ CGObjNPCNPC* CGShop::GetNPC() const
 CGPackageItem* CGShop::GetPackageItem(WORD wTab, BYTE bySlot)
 {
     ShopGoods* pGoods = m_pGoods;
-    if (pGoods->empty() || wTab >= (WORD)pGoods->size())
+    if (!pGoods || pGoods->empty() || wTab >= (WORD)pGoods->size())
         return NULL;
     ShopTabGoods* pTab = pGoods->at(wTab);
     if (!pTab)
@@ -764,7 +763,7 @@ WORD CGShop::CheckBuy(CGObjPC* pPC, CGStorage* pStorage, int nFirst, STORAGE_UPD
 {
     if (!pPC)
         return 2;
-    WORD wTabCount = m_pGoods->empty() ? 0 : (WORD)m_pGoods->size();
+    WORD wTabCount = GetTabCount();
     if ((WORD)pUpdate->m_by02 >= wTabCount)
         return 0x1806;
     if (!pStorage || (short)pUpdate->m_wCount <= 0)
@@ -1450,7 +1449,7 @@ int CGShopAppGroup::SendStockInfo(CGObjPC* pPC)
 // goods list (0 for an empty vector). The callers read ax.
 WORD CShopApp::GetTabCount() const
 {
-    if (m_pGoods->empty())
+    if (!m_pGoods || m_pGoods->empty())
         return 0;
     return (WORD)m_pGoods->size();
 }
