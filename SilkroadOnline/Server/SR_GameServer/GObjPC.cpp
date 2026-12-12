@@ -8844,8 +8844,8 @@ int CGObjPC::InquireSameItem(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwA
     }
 }
 
-// 138 (0x4ED880): the empty slots of the inventory from slot 13 (kind 0) or of the pet (2);
-// 0x1843 for another kind (kind 3 asserted) or without a usable pet, 0x1807 when there is none.
+// 138 (0x4ED880): the empty slots of the inventory from slot 13 (kind 0) or the cart (2).
+// An unavailable cart returns zero with result 1. Other kinds give 0x1843 and full storage 0x1807.
 BYTE CGObjPC::FindEmptySlotNum(DWORD dwArg1, DWORD dwArg2)
 {
     WORD* pwResult = (WORD*)dwArg2;
@@ -8865,10 +8865,7 @@ BYTE CGObjPC::FindEmptySlotNum(DWORD dwArg1, DWORD dwArg2)
             DWORD dwUsable = 0;
             pOwner = (CGObjChar*)m_COSManager.FindCartWithInventory((int*)&dwUsable);
             if (!pOwner || !dwUsable)
-            {
-                *pwResult = 0x1843;
                 return 0;
-            }
             pStorage = &pOwner->m_Inventory;
         }
         break;
@@ -8953,10 +8950,10 @@ int CGObjPC::AddItem_EXT(int nArg1, const char* pszCodeName, int nCount, DWORD* 
     WORD* pwResult = (WORD*)pdwResult;
     int bRandomOpt = nArg6;
     int nMode = nArg7;
-    DWORD dwOptLevel = (DWORD)nArg8;
+    DWORD dwOptLevel = (BYTE)nArg8;
     PCAddItemMagicOptList* pMagicOpts = (PCAddItemMagicOptList*)nArg9;
     int bNewStack = nArg10;
-    DWORD dwOptLevel2 = (DWORD)nArg11;
+    DWORD dwOptLevel2 = (BYTE)nArg11;
     const char* pszBindingOptions = (const char*)nArg12;
 
     if (!pszCodeName)
