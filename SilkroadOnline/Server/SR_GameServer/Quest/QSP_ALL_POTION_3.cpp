@@ -346,9 +346,8 @@ int CQSP_ALL_POTION_3::RaiseEvent(DWORD dwArg1, DWORD dwEvent, DWORD dwKind, DWO
     {
         if (!m_pReward)
             return 0;
-        // BUG(GS-2455): the chosen reward item is looked up by the quest ID (find, 0x5A2090), as
-        // in QNO_WC_PRIEST3_1.
-        sQuestReward::ItemMap::iterator it = m_pReward->m_mapItem.find(m_dwID);
+        // GS-2455: event 60 supplies the selected item ID in dwKind.
+        sQuestReward::ItemMap::iterator it = m_pReward->m_mapItem.find(dwKind);
         if (it == m_pReward->m_mapItem.end())
             return 1;   // 0x870EC0 leaves the iterator equality result in AL.
         sQuestRewardItem* pItem = it->second;

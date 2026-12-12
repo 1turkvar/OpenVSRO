@@ -150,9 +150,9 @@ inline sQuestRewardGroupItem* NewRewardGroupItem(const RefQuestRewardItemsRow* p
 // .. 5 of the block (the reward loaders of the CQSP_ALL_POTION_* quests, 0x88C4A0 / 0x88FD70).
 // The group of a key is looked up with find (0x5A2090, named STL_tree_LowerBound_3 in the
 // database); a missing group is made new. A row whose name (str0C) and dw28 an item of the group
-// already has is skipped. Group 0 is skipped; a group above 5 ends the load with 0
+// already has is skipped. Only POTION_2 uses group 0. A group above 5 ends the load with 0
 // (the reward block stays as filled so far). The row (TRUE) or 0 without a _RefQuestReward row.
-inline int LoadRewardGroups(DWORD dwQuestID, sQuestReward* pReward)
+inline int LoadRewardGroups(DWORD dwQuestID, sQuestReward* pReward, bool bIncludeGroupZero = false)
 {
     if (!g_pGameReferenceData)
         BSAssertFail();
@@ -172,7 +172,7 @@ inline int LoadRewardGroups(DWORD dwQuestID, sQuestReward* pReward)
     {
         BYTE byGroup = itGroup->first;
         CReferenceData::RefQuestRewardItemList* pList = itGroup->second;
-        if (!byGroup)
+        if (!byGroup && !bIncludeGroupZero)
             continue;
         if (byGroup > 5)
             return 0;
@@ -662,8 +662,7 @@ inline int ResendCatchTime(CBasicQuest* pQuest, IGObj* pPlayer)
 // one copy per quest, C127): pOther a PC and the player holds pszItem: every stack of it removed
 // (QuestScript_RemoveItems), m_w0A 5, the time 0, the time limit 0, the status 1 (1, 1), saved,
 // slot 69, pszText. eax: the failing check's result, else the message's.
-// C132: CQNO_EU_GENERAL_1 (vf39 0x8B7D50) is the same; CQNO_CA_GORIA_6 (vf39 0x8C1330) stores
-// m_w0A 0 and m_byRemainTime 5 instead (wStep / byTime; BUG(GS-3850)).
+// GS-3850: GORIA_6 also uses the default step 5 and time 0 after a successful hand-in.
 inline int HandInTimedItem(CBasicQuest* pQuest, IGObj* pPlayer, IGObj* pOther, const char* pszItem,
                            const char* pszText, WORD wStep = 5, BYTE byTime = 0)
 {
