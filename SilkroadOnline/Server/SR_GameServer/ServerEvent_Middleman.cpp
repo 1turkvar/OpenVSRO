@@ -45,22 +45,18 @@ inline CReferenceData* ServerEvent_GetRefData()
     return GetSingleton_CGameReferenceData();
 }
 
-// The exp / SP bonus of the server events stays within [0, 1].
+// 0x6716CB and 0x671B6E clamp both rates. Unordered comparisons take the upper limit.
+inline float ServerEvent_ClampRate(float fRate)
+{
+    if (fRate < 0.0f)
+        return 0.0f;
+    return fRate < 1.0f ? fRate : 1.0f;
+}
+
 inline void ServerEvent_ClampBonus()
 {
-    if (g_fServerEventExpBonus >= 0.0f)
-    {
-        if (g_fServerEventExpBonus >= 1.0f)
-            g_fServerEventExpBonus = 1.0f;
-    }
-    else
-    {
-        g_fServerEventExpBonus = 0.0f;
-    }
-    if (g_fServerEventSPBonus < 0.0f)
-        g_fServerEventSPBonus = 0.0f;
-    else if (g_fServerEventSPBonus >= 1.0f)
-        g_fServerEventSPBonus = 1.0f;
+    g_fServerEventExpBonus = ServerEvent_ClampRate(g_fServerEventExpBonus);
+    g_fServerEventSPBonus = ServerEvent_ClampRate(g_fServerEventSPBonus);
 }
 
 }
