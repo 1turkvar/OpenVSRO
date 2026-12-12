@@ -96,12 +96,9 @@ int CPeerProcessIOCP::SignalStop()
     int nWorkers = m_nWorkers;
     if (nWorkers)
         return PostStopPackets(nWorkers);
-#ifdef SRO_CLIENT
-    // sro_client 0x4C6CA0: 1 without workers.
+    // SR_GameServer 0x985BCB, SR_ShardManager 0x6D892B, GatewayServer 0x49C98F and
+    // sro_client 0x4C6CA0: no workers to stop is also success.
     return 1;
-#else
-    return 0;
-#endif
 }
 
 BOOL CPeerProcessIOCP::AssociateHandle(HANDLE hHandle, CEventHandler* pHandler)
