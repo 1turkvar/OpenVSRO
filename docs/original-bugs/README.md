@@ -109,7 +109,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-333](GS-333.md) | SR_GameServer open market | wrong | A partly failed receipt leaves goods marked as received |
 | [GS-371](GS-371.md) | SR_GameServer trades | wrong | DealIt stops in the middle of a trade and keeps what it moved |
 | [GS-373](GS-373.md) | SR_GameServer trades | wrong | A close by an object that is no side deletes the trade but not the trade state |
-| [GS-382](GS-382.md) | SR_GameServer log builder | minor | The item log serial of some operations is the BOOL of IsTeleportGate |
 | [GS-394](GS-394.md) | SR_GameServer movers | wrong | The destination mover compares angles without wrapping them |
 | [GS-410](GS-410.md) | SR_GameServer skill objects | wrong | An area buff target in a far region keeps the buff |
 | [GS-430](GS-430.md) | SR_GameServer items | minor | The silk pet rent time of the summoner item drops the seconds |
