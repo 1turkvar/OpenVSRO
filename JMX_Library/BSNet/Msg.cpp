@@ -135,13 +135,9 @@ void CMsg::CopyPayloadFrom(CMsg* pSrc, int nMode)
     WriteBytes(pPayload, wLen);
 }
 
-// BUG(BSNET-001): the three string writers clamp without counting the 2-byte length word, so a
-// string near the end of the buffer makes WriteBytes throw instead of being truncated.
 CMsg& CMsg::operator<<(const char* psz)
 {
-    WORD wLen = psz ? (WORD)lstrlenA(psz) : 0;
-    if (wLen + m_wWritePos >= m_nCapacity)
-        wLen = (WORD)(m_nCapacity - m_wWritePos - 1);
+    WORD wLen = StringLength(psz ? lstrlenA(psz) : 0, 1);
     WriteBytes(&wLen, 2);
     if (wLen)
         WriteBytes(psz, wLen);
@@ -150,9 +146,7 @@ CMsg& CMsg::operator<<(const char* psz)
 
 CMsg& CMsg::operator<<(const wchar_t* psz)
 {
-    WORD wLen = psz ? (WORD)lstrlenW(psz) : 0;
-    if (m_wWritePos + 2 * wLen >= m_nCapacity)
-        wLen = (WORD)((unsigned)(m_nCapacity - m_wWritePos - 1) >> 1);
+    WORD wLen = StringLength(psz ? lstrlenW(psz) : 0, 2);
     WriteBytes(&wLen, 2);
     if (wLen)
         WriteBytes(psz, 2 * wLen);
@@ -161,24 +155,19 @@ CMsg& CMsg::operator<<(const wchar_t* psz)
 
 CMsg& CMsg::operator<<(const std::string& s)
 {
-    WORD wLen = (WORD)s.size();
-    if (wLen + m_wWritePos >= m_nCapacity)
-        wLen = (WORD)(m_nCapacity - m_wWritePos - 1);
+    WORD wLen = StringLength(s.size(), 1);
     WriteBytes(&wLen, 2);
     if (wLen)
         WriteBytes(s.data(), wLen);
     return *this;
 }
 
-// BUG(BSNET-003): in pop-back mode both string readers return without reading.
+// The WORD prefix is at the front. Reject reverse string reads like a failed ReadBytes.
 CMsg& CMsg::operator>>(std::string& s)
 {
     WORD wLen = 0;
     if (!m_bReadForward)
-    {
-        BSAssertFail();
-        return *this;
-    }
+        throw 0;
     ReadBytes(&wLen, 2);
     if (!wLen)
     {
@@ -188,7 +177,8 @@ CMsg& CMsg::operator>>(std::string& s)
     if (wLen >= GetUnreadSize())
         wLen = GetUnreadSize();
     s.resize(wLen);
-    ReadBytes(&s[0], wLen);
+    if (wLen)
+        ReadBytes(&s[0], wLen);
     return *this;
 }
 
@@ -196,10 +186,7 @@ CMsg& CMsg::operator>>(std::wstring& s)
 {
     WORD wLen = 0;
     if (!m_bReadForward)
-    {
-        BSAssertFail();
-        return *this;
-    }
+        throw 0;
     ReadBytes(&wLen, 2);
     if (!wLen)
     {
@@ -210,7 +197,8 @@ CMsg& CMsg::operator>>(std::wstring& s)
     if (wLen >= wMax)
         wLen = wMax;
     s.resize(wLen);
-    ReadBytes(&s[0], 2 * wLen);
+    if (wLen)
+        ReadBytes(&s[0], 2 * wLen);
     return *this;
 }
 

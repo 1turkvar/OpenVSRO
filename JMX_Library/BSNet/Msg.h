@@ -168,7 +168,16 @@ public:
     template <typename T> CMsg& operator>>(T& v)        { return Read(v); }
     template <typename T> CMsg& operator<<(const T& v)  { return Write(v); }
 
-    // length-prefixed strings (WORD count, no terminator)
+    // Length-prefixed strings (WORD count, no terminator). Reserve the prefix first.
+    WORD StringLength(size_t nChars, int nCharSize) const
+    {
+        int nAvailable = m_nCapacity - m_wWritePos - (int)sizeof(WORD);
+        if (nAvailable < 0)
+            throw 0;
+        size_t nMax = (size_t)nAvailable / nCharSize;
+        return (WORD)(nChars < nMax ? nChars : nMax);
+    }
+
     CMsg& operator<<(const char* psz);
     CMsg& operator<<(const wchar_t* psz);
     CMsg& operator<<(const std::string& s);
@@ -180,25 +189,20 @@ public:
     template <typename A>
     CMsg& operator<<(const std::basic_string<char, std::char_traits<char>, A>& s)
     {
-        WORD wLen = (WORD)s.size();
-        if (wLen + m_wWritePos >= m_nCapacity)
-            wLen = (WORD)(m_nCapacity - m_wWritePos - 1);
+        WORD wLen = StringLength(s.size(), 1);
         WriteBytes(&wLen, 2);
         if (wLen)
             WriteBytes(s.data(), wLen);
         return *this;
     }
 
-    // BUG(BSNET-003): as operator>>(std::string&).
+    // Prefix lengths cannot be decoded from the end of a payload.
     template <typename A>
     CMsg& operator>>(std::basic_string<char, std::char_traits<char>, A>& s)
     {
         WORD wLen = 0;
         if (!m_bReadForward)
-        {
-            BSAssertFail();
-            return *this;
-        }
+            throw 0;
         ReadBytes(&wLen, 2);
         if (!wLen)
         {
@@ -208,7 +212,8 @@ public:
         if (wLen >= GetUnreadSize())
             wLen = GetUnreadSize();
         s.resize(wLen);
-        ReadBytes(&s[0], wLen);
+        if (wLen)
+            ReadBytes(&s[0], wLen);
         return *this;
     }
 
