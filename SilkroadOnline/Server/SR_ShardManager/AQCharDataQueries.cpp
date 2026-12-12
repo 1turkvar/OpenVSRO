@@ -1014,31 +1014,19 @@ void AQ_CharDataSelector_WriteTrainingCampInfo(CDBRecordList* pBuffs, CDBRecordL
     {
         CInstanceTrainingCampBuffStatus* pBuff = (CInstanceTrainingCampBuffStatus*)*it;
         GM_FormatTimestamp(&strStart, &pBuff->StartingTime);
-        if (!pBuff->RecipientCharID)
-            BSAssertFail();
-        // A recipient that is no member asserts, then the checked iterator throws.
+        // Membership may change before the buff expires. Keep both name fields
+        // and the advertised row count even when either member is gone.
         std::map<DWORD, std::string>::iterator itName =
             mapNames.find((DWORD)pBuff->RecipientCharID);
-        if (itName == mapNames.end())
-            BSAssertFail();
-        strRecipient = itName->second;
-        if (pBuff->DonorCharID)
-        {
-            itName = mapNames.find((DWORD)pBuff->DonorCharID);
-            if (itName == mapNames.end())
-            {
-                BSAssertFail();
-                strDonor.assign("", (size_t)0);
-            }
-            else
-            {
-                strDonor = itName->second;
-            }
-        }
+        if (pBuff->RecipientCharID && itName != mapNames.end())
+            strRecipient = itName->second;
         else
-        {
-            strDonor.assign("", (size_t)0);
-        }
+            strRecipient.clear();
+        itName = mapNames.find((DWORD)pBuff->DonorCharID);
+        if (pBuff->DonorCharID && itName != mapNames.end())
+            strDonor = itName->second;
+        else
+            strDonor.clear();
         WriteText(pMsg, strRecipient.c_str());
         WriteText(pMsg, strDonor.c_str());
         WriteText(pMsg, strStart.c_str());
