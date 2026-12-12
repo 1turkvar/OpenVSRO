@@ -1461,7 +1461,7 @@ WORD CGObjPC::StorageOp_PickItem(STORAGE_UPDATE* pUpdate)
     const WORD* pRegion = GetRegionID(&wRegion);
     Vector3 vOffset;
     RegionID::GetOffset(&vOffset, &placeItem.pos, &vFrom, pRegion, &placeItem.wRegionID);
-    float fDegree = (float)(GameMath_Atan2(vOffset.z, vOffset.x) * 57.29578018188477);
+    float fDegree = (float)(GameMath_Atan2(vOffset.z, vOffset.x) * 57.295780181884766);
     BYTE byAngle = (BYTE)(int)(fDegree / 360.0 * 255.0);
     CMsg* pMsg = GameMsg_Alloc(0x3036);
     pMsg->WriteBytes(&m_dwGameID, 4);

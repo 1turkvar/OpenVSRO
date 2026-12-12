@@ -260,8 +260,8 @@ inline int GuildMember_GetInt(void* pGuildMember, int nOffset)
     return *(int*)((BYTE*)pGuildMember + nOffset);
 }
 
-// 57.29578018188477 (dbl_B45C38): radians to degrees.
-const double RAD_TO_DEG = 57.29578018188477;
+// 57.295780181884766 (dbl_B45C38): radians to degrees.
+const double RAD_TO_DEG = 57.295780181884766;
 
 inline CInstancePC* PCRecord(CGObjPC* pPC)
 {

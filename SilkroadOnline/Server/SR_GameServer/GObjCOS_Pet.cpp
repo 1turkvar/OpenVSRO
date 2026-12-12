@@ -542,7 +542,7 @@ void CGObjCOS_Pet::StorageOperation(DWORD dwArg1)
                     RegionID::GetOffset(&vOffset, &itemPlace.pos, &vFrom, pPickerRegion,
                                      &itemPlace.wRegionID);
                     float fAngle = (float)(GameMath_Atan2(vOffset.z, vOffset.x)
-                                           * 57.29578018188477);
+                                           * 57.295780181884766);
                     BYTE byAngle = (BYTE)(int)(fAngle / 360.0 * 255.0);
                     CMsg* pTurn = GameMsg_Alloc(0x3036);
                     *pTurn << m_dwGameID;
