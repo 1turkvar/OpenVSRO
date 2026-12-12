@@ -2009,6 +2009,15 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
     fUnit = (float)((double)rand() / 32767.0);                                              \
     fRadius = (float)(fUnit * 80.0 + 20.0);
 
+#define QUEST_TQ_START_COMBAT()                                                             \
+    do                                                                                      \
+    {                                                                                       \
+        if (*pUnique == 0)                                                                  \
+            *pTimer = *pElapsed + 1200000;                                                  \
+        *pStep = 2;                                                                         \
+        *pClear = 0;                                                                        \
+    } while (0)
+
 // OnUpdate::Handle (event 19 of the layer; 0x8D2F00 / 0x8D7E20 / 0x8DC800, from the asm):
 // {player}: 2 without a player, in another world or before the layer is initialised. Every call
 // adds the ticks since _LastTime to _ElapsedTime.
@@ -2040,8 +2049,10 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
 // BUG(GS-3972): the end check keeps its "all dead" flag in _MobKillTime (2 / 1): a party that
 // was all dead while it waited for the next general makes step 0 count the 10 s from 1 / 2 ms
 // instead of from the kill, so the next general comes at once.
+// STONEBOARD_4 notifies users before changing the layer state (0x8DCFC6).
 #define QUEST_ON_UPDATE_TQ(NS, Mob0, Mob1, Mob2, Mob3, RadiusSetup, Talk00, Talk01, Talk02,  \
-                           Talk03, Msg1, Msg20, Msg21, Talk20, Talk21, Talk22, Talk23)      \
+                           Talk03, Msg1, Msg20, Msg21, Talk20, Talk21, Talk22, Talk23,      \
+                           bNotifyFirst)                                                    \
     int NS::OnUpdate::Handle(CGameEventArg* pArg)                                           \
     {                                                                                       \
         IGObj* pPlayer = NULL;                                                              \
@@ -2155,10 +2166,8 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
                     {                                                                       \
                         pMob->SetChangeObjActiveState();                                    \
                         DWORD* pClear = QUEST_LAYER_DWORD(NS, "CURRENT_EVENT_STATE");       \
-                        if (*pUnique == 0)                                                  \
-                            *pTimer = *pElapsed + 1200000;                                  \
-                        *pStep = 2;                                                         \
-                        *pClear = 0;                                                        \
+                        if (!bNotifyFirst)                                                  \
+                            QUEST_TQ_START_COMBAT();                                        \
                         QUEST_FOR_INSTANCE_USERS(                                           \
                             pUser->SetCharacterState(13, 0);                                \
                             if (*pUnique == 0 &&                                            \
@@ -2166,6 +2175,8 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
                                  pUser->GetQuestStatus(NS::g_dwQuestID) == 7))              \
                                 pUser->UpdateQuestTimeLimit(NS::g_dwQuestID, 0, 30, 0);     \
                             pUser->SendQuestEventMessage((DWORD)(DWORD_PTR)(Msg1), 1, 0))   \
+                        if (bNotifyFirst)                                                   \
+                            QUEST_TQ_START_COMBAT();                                        \
                     }                                                                       \
                 }                                                                           \
             }                                                                               \

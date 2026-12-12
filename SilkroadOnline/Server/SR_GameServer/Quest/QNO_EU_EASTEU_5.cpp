@@ -99,48 +99,12 @@ int CQNO_EU_EASTEU_5::SetupConfig()
     return SetCatchMonster(s_pszEastCOS, 15) != 0;
 }
 
-// vf32 (0x8AC110; event 14). The binary returns a char: 0 without quest data or time left,
-// else SaveQuestNow's low byte.
-int CQNO_EU_EASTEU_5::OnEvent14(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther)
+// vf32 (0x8AC110, event 14).
+int CQNO_EU_EASTEU_5::OnEvent14(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* /*pOther*/)
 {
-    sBasicQuestData* pData = EastQuestData(pPlayer, m_dwID);
-    if (!pData)
-        return 0;
-    if (pData->m_byMissionMask)
-    {
-        --pData->m_byMissionMask;
-        pPlayer->SaveQuestNow(m_dwID);
-    }
-    if (!pData->m_byRemainTime)
-        return 0;
-    BYTE byLeft = --pData->m_byRemainTime;
-    if (!byLeft)
-    {
-        SendEastMessage(pPlayer, "SN_TALK_QNO_EU_EASTEU_5_12");
-        if (!pPlayer->SearchHaveCatchMob(m_pCatchMonster->m_dwRefObjID))
-        {
-            g_pEventGameServer->Log(0x2000000,
-                                    "fail pay quest. because don`t have Catch Mob : %s[%d] - >%s",
-                                    m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
-        }
-        pPlayer->DeleteCatchCOS(m_pCatchMonster->m_dwRefObjID);
-        pData->m_w0A = 5;
-        pPlayer->UpdateQuestTimeLimit(m_dwID, 0, 0, 0);
-        pPlayer->UpdateQuestStatus(m_dwID, 1, 1, 1);
-        CheckComplete(pPlayer, 0, 0, NULL, 0);
-    }
-    else if (byLeft == 10)
-    {
-        SendEastMessage(pPlayer, "SN_TALK_QNO_EU_EASTEU_5_19");
-    }
-    else if (byLeft == 5)
-    {
-        SendEastMessage(pPlayer, "SN_TALK_QNO_EU_EASTEU_5_20");
-    }
-    BYTE byTime = pData->m_byRemainTime;
-    if (!(byTime % 10))
-        pPlayer->UpdateQuestTimeLimit(m_dwID, byTime / 60, byTime % 60, 0);
-    return (BYTE)pPlayer->SaveQuestNow(m_dwID);
+    return QuestScript::CatchTimerTick(this, pPlayer, "SN_TALK_QNO_EU_EASTEU_5_12",
+                                       "SN_TALK_QNO_EU_EASTEU_5_19",
+                                       "SN_TALK_QNO_EU_EASTEU_5_20", TRUE);
 }
 
 // vf39 (0x8AC2B0; event 25). The text of the PC path is sent with the arguments (0, 1).

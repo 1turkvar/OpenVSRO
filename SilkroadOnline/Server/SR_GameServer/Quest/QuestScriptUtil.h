@@ -544,8 +544,8 @@ inline BOOL PayAndTakeItems(TQuest* pQuest, IGObj* pPlayer, IGObj* pNPC)
 // quest in the binary, C127; CQNO_EU_EASTEU_5's also resets the time limit): the BYTE +2 (the
 // fetch countdown) and the catch seconds (+4) counted down. At 0 pszEnd, the COS deleted (a
 // missing one logs "don`t have Catch Mob"), m_w0A 5, the status 1 (1, 1) and
-// slot 69; at 10 / 5 seconds psz10 / psz5. Every 10 seconds the time limit is resent. The binary
-// returns a char: 0 without quest data or catch time, else SaveQuestNow's low byte.
+// slot 69; at 10 / 5 seconds psz10 / psz5. The last save returns its full result.
+// With no catch time, the timer load clears only AL of the previous result.
 // bClearTimeLimit (CQNO_TQ_FINDTHIEF_2, the CQNO_EU_EASTEU_5 shape): at 0 the time limit is
 // reset (0, 0) before the status. byResendEvery (C131, CQNO_TQ_BAEKRYOUNG_4 vf32 0x8E0640: the
 // CQNO_EU_EASTEU_5 shape with 5): the time limit is resent every byResendEvery seconds.
@@ -556,13 +556,14 @@ inline int CatchTimerTick(CBasicQuest* pQuest, IGObj* pPlayer, const char* pszEn
     sBasicQuestData* pData = GetQuestData<sBasicQuestData>(pPlayer, pQuest->m_dwID);
     if (!pData)
         return 0;
+    DWORD dwResult = (DWORD)(DWORD_PTR)pData;
     if (pData->m_byMissionMask)
     {
         --pData->m_byMissionMask;
-        pPlayer->SaveQuestNow(pQuest->m_dwID);
+        dwResult = (DWORD)pPlayer->SaveQuestNow(pQuest->m_dwID);
     }
     if (!pData->m_byRemainTime)
-        return 0;
+        return (int)(dwResult & ~0xFFu);
     BYTE byLeft = --pData->m_byRemainTime;
     if (!byLeft)
     {
@@ -592,7 +593,7 @@ inline int CatchTimerTick(CBasicQuest* pQuest, IGObj* pPlayer, const char* pszEn
     BYTE byTime = pData->m_byRemainTime;
     if (!(byTime % byResendEvery))
         pPlayer->UpdateQuestTimeLimit(pQuest->m_dwID, byTime / 60, byTime % 60, 0);
-    return (BYTE)pPlayer->SaveQuestNow(pQuest->m_dwID);
+    return pPlayer->SaveQuestNow(pQuest->m_dwID);
 }
 
 // Event 25 of the catch quests (slot 39, group Q038: CQNO_EU_EASTEU_11_1 / 17_1; C127): the
