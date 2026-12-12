@@ -348,15 +348,13 @@ CGItem* CGStorageOP::FindItemByDBIDInRange(CGStorage* pStorage, __int64 nID64, i
     else if (nLast >= nCount)
         nLast = nCount;
     std::vector<CGItem*>& vecSlots = pStorage->GetSlots();
-    CGItem* pItem = NULL;
     for (int i = nFirst; i < nLast; ++i)
     {
-        pItem = vecSlots.at(i);
+        CGItem* pItem = vecSlots.at(i);
         if (pItem && GObj_Cast(pItem)->GetID64() == nID64)
-            break;
+            return pItem;
     }
-    // BUG(GS-550): without a match the item of the last slot of the range is returned.
-    return pItem;
+    return NULL;
 }
 
 // CGStorageOP::vf18 (0x4BA420)

@@ -148,14 +148,12 @@ public:
     WORD Exchange(CGObjPC* pPC);
 
     // CTradeMgr::DealIt (sub_4802A0, __cdecl; Exchange, CFMarketManager::SellFMarketItem):
-    // the trade done in memory. Per side: the gold (slot 91, reason 0x22) and the dirty group
-    // 3 of a player whose gold changes, then every item from the giver's inventory into its
-    // receiver slot (+09; the giver slot is written to +08). FALSE when an item is gone or a
-    // summoned pet item has its pet out (InteractionAbuser.log); the moves done so far stay.
+    // Validate both sides, move items and apply gold only after all moves succeed.
+    // A failed transfer reverses earlier item moves in reverse order.
     static BOOL DealIt(TRADE_INFO* pTrade);
     // sub_480530 (__stdcall; AQ_ItemXChanger::OnComplete): the trade ID ended with the
     // exchange done: the trade goes to step 6, the slot 81 call (0x21) of both players for
-    // every item with slot 46 that is still found in its giver's inventory, then the trade is
+    // every item with slot 46 that is found in its receiver's inventory, then the trade is
     // closed with 1.
     WORD OnExchanged(DWORD dwTradeID);
     // CloseTradeSession (0x4806D0, manager in eax; object ID (0 or a side), trade ID, error
