@@ -1387,7 +1387,7 @@ void Kind3_SpreadParasite(CGObjChar* pChar, Skill::sSkillActor* pAction, const R
         }
         CGObj* pHolderObj = GObj_Cast(pHolder);
         BOOL bKeep = FALSE;
-        if (((CGObjPC*)pChar)->GetPartyID()
+        if (pObj->IsPC() && pHolderObj->IsPC() && ((CGObjPC*)pChar)->GetPartyID()
             && ((CGObjPC*)pHolder)->GetPartyID() == ((CGObjPC*)pChar)->GetPartyID())
         {
             WORD wHolderRegion;
@@ -1446,8 +1446,8 @@ void Kind3_SpreadParasite(CGObjChar* pChar, Skill::sSkillActor* pAction, const R
     if (bTick && pMinChar)
         pMinChar->m_SkillBlock.ApplyHeal(pSkill, pChar, NULL);
 
-    // BUG(GS-3312): the party (+0x1CB8 of a player) is read from any caster, as GetPartyID
-    // above; a non-player caster gives another member of its own class.
+    if (!pObj->IsPC())
+        return;
     CParty* pParty = ((CGObjPC*)pChar)->m_pParty;
     if (!pParty)
         return;
@@ -1673,9 +1673,7 @@ int Kind3_Update(CGObjChar* pChar, Skill::sSkillActor* pAction, const RefSkill* 
                 pAction->pTargetBlock2->byFlag = 0;
                 pAction->pTargetBlock2->dwMainTargetID = 0;
                 pAction->pTargetBlock2->dwSkillID = pSkill->GetID();
-                // BUG(GS-3311): the target ID of the first target block is cleared, not the one
-                // of the second block the attack uses.
-                pAction->pTargetBlock->dwTargetID = 0;
+                pTargets2->dwTargetID = 0;
                 Skill::sSkillActorData* pParams2 = pAction->pData2;
                 pParams2->pSkill = pSkill;
                 pParams2->dwHPCost = 0;

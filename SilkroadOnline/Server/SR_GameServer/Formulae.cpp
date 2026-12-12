@@ -188,14 +188,15 @@ int LevelCost(int nGrade, double dBase)
     return (int)floor(((double)nGrade / 10.0 + 1.0) * dBase + 0.5);
 }
 
-// The grade of a skill level: the mastery level of its first required mastery (unchanged
-// without one).
+// The grade of a skill level: the mastery level of its first required mastery.
 void GetSkillGrade(const RefSkill* pSkill, int* pnGrade)
 {
     if (pSkill->ReqCommon_Mastery1)
         *pnGrade = pSkill->ReqCommon_MasteryLevel1;
     else if (pSkill->ReqCommon_Mastery2)
         *pnGrade = pSkill->ReqCommon_MasteryLevel2;
+    else
+        *pnGrade = 0;
 }
 
 } // namespace
@@ -718,9 +719,8 @@ int CFormulae::RandomParamRangeA(CGObjChar* pChar) const
 {
     int nMin = (int)GObj_Cast(pChar)->GetParam((WORD)0xBF);
     int nRange = (int)GObj_Cast(pChar)->GetParam((WORD)0xBE) - nMin;
-    // BUG(GS-040): an empty range (maximum = minimum) gives 0 instead of the minimum.
     if (nRange <= 0)
-        return 0;
+        return nRange == 0 ? nMin : 0;
     return rand() % (nRange + 1) + nMin;
 }
 
@@ -729,9 +729,8 @@ int CFormulae::RandomParamRangeB(CGObjChar* pChar) const
 {
     int nMin = (int)GObj_Cast(pChar)->GetParam((WORD)0xC1);
     int nRange = (int)GObj_Cast(pChar)->GetParam((WORD)0xC0) - nMin;
-    // BUG(GS-040): the same for the second range.
     if (nRange <= 0)
-        return 0;
+        return nRange == 0 ? nMin : 0;
     return rand() % (nRange + 1) + nMin;
 }
 
@@ -1261,8 +1260,6 @@ int CFormulae::SumSkillLevelCost(const RefSkill* pSkill, BYTE byLevel, CGObjChar
     int nSum = 0;
     CReferenceData* pRef = GetSingleton_CGameReferenceData();
     int nValue = ((CReferenceData*)pRef)->m_MagicOpt.GetDropGoldMin(GObj_Cast(pChar)->GetMaxLevel());
-    // BUG(GS-041): a level without a grade (both DWORDs at +0xA0 zero) uses the grade of the
-    // previous level, or an uninitialised one for the first.
     int nGrade;
     if (byLevel > 0)
     {

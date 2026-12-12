@@ -410,7 +410,7 @@ void CPotionRecovery::Add(BOOL bOverTime, int nHP, int nMP)
     {
         int nMaxHP = pOwner->GetMaxHP();
         int nCurHP = pOwner->GetCurHP();
-        if (nCurHP + GetQueued(0) <= nMaxHP)
+        if (nCurHP + GetQueued(0) < nMaxHP)
         {
             POTION_RECOVERY entry(nHP);
             nGiveHP = entry.nAmount;
@@ -421,7 +421,6 @@ void CPotionRecovery::Add(BOOL bOverTime, int nHP, int nMP)
     {
         int nMaxMP = pOwner->GetMaxMP();
         int nCurMP = pOwner->GetCurMP();
-        // BUG(GS-450): MP is queued only below the maximum, HP up to and at it.
         if (nCurMP + GetQueued(1) < nMaxMP)
         {
             POTION_RECOVERY entry(nMP);
@@ -3541,9 +3540,7 @@ DWORD RefValueListMap_Get(const std::string& strKey, RefValueListMap* pMap, BYTE
     if (it == pMap->end())
         return 0;
     std::vector<DWORD>* pList = it->second;
-    // BUG(GS-471): the size is checked against byIndex, the entry read is byIndex - 1: the last
-    // entry is never returned and byIndex 0 throws out_of_range.
-    if (pList->size() <= byIndex)
+    if (!pList || !byIndex || byIndex > pList->size())
         return 0;
     return pList->at(byIndex - 1);
 }
