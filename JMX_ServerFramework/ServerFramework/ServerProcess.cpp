@@ -179,7 +179,7 @@ int CServerProcessBase::SignalStop()
         m_OverlapJobManager.ReleaseAll();
         m_bUseOverlapJob = FALSE;
     }
-    return 0;
+    return 1;
 }
 
 void CServerProcessBase::InitMsgHandlers()
