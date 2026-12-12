@@ -168,6 +168,26 @@ DWORD CJArchiveFm::SkipBlock()
     return m_pFileManager->Seek(m_hFile, nSize, FILE_CURRENT);
 }
 
+bool CJArchiveFm::TryReadString(std::string& str)
+{
+    UINT nLeft;
+    if (!TryReadValue(nLeft))
+        return false;
+    std::string result;
+    while (nLeft)
+    {
+        // Grow only for data actually present, even if the length itself is corrupt.
+        const UINT n = nLeft < sizeof(m_abBuffer) ? nLeft : sizeof(m_abBuffer);
+        if (!EnsureBuffered(n))
+            return false;
+        result.append(reinterpret_cast<const char*>(m_pCur), n);
+        m_pCur += n;
+        nLeft -= n;
+    }
+    str.swap(result);
+    return true;
+}
+
 CJArchiveFm& CJArchiveFm::ReadString(std::string& str)
 {
     UINT nSize;

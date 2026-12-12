@@ -50,6 +50,8 @@ public:
     // sub_99EDD0 (string in eax, archive in ecx): a DWORD length, the string resized to it (grown
     // with 0 characters) and the characters read into it. Returns the archive.
     CJArchiveFm& ReadString(std::string& str);
+    // Read a complete counted string, leaving str unchanged on a short read.
+    bool TryReadString(std::string& str);
 #ifdef SRO_CLIENT
 #if _MSC_VER < 1900   // build.cmd DIFF=1: LString is std::string, ReadString(std::string&) serves it
     // sro_client 0x43C250: ReadString into the client's pooled string (the same steps: a DWORD

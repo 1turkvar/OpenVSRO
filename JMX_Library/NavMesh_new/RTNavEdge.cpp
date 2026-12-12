@@ -183,21 +183,29 @@ int CRTNavCellQuad::CrossEdge(const Line2D* pLine, CRTNavCellQuad** ppNextCell,
 // CRTNavCellQuad::vf10: the object indexes are checked against both vectors (at()).
 void CRTNavCellQuad::Load(CJArchiveFm* pArchive)
 {
+    TryLoad(pArchive);
+}
+
+bool CRTNavCellQuad::TryLoad(CJArchiveFm* pArchive)
+{
     CRTNavMeshTerrain* pTerrain = (CRTNavMeshTerrain*)m_dw04;
-    pArchive->ReadValue(m_ptMin);
-    pArchive->ReadValue(m_ptMax);
+    if (!pArchive->TryReadValue(m_ptMin) || !pArchive->TryReadValue(m_ptMax))
+        return false;
     m_fCenterX = (m_ptMin.x + m_ptMax.x) * 0.5f;
     m_fCenterZ = 0.5f * (m_ptMax.z + m_ptMin.z);
     BYTE byCount;
-    pArchive->ReadValue(byCount);
+    if (!pArchive->TryReadValue(byCount))
+        return false;
     int nCount = byCount;
     m_vecObject.resize(nCount);
     for (int i = 0; i < nCount; ++i)
     {
         WORD wIndex;
-        pArchive->ReadValue(wIndex);
+        if (!pArchive->TryReadValue(wIndex) || wIndex >= pTerrain->m_vecObject.size())
+            return false;
         m_vecObject.at(i) = pTerrain->m_vecObject.at(wIndex);
     }
+    return true;
 }
 
 // sub_9C1350: the binary checks the iterators (_Xinvarg / _Xran) and erases with memmove.

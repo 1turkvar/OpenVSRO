@@ -642,7 +642,15 @@ CRTNavMeshDungeon* CMapLoader::AcquireDungeonMesh(const std::string* pstrName, W
         pMesh->SetDungeonID(wDungeonID);
         size_t nCount = pMesh->m_vecBlock.size();
         for (size_t i = 0; i < nCount; ++i)
-            pMesh->m_vecBlock.at(i)->LoadMesh();
+        {
+            _SDunBlock* pBlock = pMesh->m_vecBlock.at(i);
+            pBlock->LoadMesh();
+            if (!pBlock->m_pNMO)
+            {
+                m_ObjMeshCache.Release(pstrName);
+                return NULL;
+            }
+        }
         for (size_t i = 0; i < nCount; ++i)
             pMesh->LinkBlockEdges(i);
     }
@@ -723,17 +731,17 @@ CRTNavMesh* CMapLoader::LoadCompoundMesh(const std::string* pstrName)
     std::string strDataName;
     if (!OpenMeshArchive(this, &ar, pstrName, &strDataName))
         return NULL;
-    ar >> header;
+    if (!ar.TryReadValue(header))
+        return NULL;
     DWORD dwOffset = header.adwValue[0];
     if (!dwOffset)
         return NULL;
-    ar.Flush();
-    ar.m_pFileManager->Seek(ar.m_hFile, dwOffset, FILE_BEGIN);
     std::string strResName;
-    ar.ReadString(strResName);
-    CloseMeshArchive(&ar);
-    if (!strResName.size())
+    if (dwOffset == INVALID_SET_FILE_POINTER || ar.Seek(dwOffset, FILE_BEGIN) != dwOffset
+        || !ar.TryReadString(strResName)
+        || strResName.empty())
         return NULL;
+    CloseMeshArchive(&ar);
     return LoadResourceMesh(&strResName);
 }
 
@@ -793,14 +801,16 @@ CRTNavMesh* CMapLoader::LoadResourceMesh(const std::string* pstrName)
             return NULL;
         }
     }
-    ar >> header;
+    if (!ar.TryReadValue(header))
+        return NULL;
     DWORD dwOffset = header.adwValue[7];
     if (!dwOffset)
         return NULL;
-    ar.Flush();
-    ar.m_pFileManager->Seek(ar.m_hFile, dwOffset, FILE_BEGIN);
     std::string strMeshName;
-    ar.ReadString(strMeshName);
+    if (dwOffset == INVALID_SET_FILE_POINTER || ar.Seek(dwOffset, FILE_BEGIN) != dwOffset
+        || !ar.TryReadString(strMeshName)
+        || strMeshName.empty())
+        return NULL;
     CloseMeshArchive(&ar);
     CRTNavMesh* pMesh = LoadBmsMesh(&strMeshName);
     if (pMesh && m_by2088 && m_set208C.find(strMeshName) == m_set208C.end())
@@ -863,11 +873,9 @@ CRTNavMesh* CMapLoader::LoadBmsMesh(const std::string* pstrName)
     SNavObjFileHeader header;
     memset(&header, 0, sizeof(header));
     memcpy(header.szSignature, "JMXVBMS 0110", 12);
-    ar.Read((char*)&header, sizeof(header));
-    if (!header.dwKeepSize)
+    if (!ar.TryReadValue(header) || !header.dwKeepSize || header.dwKeepSize == INVALID_SET_FILE_POINTER
+        || ar.Seek(header.dwKeepSize, FILE_BEGIN) != header.dwKeepSize)
         return NULL;
-    ar.Flush();
-    ar.m_pFileManager->Seek(ar.m_hFile, header.dwKeepSize, FILE_BEGIN);
     CRTNavMeshObj* pMesh = g_poolNavMeshObj.Alloc();
     if (!pMesh->Load(&ar, this, header.dwFlags))
     {

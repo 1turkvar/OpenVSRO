@@ -1600,12 +1600,16 @@ BOOL CRTNavMeshObj::SaveFile(CRTNavMeshObj* pMesh, IFileManager* pFileManager,
     SNavObjFileHeader header;
     memset(&header, 0, sizeof(header));
     strcpy(header.szSignature, "JMXVBMS 0110");
-    arRead.Read((char*)&header, sizeof(header));
-    arRead.Flush();
-    arRead.m_pFileManager->Seek(arRead.m_hFile, 0, FILE_BEGIN);
+    if (!arRead.TryReadValue(header) || header.dwKeepSize < sizeof(header)
+        || header.dwKeepSize > pFileManager->GetFileSize(arRead.m_hFile, NULL)
+        || arRead.Seek(0, FILE_BEGIN) != 0)
+        return FALSE;
     char* pKeep = (char*)::operator new(header.dwKeepSize);
-    if (header.dwKeepSize)
-        arRead.Read(pKeep, header.dwKeepSize);
+    if (arRead.Read(pKeep, header.dwKeepSize) != header.dwKeepSize)
+    {
+        ::operator delete(pKeep);
+        return FALSE;
+    }
     if (arRead.m_hFile != INVALID_HANDLE_VALUE)
     {
         arRead.Flush();
@@ -1799,29 +1803,31 @@ int CRTNavMeshObj::Simplify()
 
 // sub_9B3270 (archive in eax; grid, edges pushed). The cell count is a DWORD of the file; the
 // edge of an entry is the edge of its WORD index (checked).
-void SNavObjGrid::Load(CJArchiveFm* pArchive, std::vector<SNavBuildRecord3C>* pEdges)
+BOOL SNavObjGrid::Load(CJArchiveFm* pArchive, std::vector<SNavBuildRecord3C>* pEdges)
 {
-    pArchive->ReadValue(fOriginX);
-    pArchive->ReadValue(fOriginZ);
-    pArchive->ReadValue(nWidth);
-    pArchive->ReadValue(nHeight);
     DWORD dwCellCount;
-    pArchive->ReadValue(dwCellCount);
+    if (!pArchive->TryReadValue(fOriginX) || !pArchive->TryReadValue(fOriginZ)
+        || !pArchive->TryReadValue(nWidth) || !pArchive->TryReadValue(nHeight)
+        || !pArchive->TryReadValue(dwCellCount) || dwCellCount > vecCell.max_size())
+        return FALSE;
     vecCell.resize(dwCellCount);
     for (std::vector<std::vector<SNavObjGridEdge> >::iterator itCell = vecCell.begin();
          itCell != vecCell.end(); ++itCell)
     {
         DWORD dwCount;
-        pArchive->ReadValue(dwCount);
+        if (!pArchive->TryReadValue(dwCount) || dwCount > itCell->max_size())
+            return FALSE;
         SNavObjGridEdge entry = {0};
         itCell->resize(dwCount, entry);
         for (std::vector<SNavObjGridEdge>::iterator it = itCell->begin(); it != itCell->end();
              ++it)
         {
-            pArchive->ReadValue(it->w04);
+            if (!pArchive->TryReadValue(it->w04) || it->w04 >= pEdges->size())
+                return FALSE;
             it->pEdge = &pEdges->at(it->w04);
         }
     }
+    return TRUE;
 }
 
 // sub_9B36A0 (archive in ebx; mesh, loader, flags pushed; retn 0xC). The vector accesses are
@@ -1831,26 +1837,32 @@ BOOL CRTNavMeshObj::Load(CJArchiveFm* pArchive, CMapLoader* pLoader, DWORD dwFla
 {
     m_dwFlags98 = dwFlags;
     int nVertexCount;
-    pArchive->ReadValue(nVertexCount);
+    if (!pArchive->TryReadValue(nVertexCount) || nVertexCount < 0
+        || (size_t)nVertexCount > m_vecVertex.max_size())
+        return FALSE;
     m_vecVertex.resize(nVertexCount);
     for (int i = 0; i < nVertexCount; ++i)
     {
         SNavObjVertex& vertex = m_vecVertex.at(i);
-        pArchive->ReadValue(vertex.vPos);
         BYTE byDir;
-        pArchive->ReadValue(byDir);
+        if (!pArchive->TryReadValue(vertex.vPos) || !pArchive->TryReadValue(byDir))
+            return FALSE;
         pLoader->GetDirection(byDir, vertex.afDir);
     }
 
     int nCellCount;
-    pArchive->ReadValue(nCellCount);
+    if (!pArchive->TryReadValue(nCellCount) || nCellCount < 0
+        || (size_t)nCellCount > m_vecCell.max_size())
+        return FALSE;
     m_vecCell.resize(nCellCount);
     DWORD dwCellIndex = 0;
     for (std::vector<CRTNavCellTri>::iterator it = m_vecCell.begin(); it != m_vecCell.end();
          ++it, ++dwCellIndex)
     {
         SNavObjCellRecord record;
-        pArchive->Read((char*)&record, sizeof(record));
+        if (!pArchive->TryReadValue(record) || record.awVertex[0] >= m_vecVertex.size()
+            || record.awVertex[1] >= m_vecVertex.size() || record.awVertex[2] >= m_vecVertex.size())
+            return FALSE;
         Vector3* pV2 = &m_vecVertex.at(record.awVertex[2]).vPos;
         Vector3* pV1 = &m_vecVertex.at(record.awVertex[1]).vPos;
         Vector3* pV0 = &m_vecVertex.at(record.awVertex[0]).vPos;
@@ -1858,7 +1870,8 @@ BOOL CRTNavMeshObj::Load(CJArchiveFm* pArchive, CMapLoader* pLoader, DWORD dwFla
         if (dwFlags & 2)
         {
             BYTE byEvent;
-            pArchive->ReadValue(byEvent);
+            if (!pArchive->TryReadValue(byEvent))
+                return FALSE;
             it->m_by8B = byEvent;
         }
     }
@@ -1867,13 +1880,18 @@ BOOL CRTNavMeshObj::Load(CJArchiveFm* pArchive, CMapLoader* pLoader, DWORD dwFla
     {
         std::vector<SNavBuildRecord3C>& vecEdge = m_avecEdge[nVec];
         int nEdgeCount;
-        pArchive->ReadValue(nEdgeCount);
+        if (!pArchive->TryReadValue(nEdgeCount) || nEdgeCount < 0
+            || (size_t)nEdgeCount > vecEdge.max_size())
+            return FALSE;
         vecEdge.resize(nEdgeCount, SNavBuildRecord3C());
         for (std::vector<SNavBuildRecord3C>::iterator it = vecEdge.begin(); it != vecEdge.end();
              ++it)
         {
             SNavObjEdgeRecord record;
-            pArchive->Read((char*)&record, sizeof(record));
+            if (!pArchive->TryReadValue(record) || record.awCell[0] >= m_vecCell.size()
+                || (record.awCell[1] != 0xFFFF && record.awCell[1] >= m_vecCell.size())
+                || record.awVertex[0] >= m_vecVertex.size() || record.awVertex[1] >= m_vecVertex.size())
+                return FALSE;
             CRTNavCellTri* pCell0 = &m_vecCell.at(record.awCell[0]);
             pCell0->AddSide((DWORD)&*it);
             CRTNavCellTri* pCell1 = NULL;
@@ -1888,54 +1906,48 @@ BOOL CRTNavMeshObj::Load(CJArchiveFm* pArchive, CMapLoader* pLoader, DWORD dwFla
             if (dwFlags & 1)
             {
                 BYTE byEvent;
-                pArchive->ReadValue(byEvent);
+                if (!pArchive->TryReadValue(byEvent))
+                    return FALSE;
                 it->byUsed = byEvent;
             }
         }
     }
 
+    // Registration changes the global event table. Publish only after the whole grid loaded.
+    std::vector<std::string> names;
     if (dwFlags & 4)
     {
         int nEventCount;
-        pArchive->ReadValue(nEventCount);
-        if (g_pRegionManager->GetMemberC4())
+        if (!pArchive->TryReadValue(nEventCount) || nEventCount < 0
+            || (size_t)nEventCount > names.max_size())
+            return FALSE;
+        for (int i = 0; i < nEventCount; ++i)
         {
-            m_vecEvent.resize(nEventCount);
-            std::string strName;
-            for (int i = 0; i < nEventCount; ++i)
-            {
-                DWORD dwLength;
-                pArchive->ReadValue(dwLength);
-                strName.resize(dwLength);
-                if (dwLength)
-                    pArchive->Read(&strName[0], dwLength);
-                m_vecEvent.at(i) = g_RegionManagerBody.RegisterObjectInfo(strName, 0);
-            }
-            // The test reads the cell count (not the vertex count) and the last name read.
-            if (nEventCount == 1 && nCellCount == 2 && (strName == "event" || strName == "EVENT"))
-                m_by94 = 1;
-        }
-        else
-        {
-            m_vecEvent.resize(nEventCount);
-            m_vecEventName.resize(nEventCount, std::string());
-            size_t nIndex = 0;
-            for (std::vector<std::string>::iterator it = m_vecEventName.begin();
-                 it != m_vecEventName.end(); ++it, ++nIndex)
-            {
-                pArchive->ReadString(*it);
-                m_vecEvent.at(nIndex) = g_RegionManagerBody.RegisterObjectInfo(*it, 0);
-            }
-            if (nEventCount == 1 && nCellCount == 2)
-            {
-                const std::string& strName = m_vecEvent.at(0)->m_strName;
-                if (strName == "event" || m_vecEvent.at(0)->m_strName == "EVENT")
-                    m_by94 = 1;
-            }
+            std::string name;
+            if (!pArchive->TryReadString(name))
+                return FALSE;
+            names.push_back(name);
         }
     }
-    m_Grid.Load(pArchive, &m_avecEdge[0]);
-    return 1;
+    if (!m_Grid.Load(pArchive, &m_avecEdge[0]))
+        return FALSE;
+
+    if (dwFlags & 4)
+    {
+        const bool bInfoOnly = g_pRegionManager->GetMemberC4() != 0;
+        m_vecEvent.resize(names.size());
+        for (size_t i = 0; i < names.size(); ++i)
+            m_vecEvent[i] = g_RegionManagerBody.RegisterObjectInfo(names[i], 0);
+        if (names.size() == 1 && nCellCount == 2)
+        {
+            const std::string& name = bInfoOnly ? names[0] : m_vecEvent[0]->m_strName;
+            if (name == "event" || name == "EVENT")
+                m_by94 = 1;
+        }
+        if (!bInfoOnly)
+            m_vecEventName.swap(names);
+    }
+    return TRUE;
 }
 
 // CRTNavMeshObj::vf01 (0x9B4A90): the first cell whose triangle holds x / z sets pPos->y.

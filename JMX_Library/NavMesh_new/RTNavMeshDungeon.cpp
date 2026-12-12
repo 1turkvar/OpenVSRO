@@ -138,96 +138,84 @@ void _SDunBlock::Free(_SDunBlock* pBlock)
     g_poolDunBlock.Delete(pBlock);
 }
 
-// sub_997780. The reads, skips and checks of the binary are inline (CJArchiveFm::ReadValue /
-// Skip, checked vector indexes).
+// Length-prefixed DOF fields must be consumed in full before the next field is decoded.
+static bool SkipDofBlock(CJArchiveFm* pArchive)
+{
+    int nSize;
+    return pArchive->TryReadValue(nSize) && nSize >= 0
+        && pArchive->Skip(nSize) != INVALID_SET_FILE_POINTER;
+}
+
+static bool ReadDofIndices(CJArchiveFm* pArchive, std::vector<DWORD>& indices,
+                           bool bSignedCount = false)
+{
+    DWORD dwCount;
+    if (!pArchive->TryReadValue(dwCount))
+        return false;
+    // The two block arrays historically treat nonpositive signed counts as empty.
+    if (bSignedCount && (int)dwCount < 0)
+        dwCount = 0;
+    if (dwCount > indices.max_size())
+        return false;
+    indices.resize(dwCount);
+    const UINT nBytes = dwCount * sizeof(DWORD);
+    return !dwCount || pArchive->Read(reinterpret_cast<char*>(&indices[0]), nBytes) == nBytes;
+}
+
+// sub_997780
 BOOL _SDunBlock::Load(CJArchiveFm* pArchive)
 {
-    pArchive->ReadString(m_strObjName).ReadString(m_strName);
-    pArchive->Skip(4);
-    pArchive->ReadValue(m_vPos);
-    pArchive->ReadValue(m_fYaw);
-    pArchive->ReadValue(m_dwFlags);
-    pArchive->Read(reinterpret_cast<char*>(&m_Box), sizeof(m_Box));
-    pArchive->Skip(20);
+    if (!pArchive->TryReadString(m_strObjName) || m_strObjName.empty()
+        || !pArchive->TryReadString(m_strName) || pArchive->Skip(4) == INVALID_SET_FILE_POINTER
+        || !pArchive->TryReadValue(m_vPos) || !pArchive->TryReadValue(m_fYaw)
+        || !pArchive->TryReadValue(m_dwFlags) || !pArchive->TryReadValue(m_Box)
+        || pArchive->Skip(20) == INVALID_SET_FILE_POINTER)
+        return FALSE;
     BYTE byHas;
-    pArchive->ReadValue(byHas);
-    if (byHas)
-        pArchive->Skip(16);
-    pArchive->ReadValue(byHas);
-    if (byHas)
-        pArchive->Skip(28);
-    pArchive->SkipBlock();
-    pArchive->Skip(8);
-
-    int nCount;
-    pArchive->ReadValue(nCount);
-    if (nCount > 0)
-    {
-        m_vec104.resize(nCount);
-        DWORD* pDst = &m_vec104.at(0);
-        if (4 * nCount)
-            pArchive->Read(reinterpret_cast<char*>(pDst), 4 * nCount);
-    }
-    pArchive->ReadValue(nCount);
-    if (nCount > 0)
-    {
-        m_vec114.resize(nCount);
-        DWORD* pDst = &m_vec114.at(0);
-        if (4 * nCount)
-            pArchive->Read(reinterpret_cast<char*>(pDst), 4 * nCount);
-    }
+    if (!pArchive->TryReadValue(byHas) || (byHas && pArchive->Skip(16) == INVALID_SET_FILE_POINTER)
+        || !pArchive->TryReadValue(byHas) || (byHas && pArchive->Skip(28) == INVALID_SET_FILE_POINTER)
+        || !SkipDofBlock(pArchive) || pArchive->Skip(8) == INVALID_SET_FILE_POINTER
+        || !ReadDofIndices(pArchive, m_vec104, true) || !ReadDofIndices(pArchive, m_vec114, true))
+        return FALSE;
 
     DWORD dwObjCount;
-    pArchive->ReadValue(dwObjCount);
     DWORD dwColObjCount;
-    pArchive->ReadValue(dwColObjCount);
+    if (!pArchive->TryReadValue(dwObjCount) || !pArchive->TryReadValue(dwColObjCount)
+        || dwColObjCount > dwObjCount || dwColObjCount > m_vecCircle.max_size())
+        return FALSE;
     m_vecCircle.resize(dwColObjCount);
     DWORD dwCurColObj = 0;
     for (DWORD i = 0; i < dwObjCount; ++i)
     {
-        pArchive->SkipBlock();
-        pArchive->SkipBlock();
         Vector3 vPos;
-        pArchive->ReadValue(vPos);
-        pArchive->Skip(24);
         DWORD dwObjFlags;
-        pArchive->ReadValue(dwObjFlags);
-        pArchive->Skip(4);
         float fRadius;
-        pArchive->ReadValue(fRadius);
-        if (dwObjFlags & 4)
-            pArchive->Skip(4);
+        if (!SkipDofBlock(pArchive) || !SkipDofBlock(pArchive) || !pArchive->TryReadValue(vPos)
+            || pArchive->Skip(24) == INVALID_SET_FILE_POINTER || !pArchive->TryReadValue(dwObjFlags)
+            || pArchive->Skip(4) == INVALID_SET_FILE_POINTER || !pArchive->TryReadValue(fRadius)
+            || ((dwObjFlags & 4) && pArchive->Skip(4) == INVALID_SET_FILE_POINTER))
+            return FALSE;
         if (dwObjFlags & 2)
         {
-            if (dwCurColObj >= dwColObjCount
-                && !BSAssertDialog(157, s_szRTNavMeshDungeonFile, "dwCurColObj < dwColObjCount"))
-            {
-                DebugBreak();
-            }
+            if (dwCurColObj >= dwColObjCount)
+                return FALSE;
             SDunCircle& circle = m_vecCircle.at(dwCurColObj);
             ++dwCurColObj;
             circle.vCenter = vPos;
             circle.fRadiusSq = fRadius;
         }
     }
-    if (dwCurColObj != dwColObjCount
-        && !BSAssertDialog(164, s_szRTNavMeshDungeonFile, "dwCurColObj == dwColObjCount"))
-    {
-        DebugBreak();
-    }
+    if (dwCurColObj != dwColObjCount)
+        return FALSE;
 
     DWORD dwSkipCount;
-    pArchive->ReadValue(dwSkipCount);
-    if (dwSkipCount)
+    if (!pArchive->TryReadValue(dwSkipCount))
+        return FALSE;
+    for (DWORD i = 0; i < dwSkipCount; ++i)
     {
-        do
-        {
-            int nSize;
-            pArchive->ReadValue(nSize);
-            pArchive->Skip(nSize);
-            pArchive->Skip(60);
-        }
-        while (--dwSkipCount);
+        if (!SkipDofBlock(pArchive) || !pArchive->EnsureBuffered(60))
+            return FALSE;
+        pArchive->Skip(60);
     }
 
     float fSin = (float)sin(m_fYaw);
@@ -262,17 +250,7 @@ BOOL _SDunBlock::Load(CJArchiveFm* pArchive)
 
 BOOL _SDunBlock::ReadLinkedBlocks(CJArchiveFm* pArchive)
 {
-    DWORD dwCount;
-    pArchive->ReadValue(dwCount);
-    if (dwCount)
-    {
-        m_vecLinkedBlock.resize(dwCount);
-        // &m_vecLinkedBlock[0] (checked; never empty here).
-        DWORD* pDst = &m_vecLinkedBlock.at(0);
-        if (4 * dwCount)
-            pArchive->Read(reinterpret_cast<char*>(pDst), 4 * dwCount);
-    }
-    return TRUE;
+    return ReadDofIndices(pArchive, m_vecLinkedBlock);
 }
 
 void _SDunBlock::LoadMesh()
@@ -280,8 +258,6 @@ void _SDunBlock::LoadMesh()
     if (m_pNMO)
         return;
     m_pNMO = CMapLoader::GetInstance()->m_ObjMeshCache.Acquire(&m_strObjName);
-    if (!m_pNMO && !BSAssertDialog(226, s_szRTNavMeshDungeonFile, "m_pNMO"))
-        DebugBreak();
     if (m_pNMO)
         m_pNMO->m_pLinkedMesh = m_pOwnerMesh;
 }
@@ -772,6 +748,8 @@ void CRTNavMeshDungeon::LinkBlockEdges(size_t nBlock)
             DWORD dwOther = *itLink;
             _SDunBlock* pOther = m_vecBlock.at(dwOther);
             pOther->LoadMesh();
+            if (!pOther->m_pNMO)
+                continue;
             std::vector<SNavBuildRecord3C>& vecOther =
                 static_cast<CRTNavMeshObj*>(pOther->m_pNMO)->m_avecEdge[0];
             WORD wOtherEdge = 0;
@@ -851,7 +829,8 @@ BOOL CRTNavMeshDungeon::CheckHeader(SNavDofHeader* pHeader, CJArchiveFm* pArchiv
                            "\xBE\xC6\xB4\xD4!", szName);
         return 0;
     }
-    *pArchive >> *pHeader;
+    if (!pArchive->TryReadValue(*pHeader))
+        return FALSE;
     if (DofTag(pHeader->szSignature + 4) != 0x444F4620)
     {
         BSMessageBoxPrintf("%s\xB4\xC2 Dungeon \xC8\xAD\xC0\xCF\xC0\xCC \xBE\xC6\xB4\xD4!", szName);
@@ -880,46 +859,44 @@ BOOL CRTNavMeshDungeon::Load(CJArchiveFm* pArchive)
     if (!CheckHeader(&header, pArchive))
         return 0;
     m_wDungeonID = 0x8000;
-    pArchive->Flush();
-    pArchive->m_pFileManager->Seek(pArchive->m_hFile, header.adwValue[7], FILE_BEGIN);
-    pArchive->Read((char*)&m_Box, sizeof(m_Box));
-    pArchive->Flush();
-    pArchive->m_pFileManager->Seek(pArchive->m_hFile, header.adwValue[0], FILE_BEGIN);
+    if (header.adwValue[7] == INVALID_SET_FILE_POINTER
+        || pArchive->Seek(header.adwValue[7], FILE_BEGIN) != header.adwValue[7]
+        || !pArchive->TryReadValue(m_Box)
+        || header.adwValue[0] == INVALID_SET_FILE_POINTER
+        || pArchive->Seek(header.adwValue[0], FILE_BEGIN) != header.adwValue[0])
+        return FALSE;
 
     DWORD dwBlockCount;
-    pArchive->ReadValue(dwBlockCount);
-    m_vecBlock.resize(dwBlockCount);
-    DWORD dwIndex = 0;
-    for (std::vector<_SDunBlock*>::iterator it = m_vecBlock.begin(); it != m_vecBlock.end();
-         ++it, ++dwIndex)
+    if (!pArchive->TryReadValue(dwBlockCount))
+        return FALSE;
+    for (DWORD dwIndex = 0; dwIndex < dwBlockCount; ++dwIndex)
     {
-        *it = _SDunBlock::Alloc();
-        (*it)->m_dwIndex = dwIndex;
-        (*it)->m_pOwnerMesh = this;
-        (*it)->Load(pArchive);
+        _SDunBlock* pBlock = _SDunBlock::Alloc();
+        if (!pBlock)
+            return FALSE;
+        // The dungeon destructor releases every published block, including a partial one.
+        m_vecBlock.push_back(pBlock);
+        pBlock->m_dwIndex = dwIndex;
+        pBlock->m_pOwnerMesh = this;
+        if (!pBlock->Load(pArchive))
+            return FALSE;
     }
 
     if (header.adwValue[2])
     {
-        pArchive->Flush();
-        pArchive->m_pFileManager->Seek(pArchive->m_hFile, header.adwValue[2], FILE_BEGIN);
-        pArchive->ReadValue(m_Grid.m_adw00[1]);
-        pArchive->ReadValue(m_Grid.m_adw00[2]);
-        pArchive->ReadValue(m_Grid.m_adw00[3]);
-        pArchive->ReadValue(m_Grid.m_adw00[0]);
+        if (header.adwValue[2] == INVALID_SET_FILE_POINTER
+            || pArchive->Seek(header.adwValue[2], FILE_BEGIN) != header.adwValue[2]
+            || !pArchive->TryReadValue(m_Grid.m_adw00[1]) || !pArchive->TryReadValue(m_Grid.m_adw00[2])
+            || !pArchive->TryReadValue(m_Grid.m_adw00[3]) || !pArchive->TryReadValue(m_Grid.m_adw00[0]))
+            return FALSE;
         if ((int)m_Grid.m_adw00[0] > 0)
         {
             std::vector<DWORD> vecIndex;
             for (int i = 0; i < (int)m_Grid.m_adw00[0]; ++i)
             {
                 DWORD dwKey;
-                DWORD dwCount;
-                pArchive->ReadValue(dwKey);
-                pArchive->ReadValue(dwCount);
-                vecIndex.resize(dwCount);
-                DWORD* pFirst = &vecIndex.at(0);
-                if (4 * dwCount)
-                    pArchive->Read((char*)pFirst, 4 * dwCount);
+                if (!pArchive->TryReadValue(dwKey) || !ReadDofIndices(pArchive, vecIndex))
+                    return FALSE;
                 m_Grid.m_mapCell.insert(SNavDungeonGrid::CellMap::value_type(dwKey, vecIndex));
             }
         }
@@ -927,20 +904,16 @@ BOOL CRTNavMeshDungeon::Load(CJArchiveFm* pArchive)
 
     if (header.adwValue[1])
     {
-        pArchive->Flush();
-        pArchive->m_pFileManager->Seek(pArchive->m_hFile, header.adwValue[1], FILE_BEGIN);
         int nBlockCount;
-        pArchive->ReadValue(nBlockCount);
-        if (m_vecBlock.size() != (size_t)nBlockCount
-            && !BSAssertDialog(NAVDUNGEON_LINE(573, 570), s_szRTNavMeshDungeonFile,
-                               "m_sBlocks.size() == iBlockCount"))
-        {
-            DebugBreak();
-        }
+        if (header.adwValue[1] == INVALID_SET_FILE_POINTER
+            || pArchive->Seek(header.adwValue[1], FILE_BEGIN) != header.adwValue[1]
+            || !pArchive->TryReadValue(nBlockCount) || m_vecBlock.size() != (size_t)nBlockCount)
+            return FALSE;
         for (std::vector<_SDunBlock*>::iterator it = m_vecBlock.begin(); it != m_vecBlock.end();
              ++it)
         {
-            (*it)->ReadLinkedBlocks(pArchive);
+            if (!(*it)->ReadLinkedBlocks(pArchive))
+                return FALSE;
         }
     }
 
@@ -966,6 +939,17 @@ BOOL CRTNavMeshDungeon::Load(CJArchiveFm* pArchive)
     {
         _SDunBlock* pBlock = m_vecBlock[i];
         pBlock->LoadMesh();
+        if (!pBlock->m_pNMO)
+        {
+            // Released child meshes can remain cached after this dungeon is deleted.
+            for (size_t j = 0; j < i; ++j)
+            {
+                CRTNavMesh* pChild = m_vecBlock[j]->m_pNMO;
+                if (pChild->m_pLinkedMesh == this)
+                    pChild->m_pLinkedMesh = NULL;
+            }
+            return FALSE;
+        }
         NavBox box;
         static_cast<CRTNavMeshObj*>(pBlock->m_pNMO)->GetBoundingBox(&pBlock->m_matWorld, &box);
         vecBox.push_back(box);
@@ -1020,6 +1004,8 @@ void CRTNavMeshDungeon::ResolveCell(NavPlace* pPlace)
     {
         _SDunBlock* pBlock = m_vecBlock.at(*it);
         pBlock->LoadMesh();
+        if (!pBlock->m_pNMO)
+            continue;
         const Matrix44& inv = pBlock->m_matInvWorld;
         Vector3 vLocal;
 #ifdef SRO_CLIENT

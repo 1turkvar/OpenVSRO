@@ -99,8 +99,8 @@ struct SNavObjGrid
     void Save(CJArchiveFm* pArchive) const;
     // sub_9B3270 (archive in eax; grid, edges pushed; CRTNavMeshObj::Load): the origin, the
     // size, the cell count, then per cell the entry count and the WORD index of every entry
-    // (its edge: &pEdges->at(index)). eax: the cell vector (void here).
-    void Load(CJArchiveFm* pArchive, std::vector<SNavBuildRecord3C>* pEdges);
+    // (its edge: &pEdges->at(index)). FALSE on incomplete records or bad edge indices.
+    BOOL Load(CJArchiveFm* pArchive, std::vector<SNavBuildRecord3C>* pEdges);
 
     float                       fOriginX;           // +00
     float                       fOriginZ;           // +04
@@ -372,7 +372,7 @@ public:
     // event byte with flag 2), both edge vectors (each edge a side of its cells; the event byte
     // with flag 1), the event names with flag 4 (registered as object infos; while the region
     // manager registers (slot 21) only the infos are kept), then the grid. +94 is set for one
-    // event named "event" / "EVENT" on a mesh of two cells. 1.
+    // event named "event" / "EVENT" on a mesh of two cells. FALSE on incomplete input.
     BOOL Load(CJArchiveFm* pArchive, CMapLoader* pLoader, DWORD dwFlags);
     // sub_9B4C50 (position in eax, mesh pushed): a cell holds x / z of the position.
     BOOL ContainsPoint(const Vector3* pPos);
