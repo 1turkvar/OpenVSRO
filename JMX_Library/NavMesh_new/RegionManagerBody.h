@@ -318,7 +318,7 @@ public:
     // and zone ID are stored every time.
     virtual SNavCallBack* CreateZoneObject(DWORD dwZoneID, const std::string* pCodeName,
                                            int nFlag);                          // 9
-    // CRegionManagerBody::vf10 (0x98B160): see BUG(GS-1950).
+    // CRegionManagerBody::vf10 (0x98B160): update a registered object flag, FALSE for an unknown key.
     virtual BOOL SetObjectValue(DWORD dwKey, DWORD dwValue);                    // 10
     // CRegionManagerBody::vf11 (0x98B1D0): the place is moved into its region's range (one
     // step per axis), then the region's mesh resolves the cell; a dungeon place that has none

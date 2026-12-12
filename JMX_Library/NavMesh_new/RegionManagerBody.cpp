@@ -311,10 +311,8 @@ DWORD CRegionManagerBody::SetMemberD0(DWORD dwValue)
 BOOL CRegionManagerBody::SetObjectValue(DWORD dwKey, DWORD dwValue)
 {
     ObjectValueMap::iterator it = m_mapObjectValue.find(dwKey);
-    if (it != m_mapObjectValue.end())
+    if (it == m_mapObjectValue.end() || !it->second)
         return FALSE;
-    // BUG(GS-1950): the test is inverted: a known key is left alone, an unknown key
-    // dereferences the end iterator (the checked iterator throws).
     *it->second = dwValue;
     return TRUE;
 }
