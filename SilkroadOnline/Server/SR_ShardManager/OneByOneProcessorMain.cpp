@@ -107,9 +107,8 @@ void COneByOneProcessor::OnMsg_B91F(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 
 void __stdcall COneByOneProcessor::PostMsg(CMsg* pMsg)
 {
-    if (!g_pOneByOneProcessor)
-        BSAssertFail();
-    CTask* pTask = (CTask*)g_pOneByOneProcessor->GetOwner();
-    if (pTask)
-        pTask->m_pQueue->Push(pMsg);
+    COneByOneProcessor* pProcessor = g_pOneByOneProcessor;
+    CTask* pTask = pProcessor ? (CTask*)pProcessor->GetOwner() : NULL;
+    if (!pTask || !pTask->m_pQueue || !pTask->m_pQueue->Push(pMsg))
+        g_pBSNet->ReleaseMsg(pMsg);
 }

@@ -14,6 +14,19 @@
 // started one at a time (0x631A relayed to the GlobalManager) and completed by the answer
 // 0xB91F, a cancel (0xFF) or a 60 s timeout.
 
+// 0x41F9C0 / 0x41FA30 consume the request as one unit in both read directions.
+#pragma pack(push, 1)
+struct SilkHistoryRequest
+{
+    DWORD dwSessionID;
+    DWORD dw1;
+    DWORD dw2;
+    BYTE by1;
+    BYTE byOperation;
+};
+#pragma pack(pop)
+C_ASSERT(sizeof(SilkHistoryRequest) == 14);
+
 // Silk history request (GM_SILK_HISTORY_REQ) kept as job parameter (RTTI
 // _HISTORY_FOR_BUYING_SILK_DATA, vftable 0x783518, 0x14 bytes, pooled).
 #pragma pack(push, 4)
@@ -172,11 +185,14 @@ public:
     std::deque<unsigned __int64>                m_deqPending;       // +400EC
 
 public:
+    // Called by the main process. Never follow a pooled job pointer across threads.
+    static void NotifyRelayFailure(DWORD dwTicket);
+
     // Former free functions (R4b, COneByOneProcessor placeholders): the address of each body,
     // "rewrite helper" where the original has no function of its own. The static ones
     // take no COneByOneProcessor.
     // CGlobalManager::PostToSlave (0x413e90, the code of the GlobalManager helper): pMsg into the
-    // queue of the processor's task (the processor asserted, nothing without task).
+    // queue of the processor's task. The processor owns the message even if enqueue fails.
     static void __stdcall PostMsg(CMsg* pMsg);              // 0x413E90
 };
 
