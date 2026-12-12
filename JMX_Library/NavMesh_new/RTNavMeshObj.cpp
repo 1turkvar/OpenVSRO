@@ -587,7 +587,12 @@ void CRTNavMeshObj::CollapsePickMerges(SNavCollapseState* pState)
             float fDX = pV->x - pV2->x;
             float fDY = pV->y - pV2->y;
             float fDZ = pV->z - pV2->z;
+#ifdef SRO_CLIENT
             float fDistSq = fDX * fDX + fDY * fDY + fDZ * fDZ;
+#else
+            // GS 0x9B7F73..0x9B7F98 rounds once after summing all three squares.
+            float fDistSq = (float)((double)fDX * fDX + (double)fDY * fDY + (double)fDZ * fDZ);
+#endif
             // fucom / fcom: a NaN is neither 0 nor below the minimum.
             if (fMinDistSq == 0.0f || fDistSq < fMinDistSq)
             {
