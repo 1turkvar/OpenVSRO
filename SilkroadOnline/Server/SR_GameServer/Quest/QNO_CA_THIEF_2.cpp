@@ -196,6 +196,8 @@ int CQNO_CA_THIEF_2::OnMissionTalk(IGObj* pNPC, int nEvent, int nKind, IGObj* pP
         pMission->m_adw1E[1] = (DWORD)(DWORD_PTR)"SN_TALK_QNO_CA_THIEF_2_08";
     }
     pMission->m_dw19 = m_adwNPCHandler01[pMission->m_by08 + 1];
+    BYTE byStarted = pData->m_bStarted;
+    BYTE byMask = pData->m_byMissionMask;
     int nDone = pHandler->OnEvent(pMission, pNPC, nEvent, nKind, pPlayer);
     if (dwOldTalk)
         pMission->m_adw1E[0] = dwOldTalk;
@@ -212,24 +214,25 @@ int CQNO_CA_THIEF_2::OnMissionTalk(IGObj* pNPC, int nEvent, int nKind, IGObj* pP
     }
     ++pData->m_w0C;
     pData->m_bStarted = 1;
-    // The FindEmptySlotNum count and the AddItem_EXT result share one DWORD (the asm; Hex-Rays
-    // showed two variables, IDA's sp delta is off by 8 at the push).
-    DWORD dwResult = 0;
     if (pData->m_w0C == 5)
     {
-        if (!pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwResult))
+        DWORD dwSlot = 0;
+        DWORD dwResult = 0;
+        if (pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwSlot))
+            pPlayer->AddItem_EXT(0, s_pszThief2Item, 1, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
+        if ((WORD)dwResult != 1)
         {
-            // GS-3831: undo only this player's step, leaving the shared handler intact.
+            // GS-3831: OnEvent cleared and saved the pending dialog bit.
             pData->m_w0C = 4;
-            pData->m_byMissionMask &= (BYTE)~(1 << pMission->m_by08);
+            pData->m_bStarted = byStarted;
+            pData->m_byMissionMask = byMask;
+            pPlayer->SaveQuestNow(m_dwID);
+            pHandler->UpdateContents(pMission, pPlayer, 0, 0, 0);
             pMenu->m_dwPage = 150;
             QuestScript::ShowMenu(pPlayer, m_dwID, "SN_TALK_QNO_CA_THIEF_2_09", &m_apszAnswer[0], 1,
                                   m_adwNPCHandler01[pMission->m_by08 + 1]);
             return 0;
         }
-        pPlayer->AddItem_EXT(0, s_pszThief2Item, 1, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
-        if ((WORD)dwResult != 1)
-            return 0;
     }
     pPlayer->SaveQuestNow(m_dwID);
     pPlayer->TerminateMenu();

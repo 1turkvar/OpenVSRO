@@ -346,12 +346,9 @@ int CQNO_EU_IVY_1::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPla
         }
         break;
     case 20:
-        // BUG(GS-3753): the menu of page 10 is shown, then closed by the common tail below
-        // (no return as in CQNO_EU_EASTEU_14_1), so the fetch page 10 is never answered.
         pMenu->m_dwPage = 10;
-        QuestScript::ShowMenu(pPlayer, m_dwID, "SN_TALK_QNO_EU_IVY_1_13", &m_apszAnswer[0], 1,
-                              dwHandler);
-        break;
+        return QuestScript::ShowMenu(pPlayer, m_dwID, "SN_TALK_QNO_EU_IVY_1_13", &m_apszAnswer[0],
+                                     1, dwHandler);
     default:
         break;
     }

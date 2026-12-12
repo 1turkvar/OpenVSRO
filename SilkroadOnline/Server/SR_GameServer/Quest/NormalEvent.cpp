@@ -1581,9 +1581,7 @@ int LuaRangedRandMinMax(lua_State* L)
 // sub_931F30 "LuaNpcMethodCanAchieveEvent" (event ID, NPC number 1 ..): the object (NPC) gets
 // the handlers of the events 1 and 11 (into the script data's first two handlers and the
 // event's), the interaction 2, the NPC's greeting as its talk menu title and the event's name
-// as its talk menu item (both copied into a 300-byte stack buffer).
-// BUG(GS-3811): both calls get the address of the stack buffer; an NPC that keeps the pointer
-// (CGObjNPCNPC::SetTalkMenuTitle stores it) holds a dangling pointer after the return.
+// as its talk menu item. The NPC keeps these pointers after the call.
 int LuaNpcMethodCanAchieveEvent(lua_State* L)
 {
     IGObj* pNPC = EvData().m_pObject;
@@ -1598,11 +1596,10 @@ int LuaNpcMethodCanAchieveEvent(lua_State* L)
     pEvent->SetHandlerValue(0, EvData().m_aadwNPCHandler[0][0])
         ->SetHandlerValue(1, data.m_aadwNPCHandler[0][1]);
     pNPC->AddAvailableInteraction(2);
-    char szText[308];
-    StringCchCopyA(szText, 300, pEvent->m_apszMenu[10 * (int)dNPC - 10]);
-    pNPC->SetTalkMenuTitle((DWORD)(DWORD_PTR)szText);
-    StringCchCopyA(szText, 300, pEvent->GetName());
-    pNPC->RegisterTalkMenuItem((DWORD)(DWORD_PTR)szText, EvData().m_aadwNPCHandler[0][0], 0);
+    const char* pszTitle = pEvent->m_apszMenu[10 * (int)dNPC - 10];
+    if (pszTitle)
+        pNPC->SetTalkMenuTitle((DWORD)(DWORD_PTR)pszTitle);
+    pNPC->RegisterTalkMenuItem((DWORD)(DWORD_PTR)pEvent->GetName(), data.m_aadwNPCHandler[0][0], 0);
     return 0;
 }
 

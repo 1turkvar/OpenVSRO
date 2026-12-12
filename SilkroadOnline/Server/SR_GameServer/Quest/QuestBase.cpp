@@ -506,13 +506,12 @@ int LuaInsertMissionNPC(lua_State* L)
     return 0;
 }
 
-// sub_86B150 "LuaGetQuestAchievementCount": the player's achievement count of the block's quest
-// is asked for. BUG(GS-3671): the quest ID is pushed, not the count (the result is dropped).
+// sub_86B150: return the achievement count for the current quest.
 int LuaGetQuestAchievementCount(lua_State* L)
 {
     DWORD dwQuestID = Block().m_dwQuestID;
-    Block().m_pPlayer->GetQuestAchievementCount(dwQuestID);
-    g_QuestScriptState.PushNumber((double)dwQuestID);
+    WORD wCount = Block().m_pPlayer->GetQuestAchievementCount(dwQuestID);
+    g_QuestScriptState.PushNumber((double)wCount);
     return 1;
 }
 
@@ -1276,20 +1275,18 @@ int LuaGetWorldID(lua_State* L)
     return 1;
 }
 
-// sub_86DFC0 "LuaGetInsDungeon": the quest data of the script data's quest ID (+0x758, not
-// checked for NULL) gets, while +0A and +0C are both 0, the player object's address (high WORD
-// at +0A, low WORD at +0C; GS-3790) and is saved. 0 results.
+// sub_86DFC0: store the world/layer pair once in the same WORD order as KeepEvent26Value.
 int LuaGetInsDungeon(lua_State* L)
 {
     IGObj* pPlayer = Block().m_pPlayer;
     DWORD dwQuestID = g_pQuestScriptData->m_dw758;
     sBasicQuestData* pData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, dwQuestID);
-    if (!pData->m_w0A && !pData->m_w0C)
+    if (pData && !pData->m_w0A && !pData->m_w0C)
     {
-        // BUG(GS-3790): the pointer of the player object is stored in the saved quest data.
-        DWORD dwPlayer = (DWORD)(DWORD_PTR)pPlayer;
-        pData->m_w0A = (WORD)(dwPlayer >> 16);
-        pData->m_w0C = (WORD)dwPlayer;
+        GOBJ_POSITION pos;
+        const GOBJ_POSITION* pWorld = pPlayer->GetWorldID(&pos);
+        pData->m_w0A = pWorld->wRegionID;   // high WORD of the world context (layer)
+        pData->m_w0C = pWorld->wGameWorldID;
         pPlayer->SaveQuestNow(dwQuestID);
     }
     return 0;
@@ -1758,8 +1755,6 @@ int LuaCloseInstanceDungeonInQuest(lua_State* L)
 // value of the boss name is killed (SetLifeState 3, 255, 0.0) unless it is dead already or the
 // state value is 3 or more; then the value and the state 4 are stored and the text is sent.
 // 1 result (0 / 1). Argument 4 is read and not used.
-// BUG(GS-3731): without the boss object the original asserts and returns 2 results without
-// pushing any.
 int LuaQuestChk(lua_State* L)
 {
     DWORD dwQuestID = (DWORD)ArgI64(1);
@@ -1794,12 +1789,8 @@ int LuaQuestChk(lua_State* L)
     if (bAllDead == 1)
     {
         IGObj* pBoss = (IGObj*)(DWORD_PTR)*(DWORD*)pPlayer->GetWorldLayerData(pszBoss);
-        if (!pBoss)
-        {
-            BSAssertFail();
-            return 2;
-        }
-        if (pBoss->GetLifeState() != 3 && *(DWORD*)pPlayer->GetWorldLayerData(pszState) < 3)
+        if (pBoss && pBoss->GetLifeState() != 3 &&
+            *(DWORD*)pPlayer->GetWorldLayerData(pszState) < 3)
         {
             pBoss->SetLifeState(3, 255, 0.0f);
             __int64* pValue = pPlayer->GetWorldLayerData(pszValue);
@@ -2022,15 +2013,15 @@ int LuaIndeonInitializeData(lua_State* L)
     return 0;
 }
 
-// sub_870330 "LuaSetStep" (quest ID, step): the BYTE +0 of the quest data (not checked for
-// NULL). BUG(GS-3730): both values are read from argument 1 (the index register is not
-// advanced): the step stored is the low byte of the quest ID.
+// sub_870330 "LuaSetStep" (quest ID, step).
 int LuaSetStep(lua_State* L)
 {
     int nQuestID = ArgInt(1);
-    int nStep = ArgInt(1);
+    int nStep = ArgInt(2);
     IGObj* pPlayer = Block().m_pPlayer;
-    ((sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData((DWORD)nQuestID))->m_bStarted = (BYTE)nStep;
+    sBasicQuestData* pData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, (DWORD)nQuestID);
+    if (pData)
+        pData->m_bStarted = (BYTE)nStep;
     return 0;
 }
 

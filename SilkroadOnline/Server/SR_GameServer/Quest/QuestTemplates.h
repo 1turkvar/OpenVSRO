@@ -842,16 +842,13 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
 // Step 4 at the timer: the world is closed (slot 30).
 // Then the end check: per user (NULL skipped) a user that is not dead (slot 62 not 2 / 3) marks
 //   the party alive; (bCountTest: a user with an achievement count is skipped) a user whose
-//   quest is dropped (6) or closed (4) leaves; the first other user keeps the instance and ends
-//   the loop. A party that is all dead with the soldier alive (slot 62 not 3) before step 3: the
+//   quest is dropped (6) or closed (4) leaves. Check all users even if one keeps the instance.
+//   A party that is all dead with the soldier alive (slot 62 not 3) before step 3: the
 //   soldier is killed (slot 124 with 3, 0xFF, 0), the timer 15 s, step 4, the player's TalkEnd
 //   (no soldier: assert, 2). When no user keeps the instance the world is closed and the handler
 //   unlinks itself. 0.
 // In the binary _SOLDIER and _SOLDIER_DOCTOR are set again from themselves (8 bytes, the high
 //   DWORD is the layer's own).
-// BUG(GS-3995): the loop ends at the first user that keeps the instance: the users after it are
-//   not looked at, so their life does not count (a party whose first keeper is dead fails while
-//   later users live; the later dropped users do not leave).
 #define QUEST_ON_UPDATE_HWAN_SOLDIER(NS, Mob1, wReg1, fX1, fY1, fZ1, Dead1, Mob2, wReg2, fX2, \
                                      fY2, fZ2, Dead2, bKeepSecond, nNextSpawn, Talk2, Talk3,  \
                                      TalkEnd, bWaitStep3, bCountTest)                         \
@@ -967,8 +964,7 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
                 pUser->LeaveWorldReq();                                                     \
                 continue;                                                                   \
             }                                                                               \
-            bKept = TRUE;           /* BUG(GS-3995): the loop ends here */                  \
-            break;                                                                          \
+            bKept = TRUE;                                                                   \
         }                                                                                   \
         if (bAllDead)                                                                       \
         {                                                                                   \
@@ -1215,8 +1211,7 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
         pMission->m_dw09 = QUEST_MISSION_DIALOG;                                            \
         pMission->m_adw6F[4] = (DWORD)(DWORD_PTR)"NPC_EU_POTION";                           \
         pMission->m_adw6F[5] = (DWORD)(DWORD_PTR)"NPC_CA_POTION";                           \
-        /* BUG(GS-3692): NPC_EU_POTION again where NPC_WC_POTION belongs. */                \
-        pMission->m_adw6F[6] = (DWORD)(DWORD_PTR)"NPC_EU_POTION";                           \
+        pMission->m_adw6F[6] = (DWORD)(DWORD_PTR)"NPC_WC_POTION";                           \
         pMission->m_adw6F[7] = (DWORD)(DWORD_PTR)"NPC_CH_POTION";                           \
         pMission->m_adw6F[8] = (DWORD)(DWORD_PTR)"NPC_KT_POTION";                           \
         pMission->m_dw15 = (DWORD)(DWORD_PTR)"NPC_EU_POTION";                               \
@@ -2042,16 +2037,13 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
 // Step 3 (QUEST_ON_DEAD_FOR_GENERAL4) at _EVENT_TIMER: every user leaves and clears the state
 //   13, the world is closed.
 // Then from step 1 on the end check: a user that is not dead (slot 62 not 2 / 3) turns
-//   _MobKillTime 2 into 1 and marks the party alive; a user with no achievement count leaves when
+//   _PartyDeadState 2 into 1 and marks the party alive; a user with no achievement count leaves when
 //   its quest is dropped (6), else it keeps the instance. A party that is all dead (and
-//   _MobKillTime not 2 yet) hears the general's Talk2<unique> once (_MobKillTime 2; without the
+//   _PartyDeadState not 2 yet) hears the general's Talk2<unique> once (_PartyDeadState 2; without the
 //   general: 2). When no user keeps the instance every user whose quest is not dropped gets
 //   UIIT_MSG_QUEST_INS_CONDITION and is sent to the default world (slot 190), and the handler
 //   unlinks itself. 0.
 // In the binary _TOMBGENERAL is passed as an 8-byte value with an unwritten high DWORD.
-// BUG(GS-3972): the end check keeps its "all dead" flag in _MobKillTime (2 / 1): a party that
-// was all dead while it waited for the next general makes step 0 count the 10 s from 1 / 2 ms
-// instead of from the kill, so the next general comes at once.
 // STONEBOARD_4 notifies users before changing the layer state (0x8DCFC6).
 #define QUEST_ON_UPDATE_TQ(NS, Mob0, Mob1, Mob2, Mob3, RadiusSetup, Talk00, Talk01, Talk02,  \
                            Talk03, Msg1, Msg20, Msg21, Talk20, Talk21, Talk22, Talk23,      \
@@ -2250,6 +2242,7 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
         }                                                                                   \
         if (!*pStep)                                                                        \
             return 0;                                                                       \
+        DWORD* pDeadState = QUEST_LAYER_DWORD(NS, "PartyDeadState");                        \
         BOOL bKept = FALSE;                                                                 \
         BOOL bAllDead = TRUE;                                                               \
         QUEST_FOR_INSTANCE_USERS(                                                           \
@@ -2257,8 +2250,8 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
             WORD wCount = pUser->GetQuestAchievementCount(NS::g_dwQuestID);                 \
             if (pUser->GetLifeState() != 2 && pUser->GetLifeState() != 3)                   \
             {                                                                               \
-                if (*pKillTime == 2)                                                        \
-                    *pKillTime = 1;                                                         \
+                if (*pDeadState == 2)                                                       \
+                    *pDeadState = 1;                                                        \
                 bAllDead = FALSE;                                                           \
             }                                                                               \
             if (!wCount)                                                                    \
@@ -2268,13 +2261,13 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
                 else                                                                        \
                     bKept = TRUE;                                                           \
             })                                                                              \
-        if (bAllDead && *pKillTime != 2)                                                    \
+        if (bAllDead && *pDeadState != 2)                                                   \
         {                                                                                   \
             IGObj* pMob = QUEST_LAYER_OBJ(NS, "TOMBGENERAL");                               \
             if (!pMob)                                                                      \
                 return 2;                                                                   \
             QUEST_TQ_UNIQUE_TALK(pMob, Talk20, Talk21, Talk22, Talk23)                      \
-            *pKillTime = 2;                                                                 \
+            *pDeadState = 2;                                                                \
         }                                                                                   \
         if (bKept)                                                                          \
             return 0;                                                                       \
@@ -2302,9 +2295,6 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
 // _EVENT_TIMER 60 s and the teleport is attached (a failure 9999). The handler unlinks itself;
 // 0.
 // In the binary _Step is passed as an 8-byte value with an unwritten high DWORD.
-// BUG(GS-3970): the layer reset and the attach are inside the user loop: without a user in the
-// quest's world the teleport gets no capability (nobody can use it), and every further user
-// attaches it again.
 #define QUEST_TQ_POINT_RETURN                                                               \
     aPoint[0].dw00 = 0;
 #define QUEST_TQ_POINT_GENERAL                                                              \
@@ -2373,15 +2363,15 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
             info.x.setID.insert((DWORD)pUser->GetID64());                                   \
             if (pUser->GetQuestStatus(NS::g_dwQuestID) == 8)                                \
                 pUser->UpdateQuestTimeLimit(NS::g_dwQuestID, 0, 1, 0);                      \
-            DWORD* pElapsed = (DWORD*)pKiller->GetWorldLayerData(#NS "_ElapsedTime");       \
-            DWORD* pTimer = (DWORD*)pKiller->GetWorldLayerData(#NS "_EVENT_TIMER");         \
-            DWORD* pKillTime = (DWORD*)pKiller->GetWorldLayerData(#NS "_MobKillTime");      \
-            *pElapsed = 0;                                                                  \
-            *pKillTime = 0;                                                                 \
-            *pTimer = *pElapsed + 60000;                                                    \
-            if (!pStruct->AttachCustomTeleportCapability((DWORD)(DWORD_PTR)&info))          \
-                return 9999;                                                                \
         }                                                                                   \
+        DWORD* pElapsed = (DWORD*)pKiller->GetWorldLayerData(#NS "_ElapsedTime");           \
+        DWORD* pTimer = (DWORD*)pKiller->GetWorldLayerData(#NS "_EVENT_TIMER");             \
+        DWORD* pKillTime = (DWORD*)pKiller->GetWorldLayerData(#NS "_MobKillTime");          \
+        *pElapsed = 0;                                                                      \
+        *pKillTime = 0;                                                                     \
+        *pTimer = *pElapsed + 60000;                                                        \
+        if (!pStruct->AttachCustomTeleportCapability((DWORD)(DWORD_PTR)&info))              \
+            return 9999;                                                                    \
         Unlink();                                                                           \
         return 0;                                                                           \
     }

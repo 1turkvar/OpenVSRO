@@ -158,8 +158,7 @@ int CQNO_EU_EASTEU_14_1::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj
                 if (!CanPayQuest(pPlayer))
                 {
                     pMenu->m_dwPage = 0;
-                    // BUG(GS-3752): the "cannot pay" text of QNO_EU_IVY_1, not this quest's.
-                    return QuestScript::ShowMenu(pPlayer, m_dwID, "SN_TALK_QNO_EU_IVY_1_05",
+                    return QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkFail,
                                                  &m_apszAnswer[0], 1, dwHandler);
                 }
                 int nResult = pPlayer->ShowRewardWindow(m_dwID, 4, (DWORD)(DWORD_PTR)m_pszTalkReward,

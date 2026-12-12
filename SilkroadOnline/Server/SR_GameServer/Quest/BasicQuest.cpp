@@ -4090,8 +4090,6 @@ void CBasicQuest::BuildMissions(const char* pszCodeName)
         }
         case QUEST_MISSION_DIFFERENT_QUEST_CLEAR:
         {
-            // BUG(GS-3673): the mission is filled but never added to m_vecMission (it leaks and
-            // the quest has no kind-9 mission).
             sQuestMission9* pMission = new sQuestMission9;
             pMission->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
             pMission->m_dw04 = m_dwID;
@@ -4100,6 +4098,7 @@ void CBasicQuest::BuildMissions(const char* pszCodeName)
             pMission->m_dw0D = (DWORD)(DWORD_PTR)pBlock->m_apszContents[m];
             pMission->m_dw15 = (DWORD)pBlock->m_anDifferentQuest[m];
             pMission->m_pszQuestCodeName = pBlock->m_apszDifferentQuest[m];
+            m_vecMission.push_back(pMission);
             break;
         }
         case QUEST_MISSION_DIALOG:
@@ -4211,8 +4210,7 @@ void CBasicQuest::BuildMissions(const char* pszCodeName)
     }
     m_dw304 = pBlock->m_dwBC;
 
-    // BUG(GS-3674): the mission NPC list (m_vec2F74) is not emptied: without a new
-    // LuaSetStartCodition the next quest gets these NPCs too.
+    pBlock->m_vec2F74.clear();
     pBlock->m_vec2FA4.erase(pBlock->m_vec2FA4.begin(), pBlock->m_vec2FA4.end());
     pBlock->m_vec2FB4.erase(pBlock->m_vec2FB4.begin(), pBlock->m_vec2FB4.end());
     pBlock->m_vec2F94.erase(pBlock->m_vec2F94.begin(), pBlock->m_vec2F94.end());
@@ -5020,9 +5018,7 @@ BYTE CMissionCatchMonster::CheckMission(sQuestMissionHead* pMission, IGObj* pPla
     BYTE byBit = MissionBit(p->m_by08);
     if (wStep == 5)
     {
-        // BUG(GS-3694): the masked bit is compared with 1: only the mission of index 0 gets its
-        // done bit cleared again at step 5.
-        if ((BYTE)(pData->m_byRewardKey & byBit) == 1)
+        if (pData->m_byRewardKey & byBit)
         {
             pData->m_byRewardKey &= (BYTE)~byBit;
             pPlayer->SaveQuestNow(p->m_dw04);
@@ -5089,9 +5085,7 @@ BYTE CMissionTalismanCollection::CheckMission(sQuestMissionHead* pMission, IGObj
         return 2;
     }
     BYTE byKey = pData->m_byRewardKey;
-    // BUG(GS-3695): bit 0 is tested, not the mission's bit: a talisman mission of another
-    // index is "done before" only through mission 0.
-    if (byKey & 1)
+    if (byKey & byBit)
         return 0;
     pData->m_byRewardKey = byKey;                           // the binary stores it back
     pPlayer->SaveQuestNow(p->m_dw04);

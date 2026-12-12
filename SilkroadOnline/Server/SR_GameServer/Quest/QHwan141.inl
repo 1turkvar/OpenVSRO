@@ -100,7 +100,7 @@ int CQHwan141<TQuest>::SetupConfig()
 // hands out the daily fetch item _04, the second NPC (handler 1) pays.
 // Kind 0: status 4 page 1 (the progress text, answers 1 / 2). Running (1 / 7 / 8) with a reward
 // and _01 held: at the first NPC "_13" (page 2); elsewhere the pay step saved, then without _01
-// the "cannot" text (page 0), a full inventory "SN_TALK_QNO_EU_IVY_1_05" (page 0), else the
+// the "cannot" text (page 0), a full inventory m_pszTalkFail (page 0), else the
 // reward window of handler 1 (page 3). Running otherwise: at the second NPC "_12" (handler 1,
 // page 2); elsewhere with _04 held the "cannot" text (page 0), on the day of the last fetch
 // "_05" (page 0), else "_04" with the answer "SN_TALK_QNO_EU_EASTEU_14_1_12" (page 20) and the
@@ -155,8 +155,7 @@ int CQHwan141<TQuest>::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* 
                 if (!CanPayQuest(pPlayer))
                 {
                     pMenu->m_dwPage = 0;
-                    // The "cannot pay" text of QNO_EU_IVY_1 (as GS-3752).
-                    return QuestScript::ShowMenu(pPlayer, m_dwID, "SN_TALK_QNO_EU_IVY_1_05",
+                    return QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkFail,
                                                  &m_apszAnswer[0], 1, dwFirst);
                 }
                 int nResult = pPlayer->ShowRewardWindow(m_dwID, 4,
