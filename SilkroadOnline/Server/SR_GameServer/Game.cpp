@@ -2953,6 +2953,7 @@ void GameMsg_BCE6_TempleTeleport(CMsg* pMsg)
             WORD wError;
             GetSingleton_CGameWorldMgr()->ToErrorCode(&wError, &dwResult);
             pPC->SendError(0xB05A, wError);
+            return;
         }
         pPC->OnTeleportRequest(pMsg);
     }

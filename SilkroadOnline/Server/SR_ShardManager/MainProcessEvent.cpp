@@ -426,8 +426,8 @@ void CMainProcess::OnMsg_7CE6(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
                 pAck->WriteBytes(&w2, 2);
                 pAck->WriteBytes(&wWorldID, 2);
                 pAck->WriteBytes(&wLayerID, 2);
+                g_pBSNet->SendMsg(pMsg->m_dwSessionID, pAck);
             }
-            g_pBSNet->SendMsg(pMsg->m_dwSessionID, pAck);
             break;
         }
     case 3:
@@ -476,7 +476,9 @@ void CMainProcess::OnMsg_7CE6(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
             pMsg->Read(dwWorldLayer);
             pMsg->Read(dwJID);
             CUser* pUser = GetSingleton_CClientManager()->FindUserByJID(dwJID);
-            Asserted(g_pGameWorldMgr)->ReserveEnter(reinterpret_cast<const WORD*>(&dwWorldLayer), pUser);
+            // The player can leave between the capacity check and the reservation.
+            if (pUser && pUser->GetCharID())
+                Asserted(g_pGameWorldMgr)->ReserveEnter(reinterpret_cast<const WORD*>(&dwWorldLayer), pUser);
             break;
         }
     default:
