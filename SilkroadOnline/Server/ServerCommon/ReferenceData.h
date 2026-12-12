@@ -465,6 +465,8 @@ C_ASSERT(sizeof(RefServerEventReward_SpawnMonster) == 40);
 // Parsed _RefRentItem row (60 bytes, InitMembers 0x513e80); the key string is not part of it.
 struct RefRentItem
 {
+    RefRentItem() : dw00(0), b04(0), b05(0), dwFlags(0) {}
+
     DWORD               dw00;                    // +0
     BYTE                b04;                     // +4
     BYTE                b05;                     // +5
