@@ -10,7 +10,7 @@ typedef std::map<DWORD, ISchedule*> ScheduleMap;
 typedef std::list<sSchedulePeriod> PeriodList;
 typedef std::list<sScheduleEvent> EventList;
 
-// SR_ShardManager 0x6d7e40: delete through the base class (no virtual destructor).
+// SR_ShardManager 0x6d7e40: delete through the rule base.
 static BOOL DeleteSchedule(ISchedule* pSchedule)
 {
     if (!pSchedule)
@@ -74,8 +74,17 @@ bool SchedulePeriodGreater(const sSchedulePeriod& left, const sSchedulePeriod& r
 // ---------------------------------------------------------------------------------------------
 // CScheduleGroup
 
+CScheduleGroup::~CScheduleGroup()
+{
+    m_mapActive.clear();
+    for (ScheduleMap::iterator it = m_mapSchedule.begin(); it != m_mapSchedule.end(); ++it)
+        DeleteSchedule(it->second);
+}
+
 void CScheduleGroup::AddSchedule(const SCHEDULE_DATA* pData)
 {
+    if (!pData || m_mapSchedule.find(pData->dwScheduleID) != m_mapSchedule.end())
+        return;
     ISchedule* pSchedule = ISchedule::CreateByType(pData);
     if (!pSchedule)
         return;
@@ -112,12 +121,12 @@ ISchedule* CScheduleGroup::FindActiveSchedule(DWORD dwScheduleID)
 void CScheduleGroup::CollectActivePeriods(PeriodList& lstPeriod, CDateTime& now)
 {
     sSchedulePeriod period;
-    ZeroScheduleStruct(period);
     for (ScheduleMap::iterator it = m_mapSchedule.begin(); it != m_mapSchedule.end(); ++it)
     {
         ISchedule* pSchedule = it->second;
         if (!pSchedule)
             continue;
+        ZeroScheduleStruct(period);
         period.dwScheduleID = pSchedule->m_Data.dwScheduleID;
         if (pSchedule->IsAfterEnd(now) == TRUE)
         {
@@ -128,7 +137,9 @@ void CScheduleGroup::CollectActivePeriods(PeriodList& lstPeriod, CDateTime& now)
         else if (!pSchedule->IsAfterStart(now))
         {
             CDateTime start = pSchedule->GetStartTime();
-            pSchedule->GetCurrentPeriod(start, &period, &pSchedule->m_Period);
+            if (pSchedule->GetCurrentPeriod(start, &period, &pSchedule->m_Period) &&
+                period.tBegin == start.GetTime())
+                pSchedule->m_Period = period;
         }
         else if (pSchedule->IsAfterStart(now) == TRUE && !pSchedule->IsAfterEnd(now))
         {
@@ -151,13 +162,10 @@ void CScheduleGroup::GetPrevPeriods(PeriodList& lstPeriod, int nCount, CDateTime
         {
             CDateTime cur(period.tBegin);
             ZeroScheduleStruct(period);
-            if (pSchedule->GetPrevPeriod(cur, &period) == TRUE)
-            {
-                cur = period.tBegin;
-                if (pSchedule->IsAfterStart(cur) != TRUE)
-                    break;
-                lstPeriod.push_back(period);
-            }
+            if (!pSchedule->GetPrevPeriod(cur, &period) || period.tBegin >= cur.GetTime() ||
+                period.tBegin < pSchedule->GetStartTime().GetTime())
+                break;
+            lstPeriod.push_back(period);
         }
     }
     lstPeriod.sort(SchedulePeriodGreater);
@@ -179,16 +187,17 @@ void CScheduleGroup::GetNextPeriods(PeriodList& lstPeriod, int nCount, CDateTime
             ZeroScheduleStruct(period);
             sSchedulePeriod running;
             ZeroScheduleStruct(running);
-            if (pSchedule->IsAfterStart(cur) != TRUE)
-                cur = pSchedule->GetStartTime();
-            pSchedule->GetCurrentPeriod(cur, &running, &period);
-            // Checks the rule's own m_Period, not the period just computed.
-            if (pSchedule->IsPeriodExpired() == TRUE)
-                break;
-            CDateTime begin(period.tBegin);
+            CDateTime start = pSchedule->GetStartTime();
+            CDateTime query = cur < start ? start : cur;
+            if (pSchedule->GetCurrentPeriod(query, &running, &period) && cur < start &&
+                running.tBegin == start.GetTime())
+                period = running;
             CDateTime end(period.tEnd);
-            if (pSchedule->IsAfterStart(begin) == TRUE && !pSchedule->IsAfterEnd(end))
-                lstPeriod.push_back(period);
+            if (period.tBegin <= cur.GetTime() || period.tBegin < start.GetTime() ||
+                pSchedule->IsAfterEnd(end))
+                break;
+            period.dwScheduleID = pSchedule->m_Data.dwScheduleID;
+            lstPeriod.push_back(period);
         }
     }
     lstPeriod.sort(SchedulePeriodLess);
@@ -236,7 +245,14 @@ BOOL CScheduleGroup::GetSchedulePeriod(DWORD dwScheduleID, CDateTime& now, sSche
     ISchedule* pSchedule = FindActiveSchedule(dwScheduleID);
     if (!pSchedule)
         return FALSE;
-    pSchedule->GetCurrentPeriod(now, pCur, &pSchedule->m_Period);
+    CDateTime start = pSchedule->GetStartTime();
+    CDateTime query = now < start ? start : now;
+    if (pSchedule->GetCurrentPeriod(query, pCur, &pSchedule->m_Period) && now <= start &&
+        pCur->tBegin == start.GetTime())
+    {
+        pSchedule->m_Period = *pCur;
+        pSchedule->m_Period.dwScheduleID = dwScheduleID;
+    }
     return TRUE;
 }
 
@@ -255,6 +271,7 @@ CScheduleManager::~CScheduleManager()
 
 void CScheduleManager::RebuildEventList()
 {
+    m_listEvent.clear();
     sSchedulePeriod nearest;
     CDateTime now(_time32(NULL));
     for (std::vector<CScheduleGroup*>::iterator it = m_vecGroup.begin(); it != m_vecGroup.end();
@@ -275,13 +292,9 @@ void CScheduleManager::RebuildEventList()
             event.dwEnd = itPeriod->tEnd;
             event.pGroup = pGroup;
             event.bBegin = 1;
-            PeriodList lstPrev;
-            GetPrevPeriods(lstPrev, pGroup->GetDefineName(), 1, now);
-            if (!lstPrev.empty())
-            {
-                event.dwBegin = lstPrev.front().tBegin;
-                event.dwEnd = lstPrev.front().tEnd;
-            }
+            // The active rule supplies its own times. The previous period can belong to
+            // another rule of this group.
+            event.strName = itPeriod->strName;
             OnServiceStartSchedule(event);
             ISchedule* pSchedule = pGroup->FindActiveSchedule(itPeriod->dwScheduleID);
             PushEvent(pGroup, itPeriod->tBegin, itPeriod->tEnd, 0, pSchedule);
@@ -379,7 +392,11 @@ void CScheduleManager::AddSchedule(const SCHEDULE_DATA* pData)
     CScheduleGroup* pGroup = FindGroup(pData->dwDefineID);
     if (!pGroup)
         return;
+    if (pGroup->m_mapSchedule.find(pData->dwScheduleID) != pGroup->m_mapSchedule.end())
+        return;
     pGroup->AddSchedule(pData);
+    if (!pGroup->FindActiveSchedule(pData->dwScheduleID))
+        return;
     CDateTime now(_time32(NULL));
     if (m_bRunning != TRUE)
         return;
@@ -410,13 +427,29 @@ void CScheduleManager::RemoveSchedule(const SCHEDULE_DATA* pData)
     CScheduleGroup* pGroup = FindGroup(pData->dwDefineID);
     if (!pGroup)
         return;
-    _time32(NULL);
-    if (m_bRunning == TRUE)
+    sScheduleEvent queued;
+    bool replace = m_bRunning && FindBeginEventOfGroup(&queued, pGroup->m_dwDefineID) &&
+                   queued.dwScheduleID == pData->dwScheduleID;
+    if (replace)
     {
+        // Drop only the queued pair. An already running job still needs its end event.
         RemoveBeginEvents(pData->dwScheduleID);
         RemoveEndEvent(pData->dwScheduleID);
     }
     pGroup->RemoveSchedule(pData->dwScheduleID);
+    if (!replace)
+        return;
+
+    CDateTime now(_time32(NULL));
+    sSchedulePeriod& next = pGroup->m_Period;
+    ZeroScheduleStruct(next);
+    if (pGroup->GetNearestPeriod(now, &next, FALSE))
+    {
+        ISchedule* pSchedule = pGroup->FindActiveSchedule(next.dwScheduleID);
+        PushEvent(pGroup, next.tBegin, next.tEnd, 1, pSchedule);
+        PushEvent(pGroup, next.tBegin, next.tEnd, 0, pSchedule);
+        m_listEvent.sort(ScheduleEventLessByTime);
+    }
 }
 
 void CScheduleManager::GetPrevPeriods(PeriodList& lstPeriod, std::string strDefine, int nCount,
