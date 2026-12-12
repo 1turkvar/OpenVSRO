@@ -716,7 +716,7 @@ void CGuildManager::OnShardMsg(CMsg* pMsg)
     case 33: OnGuildRenamed(pMsg); break;
     case 34: OnMemberNameUpdated(pMsg); break;
     case 36: OnLockChanged(pMsg); break;
-    case 37: OnMemberCharRenamed(pMsg); break;
+    case 37: OnMemberNicknameChanged(pMsg); break;
     case 38:
     case 39: OnGuildCrestChanged(pMsg); break;
     case 40:
@@ -1519,16 +1519,16 @@ void CGuildManager::OnMemberNameUpdated(CMsg* pMsg)
 }
 
 // sub_5CC070
-void CGuildManager::OnMemberCharRenamed(CMsg* pMsg)
+void CGuildManager::OnMemberNicknameChanged(CMsg* pMsg)
 {
     DWORD dwGuildID;
     DWORD dwCharID;
-    std::string strName;
+    std::string strNickname;
     *pMsg >> dwGuildID;
     *pMsg >> dwCharID;
-    *pMsg >> strName;
+    *pMsg >> strNickname;
     std::string strFound;
-    if (GetSingleton_CShardDB()->CheckSqlInjection(strName, strFound) == 1)
+    if (GetSingleton_CShardDB()->CheckSqlInjection(strNickname, strFound) == 1)
     {
         pMsg->SkipRemaining();
         return;
@@ -1539,7 +1539,7 @@ void CGuildManager::OnMemberCharRenamed(CMsg* pMsg)
         BSAssertFail();
         return;
     }
-    pGuild->SetMemberCharName(dwCharID, strName);
+    pGuild->SetMemberNickname(dwCharID, strNickname);
     GuildMember* pMember = pGuild->FindMember(dwCharID);
     if (!pMember)
         BSAssertFail();
@@ -1547,7 +1547,7 @@ void CGuildManager::OnMemberCharRenamed(CMsg* pMsg)
     CMsg* pNotify = GameMsg_Alloc(0x3256);
     pNotify->WriteBytes(&dwGuildID, 4);
     *pNotify << pMember->GetCharName();
-    *pNotify << strName.c_str();
+    *pNotify << strNickname.c_str();
     pGuild->BroadcastToLocalMember(pNotify, 0);
     CUser* pUser = pMember->m_pUser;
     if (pUser)
@@ -1555,7 +1555,7 @@ void CGuildManager::OnMemberCharRenamed(CMsg* pMsg)
         pNotify = GameMsg_Alloc(0x3256);
         pNotify->WriteBytes(&dwGuildID, 4);
         *pNotify << pMember->GetCharName();
-        *pNotify << strName.c_str();
+        *pNotify << strNickname.c_str();
         CGObj::SendToRegion((CGObjChar*)pUser, pNotify);
     }
 }
@@ -2535,23 +2535,12 @@ BOOL CGuild::IsCandidateOfMasterVote(DWORD dwCharID)
     return FALSE;
 }
 
-// sub_5D0090
-void GuildMember::SetCharName(const std::string& strName)
-{
-    if (!m_pRecord)
-    {
-        BSAssertFail();
-        return;
-    }
-    m_pRecord->SetColumn(&InstanceGuildMemberData::CharName, std::string(strName));
-}
-
 // sub_5C5570
-void CGuild::SetMemberCharName(DWORD dwCharID, const std::string& strName)
+void CGuild::SetMemberNickname(DWORD dwCharID, const std::string& strNickname)
 {
     GuildMember* pMember = FindMember(dwCharID);
     if (pMember)
-        pMember->SetCharName(strName);
+        pMember->SetNickname(strNickname);
 }
 
 // sub_5C3EA0
