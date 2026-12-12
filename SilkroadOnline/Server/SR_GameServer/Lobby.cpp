@@ -42,11 +42,7 @@ struct GAME_USER_INFO_TAIL
 // sub_436EE0
 CByteStream* CByteStream::WriteStdString(const std::string& str)
 {
-    const char* psz = str.c_str();
-    WORD wLength = (WORD)lstrlenA(psz);
-    this->Write<WORD>(wLength);
-    if (wLength)
-        WriteBytes(psz, wLength);
+    WriteString(str.c_str());
     return this;
 }
 

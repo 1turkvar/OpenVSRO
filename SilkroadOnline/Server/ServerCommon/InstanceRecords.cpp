@@ -1127,7 +1127,7 @@ void CInstanceRentItemInfo::Write(CByteStream* pStream, int nMode)
     }
 }
 
-// 0x521dd0: modes 1 and 3 read what Write wrote; the times are skipped.
+// 0x521dd0: modes 1 and 3 skip the timestamps and an additional DWORD.
 void CInstanceRentItemInfo::Read(CByteStream* pStream, int nMode)
 {
     if (nMode != 1 && nMode != 3)
@@ -1137,6 +1137,7 @@ void CInstanceRentItemInfo::Read(CByteStream* pStream, int nMode)
         return;
     }
     pStream->Read(nRentType);
+    // Native reader 0x521DD0 consumes an extra DWORD absent from the writer.
     pStream->Skip(4);
     pStream->Read(nCanDelete);
     if (nRentType & 1)
@@ -1239,8 +1240,11 @@ void CInstanceItem::CopyTo(CDBRecord* pDest)
                 pCopy = pOption->GetTableInfo()->m_pTable->CreateRecord();
                 pOption->CopyTo(pCopy);
             }
-            if (pCopy == NULL)
+            if (!pCopy)
+            {
                 BSAssertFail();
+                continue;
+            }
             p->AddBindingOption(it->first, (CInstanceBindingOptionWithItem*)pCopy);
         }
     }
@@ -1256,9 +1260,11 @@ void CInstanceItem::ResolveRefObj()
 // Mode 1 / 4: the client layout of the item type; mode 2: the short form; mode 3: every column.
 void CInstanceItem::Write(CByteStream* pStream, int nMode)
 {
+    if (nMode != 3 && !m_pRefObj)
+        BSAssertFailAndThrow();
     WriteRentItemInfo(pStream, nMode);
     pStream->Write<DWORD>(RefItemID);
-    WORD wTypeID = m_pRefObj->TypeID;
+    WORD wTypeID = nMode == 3 ? 0 : m_pRefObj->TypeID;
     if (nMode == 1 || nMode == 4)
     {
         BOOL bBionic = (wTypeID & 2) != 0;
@@ -1367,6 +1373,11 @@ void CInstanceItem::Read(CByteStream* pStream, int nMode)
 
 void CInstanceItem::AddBindingOption(BYTE byType, CInstanceBindingOptionWithItem* pOption)
 {
+    if (!pOption)
+    {
+        BSAssertFail();
+        return;
+    }
     BindingOptionMap::iterator it = m_mapBindingOptions.find(byType);
     if (it == m_mapBindingOptions.end())
     {
@@ -1427,6 +1438,9 @@ void CInstanceItem::WriteBindingOptions(CByteStream* pStream, int nMode)
             continue;
         }
         BindingOptionList& options = it->second;
+        // The receiver uses a single byte to locate the next option group.
+        if (options.size() > 0xFF)
+            BSAssertFailAndThrow();
         pStream->Write<BYTE>((BYTE)options.size());
         for (BindingOptionList::iterator itOption = options.begin(); itOption != options.end();
              ++itOption)
@@ -1990,6 +2004,7 @@ SR_IMPLEMENT_RECORD(CInstanceGPHistory, CDBRecord, "_GPHistory", 0x16, s_aColumn
 void CInstanceGPHistory::InitData()
 {
     ClearAllDirty();
+    CharName.clear();
     ID = 0;
     GuildID = 0;
     UsedGP = 0;
