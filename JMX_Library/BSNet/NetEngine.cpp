@@ -509,11 +509,8 @@ CMsg* CNetEngine::AllocMsg(BOOL bEncrypted)
 {
     CSingleLockBS lock(&m_csMsg, TRUE);
     CMsg* pMsg = m_MsgPool.Alloc();
-#ifdef JMX_FRAMEWORK_2011
-    // AgentServer 0x46c110
     if (!pMsg)
         return NULL;
-#endif
     if (bEncrypted == TRUE)
         pMsg->SetEncryptFlag();
     InterlockedIncrement(&pMsg->m_lRefCount);

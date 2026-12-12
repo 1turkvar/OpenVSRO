@@ -107,7 +107,7 @@ public:
     void AllocLargeBuffer(WORD wSize);
     void FreeExtBuffer();
 
-    // raw access; both throw (int)0 on overrun
+    // Raw writes throw int 0. Reads use the framework-specific MSG_READ_FAILED.
     void WriteBytes(const void* pSrc, WORD wLen);
     void ReadBytes(void* pDst, WORD wLen);
 

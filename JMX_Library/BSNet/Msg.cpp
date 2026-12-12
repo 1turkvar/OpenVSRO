@@ -110,7 +110,7 @@ void CMsg::WriteBytes(const void* pSrc, WORD wLen)
 void CMsg::ReadBytes(void* pDst, WORD wLen)
 {
     if (wLen + m_wReadPos > m_wWritePos)
-        throw 0;
+        MSG_READ_FAILED();
     memcpy(pDst, m_pData + m_wReadPos, wLen);
     m_wReadPos += wLen;
 }
