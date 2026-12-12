@@ -534,42 +534,41 @@ int CQSP_ALL_POTION_2::ExchangeGroupItems(IGObj* pPlayer)
             nUnits = 30 - nHeld;
         if (nUnits <= 0)
             continue;
-        int nStacks = nUnits / nMaxStack;
-        int nRest = nUnits % nMaxStack;
-        for (int i = 0; i < nStacks; ++i)
+        while (nUnits > 0)
         {
-            DWORD dwSlot;
-            if (!pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwSlot))
+            int nStack = nUnits < nMaxStack ? nUnits : nMaxStack;
+            if (!QSP_ExchangePotionStack(pPlayer, pszCodeName, nStack * nPerUnit,
+                                         pszItem, nStack, pszRentCodeName))
                 return 0;
-            if (!QSP_DeleteItemCount(nMaxStack * nPerUnit, pPlayer, pszCodeName))
-                return 0;
-            if (!QSP_GivePotionItem(nMaxStack, pPlayer, pszItem, pszRentCodeName))
-                return 0;
-        }
-        if (nRest)
-        {
-            DWORD dwSlot;
-            if (!pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwSlot))
-                return 0;
-            if (!QSP_DeleteItemCount(nPerUnit * nRest, pPlayer, pszCodeName))
-                return 0;
-            if (!QSP_GivePotionItem(nRest, pPlayer, pszItem, pszRentCodeName))
-                return 0;
+            nUnits -= nStack;
         }
         bExchanged = true;
     }
     return bExchanged ? 1 : 0;
 }
 
-// sub_88E5A0 (C137; count in ebx, player in edi, code name and rent code name pushed): CBasicQuest::
-// GiveItem's code (vf99) without the test flag: AddItem_EXT with the rent code name only when it
-// is a known binding option entry; 1 on the WORD result 1, else logged and 0. The result slot
-// is the stack slot of the code name argument (its low WORD is read when AddItem_EXT does not
-// write it).
+// Validate the actual configured output before consuming any inputs for this stack.
+// AddItem_EXT mode 1 checks the reference, binding and free slot without creating an item.
+BOOL QSP_ExchangePotionStack(IGObj* pPlayer, const char* pszInput, int nInput,
+                             const char* pszOutput, int nOutput, const char* pszRentCodeName)
+{
+    DWORD dwSlot = 0;
+    if (!pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwSlot))
+        return FALSE;
+    DWORD dwResult = 0;
+    int nRent = GetSingleton_CGameReferenceData()->FindRentItem(pszRentCodeName)
+        ? (int)(DWORD_PTR)pszRentCodeName : 0;
+    pPlayer->AddItem_EXT(0, pszOutput, nOutput, &dwResult, 0, 0, 1, 0, 0, 1, 0, nRent);
+    if ((WORD)dwResult != 1 || !QSP_DeleteItemCount(nInput, pPlayer, pszInput))
+        return FALSE;
+    return QSP_GivePotionItem(nOutput, pPlayer, pszOutput, pszRentCodeName);
+}
+
+// sub_88E5A0
 int QSP_GivePotionItem(int nCount, IGObj* pPlayer, const char* pszCodeName,
                        const char* pszRentCodeName)
 {
-    DWORD dwResult = (DWORD)(DWORD_PTR)pszCodeName;
+    DWORD dwResult = 0;
     if (!GetSingleton_CGameReferenceData()->FindRentItem(pszRentCodeName))
         pPlayer->AddItem_EXT(0, pszCodeName, nCount, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
     else

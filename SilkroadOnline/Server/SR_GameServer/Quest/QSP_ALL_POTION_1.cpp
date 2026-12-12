@@ -12,7 +12,7 @@
 #include "ServerCommon/RefDataObj.h"            // RefObjItem::MaxStack (C141)
 #include "ServerCommon/ReferenceData.h"         // CReferenceData::FindRefObj (C141)
 #include "SR_GameServer/GameServerExtern.h"     // g_pGameReferenceData (C141)
-#include "SR_GameServer/Quest/QSP_ALL_POTION_2.h"   // QSP_DeleteItemCount, QSP_GivePotionItem
+#include "SR_GameServer/Quest/QSP_ALL_POTION_2.h"   // QSP_ExchangePotionStack
 
 // QSP_ALL_POTION_1.cpp: the quest object of QSP_ALL_POTION_1 (0x88B0C0 .. 0x88CBF0).
 
@@ -519,27 +519,13 @@ int CQSP_ALL_POTION_1::ExchangeGroupItems(IGObj* pPlayer)
             nUnits = 30 - nHeld;
         if (nUnits <= 0)
             continue;
-        int nStacks = nUnits / nMaxStack;
-        int nRest = nUnits % nMaxStack;
-        for (int i = 0; i < nStacks; ++i)
+        while (nUnits > 0)
         {
-            DWORD dwSlot;
-            if (!pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwSlot))
+            int nStack = nUnits < nMaxStack ? nUnits : nMaxStack;
+            if (!QSP_ExchangePotionStack(pPlayer, pszCodeName, nStack * nPerUnit,
+                                         pszItem, nStack, pszRentCodeName))
                 return 0;
-            if (!QSP_DeleteItemCount(nMaxStack * nPerUnit, pPlayer, pszCodeName))
-                return 0;
-            if (!QSP_GivePotionItem(nMaxStack, pPlayer, pszItem, pszRentCodeName))
-                return 0;
-        }
-        if (nRest)
-        {
-            DWORD dwSlot;
-            if (!pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwSlot))
-                return 0;
-            if (!QSP_DeleteItemCount(nPerUnit * nRest, pPlayer, pszCodeName))
-                return 0;
-            if (!QSP_GivePotionItem(nRest, pPlayer, pszItem, pszRentCodeName))
-                return 0;
+            nUnits -= nStack;
         }
         bExchanged = true;
     }
