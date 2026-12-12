@@ -232,23 +232,10 @@ BOOL CRTNavCellQuad::ContainsLine(const Line2D* pLine) const
     return FALSE;
 }
 
-// sub_9C1050. The length is compared as a double with the float 0.2 (dbl_B45DE8).
+// sub_9C1050
 BOOL CRTNavCellQuad::StepTowardCenter(Point2D* pPoint) const
 {
-    static const double s_dStep = 0.199999988079071;
-    Point2D v;
-    v.x = m_fCenterX - pPoint->x;
-    v.z = m_fCenterZ - pPoint->z;
-    float fLenSq = v.z * v.z + v.x * v.x;
-    float fLen = (float)sqrt(fLenSq);
-    if ((double)fLen > s_dStep)
-    {
-        NavEdgeLine::Normalize(&v);
-        v.x = (float)(v.x * s_dStep);
-        v.z = (float)(s_dStep * v.z);
-    }
-    pPoint->x = pPoint->x + v.x;
-    pPoint->z = pPoint->z + v.z;
+    NavEdgeLine::StepTowardCenter(pPoint, m_fCenterX, m_fCenterZ);
     return TRUE;
 }
 
