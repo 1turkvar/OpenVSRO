@@ -76,9 +76,15 @@ int LogPrintf(DWORD dwFlags, const char* pszFormat, ...)
     if (g_pBSNet && (g_hServerFrameWnd || g_hServerIOCP))
     {
         CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+        if (!pMsg)
+            return FALSE;
+        // Local IOCP record: message header, flags, WORD length and text.
+        const int size = MSG_HEADER_SIZE + sizeof(dwFlags) + sizeof(WORD) + n;
+        if (size > pMsg->m_nCapacity)
+            pMsg->AllocLargeBuffer((WORD)size);
         pMsg->SetOpcode(SERVER_CONTROL_LOG);
         pMsg->WriteBytes(&dwFlags, 4);
-        *pMsg << szText;
+        *pMsg << static_cast<const char*>(szText);
         LogQueue_PostToIOCP(pMsg);
     }
     else

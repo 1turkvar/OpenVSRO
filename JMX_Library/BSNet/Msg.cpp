@@ -65,11 +65,13 @@ void CMsg::AttachBuffer(BYTE* pBuf, int nCapacity)
 
 void CMsg::AllocLargeBuffer(WORD wSize)
 {
+    if (wSize < MSG_HEADER_SIZE)
+        throw 0;
+    // AttachBuffer copies the header, so keep its source alive through the switch.
+    BYTE* pNew = (BYTE*)operator new(wSize);
+    AttachBuffer(pNew, wSize);
     FreeExtBuffer();
-    m_pExtBuf = (BYTE*)operator new(wSize);
-    *(DWORD*)m_pExtBuf = *(DWORD*)m_pData;
-    *(WORD*)(m_pExtBuf + 4) = *(WORD*)(m_pData + 4);
-    AttachBuffer(m_pExtBuf, wSize);
+    m_pExtBuf = pNew;
 }
 
 void CMsg::FreeExtBuffer()
