@@ -23,7 +23,7 @@ void IShard_ScheduleJob::DeleteInstance()
     NewSchedule::IScheduleJob* pInstance = m_pInstance;
     if (pInstance)
     {
-        delete pInstance;
+        delete static_cast<IShard_ScheduleJob*>(pInstance);
         m_pInstance = NULL;
     }
 }
