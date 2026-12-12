@@ -911,9 +911,8 @@ int CRefInstanceGenerator::LoadQuestReward(CDBRecord* pRecord)
     CReferenceData* pData = this;
     CRefRow row(static_cast<CDBRecStream*>(pRecord));
     RefQuestReward* pRow = new RefQuestReward;
-    if (row.Read(*pRow))
-        pData->m_mapQuestReward.insert(std::make_pair(pRow->QuestID, pRow));
-    else
+    if (!row.Read(*pRow)
+        || !pData->m_mapQuestReward.insert(std::make_pair(pRow->QuestID, pRow)).second)
         delete pRow;
     return 1;
 }
@@ -2271,6 +2270,7 @@ CReferenceData::~CReferenceData()
         RefData_DeleteValues(m_mapServerEventReward);
         m_mmapServerEventRewardID.clear();
     }
+    RefData_DeleteValues(m_hashRentItem);
     RefData_DeleteValues(m_mapQuestReward);
     for (RefQuestRewardItemsMap::iterator it = m_mapQuestRewardItems.begin();
          it != m_mapQuestRewardItems.end(); ++it)
