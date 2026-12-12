@@ -1099,13 +1099,13 @@ int CNormalEvent::Slot18(const char* pszScript)
 
 // vf30. The handler table of the event goes into the script data, with the player, the NPC,
 // the kind and the NPC's index. With script functions the first (CONVERSATION_SINGLE) runs as
-// "<function>(<kind>,\"<NPC name>\")" (1; 0 asserted when it fails). Else kind 0 shows the
+// "<function>(<kind>,\"<NPC name>\")" (1 or the assertion result on failure). Else kind 0 shows the
 // accept text with the two answers (page 10); kind 2 goes by the page: 0 / 3 end the talk, 2
 // pays (the reward with m_dw8DC 1, else the pay items; a failure shows the inventory text,
 // page 3), 10 with answer 5 shows the achieved text when the player has the drop item (page
 // 2; the reward window with m_dw8DC 1) or the not-achieved text (page 0), answer 6 ends the
-// talk, other answers assert. eax: the call results; another page: the page; another kind:
-// the kind - 2 (the low byte in the binary).
+// talk, other answers return the assertion result. Unhandled pages through 10 return the
+// dispatch index 4, larger pages return the page itself. Other kinds return kind - 2.
 int CNormalEvent::OnEvent30(IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer)
 {
     sQuestMenuContext* pContext = (sQuestMenuContext*)(DWORD_PTR)pPlayer->GetMenuContext();
@@ -1127,10 +1127,7 @@ int CNormalEvent::OnEvent30(IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer)
         StringCchPrintfA(szCall, 0x100, "%s(%d,\"%s\")", m_apszFunction[0], nKind,
                          pObj->GetCharName());
         if (!g_EventScriptState.DoString(szCall))
-        {
-            BSAssertFail();
-            return 0;
-        }
+            return BSAssertFail();
         return 1;
     }
     DWORD dwHandler = m_aadwNPCHandler[nIndex][0];
@@ -1141,7 +1138,7 @@ int CNormalEvent::OnEvent30(IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer)
                                  (DWORD)(DWORD_PTR)&m_adw878[0], 2, dwHandler, 0, 0);
     }
     if (nKind != 2)
-        return nKind - 2;
+        return (int)((DWORD)nKind - 2);
     switch (pContext->m_dwPage)
     {
     case 0:
@@ -1189,16 +1186,15 @@ int CNormalEvent::OnEvent30(IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer)
             pPlayer->TerminateMenu();
             return 0;
         }
-        BSAssertFail();
-        return 0;
+        return BSAssertFail();
     default:
-        return (int)pContext->m_dwPage;
+        return pContext->m_dwPage <= 10 ? 4 : (int)pContext->m_dwPage;
     }
 }
 
 // vf40. With at most one script function: slot 164 of the player argument with the talk menu
-// item and 1 (its result); else "<GET_AVAILABLE_INTERACTION>()" runs (1; 0 asserted when it
-// fails).
+// item and 1 (its result); else "<GET_AVAILABLE_INTERACTION>()" runs (1 or the
+// assertion result on failure).
 int CNormalEvent::OnEvent11(IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer)
 {
     CQuestScriptData& data = EvData();
@@ -1209,10 +1205,7 @@ int CNormalEvent::OnEvent11(IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer)
     char szCall[256];
     StringCchPrintfA(szCall, 0x100, "%s()", m_apszFunction[1]);
     if (!g_EventScriptState.DoString(szCall))
-    {
-        BSAssertFail();
-        return 0;
-    }
+        return BSAssertFail();
     return 1;
 }
 
