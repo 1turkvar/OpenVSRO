@@ -359,10 +359,16 @@ DWORD _SDunBlock::ClipMove(const Vector3* pStart, Vector3* pEnd)
         float fEZ = circle.vCenter.z - fEndZ;
         float fEndSq = fEZ * fEZ + fEX * fEX;
         float fMoveSq = fDZ * fDZ + fDX * fDX;
+#ifdef SRO_CLIENT
         double dFar = fStartSq;
         if (fEndSq >= dFar)
             dFar = fEndSq;
         if (circle.fRadiusSq + fMoveSq < dFar)
+#else
+        // The server rejects unordered distances before intersecting the circle.
+        double dFar = fEndSq < fStartSq ? fStartSq : fEndSq;
+        if (!((double)circle.fRadiusSq + fMoveSq >= dFar))
+#endif
             continue;
 
         SNavLine2D line;
@@ -401,10 +407,16 @@ DWORD _SDunBlock::ClipMove(const Vector3* pStart, Vector3* pEnd)
         float fH2X = pStart->x - vHit2.x;
         float fH2Z = pStart->z - vHit2.z;
         float fHit2Sq = fH2Z * fH2Z + fH2X * fH2X;
-        // A crossing farther than the move length does not count.
+#ifdef SRO_CLIENT
         if (fHit1Sq >= (double)fMoveSq && fHit2Sq >= (double)fMoveSq)
             continue;
         if (fHit1Sq >= fHit2Sq)
+#else
+        // At least one crossing must be strictly nearer than the end of the move.
+        if (!(fHit1Sq < fMoveSq || fHit2Sq < fMoveSq))
+            continue;
+        if (!(fHit1Sq < fHit2Sq))
+#endif
         {
             pEnd->x = vHit2.x;
             pEnd->z = vHit2.z;
