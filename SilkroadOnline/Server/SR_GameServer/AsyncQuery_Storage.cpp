@@ -1579,9 +1579,9 @@ BOOL AQ_StorageUpdater::BuildBindingOptions(CGItem* pItem)
         {
             CInstanceBindingOptionWithItem* pOption = *it;
             if (StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
-                                 "{?=CALL _Bind_Option_Manager (%d, %I64d, %d, %d, %d, %d, %d, "
+                                 "{?=CALL _Bind_Option_Manager (%d, %I64d, %d, ?, %d, %d, %d, "
                                  "%d, %d)}",
-                                 3, pOption->nItemDBID, pOption->bOptType, pOption->nSlot,
+                                 3, pOption->nItemDBID, pOption->bOptType,
                                  pOption->nOptID, pOption->nOptLvl, pOption->nOptValue,
                                  pOption->nParam1, pOption->nParam2))
             {
