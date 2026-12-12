@@ -386,7 +386,7 @@ bool CServerArchitectureView::RebuildTopology()
     RECT rc;
     LayoutNodeTree(&rc, m_pRoot, 0, 0, 0);
     StackUnplacedNodes(&rc);
-    Redraw(RDW_INVALIDATE | RDW_INTERNALPAINT);
+    Redraw(RDW_INVALIDATE | RDW_ERASE);
     return true;
 }
 
@@ -545,7 +545,7 @@ LRESULT CServerArchitectureView::OnLButtonDown(WPARAM /*wParam*/, LPARAM lParam)
         m_bPanning = true;
         m_hCursor = LoadCursorA(NULL, IDC_HAND);
     }
-    Redraw(RDW_INVALIDATE | RDW_INTERNALPAINT);
+    Redraw(RDW_INVALIDATE | RDW_ERASE);
     SetCursor(m_hCursor);
     return 0;
 }
@@ -557,7 +557,7 @@ LRESULT CServerArchitectureView::OnLButtonUp(WPARAM /*wParam*/, LPARAM /*lParam*
     m_bPanning = false;
     m_hCursor = LoadCursorA(NULL, IDC_ARROW);
     SetCursor(m_hCursor);
-    Redraw(RDW_INVALIDATE | RDW_INTERNALPAINT);
+    Redraw(RDW_INVALIDATE | RDW_ERASE);
     return 0;
 }
 
@@ -589,7 +589,7 @@ LRESULT CServerArchitectureView::OnMouseMove(WPARAM wParam, LPARAM lParam)
     m_nLastX = x;
     m_nLastY = y;
     if (delta.x || delta.y)
-        Redraw(RDW_INVALIDATE | RDW_INTERNALPAINT);
+        Redraw(RDW_INVALIDATE | RDW_ERASE);
     return 0;
 }
 
@@ -652,7 +652,7 @@ LRESULT CServerArchitectureView::OnRButtonUp(WPARAM /*wParam*/, LPARAM /*lParam*
         else
             bRedraw = false;
         if (bRedraw)
-            Redraw(RDW_INVALIDATE | RDW_INTERNALPAINT);
+            Redraw(RDW_INVALIDATE | RDW_ERASE);
     }
     DestroyMenu(hView);
     DestroyMenu(hMenu);
@@ -667,13 +667,13 @@ LRESULT CServerArchitectureView::OnArchLoaded(WPARAM /*wParam*/, LPARAM /*lParam
 
 LRESULT CServerArchitectureView::OnCordChanged(WPARAM /*wParam*/, LPARAM /*lParam*/)
 {
-    Redraw(RDW_INVALIDATE | RDW_INTERNALPAINT);
+    Redraw(RDW_INVALIDATE | RDW_ERASE);
     return 0;
 }
 
 LRESULT CServerArchitectureView::OnBodyChanged(WPARAM /*wParam*/, LPARAM /*lParam*/)
 {
-    Redraw(RDW_INVALIDATE | RDW_INTERNALPAINT);
+    Redraw(RDW_INVALIDATE | RDW_ERASE);
     return 0;
 }
 

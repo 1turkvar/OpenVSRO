@@ -231,6 +231,8 @@ bool CServerMoniterView::AddGraph(DWORD dwID, const char* pszName, MONITOR_COUNT
 bool CServerMoniterView::RemoveGraph(DWORD dwID)
 {
     MoniterGraphMap::iterator it = m_mapGraph.find(dwID);
+    if (it == m_mapGraph.end())
+        return false;
     CMoniterGraphData* pGraph = it->second;
     m_mapGraph.erase(it);
     pGraph->ClearSamples();
@@ -463,7 +465,7 @@ LRESULT CServerMoniterView::OnPaint(WPARAM /*wParam*/, LPARAM /*lParam*/)
 LRESULT CServerMoniterView::OnSize(WPARAM /*wParam*/, LPARAM /*lParam*/)
 {
     RenderGridBackground();
-    Redraw(RDW_INVALIDATE | RDW_INTERNALPAINT);
+    Redraw(RDW_INVALIDATE | RDW_ERASE);
     return 0;
 }
 
@@ -481,7 +483,7 @@ LRESULT CServerMoniterView::OnSetCursor(WPARAM /*wParam*/, LPARAM /*lParam*/)
 LRESULT CServerMoniterView::OnTimer(WPARAM /*wParam*/, LPARAM /*lParam*/)
 {
     SampleAndLogGraphs();
-    Redraw(RDW_INVALIDATE | RDW_INTERNALPAINT);
+    Redraw(RDW_INVALIDATE | RDW_ERASE);
     return 0;
 }
 
@@ -543,7 +545,7 @@ LRESULT CServerMoniterView::OnRButtonUp(WPARAM /*wParam*/, LPARAM /*lParam*/)
         it->second->SetVisible(!it->second->m_bVisible);
         break;
     }
-    Redraw(RDW_INVALIDATE | RDW_INTERNALPAINT);
+    Redraw(RDW_INVALIDATE | RDW_ERASE);
     DestroyMenu(hView);
     DestroyMenu(hMenu);
     return 0;
