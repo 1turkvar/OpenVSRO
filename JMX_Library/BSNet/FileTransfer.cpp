@@ -235,6 +235,8 @@ int CSockStream::HandleFileTransferData(CMsg* pMsg)
         }
     }
     pMsg->SkipRemaining();
-    g_pNetEngine->ReleaseMsg(pMsg);
+    // ProcessRecvData owns the message on a failed dispatch.
+    if (!nResult)
+        g_pNetEngine->ReleaseMsg(pMsg);
     return nResult;
 }

@@ -149,6 +149,7 @@ BYTE CSockStream::DisconnectReuse(DWORD dwReason)
         && WSAGetLastError() != WSA_IO_PENDING)
     {
         CBaseSocket::Close();
+        return 0; // No pending completion can finish the disconnect.
     }
     return 1;
 }
@@ -373,6 +374,8 @@ BOOL CSockStream::SendHandshakeRequest(SECURITY_HANDSHAKE_PARAM* pParam)
         pParam->bOptions |= SECURITY_OPT_KEY_EXCHANGE;
 
     CMsg* pMsg = g_pNetEngine->AllocMsg(FALSE);
+    if (!pMsg)
+        return FALSE;
     pMsg->SetOpcode(SOCK_OP_HANDSHAKE);
     pMsg->WriteBytes(&pParam->bOptions, 1);
     if (pParam->bOptions & SECURITY_OPT_BLOWFISH)
@@ -449,6 +452,8 @@ int CSockStream::EncodeOutgoingPacket(CMsg** ppMsg)
         }
 
         CMsg* pEncrypted = g_pNetEngine->AllocMsg(TRUE);
+        if (!pEncrypted)
+            return SOCK_ERR_TOO_MANY;
         BYTE* pDst = pEncrypted->PtrAt(2);
         BYTE* pSrc = (*ppMsg)->PtrAt(2);
         m_Security.BlowFish.Encrypt(pSrc, pDst, wPlain);
@@ -543,6 +548,8 @@ int CSockStream::PrepareOutgoingMsg(CMsg** ppMsg)
     int nEncoded = 0;
     if (m_bHandshaked == TRUE)
         nEncoded = EncodeOutgoingPacket(ppMsg);
+    if (nEncoded != 0 && nEncoded != 1)
+        return nEncoded;
     (*ppMsg)->m_dw24 = 0;
     if (!nEncoded)
         InterlockedIncrement(&(*ppMsg)->m_lRefCount);
@@ -554,7 +561,11 @@ int CSockStream::SendQueued(CMsg* pMsg)
     CSingleLockBS lock(&m_cs, TRUE);
     int nResult = PrepareOutgoingMsg(&pMsg);
     if (!nResult)
+    {
         nResult = PostWSASend((SOCK_OVERLAPPED*)pMsg);
+        if (nResult)
+            g_pNetEngine->ReleaseMsg(pMsg);
+    }
     return nResult;
 }
 
@@ -583,7 +594,11 @@ int CSockStream::SendQueuedWithLimit(CMsg* pMsg)
         }
     }
 
-    m_pSendQueue->Push(pMsg);
+    if (!m_pSendQueue->Push(pMsg))
+    {
+        g_pNetEngine->ReleaseMsg(pMsg);
+        return SOCK_ERR_PEER_NOT_RESPONDING;
+    }
     if (m_ovSend.nUsed == m_ovSend.nRead)
         nResult = (this->*m_apfnIo[2 * SOCK_IO_SEND])(&m_ovSend.ov, 0);
     return nResult;
@@ -725,12 +740,16 @@ int CSockStream::FillSendBuffer(LPOVERLAPPED, DWORD dwBytes)
         if (nCopy != nNeed)
             break;
 
-        if (m_pSendMsg && m_pSendMsg->m_dw24 == 1)
-            OnFileSent(&m_pSendMsg->m_Overlapped, WireSizePlain(*m_pSendMsg->m_pSize));
-        else
-            g_pNetEngine->ReleaseMsg(m_pSendMsg);
+        const bool fileBlock = pMsg->m_dw24 == 1;
         m_pSendMsg = NULL;
         m_nSendMsgOffset = 0;
+        g_pNetEngine->ReleaseMsg(pMsg);
+        if (fileBlock)
+        {
+            int result = OnFileSent(NULL, WireSizePlain(wSizeField));
+            if (result)
+                return result;
+        }
     }
 
     if (m_ovSend.nUsed == m_ovSend.nRead)
@@ -741,9 +760,17 @@ int CSockStream::FillSendBuffer(LPOVERLAPPED, DWORD dwBytes)
 // _OnFileSent: releases the sent block and sends the next block of the session's file.
 int CSockStream::OnFileSent(LPOVERLAPPED pOverlapped, DWORD dwBytes)
 {
-    if (pOverlapped)
+    // On error the IOCP dispatcher releases the completed pooled message.
+    if (pOverlapped && dwBytes != ((CMsg*)pOverlapped)->m_wWritePos)
+        return SOCK_ERR_BAD_SIZE;
+    int result = SendNextFileBlock(dwBytes);
+    if (!result && pOverlapped)
         g_pNetEngine->ReleaseMsg((CMsg*)pOverlapped);
+    return result;
+}
 
+int CSockStream::SendNextFileBlock(DWORD dwBytes)
+{
     CSession* pSession = m_pSession;
     if (!pSession)
     {
@@ -770,27 +797,37 @@ int CSockStream::OnFileSent(LPOVERLAPPED pOverlapped, DWORD dwBytes)
     }
 
     CMsg* pMsg = g_pNetEngine->AllocMsg(FALSE);
+    if (!pMsg)
+        return SOCK_ERR_TOO_MANY;
     pMsg->SetOpcode(SOCK_OP_FILE_DATA);
     BYTE* pDst = pMsg->m_pData + pMsg->m_wWritePos;
-    WORD wRead = (WORD)pFile->Read(GetOwnerSessionID(), pDst);
-    if (wRead > MSG_SIZE_MASK)
-        BSAssertFail();
+    int nRead = pFile->Read(GetOwnerSessionID(), pDst);
+    if (nRead <= 0 || nRead > MSG_SIZE_MASK || nRead + MSG_HEADER_SIZE > pMsg->m_nCapacity)
+    {
+        g_pNetEngine->ReleaseMsg(pMsg);
+        return SOCK_ERR_INVALID_FILE;
+    }
+    WORD wRead = (WORD)nRead;
     *pMsg->m_pSize = (*pMsg->m_pSize & MSG_ENCRYPTED) | wRead;
     pMsg->m_dw24 = 1;
-    if (wRead + MSG_HEADER_SIZE <= pMsg->m_nCapacity)
-    {
-        pMsg->m_wReadPos = (WORD)(wRead + MSG_HEADER_SIZE);
-        pMsg->m_wWritePos = (WORD)(wRead + MSG_HEADER_SIZE);
-    }
+    pMsg->m_wReadPos = (WORD)(wRead + MSG_HEADER_SIZE);
+    pMsg->m_wWritePos = pMsg->m_wReadPos;
 
-    if (NetEngine_GetSocketConfig(g_pNetEngine, m_nRole)->dwSendMode == 1)
+    if (m_pfnSend == &CSockStream::SendQueuedWithLimit)
     {
-        m_pSendQueue->Push(pMsg);
+        if (!m_pSendQueue->Push(pMsg))
+        {
+            g_pNetEngine->ReleaseMsg(pMsg);
+            return SOCK_ERR_PEER_NOT_RESPONDING;
+        }
         if (m_ovSend.nUsed != m_ovSend.nRead)
             return 0;
         return FillSendBuffer(&m_ovSend.ov, 0);
     }
-    return PostWSASend((SOCK_OVERLAPPED*)pMsg);
+    int result = PostWSASend((SOCK_OVERLAPPED*)pMsg);
+    if (result)
+        g_pNetEngine->ReleaseMsg(pMsg);
+    return result;
 }
 
 int CSockStream::PostRecv()
@@ -907,6 +944,8 @@ int CSockStream::ProcessRecvData(LPOVERLAPPED, DWORD dwBytes)
 
         // Next packet: its header first.
         pMsg = g_pNetEngine->AllocMsg(FALSE);
+        if (!pMsg)
+            return SOCK_ERR_TOO_MANY;
         m_pRecvMsg = pMsg;
         BYTE* pDst = pMsg->PtrAt(0);
         int nCopy = MSG_HEADER_SIZE;
@@ -992,6 +1031,8 @@ int CSockStream::OnMsgReceivedBeforeHandshake(CMsg* pMsg)
             m_Security.BlowFish.Initialize(key);
 
             CMsg* pAccept = g_pNetEngine->AllocMsg(FALSE);
+            if (!pAccept)
+                return SOCK_ERR_TOO_MANY;
             pAccept->SetOpcode(SOCK_OP_HANDSHAKE_ACCEPT);
             SignPacket(pAccept, &m_Security);
             nResult = (this->*m_pfnSend)(pAccept);
@@ -1010,6 +1051,8 @@ int CSockStream::OnMsgReceivedBeforeHandshake(CMsg* pMsg)
                 m_KeyRecipient.MakeResponse(&challenge);
 
                 CMsg* pReply = g_pNetEngine->AllocMsg(FALSE);
+                if (!pReply)
+                    return SOCK_ERR_TOO_MANY;
                 pReply->SetOpcode(SOCK_OP_HANDSHAKE);
                 pReply->WriteBytes(&challenge, sizeof(challenge));
                 SignPacket(pReply, &m_Security);
@@ -1019,6 +1062,8 @@ int CSockStream::OnMsgReceivedBeforeHandshake(CMsg* pMsg)
             else
             {
                 CMsg* pAccept = g_pNetEngine->AllocMsg(FALSE);
+                if (!pAccept)
+                    return SOCK_ERR_TOO_MANY;
                 pAccept->SetOpcode(SOCK_OP_HANDSHAKE_ACCEPT);
                 if (param.bOptions & SECURITY_OPT_COUNT_CRC)
                 {
@@ -1077,6 +1122,8 @@ int CSockStream::OnMsgReceivedBeforeHandshake(CMsg* pMsg)
             }
 
             CMsg* pReply = g_pNetEngine->AllocMsg(FALSE);
+            if (!pReply)
+                return SOCK_ERR_TOO_MANY;
             pReply->SetOpcode(SOCK_OP_HANDSHAKE);
             BYTE bOptions = SECURITY_OPT_CHALLENGE;
             pReply->WriteBytes(&bOptions, 1);
@@ -1128,9 +1175,8 @@ int CSockStream::OnMsgReceivedAfterHandshake(CMsg* pMsg)
 {
     if (pMsg->GetOpcode() == SOCK_OP_FILE_DATA)
         return HandleFileTransferData(pMsg);
-    if (!m_pTask)
+    if (!m_pTask || !m_pTask->m_pQueue || !m_pTask->m_pQueue->Push(pMsg))
         return SOCK_ERR_NO_HANDLER;
-    m_pTask->m_pQueue->Push(pMsg);
     return 0;
 }
 
