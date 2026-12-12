@@ -244,6 +244,8 @@ int RefMagicOptTables::PickDropClass(int nSel, DWORD dwKey, float fRate, DWORD d
 const RefCustomizingReservedItemDropEntry* RefObjChar::FindCustomizingDrop(int nGroup,
                                                                            BYTE byKind) const
 {
+    if ((unsigned int)nGroup >= REF_CUSTOMIZING_DROP_GROUP_COUNT)
+        return NULL;
     const RefObjCustomizingDropVector& vecDrop = m_avecCustomizingReservedItemDrop[nGroup];
     int nCount = (int)vecDrop.size();
     for (int i = 0; i < nCount; ++i)
@@ -257,6 +259,8 @@ const RefCustomizingReservedItemDropEntry* RefObjChar::FindCustomizingDrop(int n
 // sub_72DF90 (the same registers): the group has an entry of the kind.
 BOOL RefObjChar::HasCustomizingDrop(int nGroup, BYTE byKind) const
 {
+    if ((unsigned int)nGroup >= REF_CUSTOMIZING_DROP_GROUP_COUNT)
+        return FALSE;
     const RefObjCustomizingDropVector& vecDrop = m_avecCustomizingReservedItemDrop[nGroup];
     int nCount = (int)vecDrop.size();
     for (int i = 0; i < nCount; ++i)

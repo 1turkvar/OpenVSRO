@@ -267,7 +267,7 @@ public:
     // 0x498c70
     int Read(RefServerEvent& r);                            // rewrite helper
     // RefRentItem::Read (0x499240): strKey is the hash_map key.
-    int Read(RefRentItem& r, std::string& strKey);          // rewrite helper
+    int Read(RefRentItem& r, std::string& strKey, DWORD& dwService);          // rewrite helper
     // 0x499410
     int Read(RefQuestReward& r);                            // rewrite helper
     // RefOptionalTeleport::Read (0x4984e0): the ID, 0 out of service; an unknown region is logged.
@@ -279,7 +279,7 @@ public:
 public:
     // Former free functions (R4b2, CRefRow placeholders): the address of each body,
     // "rewrite helper" where the original has no function of its own.
-    DWORD Read(RefDropItemGroupRow& r);                     // 0x4925E0
+    DWORD Read(RefDropItemGroupRow& r, BYTE& bService);                     // 0x4925E0
     template <class T>
     void ReadCondition4(T& r);                              // 0x493C80
     void ReadItemTID(RefShopItemTID& r);                    // 0x493D20

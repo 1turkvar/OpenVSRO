@@ -316,9 +316,8 @@ BOOL RefServerEventReward_SpawnMonster::Read(CRefRow& row)
 
 // Service, the key, the columns; with bit 1 of the flags and a count of 1..5, five value
 // columns of which the first <count> are kept and the others skipped.
-int CRefRow::Read(RefRentItem& r, std::string& strKey)
+int CRefRow::Read(RefRentItem& r, std::string& strKey, DWORD& dwService)
 {
-    DWORD dwService;
     *this >> dwService;
     if (!dwService)
         return 0;
@@ -598,9 +597,8 @@ int CRefInstanceGenerator::LoadSiegeByFortress(CDBRecord* pRecord)
 {
     CReferenceData* pData = this;
     T* pRow = new T;
-    // BUG(SM-009): the Service column is not looked at.
     DWORD dwFortressID = (DWORD)RefRec_Read(*static_cast<TRec*>(pRecord), *pRow);
-    if (dwFortressID)
+    if (pRow->Service && dwFortressID)
         (pData->*pMap).insert(std::make_pair(dwFortressID, pRow));
     else
         delete pRow;
@@ -614,11 +612,20 @@ int CRefInstanceGenerator::LoadSiegeLvlSummonMonster(CDBRecord* pRecord)
 {
     CReferenceData* pData = this;
     RefSiegeLvlSummonMonsterData* pRow = new RefSiegeLvlSummonMonsterData;
-    // BUG(SM-009): the Service column is not looked at.
     DWORD dwOrgObjID = (DWORD)RefRec_Read(*static_cast<CRefSiegeLvlSummonMonster*>(pRecord),
                                           *pRow);
-    if (!dwOrgObjID)
+    if (!pRow->Service)
     {
+        delete pRow;
+        return 1;
+    }
+    const int nMaxLevel = 140;
+    RefObjCommonRow* pObj = CReferenceData::GetInstance()->FindRefObj(pRow->RefObjID);
+    int nLevel = pObj && RefTypeID_Is(pObj->TypeID, 1, 1)
+        ? static_cast<const RefObjChar*>(pObj)->Lvl : 0;
+    if (!dwOrgObjID || nLevel < 1 || nLevel > nMaxLevel)
+    {
+        delete pRow;
         BSAssertFail();
         return 0;
     }
@@ -628,31 +635,33 @@ int CRefInstanceGenerator::LoadSiegeLvlSummonMonster(CDBRecord* pRecord)
     if (it == map.end())
     {
         pLevels = new CReferenceData::RefSiegeSummonByLevelVector;
-        pLevels->resize(140);
+        pLevels->resize(nMaxLevel);
         map.insert(std::make_pair(dwOrgObjID, pLevels));
     }
     else
     {
         pLevels = it->second;
     }
-    RefObjCommonRow* pObj = CReferenceData::GetInstance()->FindRefObj(pRow->RefObjID);
-    if (!pObj || pLevels->at(static_cast<const RefObjChar*>(pObj)->Lvl - 1))
+    if (pLevels->at(nLevel - 1))
     {
+        delete pRow;
         BSAssertFail();
         return 0;
     }
-    pLevels->at(static_cast<const RefObjChar*>(pObj)->Lvl - 1) = pRow;
+    pLevels->at(nLevel - 1) = pRow;
     return 1;
 }
 
-// LoadSiegeFortressRewards (0x4a50b0): every row, keyed by FortressID.
+// LoadSiegeFortressRewards (0x4a50b0): active rows, keyed by FortressID.
 int CRefInstanceGenerator::LoadSiegeFortressRewards(CDBRecord* pRecord)
 {
     CReferenceData* pData = this;
     RefSiegeFortressRewardsData* pRow = new RefSiegeFortressRewardsData;
-    // BUG(SM-009): the Service column is not looked at.
     RefRec_Read(*static_cast<CRefSiegeFortressRewards*>(pRecord), *pRow);
-    pData->m_mmapSiegeFortressRewards.insert(std::make_pair(pRow->FortressID, pRow));
+    if (pRow->Service)
+        pData->m_mmapSiegeFortressRewards.insert(std::make_pair(pRow->FortressID, pRow));
+    else
+        delete pRow;
     return 1;
 }
 
@@ -885,10 +894,14 @@ int CRefInstanceGenerator::LoadRentItem(CDBRecord* pRecord)
     CRefRow row(static_cast<CDBRecStream*>(pRecord));
     std::string strKey;
     RefRentItem* pRow = new RefRentItem;
-    // BUG(SM-011): a row out of service is not freed and fails the whole build.
-    if (!row.Read(*pRow, strKey))
-        return 0;
-    pData->m_hashRentItem.insert(std::make_pair(strKey, pRow));
+    DWORD dwService = 0;
+    if (!row.Read(*pRow, strKey, dwService))
+    {
+        delete pRow;
+        return dwService ? 0 : 1;
+    }
+    if (!pData->m_hashRentItem.insert(std::make_pair(strKey, pRow)).second)
+        delete pRow;
     return 1;
 }
 
