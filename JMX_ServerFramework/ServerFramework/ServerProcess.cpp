@@ -526,7 +526,6 @@ void CServerProcessBase::SendRelayReplyMassive(DWORD dwSessionID, DWORD dwRelayI
     pReply->Free();
     CMsg* pFail = g_pBSNet->AllocMsg(FALSE);
     pFail->SetOpcode(SERVER_MSG_RELAY_ACK);
-    wOpcode = pReply->m_wOpcode;
     bResult = SERVER_RELAY_RESULT_FAILED;
     pFail->WriteBytes(&bResult, 1);
     pFail->WriteBytes(&dwRelayID, 4);
