@@ -248,7 +248,7 @@ void CDBSessionMgr::Close()
 
 SQLHDBC CDBSessionMgr::GetConnection(CDBSessionMgr* pSession, int nIndex)
 {
-    if (pSession == NULL)
+    if (!pSession || !pSession->m_phDbc)
         return NULL;
     if (nIndex < 0 || nIndex >= pSession->m_nCount)
         return NULL;
