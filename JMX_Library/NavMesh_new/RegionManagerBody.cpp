@@ -165,22 +165,23 @@ void CRegionMeshCache::ForEach(PFN_MESH pfn)
 // ---------------------------------------------------------------------------------------------
 // CRegionManagerBody: the meshes
 
-// CRegionManagerBody::vf01: the flags and the region info switch, "regioninfo.txt" (an assert
-// dialog, line 101, when it fails), the map loader with the file manager and the path, then the
-// event zones (with the map loader's file manager). The map loader's result.
+// Fail before world creation if any required navigation table is incomplete.
 BOOL CRegionManagerBody::Load(IFileManager* pFileManager, const char* pszPath,
                               int bSkipRegionInfo, DWORD dwFlags)
 {
     m_dwFlags = dwFlags;
     m_bSkipRegionInfo = bSkipRegionInfo;
-    if (!bSkipRegionInfo && !LoadRegionInfo(pFileManager)
-        && !BSAssertDialog(101, s_szRegionManagerBodyFile, "bOk"))
+    if (!bSkipRegionInfo && (!pFileManager || !LoadRegionInfo(pFileManager)))
+        return FALSE;
+    CMapLoader* pLoader = CMapLoader::GetInstance();
+    if (!pLoader->Initialize(pFileManager, pszPath))
+        return FALSE;
+    if (!LoadEventZones(pLoader->m_pFileManager, bSkipRegionInfo))
     {
-        DebugBreak();
+        pLoader->Clear();
+        return FALSE;
     }
-    BOOL bResult = CMapLoader::GetInstance()->Initialize(pFileManager, pszPath);
-    LoadEventZones(CMapLoader::GetInstance()->m_pFileManager, bSkipRegionInfo);
-    return bResult;
+    return TRUE;
 }
 
 void CRegionManagerBody::Clear()

@@ -249,8 +249,9 @@ public:
     // Clear, then the file manager (a plain file system manager of GFXFileManager.dll with the
     // root pszPath + "data\\" when pFileManager is NULL; FALSE when the DLL does not load), the
     // direction table, then mapinfo.mfo, object.ifo, objext.ifo, tile2d.ifo and
-    // dungeon\dungeoninfo.txt; TRUE.
+    // dungeon\dungeoninfo.txt. Reject incomplete input before creating world maps.
     BOOL Initialize(IFileManager* pFileManager, const char* pszPath);
+    BOOL LoadTables();
     // sub_9A9C50 (loader in ecx; CRegionManagerBody::Clear, Initialize): the unused object
     // meshes, the dungeon infos (deleted, both maps emptied), the region bits, the own file
     // manager and the DLL ("Ref != 0" message box while managers are alive), the list +28C8;
@@ -260,24 +261,24 @@ public:
     // a flag, the region ID, the quoted .dof name) into m_sDungeonInfo / m_sDungeonInfoH; then
     // every objext.ifo object with a second name (the entrance) is looked up in its region's
     // .nvm and becomes an entrance of the dungeon named by its object.ifo name.
-    void LoadDungeonInfo(HANDLE hSrc);
+    BOOL LoadDungeonInfo(HANDLE hSrc);
     // sub_9A8830 (loader in ecx, out in edx, ID pushed): the entry of the objext.ifo ID (high
     // WORD the region, low WORD the entry's wUID) from "navmesh\nv_<region>.nvm" into *pOut;
     // FALSE when the file does not open or has no such entry.
     BOOL FindNvmObject(SNvmObjEntry* pOut, DWORD dwID);
-    // sub_9A8000 (archive in eax, loader in ecx): the 12-byte header (asserts that the archive
-    // is open; nothing is read when it is not), the map info and the region bits.
-    void LoadMapInfo(CJArchiveFm* pArchive);
+    // sub_9A8000 (archive in eax, loader in ecx): require the entire 12-byte header,
+    // map info and region bits.
+    BOOL LoadMapInfo(CJArchiveFm* pArchive);
     // sub_9A8070 (__thiscall on the handle, loader pushed): "navmesh\object.ifo" into
     // m_vecObjInfo (per line: index, ID in hex, quoted name).
-    void LoadObjectInfo(HANDLE hSrc);
+    BOOL LoadObjectInfo(HANDLE hSrc);
     // sub_9A8390 (loader in ecx, handle in edx): "navmesh\objext.ifo" into m_sObjExtInfo
-    // (per line: ID in hex, two quoted names); asserts that the count of the file matches.
-    void LoadObjectExtInfo(HANDLE hSrc);
+    // (per line: ID in hex, two quoted names); checks the declared count.
+    BOOL LoadObjectExtInfo(HANDLE hSrc);
     // sub_9A9280 (file manager in ecx, handle in edx, loader pushed): "navmesh\tile2d.ifo" into
     // m_vecTile2D (per line: index, ID in hex, two quoted names; the second one is kept,
     // lower-cased). The buffer has no terminator.
-    void LoadTile2D(IFileManager* pFileManager, HANDLE hSrc);
+    BOOL LoadTile2D(IFileManager* pFileManager, HANDLE hSrc);
 
     // sub_9A9B40 (loader in eax): the 256 directions (cos, -sin) of the full circle; eax 1.
     BOOL InitDirectionTable();
