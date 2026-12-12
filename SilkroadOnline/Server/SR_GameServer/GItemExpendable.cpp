@@ -79,6 +79,12 @@
 namespace
 {
 
+// 0x4A1B20 reads the same 256 bytes in either direction for guild and alliance crests.
+struct GuildCrestData
+{
+    BYTE ab[0x100];
+};
+
 const char s_szGItemExpendableFile[] =
     "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\SR_GameServer\\GItemExpendable.cpp";
 
@@ -1014,15 +1020,13 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
             return;
         }
         WORD wResult = 2;
-        // The 0x104-byte block of the packet (CMsg::Read<CDE_ITEM>, 0x4A1B20).
-        struct CDE_ITEM { BYTE ab[0x104]; };
-        BYTE abBlock[0x104];
+        GuildCrestData crest;
         if (nOp1 == 1)
         {
             if (nOp2 == 1)
             {
-                pMsg->Read(*(CDE_ITEM*)abBlock);
-                wResult = GetSingleton_CGuildManager()->RegisterGuildCrest(pPC, abBlock);
+                pMsg->Read(crest);
+                wResult = GetSingleton_CGuildManager()->RegisterGuildCrest(pPC, crest.ab);
             }
             else if (nOp2 == 2)
             {
@@ -1033,8 +1037,8 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
         {
             if (nOp2 == 1)
             {
-                pMsg->Read(*(CDE_ITEM*)abBlock);
-                wResult = GetSingleton_CGuildManager()->RegisterAllianceCrest(pPC, abBlock);
+                pMsg->Read(crest);
+                wResult = GetSingleton_CGuildManager()->RegisterAllianceCrest(pPC, crest.ab);
             }
             else if (nOp2 == 2)
             {
