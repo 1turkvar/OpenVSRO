@@ -41,12 +41,8 @@ char* Msg_FormatDebugString(char* pszOut, CMsg* pMsg)
     std::string strIP;
     g_pBSNet->GetSessionPeerAddress(pMsg->m_dwSessionID, &strIP, NULL, NULL);
     WORD wInner = 0;
-    if (pMsg->GetOpcode() == 0x2209)
-    {
-        if (pMsg->m_nCapacity <= 10)
-            BSAssertFail();
+    if (pMsg->GetOpcode() == 0x2209 && pMsg->m_nCapacity >= 12 && pMsg->GetWritePos() >= 12)
         wInner = *(WORD*)(pMsg->m_pData + 10);
-    }
     const char* pszDir;
     if (wOpcode & MSG_OP_REQ)
         pszDir = "Req";
