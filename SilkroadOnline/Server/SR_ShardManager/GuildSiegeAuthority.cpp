@@ -24,7 +24,6 @@ enum
     GUILD_OK_WORLD1 = 1,
     GUILD_ERR_FAILED_WORLD1 = 2,
     GUILD_ERR_GUILD_NOT_FOUND_WORLD1 = 0x4C0D,
-    GUILD_ERR_MEMBER_NOT_FOUND_WORLD1 = 0x4C1D,
 
     GUILD_MEMBER_GROUP_SIEGE_AUTHORITY = 10,
 };
@@ -69,10 +68,9 @@ WORD CGuild::SetMemberSiegeAuthority(DWORD dwCharID, BYTE byAuthority)
     if (!m_pRecord)
         return GUILD_ERR_FAILED_WORLD1;
 
-    BYTE byCurrent = GetMemberSiegeAuthority(dwCharID);
-    // BUG(SM-114): the byte is compared with -1 after zero extension, so a missing member is
-    // never reported here (the lookup below answers it).
-    if ((int)byCurrent == -1)
+    GuildMember* pMember = FindMember(dwCharID);
+    BYTE byCurrent = pMember ? pMember->GetSiegeAuthority() : 0xFF;
+    if (byCurrent == 0xFF)
         return GUILD_ERR_SIEGE_AUTH_NOT_MEMBER;
 
     if (byAuthority == GUILD_SIEGE_AUTH_NONE)
@@ -97,24 +95,16 @@ WORD CGuild::SetMemberSiegeAuthority(DWORD dwCharID, BYTE byAuthority)
             return GUILD_ERR_SIEGE_AUTH_FULL;
     }
 
-    GuildMemberMap::iterator it = m_mapMember.find(dwCharID);  // 0x49E1A0 is a find
-    if (it == m_mapMember.end())
-        return GUILD_ERR_MEMBER_NOT_FOUND_WORLD1;
-    if (!g_pShardDB)
-        BSAssertFail();
-    if (!g_pShardDB->GetTable(SHARD_TABLE_GUILD_MEMBER))
+    if (!g_pShardDB || !g_pShardDB->GetTable(SHARD_TABLE_GUILD_MEMBER))
         return GUILD_ERR_FAILED_WORLD1;
 
-    GuildMember* pMember = it->second;
     pMember->SetSiegeAuthority(byAuthority);
     std::string strQuery;
-    if (!pMember->m_pRecord->BuildUpdate(strQuery, GUILD_MEMBER_GROUP_SIEGE_AUTHORITY))
-        return GUILD_ERR_FAILED_WORLD1;
-    if (!g_pShardDB)
-        BSAssertFail();
-    if (CDatabase::ExecDirectWithReturnValue(g_pShardDB->GetSession(), 7, strQuery.c_str(),
-                                             0, NULL) & ~1)
+    if (!pMember->m_pRecord->BuildUpdate(strQuery, GUILD_MEMBER_GROUP_SIEGE_AUTHORITY) ||
+        (CDatabase::ExecDirectWithReturnValue(g_pShardDB->GetSession(), 7, strQuery.c_str(),
+                                              0, NULL) & ~1))
     {
+        pMember->SetSiegeAuthority(byCurrent);
         return GUILD_ERR_FAILED_WORLD1;
     }
     return GUILD_OK_WORLD1;
