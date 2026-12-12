@@ -195,17 +195,21 @@ BOOL CServerEventMgr::LoadServerEvents()
         if (!pEvent->Attach(pRef, pRecord))
         {
             LogPrintf(0x2000001, "Failed to initialize ServerEvent[%d]", pRecord->ID);
+            pEvent->Release();
             goto failed;
         }
         if (!InsertServerEvent(pEvent, pRef))
         {
             LogPrintf(0x2000001, "Failed to InsertServerEvent[%d]", pEvent->GetID());
+            pEvent->Release();
+            ++it;  // Release returned this record to the table.
             goto failed;
         }
         if (!AppendDelayJobForCheckEndServerEvent(pEvent, FALSE))
         {
             LogPrintf(0x2000001, "Failed to AppendDelayJobForCheckEndServerEvent[%d]",
                       pEvent->GetID());
+            ++it;  // The registered event owns this record.
             goto failed;
         }
         if (!pEvent->LogDetecting())
@@ -396,8 +400,10 @@ BOOL CServerEventMgr::AppendDelayJobForCheckEndServerEvent(CServerEvent* pEvent,
     CServerEventDelayJob_CheckEndServerEvent* pJob =
         CServerEventDelayJob_CheckEndServerEvent::Alloc();
     RefServerEvent* pRef;
-    if (!pJob || (pRef = pEvent->m_pRef) == NULL)
+    if (!pJob || !pEvent || (pRef = pEvent->m_pRef) == NULL)
     {
+        if (pJob)
+            pJob->Release();
         BSAssertFail();
         return FALSE;
     }
@@ -412,10 +418,18 @@ BOOL CServerEventMgr::AppendDelayJobForWaitRegisterServerEvent(RefServerEvent* p
 {
     CServerEvent* pEvent;
     CServerEventDelayJob_WaitRegisterServerEvent* pJob;
-    if (!pRecord || !pRef || (pEvent = CServerEvent::PoolAlloc()) == NULL ||
-        !pEvent->Attach(pRef, pRecord) ||
-        (pJob = CServerEventDelayJob_WaitRegisterServerEvent::Alloc()) == NULL)
+    if (!pRecord || !pRef || (pEvent = CServerEvent::PoolAlloc()) == NULL)
     {
+        BSAssertFail();
+        return FALSE;
+    }
+    // Keep the record with the loader until the waiting job is available.
+    pJob = CServerEventDelayJob_WaitRegisterServerEvent::Alloc();
+    if (!pJob || !pEvent->Attach(pRef, pRecord))
+    {
+        if (pJob)
+            pJob->Release();
+        pEvent->Release();
         BSAssertFail();
         return FALSE;
     }
@@ -757,8 +771,11 @@ BOOL CServerEventMgr::DeleteServerEventReward(DWORD dwRewardID)
         BSAssertFail();
         return FALSE;
     }
-    it->second->RequestDelete();
-    m_mapServerEventReward.erase(dwRewardID);
+    // The async delete copies the IDs and SQL, so the map owns the last reference.
+    CServerEventReward* pReward = it->second;
+    pReward->RequestDelete();
+    m_mapServerEventReward.erase(it);
+    pReward->Release();
     return TRUE;
 }
 

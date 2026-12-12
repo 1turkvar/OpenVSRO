@@ -31,13 +31,16 @@ void ServerEventPool_LogDoubleRelease(const char* pszName)
 }
 
 // Posts an AQ_ServerEvent prepared by the caller to the DB thread of the main process.
-void AQ_ServerEvent::PostJob()
+bool AQ_ServerEvent::PostJob()
 {
-    if (!g_pMainProcess)
+    if (!g_pMainProcess || !m_pOwner)
+    {
         BSAssertFail();
-    if (!g_pMainProcess)
-        BSAssertFail();
-    g_pMainProcess->SendOverlapJob(this, g_pMainProcess->m_pOverlapProcessTask);
+        ReturnToPool();
+        return false;
+    }
+    // SendOverlapJob releases a registered job itself if the queue rejects it.
+    return g_pMainProcess->SendOverlapJob(this, g_pMainProcess->m_pOverlapProcessTask);
 }
 
 // The table of nIndex after the inlined size check of the callers; NULL (assert) when the
@@ -102,8 +105,6 @@ BOOL CServerEvent::ResetAndDetach()
 
 BOOL CServerEvent::RequestUpdate()
 {
-    m_nSyncedCompletion = GetCompletionValue();
-    m_nSyncedProgress = GetProgressCount();
     AQ_ServerEvent* pJob = AQ_ServerEvent_Alloc();
     if (!pJob)
     {
@@ -116,7 +117,10 @@ BOOL CServerEvent::RequestUpdate()
         pJob->ReturnToPool();
         return FALSE;
     }
-    pJob->PostJob();
+    if (!pJob->PostJob())
+        return FALSE;
+    m_nSyncedCompletion = GetCompletionValue();
+    m_nSyncedProgress = GetProgressCount();
     return TRUE;
 }
 
@@ -252,8 +256,7 @@ BOOL CServerEventReward::PostJob(int nKind)
         pJob->ReturnToPool();
         return FALSE;
     }
-    pJob->PostJob();
-    return TRUE;
+    return pJob->PostJob();
 }
 
 BOOL CServerEventReward::RequestInsert(const CDateTime& now)
