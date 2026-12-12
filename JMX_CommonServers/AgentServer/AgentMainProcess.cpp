@@ -574,11 +574,9 @@ void CAgentMainProcess::OnMsg_6103(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         g_pBSNet->DisconnectSession(pMsg->m_dwSessionID, 1);
         return;
     }
-    // BUG(AS-005): the result is not checked; without the peer address the token is compared
-    // with an uninitialised value.
     DWORD dwIP;
     u_short wPort;
-    g_pBSNet->GetSessionPeerAddress(pMsg->m_dwSessionID, NULL, &dwIP, &wPort);
+    BOOL bHasPeer = g_pBSNet->GetSessionPeerAddress(pMsg->m_dwSessionID, NULL, &dwIP, &wPort);
     CMsg* pReply = g_pBSNet->AllocMsg(TRUE);
     pReply->SetOpcode(AGENT_MSG_LOGIN_ACK);
     WORD w50;
@@ -586,7 +584,7 @@ void CAgentMainProcess::OnMsg_6103(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     BYTE bySecPrimary;
     BYTE bySecContent;
     if (!g_pSelfBody || g_pSelfBody->nState != 5
-        || !g_TokenManager.GetExtra(dwTokenID, &w50, &dw54))
+        || !bHasPeer || !g_TokenManager.GetExtra(dwTokenID, &w50, &dw54))
     {
         WriteByte(pReply, 2);
         WriteByte(pReply, 3);
