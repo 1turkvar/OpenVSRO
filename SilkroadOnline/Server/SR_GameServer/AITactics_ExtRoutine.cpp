@@ -611,8 +611,7 @@ BYTE AI::CTactics::GetWanderDirection(Vector3* pvDir, float* pfDist)
     int nSign = rand() % 2;
     int nDistance = rand() % 40;
     *pfDist = (float)((double)((nSign != 0 ? 1 : -1) * nDistance) + 85.0);
-    // BUG(GS-971): the Z component of the owner's direction (+2C) is taken as its angle.
-    float fBase = m_pOwner->m_vDir.z;
+    float fBase = (float)atan2((double)m_pOwner->m_vDir.z, (double)m_pOwner->m_vDir.x);
     int nDegree = abs(rand()) % 91 + 45;
     int nTurn = (rand() % 2 != 0) ? 1 : -1;
     float fTurn = (float)((double)(nDegree * nTurn) * (double)0.017453292f);
