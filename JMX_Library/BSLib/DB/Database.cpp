@@ -656,8 +656,7 @@ BYTE* CDBRecord::GetData()
     return (BYTE*)this + GetTableInfo()->m_nDataOffset;
 }
 
-// CDBRecord::TrimTrailingSpaces (0x402c40): ends the fetched CHAR value at nSize - 1 and blanks
-// its trailing spaces; the first character is never looked at.
+// CDBRecord::TrimTrailingSpaces (0x402c40): trim a bounded CHAR value, including all-blank fields.
 void CDBRecord::TrimTrailingSpaces(char* pszValue, int nSize)
 {
     if (!pszValue)
@@ -665,18 +664,11 @@ void CDBRecord::TrimTrailingSpaces(char* pszValue, int nSize)
         BSAssertFail();
         return;
     }
-    if (!nSize)
+    if (nSize <= 0)
         return;
     pszValue[nSize - 1] = 0;
-    if (nSize == 1)
-        return;
-    // BUG(SM-002): stops before the first character, so a blank value keeps one blank.
-    for (char* p = &pszValue[nSize - 2]; p != pszValue; --p)
-    {
-        if (*p != ' ')
-            break;
-        *p = 0;
-    }
+    for (int i = nSize - 2; i >= 0 && pszValue[i] == ' '; --i)
+        pszValue[i] = 0;
 }
 
 // SR_ShardManager 0x402c90
@@ -1972,6 +1964,5 @@ int CDBTable::DeleteByKey(int nConn, int nArgs, ...)
     std::string strDelete(m_pInfo->m_strDelete);
     strDelete.append(strSpace, 0, std::string::npos);
     strDelete.append(strWhere, 0, std::string::npos);
-    // BUG(DB-005): executes the formatted key clause alone instead of strDelete.
-    return CDatabase::ExecDirect(szSql, m_pSession, nConn);
+    return CDatabase::ExecDirect(strDelete.c_str(), m_pSession, nConn);
 }
