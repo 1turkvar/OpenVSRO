@@ -142,11 +142,23 @@ UINT Gdi_TextOutColoredf(HDC hDC, int x, int y, UINT uAlign, const char* pszForm
     return SetTextAlign(hDC, uOldAlign);
 }
 
+// SR_GameServer leaves the last DeleteObject result in EAX (0x951FC1).
+// Restore in reverse selection order, just as the scoped destructors do.
+static BOOL FinishDrawing(BOOL drawn, CGdiScopedPen& pen, CGdiScopedBrush* brush = NULL)
+{
+#ifdef SR_GAMESERVER
+    BOOL result = pen.RestoreAndDelete();
+    return brush ? brush->RestoreAndDelete() : result;
+#else
+    return drawn;
+#endif
+}
+
 BOOL Gdi_DrawRectFillOutline(HDC hDC, const RECT* pRect, COLORREF clrFill, COLORREF clrLine)
 {
     CGdiScopedBrush brush(hDC, clrFill);
     CGdiScopedPen pen(hDC, PS_SOLID, 1, clrLine);
-    return Rectangle(hDC, pRect->left, pRect->top, pRect->right, pRect->bottom);
+    return FinishDrawing(Rectangle(hDC, pRect->left, pRect->top, pRect->right, pRect->bottom), pen, &brush);
 }
 
 BOOL Gdi_DrawRectFillOutlineXY(HDC hDC, int x, int y, int cx, int cy, COLORREF clrFill,
@@ -190,7 +202,7 @@ BOOL Gdi_DrawLine(HDC hDC, int nWidth, int x1, int y1, int x2, int y2, COLORREF 
 {
     CGdiScopedPen pen(hDC, nStyle, nWidth, clr);
     MoveToEx(hDC, x1, y1, NULL);
-    return LineTo(hDC, x2, y2);
+    return FinishDrawing(LineTo(hDC, x2, y2), pen);
 }
 
 BOOL Gdi_DrawCircleMarker10(HDC hDC, int x, int y)
@@ -205,7 +217,7 @@ BOOL Gdi_DrawEllipseFillOutline(HDC hDC, int x, int y, int cx, int cy, COLORREF 
 {
     CGdiScopedBrush brush(hDC, clrFill);
     CGdiScopedPen pen(hDC, PS_SOLID, 1, clrLine);
-    return Ellipse(hDC, x, y, x + cx, cy + y);
+    return FinishDrawing(Ellipse(hDC, x, y, x + cx, cy + y), pen, &brush);
 }
 
 BOOL Gdi_DrawEllipseOutline(HDC hDC, int x, int y, int cx, int cy, COLORREF clr)
@@ -213,7 +225,7 @@ BOOL Gdi_DrawEllipseOutline(HDC hDC, int x, int y, int cx, int cy, COLORREF clr)
     // The null brush stays selected.
     SelectObject(hDC, GetStockObject(NULL_BRUSH));
     CGdiScopedPen pen(hDC, PS_SOLID, 1, clr);
-    return Ellipse(hDC, x, y, cx + x, y + cy);
+    return FinishDrawing(Ellipse(hDC, x, y, cx + x, y + cy), pen);
 }
 
 BOOL Gdi_DrawRectOutline(HDC hDC, int nWidth, int x, int y, int cx, int cy, COLORREF clr,
@@ -224,7 +236,7 @@ BOOL Gdi_DrawRectOutline(HDC hDC, int nWidth, int x, int y, int cx, int cy, COLO
     LineTo(hDC, cx + x, y);
     LineTo(hDC, cx + x, y + cy);
     LineTo(hDC, x, y + cy);
-    return LineTo(hDC, x, y);
+    return FinishDrawing(LineTo(hDC, x, y), pen);
 }
 
 int Gdi_DrawText(HDC hDC, const char* pszText, RECT* pRect, UINT uFormat)
