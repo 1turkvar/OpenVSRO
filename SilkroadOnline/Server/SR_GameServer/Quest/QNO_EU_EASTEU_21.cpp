@@ -162,7 +162,7 @@ int CQNO_EU_EASTEU_19::SetupConfig()
 // otherwise page 3 pays and takes the items (QuestScript::PayAndTakeItems, slot 103), page 10
 // gives the NPC mission items (kind 2) again (2: page 0; else the game day, saved, closed and the
 // spots), pages 0 / 2 close and update the spots; then the menu closed, COMMON_END after a pay
-// and the spots. The binary returns void: eax is the last call's result here (0 otherwise).
+// and the spots.
 int CQNO_EU_EASTEU_19::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)
 {
     if (!m_bReady)
@@ -184,8 +184,12 @@ int CQNO_EU_EASTEU_19::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* 
             return QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkReward, &m_apszAnswer[5], 1,
                                          dwHandler);
         }
-        if (!QuestScript::IsInProgress(pPlayer, m_dwID))
-            return 0;
+        if (pPlayer->GetQuestStatus(m_dwID) != 1 && pPlayer->GetQuestStatus(m_dwID) != 7)
+        {
+            BYTE byStatus = pPlayer->GetQuestStatus(m_dwID);
+            if (byStatus != 8)
+                return byStatus;
+        }
         if (HasReward(pPlayer))
         {
             // The quest data is not NULL-checked (as in the binary).
@@ -223,14 +227,14 @@ int CQNO_EU_EASTEU_19::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* 
     if (nKind == 1)
         return UpdateSpots(pPlayer, pNPC);
     if (nKind != 2)
-        return 0;
+        return (int)((DWORD)nKind - 2);
     if (pPlayer->GetQuestStatus(m_dwID) == 4)
     {
         DWORD dwPage = pMenu->m_dwPage;
         if (dwPage != 1)
         {
             if (dwPage != 2)
-                return 0;
+                return (int)(dwPage - 2);
             pPlayer->TerminateMenu();
             return UpdateSpots(pPlayer, pNPC);
         }
@@ -245,8 +249,9 @@ int CQNO_EU_EASTEU_19::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* 
                                          dwHandler);
         DWORD dwResult = 0;
         pPlayer->AddItem_EXT(0, s_pszEast19Item3, 30, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
-        if (pPlayer->PrepareQuestData(m_dwID, 0, 0) != 1)
-            return 0;
+        int nPrepared = pPlayer->PrepareQuestData(m_dwID, 0, 0);
+        if (nPrepared != 1)
+            return nPrepared;
         StartQuest(pPlayer);
         return QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkAccept, &m_apszAnswer[0], 1,
                                      dwHandler);
