@@ -885,27 +885,16 @@ BOOL CGame_ScheduleExecutor::UpdateScheduleJob(NewSchedule::sScheduleInfo& info,
 // sub_676AA0 (chunk 111)
 int CGame_ScheduleExecutor::OnMsg34FE(CMsg* pMsg)
 {
-    NewSchedule::sScheduleInfo info;
-    // The binary zeroes the whole info after the string constructors (VC8 strings survive it:
-    // size and capacity 0, the inline buffer).
-    memset(&info, 0, sizeof(info));
-    if (pMsg)
-    {
-        pMsg->Read(info.dwGroupID);
-        pMsg->Read(info.dwScheduleID);
-        pMsg->Read(info.dwBegin);
-        pMsg->Read(info.dwEnd);
-        pMsg->Read(info.bBegin);
-        *pMsg >> info.strDefine;
-    }
-    else
-    {
-        // BUG(GS-3410): without a packet the info is read raw (0x4C bytes) through
-        // CMassiveMsg::Read (sub_956160) on a NULL object, which crashes. The only caller
-        // passes the packet.
-        ServerFramework::CMassiveMsg* pNoMsg = NULL;
-        pNoMsg->Read(&info, sizeof(info));
-    }
+    if (!pMsg)
+        return FALSE;
+
+    NewSchedule::sScheduleInfo info = {};
+    pMsg->Read(info.dwGroupID);
+    pMsg->Read(info.dwScheduleID);
+    pMsg->Read(info.dwBegin);
+    pMsg->Read(info.dwEnd);
+    pMsg->Read(info.bBegin);
+    *pMsg >> info.strDefine;
     switch (info.bBegin)
     {
     case 0:
