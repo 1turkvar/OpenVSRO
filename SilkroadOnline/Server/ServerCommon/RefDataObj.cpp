@@ -640,7 +640,11 @@ BOOL RefObj_IsValidSlotForItem(const RefObjCommon* pObj, BYTE btSlot)
 void RefObjItem::GetDurabilityRange(int& nMin, int& nMax) const
 {
     if (!RefObj_IsEquipItem(this))
+    {
+        nMin = 0;
+        nMax = 0;
         return;
+    }
     if (RefObj_IsAccessoryType(this->TypeID))
     {
         nMin = 1;
@@ -856,7 +860,7 @@ int RefObjStruct::Read(CRefRow& row, int nReserved)
     if (!pStructRow)
     {
         BSAssertFail();
-        return nID;
+        return 0;
     }
     CRefRow st(pStructRow);
     int nStructID;
