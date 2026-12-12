@@ -1526,12 +1526,12 @@ void CBattleArenaManager::OnJoinCheckReq(CMsg* pMsg)
 // sub_6685E0. The table entry is [kind][type] (sub_667620 resets the same slot).
 void CBattleArenaManager::CreateArena(CMsg* pMsg)
 {
-    WORD w2E;
-    WORD w2C;
+    WORD wWorld;
+    WORD wLayer;
     BYTE byKind;
     BYTE byType;
-    *pMsg >> w2E;
-    *pMsg >> w2C;
+    *pMsg >> wWorld;
+    *pMsg >> wLayer;
     *pMsg >> byKind;
     *pMsg >> byType;
     CBattleArenaInfo* pArena;
@@ -1550,7 +1550,7 @@ void CBattleArenaManager::CreateArena(CMsg* pMsg)
         BSAssertFail();
         return;
     }
-    pArena->SetWorld(w2C, w2E);
+    pArena->SetWorld(wWorld, wLayer);
     pArena->SetKind(byKind, byType);
     m_abTable[byKind][byType] = 0;
     ResetSlot(byKind, byType);

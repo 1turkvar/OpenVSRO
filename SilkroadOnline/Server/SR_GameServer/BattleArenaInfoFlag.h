@@ -172,7 +172,7 @@ public:
     // manager): 0xB4D1 {kind, BYTE} to the shard manager with per JID of the packet {JID,
     // CanJoin, slot 74} for an online player, else {JID, 3, 0}.
     void OnJoinCheckReq(CMsg* pMsg);
-    // sub_6685E0 (__fastcall packet, manager; sub_667B40): {WORD +0x2E, WORD +0x2C, BYTE kind,
+    // sub_6685E0 (__fastcall packet, manager; sub_667B40): {WORD world, WORD layer, BYTE kind,
     // BYTE type}: an occupy (0), point (1) or flag (2) arena for the world / layer; the table
     // entries of the kind and type are reset and the arena goes into the map +0x24. Another
     // type asserts.
