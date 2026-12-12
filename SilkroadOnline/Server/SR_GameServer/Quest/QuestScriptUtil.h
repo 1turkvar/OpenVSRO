@@ -1921,8 +1921,7 @@ inline BOOL CreateInstanceUnchecked(CBasicQuest* pQuest, IGObj* pPlayer, DWORD d
 // and the reward window (page 3), without one pszNoReward (page 44); status 2 the reward window
 // (page 3). Kind 1: the spots. Kind 2 (not status 4): page 3 pays (slot 65 with 1; a failure or
 // missing quest data is logged), page 44 raises event 8 (the quest reset, slot 29), another
-// page asserts; then the menu is closed, COMMON_END after a pay (m_dw48C) and the spots. The
-// binary returns void: eax is the last call's here (0 where it ends on a test).
+// page asserts; then the menu is closed, COMMON_END after a pay (m_dw48C) and the spots.
 inline int InstanceRewardTalk(CBasicQuest* pQuest, IGObj* pNPC, int nKind, IGObj* pPlayer,
                               const char* pszNoReward)
 {
@@ -1935,7 +1934,7 @@ inline int InstanceRewardTalk(CBasicQuest* pQuest, IGObj* pNPC, int nKind, IGObj
     if (nKind == 0)
     {
         if (pPlayer->GetQuestStatus(dwID) == 4)
-            return 0;
+            return 4;
         if (IsInProgress(pPlayer, dwID))
         {
             if (!pQuest->HasReward(pPlayer))
@@ -1950,15 +1949,18 @@ inline int InstanceRewardTalk(CBasicQuest* pQuest, IGObj* pNPC, int nKind, IGObj
             pMenu->m_dwPage = 3;
             return nResult;
         }
-        if (pPlayer->GetQuestStatus(dwID) != 2)
-            return 0;
+        BYTE byStatus = pPlayer->GetQuestStatus(dwID);
+        if (byStatus != 2)
+            return byStatus;
         pMenu->m_dwPage = 3;
         return pPlayer->ShowRewardWindow(dwID, 4, (DWORD)(DWORD_PTR)pQuest->m_pszTalkReward, dwHandler);
     }
     if (nKind == 1)
         return pQuest->UpdateSpots(pPlayer, pNPC);
-    if (nKind != 2 || pPlayer->GetQuestStatus(dwID) == 4)
-        return 0;
+    if (nKind != 2)
+        return (int)((DWORD)nKind - 2);
+    if (pPlayer->GetQuestStatus(dwID) == 4)
+        return 4;
     DWORD dwPage = pMenu->m_dwPage;
     BOOL bPaid = FALSE;
     if (dwPage == 3)
@@ -2053,25 +2055,26 @@ inline int RestartThenEvent05(TQuest* pQuest, IGObj* pObj, int nEvent, int nKind
 // QNO_TQ_BAEKRYOUNG_16.cpp by address; the slots forward here): event 14 in the quest's world
 // (m_570): the fetch countdown (+2) and the catch seconds (+4) counted down; at 0 the COS is
 // deleted (a missing one logs "don`t have Catch Mob"), the status 1 (1, 1) and
-// slot 69. The binary returns a char: 0 without quest data; in another world the world ID word
-// (the high word is the quest data's); the catch time 0: the byte 0; else SaveQuestNow's low
-// byte.
+// slot 69. The world load overwrites AX of GetWorldID's result. The idle timer
+// clears only AL. A running timer returns the full result of the last save.
 inline int InstanceCatchTick(CBasicQuest* pQuest, IGObj* pPlayer)
 {
     sBasicQuestData* pData = GetQuestData<sBasicQuestData>(pPlayer, pQuest->m_dwID);
     if (!pData)
         return 0;
     GOBJ_POSITION pos;
-    WORD wWorld = pPlayer->GetWorldID(&pos)->wGameWorldID;
+    GOBJ_POSITION* pWorld = pPlayer->GetWorldID(&pos);
+    WORD wWorld = pWorld->wGameWorldID;
+    DWORD dwResult = ((DWORD)(DWORD_PTR)pWorld & 0xFFFF0000u) | wWorld;
     if (wWorld != pQuest->m_570.wValue)
-        return (int)(((DWORD)(DWORD_PTR)pData & 0xFFFF0000u) | wWorld);
+        return (int)dwResult;
     if (pData->m_byMissionMask)
     {
         --pData->m_byMissionMask;
-        pPlayer->SaveQuestNow(pQuest->m_dwID);
+        dwResult = (DWORD)pPlayer->SaveQuestNow(pQuest->m_dwID);
     }
     if (!pData->m_byRemainTime)
-        return 0;   // eax: the byte 0 (the high bytes are the callee's)
+        return (int)(dwResult & ~0xFFu);
     if (!--pData->m_byRemainTime)
     {
         if (!pPlayer->SearchHaveCatchMob(pQuest->m_pCatchMonster->m_dwRefObjID))
@@ -2085,7 +2088,7 @@ inline int InstanceCatchTick(CBasicQuest* pQuest, IGObj* pPlayer)
         pPlayer->UpdateQuestStatus(pQuest->m_dwID, 1, 1, 1);
         pQuest->CheckComplete(pPlayer, 0, 0, NULL, 0);
     }
-    return (BYTE)pPlayer->SaveQuestNow(pQuest->m_dwID);
+    return pPlayer->SaveQuestNow(pQuest->m_dwID);
 }
 
 // sub_8EC3E0 (C133; slot 39 of CQNO_TQ_BAEKRYOUNG_14 / 16, one body by identical code folding):
@@ -2116,8 +2119,8 @@ inline int InstanceCatchLost(CBasicQuest* pQuest, IGObj* pPlayer, IGObj* pOther,
 // from the asm): event 30 of a running quest (1 / 7 / 8) with the started byte 2 in the quest's
 // world: a player who has no catch COS (else an assert) gets one: the catch monster spawned at
 // the player's place (kind 2, angle 0, radius 5, the player as owner) and made the player's
-// COS (m_byArg), then the time left resent. The binary returns a short: the value it tested
-// last, 0 for a failed spawn, else UpdateQuestTimeLimit's.
+// COS (m_byArg), then the time left resent. The world check preserves the high word
+// of GetWorldID's result, as in InstanceCatchTick.
 inline int InstanceCatchRespawn(CBasicQuest* pQuest, IGObj* pPlayer)
 {
     DWORD dwID = pQuest->m_dwID;
@@ -2131,14 +2134,13 @@ inline int InstanceCatchRespawn(CBasicQuest* pQuest, IGObj* pPlayer)
     if (!pData || pData->m_bStarted != 2)
         return (int)(DWORD_PTR)pData;
     GOBJ_POSITION pos;
-    WORD wWorld = pPlayer->GetWorldID(&pos)->wGameWorldID;
+    GOBJ_POSITION* pWorld = pPlayer->GetWorldID(&pos);
+    WORD wWorld = pWorld->wGameWorldID;
+    DWORD dwResult = ((DWORD)(DWORD_PTR)pWorld & 0xFFFF0000u) | wWorld;
     if (wWorld != pQuest->m_570.wValue)
-        return wWorld;
+        return (int)dwResult;
     if (pPlayer->SearchHaveCatchMob(pQuest->m_pCatchMonster->m_dwRefObjID) == 1)
-    {
-        BSAssertFail();
-        return 0;
-    }
+        return BSAssertFail();
     GOBJ_PLACE place;
     ClearPlace(&place);
     pQuest->GetObjPlace(pPlayer, &place);

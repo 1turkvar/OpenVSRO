@@ -1811,8 +1811,7 @@ int CQNO_TQ_BAEKRYOUNG_15::SetupConfig()
 // last teleport position and raises the instance (slot 104); 2 only closes; 3 pays (step 1,
 // slot 65 with 1; the logs as in the item quests); 20 "_11" with "_12" (page 30);
 // 30 the reward window "_13" (page 3); 0, 3 and the other pages then close the menu, send
-// COMMON_END after a pay (m_dw48C) and update the spots. The binary returns void: eax is the
-// last call's result here (0 not ready, the page / status values otherwise).
+// COMMON_END after a pay (m_dw48C) and update the spots.
 int CQNO_TQ_BAEKRYOUNG_15::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)
 {
     if (!m_bReady)
@@ -1836,8 +1835,9 @@ int CQNO_TQ_BAEKRYOUNG_15::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGO
             return QuestScript::ShowMenu(pPlayer, m_dwID, "SN_TALK_QNO_TQ_BAEKRYEONG_15_36",
                                          &pszAnswer, 1, m_adwNPCHandler01[0]);
         }
-        if (pPlayer->GetQuestStatus(m_dwID) != 2)
-            return 0;       // eax: the status (its low byte)
+        BYTE byStatus = pPlayer->GetQuestStatus(m_dwID);
+        if (byStatus != 2)
+            return byStatus;       // eax: the status (its low byte)
         pMenu->m_dwPage = 3;
         return QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkReward, &m_apszAnswer[5], 1,
                                      m_adwNPCHandler01[0]);
@@ -1845,7 +1845,7 @@ int CQNO_TQ_BAEKRYOUNG_15::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGO
     if (nKind == 1)
         return UpdateSpots(pPlayer, pNPC);
     if (nKind != 2)
-        return 0;           // eax: nKind - 2
+        return (int)((DWORD)nKind - 2);           // eax: nKind - 2
     if (pPlayer->GetQuestStatus(m_dwID) == 4)
     {
         if (pMenu->m_dwPage == 1)
@@ -1863,7 +1863,7 @@ int CQNO_TQ_BAEKRYOUNG_15::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGO
                                          m_adwNPCHandler01[0]);
         }
         if (pMenu->m_dwPage != 2)
-            return 0;       // eax: the page - 2
+            return (int)(pMenu->m_dwPage - 2);       // eax: the page - 2
         pPlayer->TerminateMenu();
         return UpdateSpots(pPlayer, pNPC);
     }
