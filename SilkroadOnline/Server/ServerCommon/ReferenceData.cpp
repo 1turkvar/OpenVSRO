@@ -1991,13 +1991,21 @@ unsigned __int64 RefMagicOptByItemOptLevel::Read(CDBRecStream* pRow, CDBRecStrea
 
 CDBRecStream* CReferenceData::FindRowInTable(unsigned int nSlot, DWORD dwKey)
 {
-    RefTableEntry* pTable = m_pTables->at(nSlot);
-    if (!pTable)
+    if (!m_pTables || nSlot >= m_pTables->size() || !m_pTables->at(nSlot))
+    {
         BSAssertFail();
+        return NULL;
+    }
+    RefTableEntry* pTable = m_pTables->at(nSlot);
     for (CDBRecordList::iterator it = pTable->m_listRows.begin();
          it != pTable->m_listRows.end(); ++it)
     {
         CDBRecStream* pRow = static_cast<CDBRecStream*>(*it);
+        if (!pRow)
+        {
+            BSAssertFail();
+            continue;
+        }
         switch (nSlot)
         {
         case 3:
@@ -2008,24 +2016,18 @@ CDBRecStream* CReferenceData::FindRowInTable(unsigned int nSlot, DWORD dwKey)
         case 12:
         case 13:
         case 14:
-        {
-            // The first column, read past the reader's position (which is restored).
-            DWORD nReadPos = pRow->m_nReadPos;
-            DWORD nFieldCount = pRow->m_nFieldCount;
-            pRow->m_nFieldCount = 0;
-            pRow->m_nReadPos = 0;
-            if ((int)pRow->m_nWritePos < 4)
+            // Peek at the first column without moving the stream cursor.
+            if (!pRow->m_pBuffer || pRow->m_nWritePos < sizeof(DWORD))
+            {
                 BSAssertFail();
-            DWORD dwFirst = *(const DWORD*)(pRow->m_pBuffer + pRow->m_nReadPos);
-            pRow->m_nReadPos = nReadPos;
-            pRow->m_nFieldCount = nFieldCount;
-            if (dwFirst == dwKey)
+                continue;
+            }
+            if (*(const DWORD*)pRow->m_pBuffer == dwKey)
                 return pRow;
             break;
-        }
         default:
             BSAssertFail();
-            break;
+            return NULL;
         }
     }
     return NULL;
@@ -2180,16 +2182,39 @@ void CReferenceData::ClearAlchemyMerit()
     m_vecGameWorldPosition.clear();
 }
 
-// The containers below own their rows only here: everything else is either freed by its member
-// destructor (CRefOwnerMap) or left to the end of the process.
+// Release rows allocated by the loaders. CRefOwnerMap members clean themselves up.
 CReferenceData::~CReferenceData()
 {
-    for (unsigned int i = 0; i < m_vecLevel.size(); ++i)
-    {
-        if (m_vecLevel[i])
-            delete m_vecLevel[i];
-    }
-    m_vecLevel.clear();
+    RefData_DeleteElements(m_vecLevel);
+    RefData_DeleteElements(m_vecRegionBindAssocServer);
+    RefData_DeleteElements(m_vecInstanceWorldRegion);
+    RefData_DeleteElements(m_vecInstanceWorldStartPos);
+    RefData_DeleteElements(m_vecHWANLevel);
+
+    // BuildKeyed allocates one row per insert. Tactics only borrows the AI skill rows.
+    RefData_DeleteValues(m_mmapAISkill);
+    RefData_DeleteValues(m_mapShardContentConfig);
+    RefData_DeleteValues(m_mapObjCharExtraSkill);
+    RefData_DeleteValues(m_mapGameWorldConfig);
+    RefData_DeleteValues(m_mmapUIString);
+    RefData_DeleteValues(m_mmapGameWorldBindTriggerCategory);
+    RefData_DeleteValues(m_mapTriggerCategory);
+    RefData_DeleteValues(m_mmapTriggerCategoryBindTrigger);
+    RefData_DeleteValues(m_mapTrigger);
+    RefData_DeleteValues(m_mmapTriggerVariable);
+    RefData_DeleteValues(m_mmapTriggerBindEvent);
+    RefData_DeleteValues(m_mmapTriggerBindCondition);
+    RefData_DeleteValues(m_mmapTriggerBindAction);
+    RefData_DeleteValues(m_mapTriggerCommon);
+    RefData_DeleteValues(m_mapTriggerEvent);
+    RefData_DeleteValues(m_mapTriggerCondition);
+    RefData_DeleteValues(m_mapTriggerAction);
+    RefData_DeleteValues(m_mmapTriggerConditionParam);
+    RefData_DeleteValues(m_mmapTriggerActionParam);
+    RefData_DeleteValues(m_mapGameWorldBindGameWorldGroup);
+    RefData_DeleteValues(m_mapGameWorldGroup);
+    RefData_DeleteValues(m_mmapGameWorldGroupConfig);
+
     RefData_DeleteValues(m_mapConditionToBuyScrapItem);
     RefData_DeleteValues(m_mapRewardPolicyToSellScrapItem);
     RefData_DeleteValues(m_mapConditionToSellScrapItem);
@@ -2202,6 +2227,11 @@ CReferenceData::~CReferenceData()
     RefData_DeleteValues(m_mapShopTabByCodeName);
     RefData_DeleteValues(m_mapShopTabGroupByCodeName);
     m_set22C.clear();
+    RefData_DeleteElements(m_vecSiegeFortress);
+    RefData_DeleteValues(m_mmapSiegeFortressGuard);
+    RefData_DeleteValues(m_mmapSiegeFortressItemForge);
+    RefData_DeleteElements(m_vecSiegeFortressBattleRank);
+    RefData_DeleteElements(m_vecSiegeStructUpgrade);
     for (RefSiegeLvlSummonMonsterMap::iterator it = m_mapSiegeLvlSummonMonster.begin();
          it != m_mapSiegeLvlSummonMonster.end(); ++it)
     {
@@ -2303,7 +2333,10 @@ CReferenceData* CReferenceData::GetInstance()
 BOOL CRefInstanceGenerator::BuildAllTables()
 {
     if (!m_pTables)
+    {
         BSAssertFail();
+        return FALSE;
+    }
     for (unsigned int i = 0; i < m_pTables->size(); ++i)
     {
         RefTableEntry* pTable = m_pTables->at(i);

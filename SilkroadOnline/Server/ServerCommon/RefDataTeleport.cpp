@@ -247,17 +247,7 @@ int CRefInstanceGenerator::AddRowRegion(CDBRecord* pRecord)
 // region ID (+0x30) is wID.
 CDBRecord* CRefInstanceGenerator::FindRegionRecord(WORD wID)
 {
-    CReferenceData* pData = this;
-    RefTableEntry* pTable = pData->m_pTables->at(3);
-    if (!pTable)
-        BSAssertFail();
-    for (CDBRecordList::iterator it = pTable->m_listRows.begin();
-         it != pTable->m_listRows.end(); ++it)
-    {
-        if (static_cast<CRefRegion*>(*it)->m_adw30[0] == wID)
-            return *it;
-    }
-    return NULL;
+    return FindRowInTable(3, wID);
 }
 
 int CRefInstanceGenerator::LinkRegions()
