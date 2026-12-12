@@ -3397,9 +3397,17 @@ int CBasicQuest::SetupNPCs2(DWORD /*dwUnused*/)
     return 1;
 }
 
-// vf75: a missing NPC object is logged ("CBasicQuest::SetupMissionNPC"; pPlayer may be NULL)
-// and asserted; the slot ends there (eax: the assert's; 0 here). After the loop eax is the
-// vector's end pointer (an empty vector with storage leaves its _Mylast there; 0 here).
+// VC80 stores _Mylast at +8. Both NPC slots return it even after erase has
+// emptied a vector that still owns storage (0x9271A9, 0x9272F9).
+C_ASSERT(sizeof(std::vector<std::string>) == 0x10);
+static int QuestNpcVectorEnd(const std::vector<std::string>& names)
+{
+    DWORD dwLast;
+    memcpy(&dwLast, (const BYTE*)&names + 8, sizeof(dwLast));
+    return (int)dwLast;
+}
+
+// vf75: log a missing NPC and return the assert result. The player may be NULL.
 int CBasicQuest::SendMissionNpcIDs(IGObj* pPlayer)
 {
     for (std::vector<std::string>::iterator it = m_vecMissionNPC.begin();
@@ -3412,12 +3420,11 @@ int CBasicQuest::SendMissionNpcIDs(IGObj* pPlayer)
             g_pEventGameServer->Log(0x2000001,
                                     "[Quest ReportLog] [%s] [QuestID:%d] [MissionNPC:%s] [CharID:%s]",
                                     "CBasicQuest::SetupMissionNPC", m_dwID, it->c_str(), pszChar);
-            BSAssertFail();
-            return 0;
+            return BSAssertFail();
         }
         pPlayer->UpdateQuestNpcID(m_dwID, (DWORD)pRef->ID);
     }
-    return m_vecMissionNPC.empty() ? 0 : (int)(DWORD_PTR)(&m_vecMissionNPC.back() + 1);
+    return QuestNpcVectorEnd(m_vecMissionNPC);
 }
 
 // vf76: a missing NPC object asserts and ends the slot. eax as in slot 75.
@@ -3428,12 +3435,11 @@ int CBasicQuest::SendNpcIDs2(IGObj* pPlayer)
         const RefObjCommon* pRef = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObjByCodeName(*it);
         if (!pRef)
         {
-            BSAssertFail();
-            return 0;
+            return BSAssertFail();
         }
         pPlayer->UpdateQuestNpcID(m_dwID, (DWORD)pRef->ID);
     }
-    return m_vecNPC2.empty() ? 0 : (int)(DWORD_PTR)(&m_vecNPC2.back() + 1);
+    return QuestNpcVectorEnd(m_vecNPC2);
 }
 
 // vf80 / vf81: the quest ID inserted into the set; TRUE when it was not there yet.
