@@ -212,13 +212,13 @@ WORD CEnchant::SetEnchantMagicToAttrAssim(CGItem* pItem, BYTE byOptSlot)
     {
         LogPrintf(0x2000001, "Item's MagParamNum(%d) is out of range", byMagOptCount);
         BSAssertFail();
+        return 2;
     }
-    // BUG(GS-774): an item whose parameters fill its capacity is refused, although the update
-    // only replaces an existing parameter.
-    if (byMagOptCount >= pItem->GetMagParamCapacity())
+    // Assimilation replaces an existing slot and needs no spare capacity.
+    if (byMagOptCount > pItem->GetMagParamCapacity())
     {
         LogPrintf(0x2000001,
-                  "CEnchant::SetEnchantMagicToAttrAssim() MagOptCount is Max! [bOptSlot : %d] "
+                  "CEnchant::SetEnchantMagicToAttrAssim() MagOptCount exceeds capacity! [bOptSlot : %d] "
                   "[bMagOptCount : %d]!",
                   byOptSlot, byMagOptCount);
         return 2;

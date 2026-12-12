@@ -106,9 +106,7 @@ WORD CheckStoneKind(CGItem* pStone, CGItem* pTarget)
     WORD wTID4 = wTypeID & 0xF800;
     if (nKind == 1)
     {
-        // BUG(GS-792): TypeID3 6 (weapon) is tested only together with TypeID4 2; an item of
-        // any kind with TypeID4 3 .. 15 passes.
-        if ((wTID3 == 0x300 && wTID4 == 0x1000) || (wTID4 >= 0x1800 && wTID4 <= 0x7800))
+        if (wTID3 == 0x300 && wTID4 >= 0x1000 && wTID4 <= 0x7800)
             return 1;
         return SOCKET_ERR_STONE_KIND;
     }
