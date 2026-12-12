@@ -194,11 +194,12 @@ void sEventReward::Clear()
 // sub_9307A0
 CEventScriptHost::CEventScriptHost()
 {
+    if (g_pEventScriptData)
+        return;
     g_EventScriptState.Open();
     EventScript_RegisterFunctions();
-    // BUG(GS-2030): the data of the previous event is not freed.
-    g_pEventScriptData = NULL;
-    g_pEventScriptData = new CQuestScriptData;
+    static CQuestScriptData data;
+    g_pEventScriptData = &data;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -726,6 +727,9 @@ int LuaNpcSpownCount(lua_State* L)
 CQuestScriptData* EventScriptData_ResetListCounts()
 {
     CQuestScriptData* pData = g_pEventScriptData;
+    // LuaInsertEvent appends both strings. Each load starts with an empty list.
+    pData->m_ListA.m_vecName.clear();
+    pData->m_ListA.m_vec18.clear();
     pData->m_ListA.m_nCount = 0;
     pData->m_ListB.m_nCount = 0;
     return pData;
@@ -958,7 +962,6 @@ CNormalEvent::CNormalEvent(const char* pszCodeName)
     m_nRatioCount = 0;
     m_nDropItemCount2 = 0;
     memset(m_apszDropItem, 0, sizeof(m_apszDropItem));
-    g_EventScriptState.OpenLibState();
     m_Reward.Clear();
     m_dw8DC = 0;
 }
@@ -966,7 +969,7 @@ CNormalEvent::CNormalEvent(const char* pszCodeName)
 // 0x92DF00. The members (m_vecNPC, m_Reward, m_vecPayItemCount) and the base follow.
 CNormalEvent::~CNormalEvent()
 {
-    g_EventScriptState.Close();
+    // All event scripts run in the shared main state, owned by CScriptState.
 }
 
 // sub_92DFD0
@@ -1085,7 +1088,6 @@ int CNormalEvent::Slot18(const char* pszScript)
     m_nAutoQuest = 1;
     m_byGlobalEvent = 1;
     m_nFunctionCount = 0;
-    g_EventScriptState.OpenLibState();
     if (!InsertScriptData(pszScript))
         return 0;
     if (!CheckPayItems())

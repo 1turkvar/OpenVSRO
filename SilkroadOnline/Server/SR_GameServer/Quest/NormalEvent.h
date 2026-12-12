@@ -77,10 +77,7 @@ C_ASSERT(sizeof(sEventReward) == 0x20);
 // constructor only touches globals; the original never writes the member itself.
 struct CEventScriptHost
 {
-    // sub_9307A0 (object pushed, ret 4; eax = the object): the event script state opened, the
-    // script functions registered (sub_933210), then the event script data 0xC82780 set to 0 and
-    // made again (operator new 0x3804, CQuestScriptData ctor; NULL when new fails).
-    // BUG(GS-2030): every event constructor makes a new data object; the previous one leaks.
+    // sub_9307A0. The first host registers the event functions and creates shared data.
     CEventScriptHost();
 
     DWORD   m_dw00;
@@ -91,12 +88,9 @@ C_ASSERT(sizeof(CEventScriptHost) == 4);
 class CNormalEvent : public CQuestBase
 {
 public:
-    // CNormalEvent::ctor (0x92DDD0, C130; the name in edx, the object pushed): the members, then
-    // a new Lua state for the event scripts (g_EventScriptState.OpenLibState) and the reward
-    // cleared.
+    // CNormalEvent::ctor (0x92DDD0). Lua state lifetime belongs to the shared script host.
     explicit CNormalEvent(const char* pszCodeName);
-    // CNormalEvent::dtor (0x92DF00, C130): g_EventScriptState.Close(), then the members; slot 20
-    // is the scalar deleting destructor (CNormalEvent::vf20 0x92DEE0).
+    // CNormalEvent::dtor (0x92DF00), scalar deleting destructor 0x92DEE0.
     virtual ~CNormalEvent();                                                // 20
 
     // 2 (vf02 0x92E800)

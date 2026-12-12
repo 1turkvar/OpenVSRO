@@ -1007,21 +1007,20 @@ int CQEV_PANDORA_BOX_100LV::SetupConfig()
     return 1;
 }
 
-// vf22 (0x872E20): one std::string, a g_pGameReferenceData assert and a reference lookup per
-// pair (a missing code name is dereferenced as in the binary), then std::map::insert.
-// BUG(GS-3854): level 28 is listed twice; the map keeps MOB_EVE_STRONG_WC_EARTHGHOST_CLON and
-// drops MOB_EVE_STRONG_AM_SOLDIER.
+// vf22 (0x872E20). Both level 28 entries belong in the ordered draw.
 void CQEV_PANDORA_BOX_100LV::SetupLevelMonsters()
 {
+    m_mapLevelMob.clear();
+    if (!g_pGameReferenceData)
+        return;
     for (size_t i = 0; i < sizeof(s_aPandoraLevelMob) / sizeof(s_aPandoraLevelMob[0]); ++i)
     {
         std::string strMob(s_aPandoraLevelMob[i].pszMob);
-        if (!g_pGameReferenceData)
-            BSAssertFail();
         const BYTE* pRefObj = g_pGameReferenceData->FindObjByCodeName(strMob);
+        if (!pRefObj)
+            continue;
         DWORD dwRefObjID = *(const DWORD*)(pRefObj + 0x08);
-        m_mapLevelMob.insert(std::map<int, DWORD>::value_type(s_aPandoraLevelMob[i].nLevel,
-                                                              dwRefObjID));
+        m_mapLevelMob.insert(std::make_pair(s_aPandoraLevelMob[i].nLevel, dwRefObjID));
     }
 }
 
@@ -1034,7 +1033,7 @@ int CQEV_PANDORA_BOX_100LV::GetLevelMonsters(int nLevel, DWORD* pdwRefObj, BYTE*
     *pbyCount = 0;
     if (nLevel >= 110)
         nLevel = 110;
-    std::map<int, DWORD>::iterator it = m_mapLevelMob.lower_bound(nLevel);
+    std::multimap<int, DWORD>::iterator it = m_mapLevelMob.lower_bound(nLevel);
     if (it == m_mapLevelMob.end())
         return BSAssertFail();
     DWORD adwFound[10];

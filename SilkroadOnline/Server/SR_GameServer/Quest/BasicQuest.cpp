@@ -459,8 +459,7 @@ BOOL QuestScripts_CreateEvent(const char* pszCodeName)
 }
 
 // sub_916430. The names are copied (at(), a missing one throws) into a local vector first, the
-// objects are made from the copy; the copy is emptied between the lists. BUG(GS-2030): the
-// script hosts are locals of the function (both script states opened again, the old data leaks).
+// objects are made from the copy. Local hosts reuse the shared script data.
 int QuestScripts_LoadLists(Quest::CGameServer* pServer)
 {
     CEventScriptHost eventHost;
@@ -3923,7 +3922,7 @@ void CBasicQuest::Slot15()
 // C124: the constructor, the destructor and the mission set-up of the script (sub_929660)
 
 // CBasicQuest::ctor (0x91E200; the code name in edx, the object pushed). The script host
-// (sub_869AE0) runs for every quest object: BUG(GS-3676).
+// (sub_869AE0) initializes the shared data only once.
 CBasicQuest::CBasicQuest(const char* pszCodeName)
     : CQuestBase(pszCodeName), m_bReady(0), m_dw304(0), m_byBlockOperation(0), m_bContents(0),
       m_bEvent17(0), m_dw484(0), m_bOneKillPerEvent(0), m_dw48C(1), m_byRewardIndexCount(0),
