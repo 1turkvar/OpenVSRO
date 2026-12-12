@@ -448,9 +448,16 @@ int CBattleArenaInfoFlag::PullToFlag(CGObj* pPC, CGObj* pFlag, float fRange)
     WORD wRegion;
     move.wRegionID = *pFlag->GetRegionID(&wRegion);
     Vector3 vBase = pFlag->GetPlace().pos;
-    move.x = (int)(vDir.x * fRange + vBase.x);
-    move.y = (int)(vBase.y + vDir.y * fRange);
-    move.z = (int)(vBase.z + fRange * vDir.z);
+    // 0x664E3A..0x664E7F stores each product and sum as a float before truncation.
+    const volatile float fX = vDir.x * fRange;
+    const volatile float fY = vDir.y * fRange;
+    const volatile float fZ = fRange * vDir.z;
+    const volatile float fDestX = fX + vBase.x;
+    const volatile float fDestY = vBase.y + fY;
+    const volatile float fDestZ = vBase.z + fZ;
+    move.x = (int)fDestX;
+    move.y = (int)fDestY;
+    move.z = (int)fDestZ;
     CCmdSource* pSource = AsChar(pPC)->m_pCmdSource;
     CMsg* pMsg = pSource->AllocCmdMsg(0x7021);
     move.Write(pMsg, FALSE);
