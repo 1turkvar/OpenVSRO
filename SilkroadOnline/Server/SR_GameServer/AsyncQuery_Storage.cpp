@@ -2206,6 +2206,36 @@ BOOL AQ_StorageUpdaterForPacakageItem::IsCashItemOperation() const
     return m_Update.m_byOperation == 24;
 }
 
+// Validate the entire result before writing the first rental row, and again
+// on completion before assigning identities. SQL row order is immaterial.
+int AQ_StorageUpdaterForPacakageItem::CollectPurchasedItems(CGObjPC* pOwner,
+                                                           CGItem* (&items)[256]) const
+{
+    if (!pOwner || m_vecItems.empty() || m_vecItems.size() != m_Update.m_vec64.size())
+        return 7295;
+    bool expected[256] = { false };
+    for (size_t i = 0; i < m_Update.m_vec64.size(); ++i)
+        expected[m_Update.m_vec64[i]] = true;
+    for (RowVector::const_iterator it = m_vecItems.begin(); it != m_vecItems.end(); ++it)
+    {
+        const PACKAGE_ITEM_ROW* pRow = *it;
+        if (!pRow || pRow->dwSlot >= 256 || !expected[pRow->dwSlot])
+            return 7312;
+        expected[pRow->dwSlot] = false;
+        CGItem* pItem = pOwner->m_Inventory.GetItem((int)pRow->dwSlot);
+        if (!pItem || !pItem->GetRecord())
+            return 7312;
+        if (pItem->GetRefObjID() != *(const DWORD*)pRow->ab15)
+            return 7319;
+        if (pItem->GetID64())
+            return 7326;
+        if (pItem->GetSerial())
+            return 7332;
+        items[pRow->dwSlot] = pItem;
+    }
+    return 0;
+}
+
 bool AQ_StorageUpdaterForPacakageItem::Execute()
 {
     CClassTrigger<AQ_StorageUpdaterForPacakageItem> trigger(this);
@@ -2230,26 +2260,14 @@ bool AQ_StorageUpdaterForPacakageItem::Execute()
         return true;
 
     CGObjPC* pOwner = m_Update.m_pPC2;
-    int nLine;
-    if (!pOwner)
-    {
-        nLine = 2950;
+    CGItem* items[256];
+    int nLine = CollectPurchasedItems(pOwner, items);
+    if (nLine)
         goto LogFailure;
-    }
-    if (m_vecItems.size() == 0)
-    {
-        nLine = 2958;
-        goto LogFailure;
-    }
     for (RowVector::iterator it = m_vecItems.begin(); it != m_vecItems.end(); ++it)
     {
         PACKAGE_ITEM_ROW* pRow = *it;
-        CGItem* pItem = pOwner->m_Inventory.GetItem((int)pRow->dwSlot);
-        if (!pItem)
-        {
-            nLine = 2977;
-            goto LogFailure;
-        }
+        CGItem* pItem = items[pRow->dwSlot];
         if (pItem->IsRentItem() != 1)
             continue;
         if (!pItem->GetRecord()->SetRentItemDBID(pRow->nValue))
@@ -2265,8 +2283,8 @@ bool AQ_StorageUpdaterForPacakageItem::Execute()
         }
         else
         {
-            LogPrintf(0x2000000, "AQ_StorageUpdater::DoWork() Failed!! - Line: %d", 3003);
-            BSAssertFail();
+            nLine = 3003;
+            goto LogFailure;
         }
     }
     return true;

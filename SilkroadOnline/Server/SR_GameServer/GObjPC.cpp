@@ -1359,41 +1359,12 @@ QUERY_RESULT OnPackageItemBought(CGObjPC* pPC, AQ_Base* pBase)
         LogQueryLine(7295);
         return QUERY_FAILED;
     }
-    // PutBoughtItem records one destination slot per clone, in purchase order.
-    // SQL may return these slots in any order, but must return each exactly once.
-    if (pUpdate->m_vec64.size() != pJob->m_vecItems.size())
-        return QUERY_FAILED;
-    bool expected[256] = { false };
-    for (size_t i = 0; i < pUpdate->m_vec64.size(); ++i)
-        expected[pUpdate->m_vec64[i]] = true;
-    CGItem* items[256] = { NULL };
-    for (RowVector::iterator it = pJob->m_vecItems.begin(); it != pJob->m_vecItems.end(); ++it)
+    CGItem* items[256];
+    const int nItemError = pJob->CollectPurchasedItems(pDest, items);
+    if (nItemError)
     {
-        const PACKAGE_ITEM_ROW* pRow = *it;
-        if (!pRow || pRow->dwSlot >= 256 || !expected[pRow->dwSlot] || items[pRow->dwSlot])
-            return QUERY_FAILED;
-        CGItem* pItem = pDest->m_Inventory.GetItem(pRow->dwSlot);
-        items[pRow->dwSlot] = pItem;
-        if (!pItem)
-        {
-            LogQueryLine(7312);
-            return QUERY_FAILED;
-        }
-        if (pItem->GetRefObjID() != *(const DWORD*)pRow->ab15)
-        {
-            LogQueryLine(7319);
-            return QUERY_FAILED;
-        }
-        if (pItem->GetID64())
-        {
-            LogQueryLine(7326);
-            return QUERY_FAILED;
-        }
-        if (pItem->GetSerial())
-        {
-            LogQueryLine(7332);
-            return QUERY_FAILED;
-        }
+        LogQueryLine(nItemError);
+        return QUERY_FAILED;
     }
 
     // The price: the first currency of each priced row.
@@ -6660,8 +6631,12 @@ void CGObjPC::SendStorageUpdate(DWORD dwOwnerID, STORAGE_UPDATE* pUpdate)
         for (int i = 0; i < nSlots; ++i)
         {
             CGItem* pItem = pStorage->GetItem(pUpdate->m_vec64.at(i));
-            if (pItem)
-                pItem->GetRecord()->WriteRentItemInfo(&stream, 1);
+            // The client consumes one rent header per announced slot.
+            CInstanceItem* pRecord = pItem ? pItem->GetRecord() : NULL;
+            if (pRecord)
+                pRecord->WriteRentItemInfo(&stream, 1);
+            else
+                stream.Write<DWORD>(0);
         }
         stream.Detach(pMsg);
     }

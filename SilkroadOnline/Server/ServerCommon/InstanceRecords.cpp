@@ -1395,7 +1395,8 @@ void CInstanceItem::WriteRentItemInfo(CByteStream* pStream, int nMode)
 {
     if (nMode == 1)
     {
-        if (m_pRentItemInfo == NULL)
+        // CSOItem::ReadRentInfo stops after the flags if neither rent bit is set.
+        if (m_pRentItemInfo == NULL || !(m_pRentItemInfo->nRentType & 3))
             pStream->Write<DWORD>(0);
         else
             m_pRentItemInfo->Write(pStream, 1);

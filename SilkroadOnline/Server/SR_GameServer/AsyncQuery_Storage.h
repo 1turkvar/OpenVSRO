@@ -338,6 +338,8 @@ public:
     // sub_45E490 (the row trigger of Execute, CClassTrigger slot 2)
     int OnQueryRow(DWORD dwQuery, DWORD dwUnused);
 
+    // Zero on success, otherwise the diagnostic line of the failed item check.
+    int CollectPurchasedItems(CGObjPC* pOwner, CGItem* (&items)[256]) const;
     bool IsPurchaseRejected() const
     {
         const DWORD result = (DWORD)m_n68;
