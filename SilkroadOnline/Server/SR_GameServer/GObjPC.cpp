@@ -1318,14 +1318,17 @@ QUERY_RESULT OnPackageItemBought(CGObjPC* pPC, AQ_Base* pBase)
     const CPackageItem* pOrder = (const CPackageItem*)pUpdate->m_dwPackageOrder;
     pPrice->dwMask = 0;
     if (!pOrder)
-        BSAssertFail();
+        return QUERY_FAILED;
     const RefPackageItem* pPackage = pOrder->m_pRef;
     if (!pPackage)
-        BSAssertFail();
+        return QUERY_FAILED;
+    const DWORD dwResult = (DWORD)pJob->m_n68;
     BYTE byCount = pOrder->ClampBuyCount((short)pUpdate->m_wCount);
     if (pOrder->IsSingleScrap())
     {
         const RefScrapOfPackageItem* pScrap = pPackage->m_vecAssignedScrapOfPackageItems.at(0);
+        if (!pScrap || !pScrap->m_pRefObjItem)
+            return QUERY_FAILED;
         if (InstanceItem_IsTypeID(pScrap->m_pRefObjItem->TypeID, 3) && !pScrap->m_dwData)
         {
             if (pJob->m_vecItems.size() != 1)
@@ -1334,16 +1337,14 @@ QUERY_RESULT OnPackageItemBought(CGObjPC* pPC, AQ_Base* pBase)
                 return QUERY_FAILED;
             }
         }
-        else
+        else if (pJob->m_vecItems.size() != byCount)
         {
-            // BUG(GS-696): the WORD of the result never equals the two 32-bit codes.
-            DWORD dwResult = (WORD)pJob->m_n68;
-            if (pJob->m_vecItems.size() != byCount && dwResult != PACKAGE_RESULT_80010002 &&
-                dwResult != PACKAGE_RESULT_80010003)
-            {
-                LogQueryLine(7275);
-                return QUERY_FAILED;
-            }
+            // GS-696: these are DWORD errors. Payment and stock have already been
+            // applied, so a partial reply still needs a resync, never a partial grant.
+            if (dwResult == PACKAGE_RESULT_80010002 || dwResult == PACKAGE_RESULT_80010003)
+                LogPrintf(0x1000000, "Incomplete package result 0x%08X", dwResult);
+            LogQueryLine(7275);
+            return QUERY_FAILED;
         }
     }
     else if (pJob->m_vecItems.size() !=
@@ -1359,10 +1360,14 @@ QUERY_RESULT OnPackageItemBought(CGObjPC* pPC, AQ_Base* pBase)
         LogQueryLine(7295);
         return QUERY_FAILED;
     }
+    CGItem* items[256] = { NULL };
     for (RowVector::iterator it = pJob->m_vecItems.begin(); it != pJob->m_vecItems.end(); ++it)
     {
         const PACKAGE_ITEM_ROW* pRow = *it;
+        if (!pRow || pRow->dwSlot >= 256 || items[pRow->dwSlot])
+            return QUERY_FAILED;
         CGItem* pItem = pDest->m_Inventory.GetItem(pRow->dwSlot);
+        items[pRow->dwSlot] = pItem;
         if (!pItem)
         {
             LogQueryLine(7312);
@@ -1383,8 +1388,6 @@ QUERY_RESULT OnPackageItemBought(CGObjPC* pPC, AQ_Base* pBase)
             LogQueryLine(7332);
             return QUERY_FAILED;
         }
-        pItem->SetID64(pRow->nValue);
-        pItem->SetSerial(*(const __int64*)pRow->ab05);
     }
 
     // The price: the first currency of each priced row.
@@ -1410,9 +1413,9 @@ QUERY_RESULT OnPackageItemBought(CGObjPC* pPC, AQ_Base* pBase)
 
     if (pUpdate->m_byOperation == 0x2B)
     {
-        if (pJob->m_n68 == (__int64)(int)PACKAGE_RESULT_80010003)
+        if (dwResult == PACKAGE_RESULT_80010003)
         {
-            BSAssertFail();
+            pPC->ReleaseTokens();
             return QUERY_FAILED;
         }
         unsigned int nRows = (unsigned int)pJob->m_vec48.size();
@@ -1433,6 +1436,15 @@ QUERY_RESULT OnPackageItemBought(CGObjPC* pPC, AQ_Base* pBase)
             pPC->ReleaseTokens();
             return QUERY_FAILED;
         }
+    }
+
+    // Do not commit any identities until every item and token row is valid.
+    for (RowVector::iterator it = pJob->m_vecItems.begin(); it != pJob->m_vecItems.end(); ++it)
+    {
+        const PACKAGE_ITEM_ROW* pRow = *it;
+        CGItem* pItem = items[pRow->dwSlot];
+        pItem->SetID64(pRow->nValue);
+        pItem->SetSerial(*(const __int64*)pRow->ab05);
     }
 
     if (pJob->m_n68)
