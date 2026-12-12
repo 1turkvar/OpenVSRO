@@ -771,18 +771,18 @@ void CSiegeFortressMgr::OnQuestKill(DWORD dwFortressID, CGObjChar* pAttacker, CG
         BSAssertFail();
         return;
     }
-    sSiegeQuestPCStatus* pCount = AddQuestKill(pTop->m_dwAttackerID, nQuestType);
+    // Use the same character for progress, reward and reset. The killer is the
+    // existing reward fallback when the top attacker has left the server.
+    CGObjPC* pPC = CGame::FindPCByCharID(pTop->m_dwAttackerID);
+    if (!pPC)
+        pPC = (CGObjPC*)pAttacker;
+    DWORD dwCreditID = (DWORD)pPC->GetID64();
+    sSiegeQuestPCStatus* pCount = AddQuestKill(dwCreditID, nQuestType);
     if (!pCount)
     {
         BSAssertFail();
         return;
     }
-    // BUG(GS-2332): with the top attacker offline the killer gets the rewards and the count
-    // reset below uses the killer's CharID: the top attacker's count stays (asserted when the
-    // killer has no count of the type).
-    CGObjPC* pPC = CGame::FindPCByCharID(pTop->m_dwAttackerID);
-    if (!pPC)
-        pPC = (CGObjPC*)pAttacker;
     ClearQuestDamage(pChar);
 
     CReferenceData* pRefData =
@@ -884,7 +884,7 @@ void CSiegeFortressMgr::OnQuestKill(DWORD dwFortressID, CGObjChar* pAttacker, CG
             }
         }
         if (!pQuest->IsAccumulation)
-            ResetQuestKills(nQuestType, (DWORD)pPC->GetID64());
+            ResetQuestKills(nQuestType, dwCreditID);
     }
 }
 
