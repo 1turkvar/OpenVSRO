@@ -4524,9 +4524,8 @@ void CGObjPC::RemoveItemParamEntries(CGItem* pItem, int nMode)
     {
         pParam->Set(33, 0, 0, 15.0f);
         pParam->Set(34, 0, 0, 30.599998f);
-        // BUG(GS-674): 36 / 35 get 49.0 / 34.2 here, but 34.2 / 49.0 in slot 346.
-        pParam->Set(36, 0, 0, 49.0f);
-        pParam->Set(35, 0, 0, 34.2f);
+        pParam->Set(36, 0, 0, 34.2f);
+        pParam->Set(35, 0, 0, 49.0f);
         pParam->Set(37, 0, 0, 54.8f);
         m_AutoCommandActor.RefreshRange();
         return;
@@ -5080,19 +5079,8 @@ BOOL CGObjPC::OffsetSkillPoint(DWORD dwArg1, DWORD dwArg2)
     int nPoints = pRecord->RemainSkillPoint;
     if (nPoints < 0)
         BSAssertFail();
-    int nSum = nPoints + nAmount;
-    // BUG(GS-675): the overflow clamp compares a 32-bit sum with 0x7FFFFFFF (never above it), so
-    // an overflowing gain makes the sum negative and the points become 0.
-    if (nSum > 0x7FFFFFFF)
-        nAmount = nSum - 0x7FFFFFFF;
-    else if (nSum < 0)
-        nAmount = -nPoints;
-    nPoints += nAmount;
-    if (nPoints < 0)
-    {
-        BSAssertFail();
-        nPoints = 0;
-    }
+    __int64 nSum = (__int64)nPoints + nAmount;
+    nPoints = nSum > 0x7FFFFFFF ? 0x7FFFFFFF : (nSum < 0 ? 0 : (int)nSum);
     DBRecord_SetColumn(pRecord, CInstancePC::s_TableInfo, pRecord->RemainSkillPoint, nPoints, 4);
     SendStatUpdate(2, (BYTE)dwArg2);
     return TRUE;
@@ -10887,18 +10875,10 @@ std::vector<GOBJPC_TOKEN>* CGObjPC::GetTokens(int nKind, int bRefresh)
             vecToken.push_back(token);
         }
 
-        // BUG(GS-732): an empty search keeps the stacks of the last search.
-        GObjPCTokenMap::iterator it = mapToken.find((DWORD)nKind);
-        if (it == mapToken.end())
-        {
-            if (!vecToken.empty())
-                mapToken.insert(std::make_pair((DWORD)nKind, vecToken));
-        }
-        else if (!vecToken.empty())
-        {
-            mapToken.erase(it);
-            mapToken.insert(std::make_pair((DWORD)nKind, vecToken));
-        }
+        if (vecToken.empty())
+            mapToken.erase((DWORD)nKind);
+        else
+            mapToken[(DWORD)nKind].swap(vecToken);
     }
 
     GObjPCTokenMap::iterator it = mapToken.find((DWORD)nKind);
@@ -11250,12 +11230,15 @@ void CGObjPC::OnTeleportRequest(CMsg* pMsg)
             }
             if (IHaveCart())
             {
-                // BUG(GS-733): without the cart object the distance of an unset vector is used.
-                Vector3 vOffset;
                 CGObjCOS* pCart = m_COSManager.GetCart();
-                if (pCart)
-                    RegionID::GetOffsetChecked(&vOffset, Obj_Pos(pCart), Obj_Pos(this),
-                                            Obj_Region(this), Obj_Region(pCart));
+                if (!pCart)
+                {
+                    SendTeleportError(this, pMsg, TELEPORT_ERROR_BLOCKED);
+                    return;
+                }
+                Vector3 vOffset;
+                RegionID::GetOffsetChecked(&vOffset, Obj_Pos(pCart), Obj_Pos(this),
+                                           Obj_Region(this), Obj_Region(pCart));
                 if (vOffset.Length() > TELEPORT_MAX_CART_DISTANCE)
                 {
                     SendTeleportError(this, pMsg, TELEPORT_ERROR_CART_TOO_FAR);
@@ -11517,13 +11500,15 @@ void CGObjPC::OnTeleportRequest(CMsg* pMsg)
                 RefTeleLink* pLink = NULL;
                 for (int i = 0; i < nLinks; ++i)
                 {
-                    pLink = pRefObj->pTeleport->GetLink(i);
-                    if (pLink && pLink->pTargetTeleport && pLink->RunTimeTeleportMethod == 1)
+                    RefTeleLink* pCandidate = pRefObj->pTeleport->GetLink(i);
+                    if (pCandidate && pCandidate->pTargetTeleport && pCandidate->RunTimeTeleportMethod == 1)
+                    {
+                        pLink = pCandidate;
                         break;
+                    }
                 }
-                if (nLinks > 0 && pLink)
+                if (pLink)
                 {
-                    // BUG(GS-736): without a matching link the last link is checked.
                     wResult = CheckTeleportLink(pLink);
                     if (wResult != 1)
                     {

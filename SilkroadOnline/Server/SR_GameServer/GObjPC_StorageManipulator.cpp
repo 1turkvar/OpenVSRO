@@ -1019,15 +1019,19 @@ WORD CGObjPC::SelectPickReceiver(CGItem* pItem, STORAGE_UPDATE* pUpdate)
         }
         if (!IHaveCart())
             return 0x1861;
-        // BUG(GS-873): the range to the cart is the length of a zero vector: never 1000 or more.
-        Vector3 vOffset = { 0.0f, 0.0f, 0.0f };
+        CGObjCOS* pCart = m_COSManager.GetCart();
+        if (!pCart)
+            return 0x1861;
+        const GOBJ_PLACE& placeCart = pCart->GetPlace();
+        const GOBJ_PLACE& placeOwner = GetPlace();
+        Vector3 vOffset;
+        RegionID::GetOffset(&vOffset, &placeCart.pos, &placeOwner.pos,
+                            &placeOwner.wRegionID, &placeCart.wRegionID);
         if (!(vOffset.Length() < 1000.0))
             return 4;
-        if (!IsPC())
-            BSAssertFail();
         pUpdate->m_byOperation = 0x11;
-        pUpdate->m_pPC2 = (CGObjPC*)m_COSManager.GetCart();
-        pUpdate->m_dw30 = m_COSManager.GetCart()->m_dwGameID;
+        pUpdate->m_pPC2 = (CGObjPC*)pCart;
+        pUpdate->m_dw30 = pCart->m_dwGameID;
         pUpdate->m_pPC = this;
         return 1;
     }
