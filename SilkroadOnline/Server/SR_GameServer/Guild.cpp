@@ -3990,8 +3990,12 @@ WORD CGuildManager::RequestWar(const std::string* pGuildName, CGObjPC* pPC,
     const WORD* pRegion = pObj->GetRegionID(&wRegion);
     Vector3 vOffset;
     RegionID::GetOffset(&vOffset, &vMaster, &vPC, pRegion, pMasterRegion);
-    float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x + vOffset.z * vOffset.z;
-    if (!(sqrt((double)fSquare) <= 300.0))
+    // 0x5C6C7A stores the sum once before 0x405250 rounds the root to float.
+    const double x = vOffset.x;
+    const double y = vOffset.y;
+    const double z = vOffset.z;
+    const float fSquare = (float)(y * y + x * x + z * z);
+    if (sqrtf(fSquare) > 300.0f)
         return 0x4C60;
     CGuild* pGuild = pPC->m_pGuildMember;
     if (!pGuild)
