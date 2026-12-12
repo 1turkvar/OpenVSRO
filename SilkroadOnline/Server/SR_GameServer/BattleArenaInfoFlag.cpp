@@ -1893,18 +1893,15 @@ void CSetMagicOptionOP::RemoveSetOptions(CGObjPC* pOwner, DWORD dwSetID)
 
 // CSetMagicOptionOP::vf03: every changed set gets the group of its count; a new group takes the
 // options of the old one off and puts its magic options (type 2 rows) on through the item, with
-// the SetID as the source. The group variable is set once before the loop: a set whose count
-// gives no mask bit keeps the group of the set before it.
+// the SetID as the source.
 WORD CSetMagicOptionOP::Apply(CGObjPC* pOwner, CGItem* pItem)
 {
-    DWORD dwGroup = 0;
     for (SetStatusMap::iterator it = m_mapStatus.begin(); it != m_mapStatus.end(); ++it)
     {
         CSetOptionStatus& status = it->second;
         if (!status.m_bDirty)
             continue;
-        // BUG(GS-2230): below two items dwGroup is not written and keeps the group of the set
-        // before it.
+        DWORD dwGroup = 0;
         if (GetSetMagicOptGroup(it->first, status.m_byCount, &dwGroup) != 1)
             continue;
         BOOL bChanged = dwGroup != status.m_dwMagicOptGroup;

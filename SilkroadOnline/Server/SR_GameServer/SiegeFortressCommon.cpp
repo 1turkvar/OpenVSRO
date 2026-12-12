@@ -71,24 +71,18 @@ inline CInstanceSiegeFortress* AssertedRecord(CInstanceSiegeFortress* pRecord)
     return pRecord;
 }
 
-// sub_6BED10 / sub_6BEDB0: upper_bound of the key, one node back (checked decrement), then the
-// rows of that node. The ends 0 and ~0 that LoadByItemOptLevelTables inserts keep the node
-// valid, so the end branch is not reached with a loaded table.
+// sub_6BED10 / sub_6BEDB0: a missing item/level pair grants no bonuses.
 BOOL RefData_FindItemOptLevelRows(CReferenceData::RefItemOptLevelMap& map, BYTE byOptLevel,
                                   DWORD dwRefItemID,
                                   CReferenceData::RefItemOptLevelVector& vecRow)
 {
     unsigned __int64 qwKey = ((unsigned __int64)dwRefItemID << 32) | byOptLevel;
-    CReferenceData::RefItemOptLevelMap::iterator it = map.upper_bound(qwKey);
-    // BUG(GS-1610): a key without rows takes the rows of the nearest lower key, which can be
-    // another option level or another item.
-    --it;
+    CReferenceData::RefItemOptLevelMap::iterator it = map.find(qwKey);
+    // Empty is a valid result. FALSE would reject equipment without bonus rows.
     if (it == map.end())
-    {
-        BSAssertFail();
-        return FALSE;
-    }
-    vecRow = it->second;
+        vecRow.clear();
+    else
+        vecRow = it->second;
     return TRUE;
 }
 
@@ -1033,21 +1027,6 @@ BOOL AQ_Siege::InsertCollectForgedItemToInventory()
     {
         int nMin;
         pRef->GetDurabilityRange(nMin, nData);
-    }
-    // 0x61CFFD: the binary tests &pPC->m_Inventory for NULL (never true). Its branch passes
-    // the 64-bit ID as two arguments (BUG(GS-4120): RefItemID prints the high half of the ID,
-    // FortressID the item ID).
-    if (!&pPC->m_Inventory)
-    {
-        BSAssertFail();
-        DWORD dwFortressID = m_dwFortressID;
-        if (!pForge->m_pRecord)
-            BSAssertFail();
-        LogPrintf(0x2000001,
-                  "Failed to InsertCollectForgedItemToInventory, ObjDBID : %d, RefItemID : %d, "
-                  "FortressID : %d",
-                  pPC->GetID64(), pForge->GetRecord()->ItemRefID, dwFortressID);
-        return 0;
     }
     BYTE bySlot = m_byOut4;
     if (!pForge->m_pRecord)
