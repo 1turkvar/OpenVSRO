@@ -527,8 +527,7 @@ int CQNO_KT_SMITH_2::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pP
             if (!Smith2Reopen(pPlayer, m_dwID, m_dwID, &nResult))
                 return nResult;
             DWORD dwSmith3 = g_pEventGameServer->GetQuestIDByCodeName("QNO_KT_SMITH_3");
-            // BUG(GS-3891): the quest data checked is the one of the quest ID 42, not QNO_KT_SMITH_3's.
-            Smith2Reopen(pPlayer, dwSmith3, 42, &nResult);
+            Smith2Reopen(pPlayer, dwSmith3, dwSmith3, &nResult);
             return nResult;
         }
         case 2:

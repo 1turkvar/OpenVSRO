@@ -289,8 +289,7 @@ int CQNO_EU_HWAN_1_1::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* p
 // vf103 (0x8FA850, group Q026): 12 minutes.
 BOOL CQNO_EU_HWAN_1_1::CreateInstance(IGObj* pPlayer)
 {
-    // BUG(GS-3870): the "no job" text of QNO_CH_HWAN_1_1, not this quest's.
-    return QuestScript::CreateJobInstance(this, pPlayer, 720000, "SN_TALK_QNO_CH_HWAN_1_1_10");
+    return QuestScript::CreateJobInstance(this, pPlayer, 720000, "SN_TALK_QNO_EU_HWAN_1_1_10");
 }
 
 // sub_902360 (slot 104, folded; QNO_CH_HWAN_2_1.cpp).

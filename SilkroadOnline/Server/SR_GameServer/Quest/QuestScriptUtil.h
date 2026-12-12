@@ -2094,9 +2094,7 @@ inline int InstanceCatchTick(CBasicQuest* pQuest, IGObj* pPlayer)
 
 // sub_8EC3E0 (C133; slot 39 of CQNO_TQ_BAEKRYOUNG_14 / 16, one body by identical code folding):
 // event 25, the COS pszCOS gone (pOther a COS of that code name): deleted, the catch time 0,
-// slot 69, the time limit 0, the status 1 (1, 1), saved. The folded body compares
-// "NPC_CH_QT_FLAMEMASTER_COS" for both quests (BUG(GS-3852): BAEKRYOUNG_16's COS is
-// NPC_CH_QT_MOONSHADOW_COS). eax: the failing check's result, else SaveQuestNow's.
+// slot 69, the time limit 0, the status 1 (1, 1), saved. eax: the failing check's result, else SaveQuestNow's.
 inline int InstanceCatchLost(CBasicQuest* pQuest, IGObj* pPlayer, IGObj* pOther, const char* pszCOS)
 {
     sBasicQuestData* pData = GetQuestData<sBasicQuestData>(pPlayer, pQuest->m_dwID);

@@ -2136,10 +2136,10 @@ int CQNO_TQ_BAEKRYOUNG_16::OnEvent14(IGObj* pPlayer, int /*nEvent*/, int /*nKind
     return QuestScript::InstanceCatchTick(this, pPlayer);
 }
 
-// sub_8EC3E0 (slot 39, folded with CQNO_TQ_BAEKRYOUNG_14: BAEKRYOUNG_14's COS, BUG(GS-3852)).
+// sub_8EC3E0 (slot 39)
 int CQNO_TQ_BAEKRYOUNG_16::OnEvent25(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* pOther)
 {
-    return QuestScript::InstanceCatchLost(this, pPlayer, pOther, "NPC_CH_QT_FLAMEMASTER_COS");
+    return QuestScript::InstanceCatchLost(this, pPlayer, pOther, "NPC_CH_QT_MOONSHADOW_COS");
 }
 
 // sub_8EC4C0 (slot 42, folded with CQNO_TQ_BAEKRYOUNG_14).
