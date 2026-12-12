@@ -28,6 +28,12 @@ struct RefServerEventReward_SpawnMonster;
 struct ServerEventData
 {
 public:
+    // 0x6734B3..B8. A partial update leaves the other value unchanged.
+    ServerEventData()
+        : m_dwServerEventID((DWORD)-1), m_dwValue0C((DWORD)-1), m_dwValue10((DWORD)-1)
+    {
+    }
+
     // ServerEventData::vf00 (0x66EF80): the pool release ("ServerEventData"; the values -1).
     virtual void Release();
 
@@ -49,6 +55,12 @@ C_ASSERT(sizeof(ServerEventData) == 0x14);
 struct RemainServerEventRewardTime
 {
 public:
+    // 0x6737C3..C8. Fresh entries have the same values as released entries.
+    RemainServerEventRewardTime()
+        : m_dwServerEventID((DWORD)-1), m_dwRewardID((DWORD)-1), m_dwRemainTime((DWORD)-1)
+    {
+    }
+
     // RemainServerEventRewardTime::vf00 (0x66EFD0): the pool release.
     virtual void Release();
 
