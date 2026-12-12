@@ -94,7 +94,7 @@ public:
     WORD UpdateNotice(const std::string& strTitle, const std::string& strNotice);
     // CGuild::SetAllianceID_DBUpdate (0x4368a0): saved only with bSave 1.
     WORD SetAllianceID(CAlliance* pAlliance, BYTE bSave);
-    // CGuild::LeaveUnion (0x4369f0): *pbResult becomes 3 when the alliance has to be
+    // CGuild::LeaveUnion (0x4369f0): *pbResult becomes 3 when the alliance was
     // disbanded (the guild is its master or the last but one).
     WORD LeaveUnion(BYTE* pbResult);
     // CGuild::ClearAllianceID (0x436b90): record only.
@@ -258,7 +258,7 @@ public:
     static void SendSiegeAuthorityReset(DWORD dwGuildID);
     // CGuildManager::DBCreateUnion (0x43bb60)
     WORD DBCreateUnion(CGuild* pMaster, CGuild* pMember, DWORD* pdwAllianceID);
-    // CGuildManager::DisbandUnion (0x43be50): _AllianceRemove (result ignored) and removal.
+    // CGuildManager::DisbandUnion (0x43be50): remove only after _AllianceRemove succeeds.
     WORD DisbandUnion(DWORD dwAllianceID);
     // CGuildManager::DBBeginGuildWar (0x43be90): *ppWar receives the new war.
     WORD DBBeginGuildWar(DWORD dwGuildID1, DWORD dwGuildID2, const GUILD_WAR_REQUEST& request,
