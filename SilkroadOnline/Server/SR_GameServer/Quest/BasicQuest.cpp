@@ -635,13 +635,13 @@ inline int CapRewardGold(int nGold)
 }
 }  // namespace
 
-// The map 0xD267F4 / 0xD26D74 (std::set<DWORD> of quest IDs; slots 80 / 81). Their static
-// constructors / destructors are not identified yet.
+// Quest IDs for slots 80 / 81 at 0xD267F4 / 0xD26D74. Initializers 0xAD0EC0 / 0xAD0EE0
+// call 0x426FE0 and register 0xAD76C0 / 0xAD7710 to destroy each set via 0x424C20.
 std::set<DWORD> g_setQuestID7F4;
 std::set<DWORD> g_setQuestIDD74;
 
 // The map 0xD26274: the quest IDs registered at an item object (slot 89; CGetHaveQuestID::vf03,
-// chunk 71). Static constructor / destructor not identified yet.
+// chunk 71). 0xAD0EA0 calls 0x917180 and registers 0xAD7680 for cleanup via 0x9185E0.
 RefObjQuestIDMap g_mapRefObjItemQuestIDs;
 
 // sub_91B950
