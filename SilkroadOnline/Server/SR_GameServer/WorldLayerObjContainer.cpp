@@ -463,11 +463,7 @@ void CMap::FitPlace(GOBJ_PLACE* pPlace2, DWORD* pdwWorldRegion, int nOne, GOBJ_P
     {
         float fAngle = (float)((double)i * 0.7853981852531433);
         GOBJ_PLACE test = *pPlace2;
-        // 0x489490 and 0x4894B0 round to float before the distance multiply.
-        const float fCos = (float)cos((double)fAngle);
-        const float fSin = (float)sin((double)fAngle);
-        test.x = (float)((double)fCos * fDist + test.x);
-        test.z = (float)((double)fSin * fDist + test.z);
+        GameMath_OffsetXZ(&test.pos, fAngle, fDist);
         RegionID::Normalize(&test.pos, &test.wRegionID);
         if (RegionData_IsOnline(GameWorld_FindRegion(pRegions, test.wRegionID)))
         {
@@ -520,12 +516,8 @@ void CMap::RandomOffset(Vector3* pPos, float fRadius, WORD* pwRegionID, float fM
     if (fMin > fDist)
         fDist = fMin;
     float fAngle = (float)((double)rand() / 32767.0);
-    fAngle = (float)(fAngle * 6.283185482025146 + 0.0);
-    // 0x489490 and 0x4894B0 round to float before the distance multiply.
-    const float fCos = (float)cos((double)fAngle);
-    const float fSin = (float)sin((double)fAngle);
-    pPos->x = (float)((double)fCos * fDist + pPos->x);
-    pPos->z = (float)((double)fSin * fDist + pPos->z);
+    fAngle = (float)(fAngle * 6.2831854820251465 + 0.0);
+    GameMath_OffsetXZ(pPos, fAngle, fDist);
     RegionID::Normalize(pPos, pwRegionID);
 }
 

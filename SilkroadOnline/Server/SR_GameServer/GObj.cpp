@@ -1234,6 +1234,15 @@ float GameMath_Atan2(float fY, float fX)
     return (float)atan2((double)fY, (double)fX);
 }
 
+void GameMath_OffsetXZ(Vector3* pPos, float fAngle, float fDistance)
+{
+    // 0x489490 and 0x4894B0 round to float before the distance multiply.
+    const float fCos = (float)cos((double)fAngle);
+    const float fSin = (float)sin((double)fAngle);
+    pPos->x = (float)((double)fCos * fDistance + pPos->x);
+    pPos->z = (float)((double)fSin * fDistance + pPos->z);
+}
+
 void CGObj::WritePosition(CMsg* pMsg)
 {
     float fAngle = (float)atan2((double)m_vDir.z, (double)m_vDir.x);

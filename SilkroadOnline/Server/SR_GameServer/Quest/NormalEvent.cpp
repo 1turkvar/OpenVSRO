@@ -752,9 +752,8 @@ void EventScript_RandomizeSpawnPos(Vector3* pPos, float fRange, WORD* pRegion, f
     if (fMinDist > fDist)
         fDist = fMinDist;
     float fAngleRand = (float)((double)rand() / 32767.0);
-    float fAngle = (float)(fAngleRand * 6.283185482025146 + 0.0);
-    pPos->x = (float)(cos((double)fAngle) * fDist + pPos->x);
-    pPos->z = (float)(sin((double)fAngle) * fDist + pPos->z);
+    float fAngle = (float)(fAngleRand * 6.2831854820251465 + 0.0);
+    GameMath_OffsetXZ(pPos, fAngle, fDist);
     RegionID::Normalize(pPos, pRegion);
 }
 

@@ -2423,7 +2423,8 @@ BOOL SkillArea_IsInLine(CGObjChar* pCaster, CGObjChar* pTarget, float fDirX, flo
     else if (!(fDot < 1.0f))
         fDot = 1.0f;
     float fAngle = (float)acos((double)fDot);
-    float fSide = (float)(sin((double)fAngle) * fSavedDistance);
+    const float fSin = (float)sin((double)fAngle);
+    float fSide = fSin * fSavedDistance;
     DWORD dwWidth = (DWORD)(pTarget->GetBCRadius() + nWidth);
     return fSide < (double)dwWidth;
 }

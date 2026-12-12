@@ -28,6 +28,7 @@
 #include "SR_GameServer/GEventDaemon.h"
 #include "SR_GameServer/GItem.h"                // CGItem::DropToGround
 #include "SR_GameServer/GItemMonsterCapsule.h"  // CReferenceData::FindSkillByCodeName
+#include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GObjChar.h"             // DBTable_ReleaseRecord
 #include "SR_GameServer/GObjMob.h"
 #include "SR_GameServer/ZoeZoeRnd.h"            // CGCharSkillBlock::UseSkill
@@ -190,9 +191,8 @@ BOOL CEDA_ObjSpawner::GetRandomPlace(const NavPlace* pFrom, NavPlace* pOut, floa
     fRand = fRand * fThird;
     float fDist = fRand + fBase;
     float fAngle = (float)((double)rand() / 32767.0);
-    fAngle = (float)(fAngle * 6.283185482025146 + 0.0);
-    pOut->pos.x = (float)(cos((double)fAngle) * fDist + pOut->pos.x);
-    pOut->pos.z = (float)(sin((double)fAngle) * fDist + pOut->pos.z);
+    fAngle = (float)(fAngle * 6.2831854820251465 + 0.0);
+    GameMath_OffsetXZ(&pOut->pos, fAngle, fDist);
     if (!g_pRegionManager->ResolveMove(0, 1, const_cast<NavPlace*>(pFrom), pOut, NULL, NULL))
         return TRUE;
     *pOut = *pFrom;

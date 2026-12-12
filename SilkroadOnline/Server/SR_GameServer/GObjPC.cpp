@@ -4416,8 +4416,7 @@ BOOL CGObjPC::RandomizeSpawnPlace(GOBJ_PLACE* pPlace, BYTE byRace, GOBJ_PLACE* p
     float fDist = fRand + fBase;
     float fAngle = (float)(rand() / 32767.0);
     fAngle = (float)(fAngle * 6.2831854820251465 + 0.0);    // dbl_B45C18 (float)(2 pi)
-    pOut->x = (float)(cos((double)fAngle) * fDist + pOut->x);
-    pOut->z = (float)(sin((double)fAngle) * fDist + pOut->z);
+    GameMath_OffsetXZ(&pOut->pos, fAngle, fDist);
     if (g_pRegionManager->ResolveMove(1, 1, pPlace, pOut, 0, NULL))
     {
         *pOut = *pPlace;
