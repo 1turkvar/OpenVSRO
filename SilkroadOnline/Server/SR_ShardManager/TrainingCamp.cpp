@@ -297,9 +297,8 @@ void CTrainingCamp::RefreshMemberStatus(DWORD dwCharID, BYTE byType, DWORD dwVal
         break;
     case 3:
         pMember = FindMember(dwCharID);
-        // BUG(SM-275): the honor points are cut to the low byte of the value.
         if (pMember)
-            TrainingCampMemberRecord_SetHonorPoint(pMember->m_pRecord, (BYTE)dwValue);
+            TrainingCampMemberRecord_SetHonorPoint(pMember->m_pRecord, (int)dwValue);
         break;
     case 7:
         pMember = FindMember(dwCharID);
@@ -577,14 +576,6 @@ WORD CTrainingCampManager::DeleteCamp(DWORD dwCampID, DWORD dwCharID)
     if (itCamp == m_mapCamp.end())
         return TRAINING_CAMP_ERR_NO_CAMP;
     CTrainingCamp* pCamp = (CTrainingCamp*)itCamp->second;
-    // BUG(SM-276): the members leave the character map before the DB delete, also when it fails.
-    for (TrainingCampMemberMap::iterator it = pCamp->m_mapMember.begin();
-         it != pCamp->m_mapMember.end(); ++it)
-    {
-        TrainingCampCharMap::iterator itChar = m_mapCharCamp.find(it->first);
-        if (itChar != m_mapCharCamp.end())
-            m_mapCharCamp.erase(itChar);
-    }
     WORD wResult = DBDeleteCamp(dwCharID, pCamp);
     if (wResult == 1)
     {
@@ -620,6 +611,7 @@ WORD CTrainingCampManager::DBDeleteCamp(DWORD dwCharID, CTrainingCamp* pCamp)
     for (TrainingCampMemberMap::iterator it = pCamp->m_mapMember.begin();
          it != pCamp->m_mapMember.end(); ++it)
     {
+        g_pTrainingCampManager->EraseCharCampMap(it->first);
         TrainingCampMember* pMember = it->second;
         if (pMember->m_pUser)
             pMember->m_pUser->SetTrainingCampID(0);
@@ -704,13 +696,13 @@ void CTrainingCampManager::ProcessMentorJob(trs_mentor_job* pJob, BYTE byAnswer)
     CUser* pApplicant = FindUserByJID(pJob->m_dwRequesterJID);
     CUser* pLeader = FindUserByJID(pJob->m_dwTargetJID);
     TrainingCampRegData* pReg = Find(pJob->m_Req.m_dwRegID);
+    if (pReg)
+        pReg->m_bPending = 0;
 
     if (byAnswer == 0 || byAnswer == 2)
     {
         if (pApplicant)
             SendMentorAnswer(pApplicant, byAnswer);
-        if (pReg)
-            pReg->m_bPending = 0;
         return;
     }
     if (byAnswer != 1)
@@ -726,7 +718,6 @@ void CTrainingCampManager::ProcessMentorJob(trs_mentor_job* pJob, BYTE byAnswer)
             SendMentorError(pOther, TRAINING_CAMP_ERR_NO_USER);
         return;
     }
-    // BUG(SM-273): the failures below leave the entry's pending flag set.
     if (!pReg)
     {
         SendMentorError(pApplicant, TRAINING_CAMP_ERR_NO_REG);
@@ -748,7 +739,6 @@ void CTrainingCampManager::ProcessMentorJob(trs_mentor_job* pJob, BYTE byAnswer)
         return;
     }
 
-    pReg->m_bPending = 0;
     SendMentorAnswer(pApplicant, byAnswer);
     SendMentorAnswer(pLeader, byAnswer);
     BYTE byFlags = pReg->m_byFlags;
@@ -1387,6 +1377,7 @@ WORD CTrainingCampManager::OnApplyToRecruit(DWORD dwJID, DWORD dwOpcode, CMsg* p
                 pJob->m_dwTargetSessionID = pLeader->GetSessionID();
                 if (GetSingleton_COverlappedJobMgr()->StartJob(pJob, pUser, pMsg))
                     return 1;
+                pReg->m_bPending = 0;
                 pJob->Release();
                 return 2;
             }

@@ -79,8 +79,8 @@ void CVote::Reset()
     m_dwEndTick = 0;
     m_dwStartTick = 0;
     m_byWinner = 0xFF;
-    m_mapResult.clear();
-    // BUG(SM-277): the tally is kept, a reused vote starts with the counts of the last one.
+    ClearResults();
+    m_vecTally.clear();
     m_vecChoice.clear();
 }
 
