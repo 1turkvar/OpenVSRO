@@ -155,6 +155,8 @@ public:
     {
         m_dwFailureIPTolerance = dwTolerance;
     }
+    // Zero preserves the original lifetime when no expiry is configured.
+    static DWORD s_dwFailureExpirySeconds;
     // CaptchaMap_IncrementOrInsert (0x417ce0)
     void AddFailure(DWORD dwIP);
     void ClearFailures(DWORD dwIP) { m_mapFailure.erase(dwIP); }
@@ -163,7 +165,19 @@ public:
 
 public:
     DWORD                   m_dwFailureIPTolerance;     // +4
-    std::map<DWORD, DWORD>  m_mapFailure;               // +8   address -> failed captchas
+    struct Failure
+    {
+        Failure() : count(0), last(0) {}
+        DWORD count;
+        __int64 last;
+        bool Expired(__int64 now) const
+        {
+            return s_dwFailureExpirySeconds && last > 0 &&
+                   now - last >= s_dwFailureExpirySeconds;
+        }
+    };
+    typedef std::map<DWORD, Failure> FailureMap;
+    FailureMap m_mapFailure;                            // +8 address -> failed captchas
 };
 
 C_ASSERT(FIELD_OFFSET(CIBUVIPBlockMgr, m_mapFailure) == 0x8);

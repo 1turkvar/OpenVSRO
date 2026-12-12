@@ -358,6 +358,8 @@ void CIBUVProcess::OnMsg_6321(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 // ---------------------------------------------------------------------------------------------
 // CIBUVIPBlockMgr
 
+DWORD CIBUVIPBlockMgr::s_dwFailureExpirySeconds = 0;
+
 CIBUVIPBlockMgr::CIBUVIPBlockMgr()
 {
     m_dwFailureIPTolerance = 0;
@@ -370,16 +372,31 @@ CIBUVIPBlockMgr::~CIBUVIPBlockMgr()
 
 void CIBUVIPBlockMgr::AddFailure(DWORD dwIP)
 {
-    if (m_dwFailureIPTolerance)
-        ++m_mapFailure[dwIP];
+    if (!m_dwFailureIPTolerance)
+        return;
+    const __int64 now = _time64(NULL);
+    Failure& failure = m_mapFailure[dwIP];
+    if (failure.Expired(now))
+        failure.count = 0;
+    if (failure.count != MAXDWORD)
+        ++failure.count;
+    if (now > 0)
+        failure.last = now;
 }
 
 bool CIBUVIPBlockMgr::IsBlocked(DWORD dwIP)
 {
     if (!m_dwFailureIPTolerance)
         return false;
-    std::map<DWORD, DWORD>::iterator it = m_mapFailure.find(dwIP);
-    return it != m_mapFailure.end() && m_dwFailureIPTolerance < it->second;
+    FailureMap::iterator it = m_mapFailure.find(dwIP);
+    if (it == m_mapFailure.end())
+        return false;
+    if (it->second.Expired(_time64(NULL)))
+    {
+        m_mapFailure.erase(it);
+        return false;
+    }
+    return m_dwFailureIPTolerance < it->second.count;
 }
 
 // ---------------------------------------------------------------------------------------------

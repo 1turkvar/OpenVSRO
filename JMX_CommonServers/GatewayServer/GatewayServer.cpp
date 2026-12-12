@@ -450,6 +450,9 @@ bool CGatewayServer::OnLocalDataInitialized()
     else
         dwTolerance = 0;
     GetSingletonChecked<CIBUVIPBlockMgr>()->SetFailureIPTolerance(dwTolerance);
+    pszValue = ServerConfig_FindExtraValue("IBUVFailureIPExpirySeconds");
+    long nExpiry = pszValue ? atol(pszValue) : 0;
+    CIBUVIPBlockMgr::s_dwFailureExpirySeconds = nExpiry > 0 ? (DWORD)nExpiry : 0;
     LogPrintf(0, "IBUV Process Initialization Successfully Finished!");
     SetServerState(4);
     return true;
