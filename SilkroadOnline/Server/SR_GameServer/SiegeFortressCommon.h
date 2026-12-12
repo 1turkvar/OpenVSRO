@@ -426,6 +426,8 @@ protected:
 
 C_ASSERT(sizeof(CSiegeFortressCommon) == 0x78);
 
+BOOL SiegeParty_IsOffsetInRange(const Vector3& vOffset);
+
 // ---------------------------------------------------------------------------------------------
 // The dungeon parameters of a fortress (CSiegeFortress +0xBC, 0x44 bytes). The destructor
 // (sub_62DF70: the parameter block) is the compiler's.

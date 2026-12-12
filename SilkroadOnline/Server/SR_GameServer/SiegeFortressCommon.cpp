@@ -3627,6 +3627,18 @@ int CSiegeFortress::OnBattleKill(CGObjPC* pKiller)
     return 1;
 }
 
+// 0x405270 rounds the sum before 0x405250 rounds the square root.
+// 0x61F520, 0x631527 and 0x631751 skip only ordered distances above 1000.
+BOOL SiegeParty_IsOffsetInRange(const Vector3& vOffset)
+{
+    const double x = vOffset.x;
+    const double y = vOffset.y;
+    const double z = vOffset.z;
+    const float fSquare = (float)(y * y + x * x + z * z);
+    const float fDistance = (float)sqrt((double)fSquare);
+    return !(fDistance > 1000.0f);
+}
+
 // sub_61F3C0. A member with the killer's JID (slot 2) is skipped; the distance is the X / Z
 // offset from the killer to the member.
 int CSiegeFortress::CreditPartyKills(CGObjPC* pKiller)
@@ -3668,14 +3680,7 @@ int CSiegeFortress::CreditPartyKills(CGObjPC* pKiller)
         const WORD* pKillerRegion = GObj_Cast(pKiller)->GetRegionID(&wKillerRegion);
         Vector3 vOffset;
         RegionID::GetOffsetXZ(&vOffset, &vKiller, &vMember, pKillerRegion, pMemberRegion);
-        // 0x405270 rounds the sum once before the float square root.
-        const double x = vOffset.x;
-        const double y = vOffset.y;
-        const double z = vOffset.z;
-        const float fSquare = (float)(y * y + x * x + z * z);
-        const float fDistance = (float)sqrt((double)fSquare);
-        // 0x61F520 skips only ordered distances above 1000.
-        if (!(fDistance > 1000.0f) && AddBattleKill(pPC) == 1)
+        if (SiegeParty_IsOffsetInRange(vOffset) && AddBattleKill(pPC) == 1)
             pPC->SendFortressInfoC(GetFortressID());
     }
     return 1;

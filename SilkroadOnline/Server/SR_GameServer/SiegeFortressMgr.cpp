@@ -661,7 +661,7 @@ BOOL SiegeQuest_IsMemberInRange(CGObjPC* pMember, CGObjPC* pPC)
     const WORD* pPCRegion = GObj_Cast(pPC)->GetRegionID(&wPCRegion);
     Vector3 vOffset;
     RegionID::GetOffsetXZ(&vOffset, &vPC, &vMember, pPCRegion, pMemberRegion);
-    return vOffset.Length() <= 1000.0;
+    return SiegeParty_IsOffsetInRange(vOffset);
 }
 
 }  // namespace
