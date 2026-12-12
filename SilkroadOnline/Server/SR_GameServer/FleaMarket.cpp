@@ -132,10 +132,14 @@ void TRADE_INFO::AddItem(DWORD dwID, trade_item* pItem, BYTE* pbyIndex)
     TRADE_SIDE& side = aSide[dwID == aSide[1].dwID];
     if (side.listItem.size() > 12)
         BSAssertFail();
-    if (std::find(side.listItem.begin(), side.listItem.end(), pItem) != side.listItem.end())
+    // sub_476B20 compares the full item DBID across trade entries.
+    for (TRADE_SIDE::ItemList::const_iterator it = side.listItem.begin(); it != side.listItem.end(); ++it)
     {
-        *pbyIndex = 0;
-        return;
+        if ((*it)->m_nDBID == pItem->m_nDBID)
+        {
+            *pbyIndex = 0;
+            return;
+        }
     }
     *pbyIndex = (BYTE)side.listItem.size();
     side.listItem.push_back(pItem);
