@@ -144,8 +144,8 @@ bool CServerArchitectureView::Create(HINSTANCE hInstance, HWND hParent, RECT rc,
 
     HDC hDC = GetDC(m_hWnd);
     m_hMemDC = CreateCompatibleDC(hDC);
-    m_hMemBitmap = CreateCompatibleBitmap(hDC, GetSystemMetrics(SM_CXSCREEN),
-                                          GetSystemMetrics(SM_CYSCREEN));
+    m_hMemBitmap = CreateCompatibleBitmap(hDC, GetSystemMetrics(SM_CXFULLSCREEN),
+                                          GetSystemMetrics(SM_CYFULLSCREEN));
     SelectObject(m_hMemDC, m_hMemBitmap);
     ReleaseDC(m_hWnd, hDC);
 
