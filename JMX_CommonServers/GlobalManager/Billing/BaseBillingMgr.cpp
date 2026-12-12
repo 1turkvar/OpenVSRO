@@ -262,7 +262,10 @@ BOOL CBaseBillingMgr::CreateEventNotifier()
     for (unsigned i = 0; i < 1; ++i)
     {
         if (!m_pEventNotifier->CreateThread())
+        {
+            DeleteEventNotifier();
             return FALSE;
+        }
     }
     return TRUE;
 }
