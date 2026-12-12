@@ -386,7 +386,7 @@ void AQ_LogSelector::BuildItemEventFilter(std::string* pstrFilter)
         hr = StringCchPrintfA(szFilter, 0x200,
                 "AND ((Operation >= %d AND Operation <= %d AND TargetStorage = %d) OR "
                 "(Operation >= %d AND Operation <= %d)) ORDER BY EVENTTIME",
-                10, 15, 4, 119, 118);
+                10, 15, 4, 118, 119);
         break;
     case 13:
         hr = StringCchPrintfA(szFilter, 0x200,

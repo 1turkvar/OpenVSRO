@@ -233,7 +233,7 @@ void AQ_ServerEventLog::BuildLogTypeFilter(std::string* pstrFilter)
         hr = StringCchPrintfA(szFilter, 0x200, "AND LogType = %d ORDER BY EVENTTIME", 4);
     else
         hr = StringCchPrintfA(szFilter, 0x200,
-                              "AND ( LogType >= %d AND LogType < = %d ) ORDER BY EVENTTIME", 1, 4);
+                              "AND ( LogType >= %d AND LogType <= %d ) ORDER BY EVENTTIME", 1, 4);
     if (hr != S_OK)
         BSAssertFail();
     pstrFilter->assign(szFilter, strlen(szFilter));
