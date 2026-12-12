@@ -1129,7 +1129,8 @@ int CQEV_PANDORA_BOX_100LV::OnUseBox(IGObj* pPlayer, GOBJ_ENTRY_POINT* pPos)
     pJob->m_vecAction.push_back(pSpawn);
     GetSingleton_CEventDaemonMgr();     // the binary asserts 0xD6A9AC only
     GOBJ_POSITION pos;
-    DWORD dwPlace = *(const DWORD*)pBox->GetWorldID(&pos);
+    // 0x875DC7 uses the player from GetLevel, even though the box supplies the spawn position.
+    DWORD dwPlace = *(const DWORD*)pPlayer->GetWorldID(&pos);
     if (!CEventDaemonMgr::GenerateEventDaemon(pJob, dwPlace))
     {
         delete pJob;
