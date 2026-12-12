@@ -99,8 +99,8 @@ struct PartyRegData : public sPartyMatchEntryData
     // PartyRegData::Reset (0x44dec0)
     void Reset();
     // PartyMatchEntry_ReadFromMsg (0x455970): sPartyMatchEntryData::ReadFromMsg (PartyInfo.h).
-    // ID, registration time, the master's name, the member count and the settings (0x44f640). FALSE when the
-    // master is not online (nothing written) or the party has lost its master (partly written).
+    // ID, registration time, master name, member count and settings (0x44f640).
+    // Resolve the owner and party before writing any fields.
     BOOL WriteToMsg(CMsg* pMsg);
 
     CParty*      m_pParty;           // +0x28

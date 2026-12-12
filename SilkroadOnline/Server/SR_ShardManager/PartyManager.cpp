@@ -1082,6 +1082,17 @@ void CPartyManager::OnPartyMatchList(CMsg* pMsg)
         return;
     }
 
+    // Rebuilding can discard stale listings. Resolve the user's entry afterwards.
+    if (m_vecMatchListCache.empty() && !m_mapMatchEntry.empty())
+    {
+        RebuildMatchListCache();
+        if (m_vecMatchListCache.empty() && !m_mapMatchEntry.empty())
+        {
+            SendMatchError(pMsg, pReply, dwSessionID, 2);
+            return;
+        }
+    }
+
     // The entry of the user, or the one of its party's master, goes in front of the page.
     DWORD dwEntryID = pUser->GetMatchEntryID();
     if (!dwEntryID && pUser->GetPartyMemberInfo().m_dwPartyID)
@@ -1260,11 +1271,16 @@ void CPartyManager::OnCharLogout(CUser* pUser, DWORD dwEntryID)
     RebuildMatchListCache();
 }
 
+static void ClearMatchPages(std::vector<CMsg*>& pages)
+{
+    for (size_t i = 0; i < pages.size(); ++i)
+        g_pNetEngine->ReleaseMsg(pages[i]);
+    pages.clear();
+}
+
 void CPartyManager::RebuildMatchListCache()
 {
-    for (DWORD i = 0; i < m_vecMatchListCache.size(); ++i)
-        g_pNetEngine->ReleaseMsg(m_vecMatchListCache[i]);
-    m_vecMatchListCache.clear();
+    ClearMatchPages(m_vecMatchListCache);
 
     DWORD dwLeft = (DWORD)m_mapMatchEntry.size();
     if (!dwLeft)
@@ -1280,7 +1296,11 @@ void CPartyManager::RebuildMatchListCache()
         {
             pPage = g_pNetEngine->AllocMsg(FALSE);
             if (!pPage)
+            {
+                // Never advertise a partial page count. Retry on the next list request.
+                ClearMatchPages(m_vecMatchListCache);
                 return;
+            }
         }
         PartyRegData* pEntry = it->second;
         if (!pEntry)
