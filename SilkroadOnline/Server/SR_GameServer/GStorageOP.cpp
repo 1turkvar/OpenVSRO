@@ -660,7 +660,7 @@ BOOL CGStorageOP::InsertItemWithCreatedItemInDataBase(CGStorage* pStorage, DWORD
     if (GetItem(pStorage, bySlot))
         return 0;
     CDBTable* pTable = GetSingleton_CShardDB()->GetTable(4);
-    CInstanceItem* pRecord = static_cast<CInstanceItem*>(pTable->CreateRecord());
+    CInstanceItem* pRecord = pTable ? static_cast<CInstanceItem*>(pTable->CreateRecord()) : NULL;
     if (!pRecord)
     {
         BSAssertFail();
@@ -672,7 +672,11 @@ BOOL CGStorageOP::InsertItemWithCreatedItemInDataBase(CGStorage* pStorage, DWORD
     pRecord->ResolveRefObj();
     const RefObjItem* pRefObj = static_cast<const RefObjItem*>(pRecord->m_pRefObj);
     if (!pRefObj)
+    {
         BSAssertFail();
+        pTable->FreeRecord(pRecord);
+        return 0;
+    }
     if (RefTypeID_Is(pRefObj->TypeID, 0, 3, 3))
     {
         if (!pRefObj->IsWithinMaxStack((WORD)nData))
@@ -698,10 +702,14 @@ BOOL CGStorageOP::InsertItemWithCreatedItemInDataBase(CGStorage* pStorage, DWORD
             BSAssertFail();
         if (byMagParamNum >= pRefObj->MaxMagicOptCount)
             byMagParamNum = pRefObj->MaxMagicOptCount;
+        if (byMagParamNum > _countof(pRecord->MagParam) || (byMagParamNum && !pMagParams))
+        {
+            BSAssertFail();
+            pTable->FreeRecord(pRecord);
+            return 0;
+        }
         for (int i = 0; i < (int)byMagParamNum; ++i)
         {
-            if (!pMagParams)
-                BSAssertFail();
             DWORD dwValue = (DWORD)(pMagParams[i] >> 32);
             WORD wMagicOptID = (WORD)pMagParams[i];
             // sub_7281F0 is RefData_IsMagicOptEntryAllowed.
@@ -715,9 +723,8 @@ BOOL CGStorageOP::InsertItemWithCreatedItemInDataBase(CGStorage* pStorage, DWORD
             RefMagicOptTables* pMagicOpt =
                 (RefMagicOptTables*)((BYTE*)GetSingleton_CGameReferenceData() + 0x268);
             RefMagicOptLevel* pLevel = pMagicOpt->FindMagicOptLevelEntry(wMagicOptID);
-            if (!pLevel)
-                BSAssertFail();
-            if (!MagOptEachLevel_IsValueInRange(pLevel->pGroup, dwValue, pLevel->MLevel))
+            if (!pLevel || !pLevel->pGroup ||
+                !MagOptEachLevel_IsValueInRange(pLevel->pGroup, dwValue, pLevel->MLevel))
             {
                 if (pTable)
                     pTable->FreeRecord(pRecord);

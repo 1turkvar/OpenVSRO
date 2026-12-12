@@ -772,8 +772,15 @@ WORD CGShop::CheckBuy(CGObjPC* pPC, CGStorage* pStorage, int nFirst, STORAGE_UPD
     if (nFirst < 0)
         BSAssertFail();
     CGPackageItem* pPackageItem = GetPackageItem(pUpdate->m_by02, pUpdate->m_bySrcSlot);
-    if (!pPackageItem)
+    if (!pPackageItem || !pPackageItem->m_pRef || pPackageItem->m_vecItems.empty())
         return 0x1809;
+    for (std::vector<CGItem*>::const_iterator it = pPackageItem->m_vecItems.begin();
+         it != pPackageItem->m_vecItems.end(); ++it)
+    {
+        CGItem* pItem = *it;
+        if (!pItem || !pItem->GetRecord() || !pItem->GetRecord()->m_pRefObj)
+            return 0x1815;
+    }
     if (pUpdate->m_byOperation == 0x18 && pUpdate->m_str11C != pPackageItem->m_pRef->CodeName128)
         return 0x18AB;
 
@@ -811,6 +818,8 @@ WORD CGShop::CheckBuy(CGObjPC* pPC, CGStorage* pStorage, int nFirst, STORAGE_UPD
                         return 2;
                     if (nValue + price.aCost[0] > nLimit)
                     {
+                        if (nItemPrice <= 0)
+                            return 0x1893;
                         __int64 nCount = (nLimit - nValue) / nItemPrice;
                         if (nCount < 0)
                             return 0x1893;
@@ -844,12 +853,11 @@ WORD CGShop::CheckBuy(CGObjPC* pPC, CGStorage* pStorage, int nFirst, STORAGE_UPD
         CDateTime end = pPackageItem->GetStockPeriodEnd();
         if (pPackageItem->m_pStockPeriod->b64 == 1)
         {
-            // A yearly period: this year's begin and end. BUG(GS-2731): the hour argument of
-            // the date-time is the day of the month.
+            // GS-2731: keep the configured time of day when changing the year.
             int nYear = now.GetYear();
-            begin = CDateTime(nYear, begin.GetMonth(), begin.GetDay(), begin.GetDay(),
+            begin = CDateTime(nYear, begin.GetMonth(), begin.GetDay(), begin.GetHour(),
                               begin.GetMinute(), begin.GetSecond());
-            end = CDateTime(nYear, end.GetMonth(), end.GetDay(), end.GetDay(), end.GetMinute(),
+            end = CDateTime(nYear, end.GetMonth(), end.GetDay(), end.GetHour(), end.GetMinute(),
                             end.GetSecond());
         }
         if ((now - begin).GetTotalSeconds() < 0)
@@ -1242,6 +1250,12 @@ WORD CGShop::BuyItem(CGObjPC* pPC, CGStorage* pStorage, int nFirst, STORAGE_UPDA
                     goto Failed;
                 }
             }
+            CDBTable* pRentTable = pRent && g_pShardDB ? g_pShardDB->GetTable(0x34) : NULL;
+            if (pRent && !pRentTable)
+            {
+                wResult = 0x1842;
+                goto Failed;
+            }
             GOBJ_POSITION pos;
             CGItem* pNew = (CGItem*)pItem->CloneItem((const DWORD*)pPC->GetWorldID(&pos));
             if (!pNew)
@@ -1249,28 +1263,21 @@ WORD CGShop::BuyItem(CGObjPC* pPC, CGStorage* pStorage, int nFirst, STORAGE_UPDA
                 wResult = 2;
                 goto Failed;
             }
-            if (pRent)
+            if (pRent && !pNew->GetRecord()->CreateRentInfo(pRentTable, pRent))
             {
-                CInstanceItem* pRecord = pNew->GetRecord();
-                if (!g_pShardDB)
-                    BSAssertFail();
-                if (!pRecord->CreateRentInfo(g_pShardDB->GetTable(0x34), pRent))
-                {
-                    // BUG(GS-2732): the item record goes back to the rent info table 0x34
-                    // instead of its own, and the copied item object is never released.
-                    if (!g_pShardDB)
-                        BSAssertFail();
-                    g_pShardDB->GetTable(0x34)->FreeRecord(pRecord);
-                    wResult = 0x1842;
-                    goto Failed;
-                }
+                // GS-2732: release the clone through its owner, including its item record.
+                GetSingleton_CGame()->RemoveObject(GObj_Cast(pNew));
+                wResult = 0x1842;
+                goto Failed;
             }
             wResult = PutBoughtItem(pNew, pStorage, pPC, bySlot, pUpdate, wItemCount);
             if (wResult != 1)
                 goto Failed;
         }
     }
-    return PayAndUpdateStock(pUpdate, pPC, pPackageItem);
+    wResult = PayAndUpdateStock(pUpdate, pPC, pPackageItem);
+    if (wResult == 1)
+        return wResult;
 
 Failed:
     for (std::vector<BYTE>::iterator itSlot = pUpdate->m_vec64.begin();

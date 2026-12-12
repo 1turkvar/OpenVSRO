@@ -1004,19 +1004,20 @@ BOOL AQ_Siege::InsertCollectForgedItemToInventory()
     CGObjPC* pPC = GetPlayer();
     if (!pPC)
         return 1;
-    if (!pForge->m_pRecord)
+    if (!pForge || !pForge->m_pRecord)
+    {
         BSAssertFail();
+        return 0;
+    }
     int nItemRefID = pForge->GetRecord()->ItemRefID;
     const RefObjItem* pRef = (const RefObjItem*)GetSingleton_CGameReferenceData()->FindRefObj(nItemRefID);
     if (!pRef)
     {
         BSAssertFail();
         DWORD dwFortressID = m_dwFortressID;
-        if (!pForge->m_pRecord)
-            BSAssertFail();
         LogPrintf(0x2000001,
                   "Failed to InsertCollectForgedItemToInventory, RefItemID : %d, FortressID : %d",
-                  pForge->GetRecord()->ItemRefID, dwFortressID);
+                  nItemRefID, dwFortressID);
         return 0;
     }
     int nData;

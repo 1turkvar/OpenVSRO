@@ -241,7 +241,7 @@ public:
     // sub_617A50 (__stdcall shop, player, storage, first slot, update): the checks of a
     // purchase (tab, count, package item, the item mall name of operation 0x18, the cart limit
     // of a trade good, the empty slots, the stock quantity and period, the price and the
-    // conditions to sell the package item). See BUG(GS-2731).
+    // conditions to sell the package item).
     WORD CheckBuy(CGObjPC* pPC, CGStorage* pStorage, int nFirst, STORAGE_UPDATE* pUpdate); // 0x617A50
     // sub_617EC0 (shop in eax, item in ecx, player pushed): the treat item conditions of the
     // _RefShop row for the item.
@@ -283,7 +283,7 @@ public:
     // of every item object of the package item per count into free slots (rent rows: the
     // period must not have ended, the copy gets its rent info), then PayAndUpdateStock. On
     // failure the slots of the update are emptied again. Former placeholder
-    // SilkmallChild_BuyItem. See BUG(GS-2732).
+    // SilkmallChild_BuyItem.
     WORD BuyItem(CGObjPC* pPC, CGStorage* pStorage, int nFirst, STORAGE_UPDATE* pUpdate); // 0x618FE0
     // sub_6194E0 (storage in edx, player in ecx; shop, update pushed): CheckSell and
     // CheckSellItem, then the sale price of the NPC (fortress tax, trade profit and job

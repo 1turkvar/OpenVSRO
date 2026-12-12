@@ -583,7 +583,7 @@ DWORD CRefRow::Read(RefScrapOfPackageItem& r)
     r.m_pRefObjItem = pRefItem;
     if (r.Service)
     {
-        if (!(static_cast<const RefObjItem*>(pRefItem))->IsValidDurabilityOrStack(r.m_dwData))
+        if (!pRefItem || !static_cast<const RefObjItem*>(pRefItem)->IsValidDurabilityOrStack(r.m_dwData))
         {
             BSMessageBoxPrintf("error data that is a durability or maxstack of a item. "
                                "[PackageID: %s, ItemCode: %s]",
