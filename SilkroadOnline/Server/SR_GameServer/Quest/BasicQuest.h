@@ -406,7 +406,7 @@ public:
     // 87 (vf87 0x9223C0): IGObj::SendQuestNpcChat.
     virtual int SendNpcChat(IGObj* pObj, DWORD dwArg1, DWORD dwArg2);      // 87
     // 88 (vf88 0x9223E0): the result info of a mission bit.
-    virtual void UpdateMissionResult(IGObj* pPlayer, DWORD dwArg, BYTE byBit, int bForce); // 88
+    virtual int UpdateMissionResult(IGObj* pPlayer, DWORD dwArg, BYTE byBit, int bForce); // 88
     // 89 (vf89 0x926CC0): the quest ID registered at the item object (the map 0xD26274).
     virtual int RegisterAtItem(const char* pszCodeName);                    // 89
     // 90 (vf90 0x9261D0): the party condition of the quest (m_by2E) holds for the player.
