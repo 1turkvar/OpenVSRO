@@ -226,7 +226,8 @@ void ServerBody_BroadcastToNotifySetsAndFree(ServerFramework::CMassiveMsg* pMass
 bool ServerBody_SendMsg(WORD wBodyID, CMsg* pMsg);
 
 // A session to a peer server is up: binds it to the matching cord. Returns the cord or NULL.
-SERVER_CORD* ServerCord_OnEstablished(DWORD dwSessionID, const char* pszModuleName);
+SERVER_CORD* ServerCord_OnEstablished(DWORD dwSessionID, const char* pszModuleName,
+                                      bool* pRefused = NULL);
 SERVER_CORD* ServerCord_OnClosed(DWORD dwSessionID);
 // Starts keep-alive connects for the cords this server opens.
 bool ServerCord_ConnectOutgoingCords();

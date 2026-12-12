@@ -139,7 +139,10 @@ void CServerProcessMain::OnMsg_2001(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         return;
     }
 
-    SERVER_CORD* pCord = ServerCord_OnEstablished(dwSessionID, strModule.c_str());
+    bool bRefused;
+    SERVER_CORD* pCord = ServerCord_OnEstablished(dwSessionID, strModule.c_str(), &bRefused);
+    if (bRefused)
+        return;
     if (!g_pBSNet->GetSessionSocketState(dwSessionID))
     {
         // Accepted session: answer the introduction.
@@ -199,13 +202,11 @@ void CServerProcessMain::OnMsg_2001(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 #ifdef JMX_FRAMEWORK_2007
     // FarmManager 0x4029c0: every other body whose route is this cord, then the cords of those
     // bodies.
-    // BUG(FM-002): without a cord (a known module that has no cord to this server) the bodies
-    // without a route match, so the query lists every unreachable body.
     for (ServerBodyList::iterator it = g_pServerBodyList->begin();
          it != g_pServerBodyList->end(); ++it)
     {
         SERVER_BODY* pBody = *it;
-        if (pBody == g_pSelfBody || ServerBody_Find(pBody->wID) != pCord)
+        if (!pCord || pBody == g_pSelfBody || ServerBody_Find(pBody->wID) != pCord)
             continue;
         b = 1;
         pQuery->Write(&b, 1);
@@ -221,7 +222,7 @@ void CServerProcessMain::OnMsg_2001(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
          it != g_pServerBodyList->end(); ++it)
     {
         SERVER_BODY* pBody = *it;
-        if (pBody == g_pSelfBody || ServerBody_Find(pBody->wID) != pCord)
+        if (!pCord || pBody == g_pSelfBody || ServerBody_Find(pBody->wID) != pCord)
             continue;
         ServerCordList lstCords;
         ServerCord_CollectForBody(pBody->wID, &lstCords);
