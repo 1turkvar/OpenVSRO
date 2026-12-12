@@ -946,10 +946,10 @@ int OnLeaveWorld::Handle(CGameEventArg* pArg)
 namespace
 {
 
-// off_ADE8C4: the delays of the remaining time messages (3 h .. 3 h 29 min).
+// 0x5FFC8C reads six delays at 0xADE8C4. Each reminder starts one second past the minute.
 const DWORD s_adwRocTopMessageDelay[6] =
 {
-    10800000, 11700000, 12000000, 12300000, 12420000, 12540000
+    10801000, 11701000, 12001000, 12301000, 12421000, 12541000
 };
 
 // The layer data value of slot 13: only the low DWORD is set.
