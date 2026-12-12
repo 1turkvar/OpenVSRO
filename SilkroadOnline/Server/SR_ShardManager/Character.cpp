@@ -355,19 +355,14 @@ void CCharacter::ApplyRename(const std::string& strName)
 void CharCreate_GetStartPosition(DWORD* pdwTeleportObjID, WORD* pwRegionID,
                                  const RefObjCommon* pRefObj, float* pfPos)
 {
+    *pdwTeleportObjID = 0;
+    if (!pRefObj || pRefObj->Country > 1 || !g_pReferenceData)
+        return;
     BYTE byCountry = pRefObj->Country;
-    std::string strCodeName;
-    if (byCountry && byCountry == 1)
-        strCodeName.assign("STORE_EU_GATE", 13);
-    else
-        strCodeName.assign("STORE_CH_GATE", 13);
-    if (!strCodeName.size())
-        BSAssertFail();
-    RefObjCommon* pGate = Asserted(g_pReferenceData)->FindRefObjByCodeName(strCodeName);
-    if (!pGate || !pGate->ID)
-        BSAssertFail();
-    if (!pGate->pTeleport)
-        BSAssertFail();
+    std::string strCodeName(byCountry ? "STORE_EU_GATE" : "STORE_CH_GATE");
+    RefObjCommon* pGate = g_pReferenceData->FindRefObjByCodeName(strCodeName);
+    if (!pGate || !pGate->ID || !pGate->pTeleport)
+        return;
     *pdwTeleportObjID = pGate->ID;
     const START_SPOT& Spot = s_StartSpot[byCountry * 3 + rand() % 3];
     *pwRegionID = Spot.wRegionID;
@@ -481,18 +476,20 @@ BYTE ItemDurByte(RefObjCommon* pItem)
 int CCharacter_DBAddNewChar(CUser* pUser)
 {
     sCharCreateData* pData = pUser->m_pCreateData;
-    if (!pData || !pData->dwRefObjID)
+    if (!pData || !pData->dwRefObjID || !g_pReferenceData)
     {
         BSAssertFail();
         return 0;
     }
     RefObjCommon* pRefChar = Asserted(g_pReferenceData)->FindRefObj(pData->dwRefObjID);
     if (!pRefChar)
-        BSAssertFail();
+        return 0;
     float afPos[3];
     DWORD dwTeleportObjID = 0;
     WORD wRegionID = 0;
     CharCreate_GetStartPosition(&dwTeleportObjID, &wRegionID, pRefChar, afPos);
+    if (!dwTeleportObjID)
+        return 0;
 
     BYTE abItemDur[4] = { 0, 0, 0, 0 };
     BYTE byClass = 0;
@@ -501,8 +498,8 @@ int CCharacter_DBAddNewChar(CUser* pUser)
         if (!pData->adwItem[i])
             continue;
         RefObjCommon* pItem = Asserted(g_pReferenceData)->FindRefObj(pData->adwItem[i]);
-        if (!pItem)
-            BSAssertFail();
+        if (!pItem || !RefObj_TypeIdIsClass0C(pItem->TypeID))
+            return 0;
         if (pRefChar->Country != pItem->Country)
         {
             BSAssertFail();
@@ -523,10 +520,10 @@ int CCharacter_DBAddNewChar(CUser* pUser)
     }
 
     if (!pData->adwItem[3])
-        BSAssertFail();
+        return 0;
     RefObjCommon* pWeapon = Asserted(g_pReferenceData)->FindRefObj(pData->adwItem[3]);
     if (!pWeapon)
-        BSAssertFail();
+        return 0;
     WORD wWeaponType = pWeapon->TypeID;
     DWORD dwAmmoID = 0;
     DWORD dwShieldID = 0;
@@ -535,13 +532,17 @@ int CCharacter_DBAddNewChar(CUser* pUser)
     {
         std::string strCodeName("ITEM_ETC_AMMO_ARROW_01_DEF", 0x1A);
         RefObjCommon* pAmmo = Asserted(g_pReferenceData)->FindRefObjByCodeName(strCodeName);
-        dwAmmoID = Asserted(pAmmo)->ID;
+        if (!pAmmo || !pAmmo->ID)
+            return 0;
+        dwAmmoID = pAmmo->ID;
     }
     else if (IsTypeIDGroup1_3_1_6(wWeaponType) && (wWeaponType & 0xF800) == 0x6000)
     {
         std::string strCodeName("ITEM_ETC_AMMO_BOLT_01_DEF", 0x19);
         RefObjCommon* pAmmo = Asserted(g_pReferenceData)->FindRefObjByCodeName(strCodeName);
-        dwAmmoID = Asserted(pAmmo)->ID;
+        if (!pAmmo || !pAmmo->ID)
+            return 0;
+        dwAmmoID = pAmmo->ID;
     }
     if ((RefItem_IsSwordWeaponType(wWeaponType) == 1 || RefItem_IsStaffWeaponType(wWeaponType))
         && !static_cast<RefObjItem*>(pWeapon)->TwoHanded)
@@ -562,10 +563,12 @@ int CCharacter_DBAddNewChar(CUser* pUser)
             BSAssertFail();
             return 0;
         }
-        dwShieldID = Asserted(pShield)->ID;
+        if (!pShield || !pShield->ID)
+            return 0;
+        dwShieldID = pShield->ID;
         RefObjCommon* pShieldItem = Asserted(g_pReferenceData)->FindRefObj(pShield->ID);
-        if (!pShieldItem)
-            BSAssertFail();
+        if (!pShieldItem || !RefObj_TypeIdIsClass0C(pShieldItem->TypeID))
+            return 0;
         byShieldDur = ItemDurByte(pShieldItem);
     }
 

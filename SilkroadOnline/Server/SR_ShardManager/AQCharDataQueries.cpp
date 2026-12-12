@@ -449,8 +449,7 @@ BYTE AQ_CharDataSelector::LoadByItemDBID(CDBRecordList* pList)
     CDBTable* pTable = GetTable(SHARD_TABLE_RENT_ITEM_INFO);
     char szClause[0xC00];
     memset(szClause, 0, sizeof(szClause));
-    // The serial is formatted as its low DWORD.
-    if (StringCchPrintfA(szClause, 0xC00, "where nItemDBID = %d", (int)m_qwItemSerial) != S_OK)
+    if (StringCchPrintfA(szClause, 0xC00, "where nItemDBID = %I64d", m_qwItemSerial) != S_OK)
     {
         BSAssertFail();
         return 2;
