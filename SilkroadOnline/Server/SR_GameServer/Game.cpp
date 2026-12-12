@@ -3541,8 +3541,13 @@ BOOL CGame::Initialize()
     charData.Clear();
 
     g_GameScheduleExecutor.m_dw14 = g_bEnableScheduleJobLogFatal;
-    g_GameScheduleExecutor.CreateJobList();                         // sub_9757C0
-    g_GameScheduleExecutor.RegisterDefaultJobs();                   // sub_676490
+    if (!g_GameScheduleExecutor.CreateJobList())                    // sub_9757C0
+    {
+        LogPrintf(0x2000001, "Failed to initialize game schedule job list");
+        return FALSE;
+    }
+    if (g_GameScheduleExecutor.m_pJobList->empty())
+        g_GameScheduleExecutor.RegisterDefaultJobs();               // sub_676490
 
     if (GetSingleton_CMainProcess()->GetShardInfo().bFlagEvent == 1
         && !GetSingleton_CFlagWorldManager()->Initialize())

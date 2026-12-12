@@ -843,8 +843,13 @@ void CMainProcess::InitGameWorld()
         }
     }
 
-    g_ShardScheduleExecutor.CreateJobList();
-    CShard_ScheduleExecutor::RegisterDefaultJobs();
+    if (!g_ShardScheduleExecutor.CreateJobList())
+    {
+        LogPrintf(0x2000001, "Failed to initialize shard schedule job list");
+        return;
+    }
+    if (g_ShardScheduleExecutor.m_pJobList->empty())
+        CShard_ScheduleExecutor::RegisterDefaultJobs();
 
     char szSql[0xC00];
     if (StringCchPrintfA_wrap(szSql, 0xC00, "{?=CALL _ExistsServiceOffRentItem}"))
