@@ -1055,11 +1055,19 @@ static int ClampGridIndex(int nValue, int nCount, int nLine)
 CRTNavCellTri* CRTNavMeshObj::FindEdgeCross(const Vector3* pFrom, CRTNavCellTri* pCell,
                                             Vector3* pTo, DWORD* pdwFlags, int nMode)
 {
+#ifdef SRO_CLIENT
     int nMinX = (int)((pTo->x - m_Grid.fOriginX) / 100.0);
     int nMinZ = (int)((pTo->z - m_Grid.fOriginZ) / 100.0);
     float fFromZ = pFrom->z - m_Grid.fOriginZ;
     int nMaxX = (int)((pFrom->x - m_Grid.fOriginX) / 100.0);
     int nMaxZ = (int)(fFromZ / 100.0);
+#else
+    // GS 9B4D3F..9B4D80 divides each difference before rounding to a grid index.
+    int nMinX = (int)(((double)pTo->x - m_Grid.fOriginX) / 100.0);
+    int nMinZ = (int)(((double)pTo->z - m_Grid.fOriginZ) / 100.0);
+    int nMaxX = (int)(((double)pFrom->x - m_Grid.fOriginX) / 100.0);
+    int nMaxZ = (int)(((double)pFrom->z - m_Grid.fOriginZ) / 100.0);
+#endif
     nMinX = ClampGridIndex(nMinX, m_Grid.nWidth, 720);
     nMinZ = ClampGridIndex(nMinZ, m_Grid.nHeight, 721);
     nMaxX = ClampGridIndex(nMaxX, m_Grid.nWidth, 723);
@@ -1151,7 +1159,12 @@ CRTNavCellTri* CRTNavMeshObj::FindEdgeCross(const Vector3* pFrom, CRTNavCellTri*
         float fDX1 = pBest->GetVertex(1)->x - ptBest.x;
         float fDZ1 = pBest->GetVertex(1)->z - ptBest.z;
         float fDist1 = fDZ1 * fDZ1 + fDX1 * fDX1;
+#ifdef SRO_CLIENT
         const Vector3* pCorner = fDist1 <= fDist0 ? pBest->GetVertex(1) : pBest->GetVertex(0);
+#else
+        // GS 9B5272 selects vertex 1 on ties and unordered distances.
+        const Vector3* pCorner = fDist1 > fDist0 ? pBest->GetVertex(0) : pBest->GetVertex(1);
+#endif
         // The vertex array element of the object mesh goes on after the position: two floats
         // +0C / +10 (an X-Z direction); its type comes with the builder (chunk 106).
         const float* pfCorner = (const float*)pCorner;
@@ -1985,7 +1998,11 @@ CRTNavCellTri* CRTNavMeshObj::FindCell(Vector3* pPos)
         if (!it->ProjectContains(&vPos))
             continue;
         float fDist = (float)fabs(vPos.y - pPos->y);
+#ifdef SRO_CLIENT
         if (fDist < (double)fBest || !(fBest >= 0.0))
+#else
+        if (fDist < (double)fBest || fBest < 0.0) // GS 9B4BB2, ordered negative sentinel
+#endif
         {
             fBest = fDist;
             pBest = &*it;
@@ -2174,7 +2191,11 @@ CRTNavCellTri* CRTNavMeshObj::MoveAcrossCells(CRTNavCellTri* pCell, const Point2
     float fDist1 = fDZ1 * fDZ1 + fDX1 * fDX1;
     // The corner is the first member of its SNavObjVertex; the direction follows it.
     const SNavObjVertex* pCorner;
+#ifdef SRO_CLIENT
     if (fDist1 <= fDist0)
+#else
+    if (!(fDist1 > fDist0)) // GS 9B566A, same tie and unordered rule as FindEdgeCross
+#endif
         pCorner = reinterpret_cast<const SNavObjVertex*>(pEdge->GetVertex(1));
     else
         pCorner = reinterpret_cast<const SNavObjVertex*>(pEdge->GetVertex(0));
@@ -2303,11 +2324,23 @@ BOOL CRTNavMeshObj::ProjectOnEdges(const Vector3* pPoint, Vector3* pOut,
         }
         else
         {
+#ifdef SRO_CLIENT
             float fSlope = fDZ / fDX;
             float fOffset = (float)(fZ0 + fSlope * fPX - fPZ - fX0 * fSlope);
             fDistSq = (float)(fOffset * fOffset / (fSlope * fSlope + 1.0));
+#else
+            // GS 9B6002 uses the original differences for the slope, then rounds
+            // the slope, offset and squared distance individually to float.
+            float fSlope = (float)(((double)fZ1 - fZ0) / ((double)fX1 - fX0));
+            float fOffset = (float)((double)fSlope * fPX - fPZ + fZ0 - (double)fX0 * fSlope);
+            fDistSq = (float)((double)fOffset * fOffset / ((double)fSlope * fSlope + 1.0));
+#endif
         }
+#ifdef SRO_CLIENT
         if (!(fBest <= fDistSq) || nBest < 0)
+#else
+        if (fBest > fDistSq || nBest < 0) // GS 9B604E requires an ordered improvement
+#endif
         {
             nBest = nIndex;
             fBest = fDistSq;
