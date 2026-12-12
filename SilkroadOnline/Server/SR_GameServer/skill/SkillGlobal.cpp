@@ -419,6 +419,13 @@ inline double UnsignedToDouble(DWORD dwValue)
     return (double)dwValue;
 }
 
+// 58589F and 58682F keep the low 32 bits of IMUL before signed division.
+inline int SkillRatioCost(int nCurrent, WORD wRatio)
+{
+    DWORD dwProduct = (DWORD)nCurrent * wRatio;
+    return (int)dwProduct / 100;
+}
+
 // The ammunition of a 'cnsm' attack of a player: 'cnsm' +8 times 'mc' +4 (one when one is
 // left); the new count to the client (0x3201) and the magazine reloaded. FALSE (no change)
 // without usable ammunition.
@@ -2071,12 +2078,12 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, Skill::sSkill
         if ((WORD)pRow->Consume_HPRatio > 0)
         {
             DWORD& dwHP = pAction->pData->dwHPCost;
-            dwHP += pObj->GetCurHP() * (WORD)pRow->Consume_HPRatio / 100;
+            dwHP += SkillRatioCost(pObj->GetCurHP(), (WORD)pRow->Consume_HPRatio);
         }
         if ((WORD)pRow->Consume_MPRatio > 0)
         {
             DWORD& dwMP = pAction->pData->dwMPCost;
-            dwMP += pObj->GetCurMP() * (WORD)pRow->Consume_MPRatio / 100;
+            dwMP += SkillRatioCost(pObj->GetCurMP(), (WORD)pRow->Consume_MPRatio);
         }
         if (pObj->IsPC())
         {
@@ -2436,12 +2443,12 @@ int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, Skill::sS
         if ((WORD)pRow->Consume_HPRatio > 0)
         {
             DWORD& dwHP = pAction->pData->dwHPCost;
-            dwHP += pObj->GetCurHP() * (WORD)pRow->Consume_HPRatio / 100;
+            dwHP += SkillRatioCost(pObj->GetCurHP(), (WORD)pRow->Consume_HPRatio);
         }
         if ((WORD)pRow->Consume_MPRatio > 0)
         {
             DWORD& dwMP = pAction->pData->dwMPCost;
-            dwMP += pObj->GetCurMP() * (WORD)pRow->Consume_MPRatio / 100;
+            dwMP += SkillRatioCost(pObj->GetCurMP(), (WORD)pRow->Consume_MPRatio);
         }
         if (pObj->IsPC())
         {
