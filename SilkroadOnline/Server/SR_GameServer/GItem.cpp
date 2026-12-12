@@ -176,7 +176,7 @@ const ITEM_MAGTEXT s_aGetText[] =
     { 0x72736C69, "resist sleep +%d%%",     MAGTEXT_VALUE,              0 },    // 'rsli'
     { 0x72737469, "resist stun +%d%%",      MAGTEXT_VALUE,              0 },    // 'rsti'
     { 0x73747276, "avatar str +%d",         MAGTEXT_VALUE,              0 },    // 'strv'
-    { 0x756D7075, "NASRUN umpc +%d%%",      MAGTEXT_VALUE,              0 },    // 'umpu'
+    { 0x756D6475, "NASRUN umpc +%d%%",      MAGTEXT_VALUE,              0 },    // 'umdu'
 };
 
 // sub_491BD0 (the entries with bCheck assert a failed format).
@@ -188,7 +188,7 @@ const ITEM_MAGTEXT s_aAppendText[] =
     { 0x72646969, "resist disease +%d%%",   MAGTEXT_VALUE,              1 },    // 'rdii'
     { 0x6E726570, "unreparable",            MAGTEXT_NONE,               1 },    // 'nrep'
     { 0x72637369, "resist csmp +%d%%",      MAGTEXT_VALUE,              1 },    // 'rcsi'
-    { 0x756D7075, "NASRUN umdc +%d%%",      MAGTEXT_VALUE,              1 },    // 'umpu'
+    { 0x756D6475, "NASRUN umdc +%d%%",      MAGTEXT_VALUE,              1 },    // 'umdu'
     { 0x73747261, "Ava str +%d",            MAGTEXT_VALUE,              1 },    // 'stra'
     { 0x72737469, "resist stun +%d%%",      MAGTEXT_VALUE,              1 },    // 'rsti'
     { 0x736F6C69, "solid(%d%%): %d",        MAGTEXT_DESC14_VALUE,       0 },    // 'soli'
