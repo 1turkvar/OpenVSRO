@@ -1917,10 +1917,11 @@ void SendTeleportError(CGObjPC* pPC, CMsg* pMsg, WORD wError)
     pPC->SendError(MSG_TELEPORT_ANSWER, wError);
 }
 
-// The end of a teleport: the log, the event of the request and the answer 1.
+// Spawn and return jump straight to the event at 0x4F2CAE, skipping the log at 0x4F2C9A.
 void SendTeleportDone(CGObjPC* pPC, BYTE byKind, DWORD dwTargetID)
 {
-    GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 11, 3, 0);
+    if (byKind == TELEPORT_KIND_TOWN || byKind == TELEPORT_KIND_LINK)
+        GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 11, 3, 0);
     pPC->RaiseEvent2(0x26, byKind, (void*)dwTargetID);
     CMsg* pAnswer = pPC->AllocMsgForPeer(MSG_TELEPORT_ANSWER);
     BYTE byResult = 1;
