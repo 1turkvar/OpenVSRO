@@ -56,7 +56,7 @@ static const char* ConfiguredPublicIP()
     {
         int nValue = 0;
         int nDigits = 0;
-        while (*p >= '0' && *p <= '9' && nDigits < 4)
+        while (*p >= '0' && *p <= '9' && nDigits < 3)
         {
             nValue = nValue * 10 + (*p++ - '0');
             ++nDigits;
@@ -128,17 +128,11 @@ bool Net_GetPublicIPv4Address(char* pszIP, DWORD* pdwIP)
             bool bPrivate = Net_IsPrivateIPv4(dwIP);
             *pdwIP = dwIP;
             if (!bPrivate)
-            {
-                if (pszIP && !FormatIPv4(pszIP, dwIP))
-                    return false;
                 break;
-            }
-            if (pszIP && !FormatIPv4(pszIP, dwIP))
-                return false;
         }
     }
     operator delete(pTable);
-    return *pdwIP != 0;
+    return *pdwIP != 0 && (!pszIP || FormatIPv4(pszIP, *pdwIP));
 }
 
 #ifdef JMX_FRAMEWORK_2011
