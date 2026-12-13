@@ -363,7 +363,7 @@ reads `Server.cfg` next to the exe: its own address in `common` (`certification 
 and a `Certification` block with `CertificationDBConfig` and `AccountDBConfig` (ODBC connection
 strings, a 32-bit driver such as `{SQL Server}`), `BillingIP` and `BillingPort` (the billing
 pages; no port: off), `BillingWhitelistIPs` / `BillingWhitelistHosts` and `SilkDataHashKey`.
-Like the other modules it loads `ServerFrameworkRes.dll` from the installation.
+`build.cmd cert` also builds `ServerFrameworkRes.dll` (the window menu and the architecture icons).
 
 ### Crash reports
 

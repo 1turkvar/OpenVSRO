@@ -136,6 +136,7 @@ jobs:
               build/bin/DownloadServer.exe
               build/bin/MachineManager.exe
               build/bin/CertificationServer.exe
+              build/bin/ServerFrameworkRes.dll
               build/bin/FarmManager.exe
               build/bin/AgentServer.exe
               build/bin/GlobalManager.exe

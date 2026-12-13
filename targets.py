@@ -278,17 +278,24 @@ def describe(b, o):
     # compiled again for it (SERVER_MODULE_NAME "Certification" makes Startup skip the
     # certification address check and CertArch treat it as the root). It loads the
     # architecture from the database in RequestServerCertification instead of certifying
-    # itself, and serves the billing pages on its own listener. ServerFrameworkRes.dll is
-    # loaded at run time from the installation, as for the other framework modules. GUI exe
-    # like the originals.
+    # itself, and serves the billing pages on its own listener. ServerFrameworkRes.dll
+    # (menu and architecture icons) is generated from res\ServerFrameworkRes.rc because the
+    # repository carries no resource binary. GUI exe like the originals.
     cc = b.compiler(CFLAGS, OBJ, {'JMX_CommonServers\\CertificationServer': 'CertificationServer'})
     fw = b.compiler(CFLAGS + [r'/DSERVER_MODULE_NAME=\"Certification\"',
                               r'/DSERVER_CONFIG_MODULE_NAME=\"Certification\"'],
                     OBJ, {'JMX_ServerFramework\\ServerFramework': 'CertificationServer\\fw'})
+    CERT_RES = OBJ + '\\CertificationServer\\ServerFrameworkRes.res'
+    CERT_RES_SRC = 'JMX_CommonServers\\CertificationServer\\res'
+    b.command(CERT_RES, [CERT_RES_SRC + '\\ServerFrameworkRes.rc'] +
+              [CERT_RES_SRC + '\\state%d.ico' % i for i in range(9)] +
+              [CERT_RES_SRC + '\\overlay.ico'],
+              'rc /fo%s %s\\ServerFrameworkRes.rc' % (CERT_RES, CERT_RES_SRC), 'RC')
+    b.link(BIN + '\\ServerFrameworkRes.dll', LDFLAGS + ['/DLL', '/NOENTRY'], [CERT_RES], manifest=2)
     b.link(BIN + '\\CertificationServer.exe', LDFLAGS + NOREF_INCLUDES,
            cc(['JMX_CommonServers\\CertificationServer\\WinMain.cpp']) + cc(CERT) +
            fw(FW_MODULE) + LIBS + GATEWAY_SYSLIBS, manifest=1)
-    b.alias('cert', BIN + '\\CertificationServer.exe')
+    b.alias('cert', [BIN + '\\CertificationServer.exe', BIN + '\\ServerFrameworkRes.dll'])
 
     # ------------------------------------------------------------------ FarmManager
     # The 2007 framework (FARM_DEFS, FARM_LIBS above); the FarmManager sources are compiled with
