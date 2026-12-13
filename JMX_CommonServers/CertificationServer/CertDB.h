@@ -5,7 +5,7 @@
 class CDBSessionMgr;
 
 // Certification database access of the certification server: the architecture load
-// (nine SRO_CERTIFICATION tables, Service = 1 bodies and cords only) into the global
+// (the nine SRO_CERTIFICATION tables of the Replace.Certification schema) into the global
 // certification lists, the shard updates and the billing silk query.
 
 // Loads the nine tables into the global lists (CertArch_BuildServerNotifyTargets, with

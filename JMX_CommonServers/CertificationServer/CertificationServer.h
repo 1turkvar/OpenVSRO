@@ -10,7 +10,7 @@ class CDBSessionMgr;
 // CertificationServer: the root of the certification tree (module "Certification" of
 // SRO_CERTIFICATION). Unlike the other modules it does not certify itself against a
 // certification server: RequestServerCertification is replaced by loading the whole
-// architecture from SRO_CERTIFICATION (only bodies and cords with Service = 1), so the
+// architecture from SRO_CERTIFICATION (the Replace.Certification schema), so the
 // framework listener, session security, 0x2001/0x2005/0x6005 handling and the window
 // (architecture view and log list) work exactly as in the other modules, and 0x6003 is
 // answered by the framework's CertArch_OnCertificationRequest. 0x6310 shard updates
@@ -32,8 +32,8 @@ public:
     virtual void SetDefaultEngineConfig();                                      // 3
     // Registers the certification main process as SERVER_TASK_MAIN.
     virtual bool RegisterMainProcessTask();                                     // 7
-    // Loads the architecture from the certification database (Service = 1 bodies and
-    // cords only), creates the listener on this body's port, sets state 5 and starts
+    // Loads the architecture from the certification database (every body and
+    // cord row), creates the listener on this body's port, sets state 5 and starts
     // the billing pages. There is no certification request of our own.
     virtual bool RequestServerCertification();                                  // 8
     // Stops the billing pages.

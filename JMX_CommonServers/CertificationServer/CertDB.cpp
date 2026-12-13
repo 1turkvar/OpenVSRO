@@ -32,19 +32,21 @@ enum CERT_TABLE
 // SELECT in order at their natural sizes) and the wire record it fills (the rest of the
 // record stays zeroed: pointer slots, the shard locals, the GlobalManager /
 // MachineManager body words that CertArch_BuildServerNotifyTargets links).
+// The SRO_CERTIFICATION schema of the community Replace.Certification tool (the same
+// queries it runs): every body and cord row is part of the architecture, a cord's
+// ChildID is the connecting (outlet) body and ParentID the accepting (inlet) one.
 const char* g_apszCertTableQuery[CERT_TABLE_COUNT] = {
-    "SELECT nID, szName FROM Module",
-    "SELECT nID, szName FROM Content",
-    "SELECT nID, szName, szDBConfig FROM Division",
-    "SELECT nID, nDivisionID, szName, szDBConfig FROM Farm",
-    "SELECT nFarmID, nContentID FROM FarmContent",
-    "SELECT nID, nFarmID, nContentID, szName, szDBConfig, szLogDBConfig, nMaxUser, "
-    "nShardManagerID FROM Shard",
-    "SELECT nID, nDivisionID, szName, szPublicIP, szPrivateIP FROM ServerMachine",
-    // Only the bodies and cords in service are part of the architecture.
-    "SELECT nID, nDivisionID, nFarmID, nShardID, nMachineID, nModuleID, nModuleType, "
-    "nCertifierID, nListenerPort FROM ServerBody WHERE Service = 1",
-    "SELECT nID, nOutletID, nInletID, nBindType FROM ServerCord WHERE Service = 1",
+    "SELECT ID, Name FROM Module",
+    "SELECT ID, Name FROM Content",
+    "SELECT ID, Name, DBConfig FROM Division",
+    "SELECT ID, DivisionID, Name, DBConfig FROM Farm",
+    "SELECT FarmID, ContentID FROM FarmContent",
+    "SELECT ID, FarmID, ContentID, Name, DBConfig, LogDBConfig, MaxUser, "
+    "ShardManagerID FROM Shard",
+    "SELECT ID, DivisionID, Name, PublicIP, PrivateIP FROM ServerMachine",
+    "SELECT ID, DivisionID, FarmID, ShardID, MachineID, ModuleID, ModuleType, "
+    "CertifierID, BindPort FROM ServerBody",
+    "SELECT ID, ChildID, ParentID, BindType FROM ServerCord",
 };
 
 const int g_anCertTableRowSize[CERT_TABLE_COUNT] = {
@@ -219,7 +221,7 @@ bool CertDB_LoadArchitecture(CDBSessionMgr* pSession)
     }
     if (!bFound)
     {
-        LogPrintf(0x2000000, "no ServerBody of module 'Certification' with Service = 1");
+        LogPrintf(0x2000000, "no ServerBody of module 'Certification'");
         return false;
     }
 
@@ -238,7 +240,7 @@ bool CertDB_LoadArchitecture(CDBSessionMgr* pSession)
 bool CertDB_UpdateShardName(CDBSessionMgr* pSession, WORD wShard, const char* pszName)
 {
     char szSql[512];
-    if (FAILED(StringCchPrintfA(szSql, sizeof(szSql), "UPDATE Shard SET szName = '%s' WHERE nID = %d",
+    if (FAILED(StringCchPrintfA(szSql, sizeof(szSql), "UPDATE Shard SET Name = '%s' WHERE ID = %d",
                                 EscapeSqlString(pszName).c_str(), (int)wShard)))
         return false;
     return ExecUpdate(pSession, szSql);
@@ -247,7 +249,7 @@ bool CertDB_UpdateShardName(CDBSessionMgr* pSession, WORD wShard, const char* ps
 bool CertDB_UpdateShardMaxUser(CDBSessionMgr* pSession, WORD wShard, int nMaxUser)
 {
     char szSql[256];
-    if (FAILED(StringCchPrintfA(szSql, sizeof(szSql), "UPDATE Shard SET nMaxUser = %d WHERE nID = %d",
+    if (FAILED(StringCchPrintfA(szSql, sizeof(szSql), "UPDATE Shard SET MaxUser = %d WHERE ID = %d",
                                 nMaxUser, (int)wShard)))
         return false;
     return ExecUpdate(pSession, szSql);
