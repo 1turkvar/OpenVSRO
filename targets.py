@@ -272,6 +272,24 @@ def describe(b, o):
            LIBS + MACHINE_SYSLIBS, manifest=1)
     b.alias('machine', BIN + '\\MachineManager.exe')
 
+    # ------------------------------------------------------------------ CertificationServer
+    # The certification root module (module "Certification" of SRO_CERTIFICATION), built on
+    # the base framework like DownloadServer: the framework files that name the module are
+    # compiled again for it (SERVER_MODULE_NAME "Certification" makes Startup skip the
+    # certification address check and CertArch treat it as the root). It loads the
+    # architecture from the database in RequestServerCertification instead of certifying
+    # itself, and serves the billing pages on its own listener. ServerFrameworkRes.dll is
+    # loaded at run time from the installation, as for the other framework modules. GUI exe
+    # like the originals.
+    cc = b.compiler(CFLAGS, OBJ, {'JMX_CommonServers\\CertificationServer': 'CertificationServer'})
+    fw = b.compiler(CFLAGS + [r'/DSERVER_MODULE_NAME=\"Certification\"',
+                              r'/DSERVER_CONFIG_MODULE_NAME=\"Certification\"'],
+                    OBJ, {'JMX_ServerFramework\\ServerFramework': 'CertificationServer\\fw'})
+    b.link(BIN + '\\CertificationServer.exe', LDFLAGS + NOREF_INCLUDES,
+           cc(['JMX_CommonServers\\CertificationServer\\WinMain.cpp']) + cc(CERT) +
+           fw(FW_MODULE) + LIBS + GATEWAY_SYSLIBS, manifest=1)
+    b.alias('cert', BIN + '\\CertificationServer.exe')
+
     # ------------------------------------------------------------------ FarmManager
     # The 2007 framework (FARM_DEFS, FARM_LIBS above); the FarmManager sources are compiled with
     # the same defines. GUI exe like the original; it keeps the framework's NT service code.
@@ -339,7 +357,7 @@ def describe(b, o):
                 cc(['SilkroadOnline\\Server\\SR_ShardManager\\ShardScheduleJob.cpp'])
                 if name == 'sched' else []))
 
-    b.alias('servers', ['gateway', 'download', 'machine', 'farm', 'agent', 'global', 'shard'])
+    b.alias('servers', ['gateway', 'download', 'machine', 'cert', 'farm', 'agent', 'global', 'shard'])
 
     # ------------------------------------------------------------------ SR_GameServer
     # SilkroadOnline\Server\SR_GameServer, the August 2011 game server (not part of "servers";
@@ -741,6 +759,13 @@ MACHINE = files(r"""
     JMX_CommonServers\MachineManager\MachineManager.cpp
     JMX_CommonServers\MachineManager\MachineManagerMainProcess.cpp
     JMX_CommonServers\MachineManager\PerfCounter.cpp
+""")
+
+CERT = files(r"""
+    JMX_CommonServers\CertificationServer\CertificationServer.cpp
+    JMX_CommonServers\CertificationServer\CertificationMainProcess.cpp
+    JMX_CommonServers\CertificationServer\CertDB.cpp
+    JMX_CommonServers\CertificationServer\BillingServer.cpp
 """)
 
 FARM = files(r"""
