@@ -1,4 +1,5 @@
 # Bugs found in the original binaries
+| [CL-008](CL-008.md) | sro_client CTga | wrong | TGA row order bit and run-length packets crossing a row |
 
 The rewrite reproduces the original behaviour, bugs included, so it can replace the original
 executables one to one. Every bug found while porting is written down here so it can be fixed
@@ -14,15 +15,8 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [BSNET-002](BSNET-002.md) | CMsg | crash | Reading past the end of a received packet crashes the process on purpose |
 | [BSNET-003](BSNET-003.md) | CMsg | wrong | String reads in pop-back mode return without reading and leave the output unchanged |
 | [BSNET-004](BSNET-004.md) | CMsg | minor | Constructor copies an uninitialised pointer into the WSABUF (overwritten right after) |
-| [CL-001](CL-001.md) | sro_client LogViewer | minor | Saved log lines are cut at 49 characters (EM_GETLINE size word written as the text "1") |
-| [CL-002](CL-002.md) | sro_client LogViewer | crash | Closing a log window reads the viewer after its own WM_DESTROY handler deleted it |
-| [CL-003](CL-003.md) | sro_client LogViewer | crash | CloseAll advances the map iterator of the entry the close just erased |
-| [CL-004](CL-004.md) | sro_client text parser | minor | Wide sign test looks at the low byte only |
 | [CL-005](CL-005.md) | sro_client text parser | wrong | ReadDouble exponent and validity flag handling |
-| [CL-008](CL-008.md) | sro_client CTga | wrong | TGA row order bit and run-length packets crossing a row |
 | [CL-014](CL-014.md) | sro_client CItemReuseDelayManager | minor | The delay rate divides by a zero total time |
-| [CL-0930](CL-0930.md) | sro_client CLDDRAW | minor | ReleaseDirectDraw clears the DirectDraw pointer before releasing it (leak; unreachable) |
-| [CL-0931](CL-0931.md) | sro_client CLDDRAW | minor | Lock passes sizeof(DDSURFACEDESC) as the DDSURFACEDESC2 size (lock fails; unreachable) |
 | [CL-0965](CL-0965.md) | sro_client CMsgStreamBuffer | minor | WriteBytes allocates a spare empty node when a write fills exactly 4096 bytes |
 | [DB-005](DB-005.md) | Database | wrong | Delete by key executes only the WHERE clause |
 | [DL-002](DL-002.md) | DownloadServer | wrong | `USER_LIMIT` counts every engine session, server connections included |
