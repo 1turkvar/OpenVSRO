@@ -200,10 +200,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2332](GS-2332.md) | SR_GameServer siege | wrong | The siege quest reward goes to the killer when the top attacker is offline |
 | [GS-2333](GS-2333.md) | SR_GameServer event daemon | minor | The height step of the event daemon monster spawn has no effect |
 | [GS-2352](GS-2352.md) | SR_GameServer siege | minor | A stone state with 0 damage is treated as missing |
-| [GS-2430](GS-2430.md) | SR_GameServer quest scripts | wrong | QNO_WC_SOLDIER_SO_1 looks the chosen reward item up by the quest ID |
 | [GS-2451](GS-2451.md) | SR_GameServer NavMesh_new | minor | NavMesh builder segment test misses collinear overlaps |
-| [GS-2455](GS-2455.md) | SR_GameServer quest scripts | wrong | Quest reward choice looks up the item by the quest ID (find); the chosen item is not marked |
-| [GS-2461](GS-2461.md) | SR_GameServer quest scripts | wrong | Quest start check uses a stale index for the "any quest done" list |
 | [GS-2470](GS-2470.md) | SR_GameServer timed jobs | minor | Premium ticket start never removes the minute parameters |
 | [GS-2471](GS-2471.md) | SR_GameServer game worlds | minor | Roc top layer data starts with uninitialised high DWORDs |
 | [GS-2510](GS-2510.md) | SR_GameServer trijob | wrong | Contribution offset: decreases ignored, overflow past the cap adds twice |
@@ -222,57 +219,25 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3072](GS-3072.md) | SR_GameServer Roc world | minor | The Tahomet Roc of the Roc front spawns with an uninitialised place WORD |
 | [GS-3073](GS-3073.md) | SR_GameServer Roc world | minor | The Roc top escape notice indexes its minute table without a bound |
 | [GS-3074](GS-3074.md) | SR_GameServer Roc world | minor | A non-spirit death in the Roc top writes the layer value RocTop_ |
-| [GS-3670](GS-3670.md) | SR_GameServer quest script | crash | unknown quest IDs make the quest script functions use an argument as the quest pointer |
-| [GS-3671](GS-3671.md) | SR_GameServer quest script | wrong | LuaGetQuestAchievementCount pushes the quest ID instead of the count |
 | [GS-3673](GS-3673.md) | SR_GameServer quest | wrong | kind-9 missions are built but never pushed into m_vecMission |
 | [GS-3674](GS-3674.md) | SR_GameServer quest | minor | the block mission NPC list (LuaInsertMissionNPC) is not emptied after the copy |
 | [GS-3676](GS-3676.md) | SR_GameServer quest | minor | each CBasicQuest constructor re-registers the script functions and leaks the previous quest script data |
 | [GS-3110](GS-3110.md) | SR_GameServer trigger | minor | a trigger bound twice to a game world leaks |
-| [GS-3692](GS-3692.md) | SR_GameServer quest | wrong | the QEV_ALL_BASIC dialog missions list NPC_EU_POTION twice and miss NPC_WC_POTION |
 | [GS-3131](GS-3131.md) | SR_GameServer monster drops | minor | an accessory skips MATTR_NOT_REPARABLE and draws one more item |
-| [GS-3694](GS-3694.md) | SR_GameServer quest missions | minor | the catch-monster mission clears its done bit only for mission 0 |
-| [GS-3695](GS-3695.md) | SR_GameServer quest missions | minor | the talisman mission tests bit 0 instead of its own bit |
-| [GS-3711](GS-3711.md) | SR_GameServer quest scripts | wrong | QSP_ALL_POTION_2 takes the herbs but only dry-runs the potions |
 | [GS-3712](GS-3712.md) | SR_GameServer quest scripts | minor | QSP_ALL_POTION_2 exchanges reward group 0, which is never loaded |
-| [GS-3730](GS-3730.md) | SR_GameServer quest scripts | wrong | LuaSetStep reads the quest ID twice and stores it as the step |
-| [GS-3731](GS-3731.md) | SR_GameServer quest scripts | minor | LuaQuestChk returns two results without pushing them |
 | [GS-3311](GS-3311.md) | SR_GameServer skill | minor | The attack link tick clears the target ID of the first target block instead of the second |
 | [GS-3312](GS-3312.md) | SR_GameServer skill | minor | The parasite spread reads the party (+0x1CB8) of a non-player caster |
-| [GS-3750](GS-3750.md) | SR_GameServer quests | minor | QNO_RM_OLDWOMAN_2 switches the completion chat of the quest object for every player |
-| [GS-3751](GS-3751.md) | SR_GameServer quests | wrong | The kind-11 time mission of QNO_RM_OLDWOMAN_2 is smaller than the mission handler reads |
-| [GS-3752](GS-3752.md) | SR_GameServer quests | minor | QNO_EU_EASTEU_14_1 shows the "cannot pay" text of QNO_EU_IVY_1 |
 | [GS-3753](GS-3753.md) | SR_GameServer quests | wrong | QNO_EU_IVY_1 closes its fetch menu at once |
-| [GS-3754](GS-3754.md) | SR_GameServer quests | minor | QNO_EU_IVY_3 leaves the reward menu open without the proof item |
-| [GS-3790](GS-3790.md) | SR_GameServer quests | minor | LuaGetInsDungeon stores the player object address in the quest data |
 | [GS-3811](GS-3811.md) | SR_GameServer quests | wrong | LuaNpcMethodCanAchieveEvent gives the NPC a stack buffer address as its talk menu title |
-| [GS-3813](GS-3813.md) | SR_GameServer quests | wrong | CQNO_CH_BIGMAN_1 page 3 tests a stale stack value, not the AddItem_EXT result |
 | [GS-3372](GS-3372.md) | SR_GameServer siege | minor | The structure update answer sends an empty packet for an unknown value |
 | [GS-3395](GS-3395.md) | SR_GameServer battle arena | minor | The arena registration indexes the open state table with the client's kind unchecked |
-| [GS-3831](GS-3831.md) | SR_GameServer quest | crash | CQNO_CA_THIEF_2's full-inventory path writes page 150 into the mission handler vector (corrupts a handler pointer) |
-| [GS-3850](GS-3850.md) | SR_GameServer quest | minor | CQNO_CA_GORIA_6's hand-in swaps the step and the seconds: the timer runs on and sends the time-over text |
-| [GS-3851](GS-3851.md) | SR_GameServer quest | minor | CQNO_CA_GORIA_6's talk enters the pay path with a reward key or the item instead of both |
-| [GS-3832](GS-3832.md) | SR_GameServer quest | wrong | CQNO_CA_WAREHOUSE_2's full-inventory path writes page 150 into the saved quest data and reads the NPC index from the handler object |
-| [GS-3852](GS-3852.md) | SR_GameServer quest | minor | CQNO_TQ_BAEKRYOUNG_16's lost-COS slot (folded with BAEKRYOUNG_14) compares BAEKRYOUNG_14's COS name |
 | [GS-3410](GS-3410.md) | SR_GameServer schedule | crash | the 0x34FE handler reads a NULL packet raw through CMassiveMsg::Read (unreachable) |
-| [GS-3853](GS-3853.md) | SR_GameServer quest | minor | QEV_WINTER_EVENT_2009's talk shows the "not enough" page and goes on to the exchange (several menus) |
 | [GS-3854](GS-3854.md) | SR_GameServer quest | minor | CQEV_PANDORA_BOX_100LV lists level 28 twice; the second monster is never used |
-| [GS-3870](GS-3870.md) | SR_GameServer quest | minor | QNO_EU_HWAN_1_1 shows the "no job" text of QNO_CH_HWAN_1_1 |
-| [GS-3871](GS-3871.md) | SR_GameServer quest | wrong | QNO_EU_HWAN_1_4_1 reacts to every item but the fetch item |
-| [GS-3873](GS-3873.md) | SR_GameServer quest | minor | QNO_RM_SLAVE2_2 shows the text code SN_TALK_RM_SLAVE2_2_05 |
-| [GS-3890](GS-3890.md) | SR_GameServer quest | minor | QNO_WC_POTION_4 accepts with the text of QNO_WC_POTION_3 |
 | [GS-3650](GS-3650.md) | SR_GameServer navmesh | wrong | The dungeon mesh loader ignores the result of the dungeon file load |
 | [GS-3652](GS-3652.md) | SR_GameServer navmesh | crash | The terrain loader dereferences a missing object instance |
-| [GS-3891](GS-3891.md) | SR_GameServer quest | minor | QNO_KT_SMITH_2 checks the quest data of quest ID 42 when it reopens QNO_KT_SMITH_3 |
-| [GS-3892](GS-3892.md) | SR_GameServer quest | minor | The Qin-Shi tomb treasure boxes skip the key check when FindEmptySlotNum gives 0 or 1 |
 | [GS-4120](GS-4120.md) | SR_GameServer siege | minor | The forged item insert log passes the 64-bit character ID for one %d |
-| [GS-3930](GS-3930.md) | SR_GameServer quest | wrong | QTUTORIAL2_EU_5 gives the step weapon twice on the accepted page |
-| [GS-3970](GS-3970.md) | SR_GameServer quest | wrong | The TQ OnDeadForGeneral4 handlers attach the teleport inside the user loop |
 | [GS-3972](GS-3972.md) | SR_GameServer quest | wrong | The TQ four-general OnUpdate keeps its all-dead flag in _MobKillTime |
-| [GS-3974](GS-3974.md) | SR_GameServer quest | wrong | QNO_TQ_BAEKRYEOUNG_14 OnUpdate adds the elapsed time to the next sweep time |
-| [GS-3975](GS-3975.md) | SR_GameServer quest | wrong | QNO_TQ_BAEKRYEOUNG_14 OnUpdate time-out messages the player once per user |
-| [GS-3992](GS-3992.md) | SR_GameServer quest | wrong | QNO_TQ_BAEKRYOUNG_17 OnDeadForWhiteSnake counts the dungeon stage and attaches the teleport once per user |
 | [GS-3993](GS-3993.md) | SR_GameServer quest | wrong | QNO_TQ_BAEKRYOUNG_17 OnUpdate takes the all-dead flag for a kill and moves the party on |
-| [GS-3995](GS-3995.md) | SR_GameServer quest | wrong | The Hwan soldier OnUpdate end check stops at the first user that keeps the instance |
 | [CL-0982](CL-0982.md) | sro_client CGWnd | hang / uninit-read | DispatchEnabledPhases recurses forever on a bare CGWnd and returns uninitialized on the disabled path |
 | [CL-0985](CL-0985.md) | sro_client CBufRender | robustness/leak | BeginRendering/EndRendering ignore graphics failures and never roll back |
 | [CL-0987](CL-0987.md) | sro_client CPartyRegDataMgr | minor | Destructor leaks the pooled CPartyRegData registration values (only ClearRegistrations deletes them) |
