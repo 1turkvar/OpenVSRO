@@ -228,8 +228,8 @@ with a target (0x6c1d90, added without define; NULL keeps the old behaviour); th
 constructor (0x6c1e50) under `JMX_FRAMEWORK_2011_08` checks neither the ranges nor the mktime
 result (the reachable copy in GlobalManager is the 2008 one).
 
-Bugs of this code reproduced on purpose: FW11-023 (periods, events and job infos cleared with
-memset leak short names), FW11-024 (uninitialised times at service start), FW11-025
-(Repeat_Sometime running slot after the time), FW11-026 (Once_Date time fields). Fixed: the type
+Fixed bugs of this code: periods, events and job infos are cleared through their members
+instead of with memset (the original leaked short names), the times at service start are
+initialised, the Repeat_Sometime running slot after the time, the Once_Date time fields, the type
 of Everymonths_Date, the FTP password in the log, the reads past a trailing lead byte and the
 unbounded word copy.
