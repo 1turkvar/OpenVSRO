@@ -709,7 +709,7 @@ BYTE CGInterface::SetWindowReference(CGWnd* pWnd, BYTE byIndex)
 // 0x7787E0
 void CGInterface::ClearMessageBoxReference(CObj* pWnd)
 {
-    if ( pWnd->IsKindOf(&g_CIFMessageBoxRuntimeClass) )
+    if ( pWnd->IsKindOf(&g_CIFPracticeRuntimeClass) )
         m_pMessageBox = NULL;
 }
 
