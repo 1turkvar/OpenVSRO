@@ -176,11 +176,9 @@ BOOL CRegionManagerBody::Load(IFileManager* pFileManager, const char* pszPath,
     CMapLoader* pLoader = CMapLoader::GetInstance();
     if (!pLoader->Initialize(pFileManager, pszPath))
         return FALSE;
-    if (!LoadEventZones(pLoader->m_pFileManager, bSkipRegionInfo))
-    {
-        pLoader->Clear();
-        return FALSE;
-    }
+    // The event zones are optional, as in the original 0x98A660, which ignores this result: a
+    // missing navmesh\objectstring.ifo leaves no zones.
+    LoadEventZones(pLoader->m_pFileManager, bSkipRegionInfo);
     return TRUE;
 }
 
