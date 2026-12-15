@@ -566,7 +566,7 @@ BOOL CMapLoader::InitDirectionTable()
 {
     for (int i = 0; i < 256; ++i)
     {
-        float fAngle = (float)((double)i * 0.02454360015690327);
+        float fAngle = (float)((double)i * 0.024543600156903267);
         m_afDir[i][0] = (float)cos((double)fAngle);
         m_afDir[i][1] = (float)-sin((double)fAngle);
     }

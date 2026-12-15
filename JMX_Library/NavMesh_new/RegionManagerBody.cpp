@@ -1265,7 +1265,7 @@ void CRegionManagerBody::RegisterInstanceZone(CRTNavMeshTerrain* pTerrain, SNavM
         pObj->m_fY = pInst->m_vPos.y;
         pObj->m_fZ = pInst->m_vPos.z;
     }
-    // The float pi / 2 widened to double (1.570796370506287).
+    // The float pi / 2 widened to double (1.5707963705062866).
     pObj->m_fRadius = (float)(pInst->m_fYaw - EngineAngle::HalfPi + pInfo->m_fYaw);
     pObj->m_pInst = pInst;
     rm.m_mapZoneObject[*pstrName] = pObj;
