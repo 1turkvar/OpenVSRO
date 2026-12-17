@@ -1708,6 +1708,7 @@ CLIENT = files(r"""
     SilkroadOnline\Client\client\GlobalEffectManager.cpp
     SilkroadOnline\Client\client\JArchiveMem.cpp
     SilkroadOnline\Client\client\MsgStreamBuffer.cpp
+    SilkroadOnline\Client\client\CGame.cpp
     SilkroadOnline\Client\client\CNetProcessIn.cpp
     SilkroadOnline\Client\client\CNetProcessSecond.cpp
     SilkroadOnline\Client\client\SPlayerSkillLists.cpp
@@ -2580,7 +2581,6 @@ CLIENT = files(r"""
     SilkroadOnline\Client\client\CTextureMgr.cpp
     SilkroadOnline\Client\client\STexData.cpp
     SilkroadOnline\Client\client\STexDescEG.cpp
-    SilkroadOnline\Client\client\CGame.cpp
     SilkroadOnline\Client\client\NumberFormat.cpp
     JMX_Library\BSNet\security\BlowFish.cpp
     JMX_Library\BSLib\BSDebug.cpp
