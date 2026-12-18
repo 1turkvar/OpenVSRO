@@ -897,7 +897,9 @@ WORD CTradeMgr::AddTradeItem(CGObjPC* pPC, BYTE bySlot, BYTE* pbyIndex)
     if (!pItem || !pItem->GetRecord() || !pItem->GetRecord()->m_pRefObj ||
         !GObj_Cast(pItem)->GetID64())
         return 0x1809;
-    if (pItem->m_dwItemLock || pTrade->HasItem(dwID, GObj_Cast(pItem)->GetID64()))
+    // Not the item lock: SetTradeID locks every item of the inventory while the trade lasts
+    // (ProtectItemsFromPenaltyDrop), so it would refuse them all.
+    if (pTrade->HasItem(dwID, GObj_Cast(pItem)->GetID64()))
         return 0x182D;
     if (bySlot < 13)
         return 0x1806;
