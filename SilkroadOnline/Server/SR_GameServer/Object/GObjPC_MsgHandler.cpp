@@ -5322,13 +5322,18 @@ CGObj* CGObjChar::GetFirstTarget(CGObjPC* pPC)
 // target NPC. The BYTE goes to the unaligned DWORD +0x201D of the player. With a running menu
 // event (+0x2028) the target hears (event, 2, player); otherwise entry 5 and later select the
 // entries of the list +0x2194 (the target hears (entry DWORD +4, 0, player)). Without an NPC
-// target or for an entry out of range the menu ends.
+// target, outside a talk or menu (GS-4132) or for an entry out of range the menu ends.
 void CGObjPC::OnTalkMenuSelectReq(CMsg* pMsg)
 {
     DWORD dwChoice = pMsg->ReadForwardOnly<BYTE>();
     *(DWORD*)((BYTE*)this + 0x201D) = dwChoice;
     CGObj* pTarget = GetFirstTarget(this);
-    if (!pTarget || !pTarget->IsNPCNPC())
+    // Not in the original (fix, GS-4132): an answer counts only in a talk or menu (states 5 / 6).
+    // Original (0x516670): the NPC selected again is enough, without a talk the entries of its
+    // talk menu still raise their events.
+    BYTE byState = m_pLifeState[6];
+    if (!pTarget || !pTarget->IsNPCNPC()
+        || (byState != PC_STATE_TALK && byState != PC_STATE_MENU))
     {
         TerminateMenuReq();
         return;
