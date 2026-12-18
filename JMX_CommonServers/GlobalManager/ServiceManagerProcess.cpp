@@ -88,10 +88,9 @@ CServiceManagerProcess::CServiceManagerProcess()
     m_aHandler[0x7100] = &CServiceManagerProcess::OnMsg_7100;
     m_aHandler[0xA305] = &CServiceManagerProcess::OnMsg_A305;
     m_aHandler[0x7104] = &CServiceManagerProcess::OnMsg_7104;
-    m_aHandler[0xA308] = &CServiceManagerProcess::OnMsg_A308;
-    // Not in the original (fix): the DownloadServers and GatewayServers answer 0x6308 with 0xA309
-    // (DOWNLOAD_MSG_PATCH_DONE_ACK, GATEWAY_MSG_PATCH_DONE_ACK); with only 0xA308 the answers were
-    // dropped and m_bPreparingPatch stayed set.
+    // 0xA309 as in the original (the constructor stores 0x448E70 at +0x28DB8, the slot of 0xA309):
+    // the DownloadServers and GatewayServers answer 0x6308 with it (DOWNLOAD_MSG_PATCH_DONE_ACK,
+    // GATEWAY_MSG_PATCH_DONE_ACK). The rewrite had 0xA308, so the answers were dropped.
     m_aHandler[0xA309] = &CServiceManagerProcess::OnMsg_A308;
     m_aHandler[0x7200] = &CServiceManagerProcess::OnMsg_7200;
     m_aHandler[0x7201] = &CServiceManagerProcess::OnMsg_7201;
