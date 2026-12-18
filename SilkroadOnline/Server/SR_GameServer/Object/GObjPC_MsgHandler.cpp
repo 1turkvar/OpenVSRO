@@ -4827,8 +4827,9 @@ void CGObjPC::OnGuildDisbandReq(CMsg* pMsg)
 {
     if (!m_pGuildMember)
         return;
-    // Not in the original (fix): Use the guild disband response for permission and fortress refusals.
-    // Original: the refusals before the NPC check go out with the opcode of the kick answer.
+    // Not in the original (fix): the guild disband answer for the permission, fortress and siege
+    // refusals. Original: all three refusals before the NPC check go out with the opcode of the
+    // kick answer (0x4C1E, 0x4C70, 0x4C74).
     if (!Guild()->IsMemberMaster(CharID()))
     {
         SendError(MSG_GUILD_DISBAND_ACK, GUILD_ERROR_PERMISSION);
@@ -4843,7 +4844,7 @@ void CGObjPC::OnGuildDisbandReq(CMsg* pMsg)
     CSiegeFortressMgr* pSiegeMgr = GetSingleton_CSiegeFortressMgr();
     if (!pSiegeMgr->Sub635470(GetGuildID()))
     {
-        SendRefused(this, pMsg, MSG_GUILD_KICK_ACK, GUILD_ERROR_SIEGE_DISBAND);
+        SendRefused(this, pMsg, MSG_GUILD_DISBAND_ACK, GUILD_ERROR_SIEGE_DISBAND);
         return;
     }
     DWORD dwNPCID = pMsg->ReadForwardOnly<DWORD>();
