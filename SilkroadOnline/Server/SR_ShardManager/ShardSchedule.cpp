@@ -428,7 +428,7 @@ SCHEDULE_DATA* CopyScheduleRow(const SCHEDULE_DATA* pSrc, SCHEDULE_DATA* pDst)
     pDst->nRepeatLength = pSrc->nRepeatLength;
     strcpy_s(pDst->szName, sizeof(pDst->szName), pSrc->szName);
     strcpy_s(pDst->szParam, sizeof(pDst->szParam), pSrc->szParam);
-    // Not in the original (fix): the dates of the rows are TIMESTAMP_STRUCTs (year, month, day,
+    // As the original (0x663560): the dates of the rows are TIMESTAMP_STRUCTs (year, month, day,
     // hour, minute, second) in the places of the SYSTEMTIMEs: the database binds them as
     // SQL_C_TYPE_TIMESTAMP, and the console sends them so (RowDate in AQScheduleJobs.cpp).
     // Copied as SYSTEMTIME fields, the day took the hour (almost always 0), so mktime moved
