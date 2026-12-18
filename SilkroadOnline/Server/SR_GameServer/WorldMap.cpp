@@ -80,12 +80,14 @@ BOOL CWorldMap::Create(WORD wWorldID, WORD wMaxCount)
 
 void CWorldMap::Release()
 {
-    // Only world 1 releases its regions at the navigation data. The binary deletes the regions
-    // of world 1 only and drops those of the other worlds; here every world deletes them.
+    // Not in the original (fix): every world whose regions CreateRegion loaded releases them at the
+    // navigation data. The binary releases and deletes the regions of world 1 only: those of the
+    // other worlds of type 0 (the fortresses) stay loaded and ReleaseAll of the region manager
+    // asserts (m_sRegionList.size()==0).
     for (RegionMap::iterator it = m_mapRegion.begin(); it != m_mapRegion.end(); ++it)
     {
         CRegion* pRegion = it->second;
-        if (m_wWorldID == 1 && pRegion->IsActive() == 1)
+        if (g_pGameWorldMgr->CanReturnTo(m_wWorldID) == 1 && pRegion->IsActive() == 1)
         {
             if (!pRegion->m_pRef)
                 BSAssertFail();
