@@ -982,7 +982,8 @@ WORD CTradeMgr::RemoveTradeItem(CGObjPC* pPC, BYTE byIndex)
                   nDBID);
         return 0x1809;
     }
-    pItem->SetItemLock(0);
+    // The lock stays: SetTradeID protected every item of the inventory from the penalty drop until
+    // the trade ends (the original 0x480DA8 .. 0x480DD9 does not touch it).
     DWORD dwRefID = GObj_Cast(pItem)->GetRefObjID();
     BYTE bySlot = pInventory->FindItemSlot(pItem);
     wResult = SendSideItems(pTrade, dwID, 1);
