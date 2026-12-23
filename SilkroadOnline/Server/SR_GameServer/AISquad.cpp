@@ -198,7 +198,8 @@ BYTE AI::CSquadManager::ReleaseSquad(CSquad** ppSquad)
 
 int AI_GetDirectionSlot(const Vector3* pvOffset)
 {
-    // InitPlaceDirections measures clockwise from +X. Reverse the monster-to-target
+    // Not in the original (fix, GS-1050): the original divides the angle by 180, so the slot is
+    // always 0. InitPlaceDirections measures clockwise from +X. Reverse the monster-to-target
     // offset to obtain the monster's sector around the target.
     if (pvOffset->x == 0.0f && pvOffset->z == 0.0f)
         return 0;
