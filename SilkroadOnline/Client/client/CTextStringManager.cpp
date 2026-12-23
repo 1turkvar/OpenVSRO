@@ -244,6 +244,7 @@ char CTextStringManager::LoadTextStrings(const char* pszPath, DWORD dwLanguage, 
     // The text after the UTF-16 byte-order mark.
     CStringLineReaderW reader(FALSE, TRUE);
     reader.Attach(pszFile + 1, (dwSize >> 1) - 1);
+    reader.m_bCommentAtStart = true;     // 0x8CAD98: a "//" inside a text (http://...) is no comment
     separators.Add(L'\0', 0);
     separators.Add(L'\t', 0);
     separators.Add(L'\r', 0);

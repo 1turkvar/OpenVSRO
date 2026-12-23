@@ -1207,8 +1207,9 @@ void CICUser::SetGuildByName(const LWString* pName, DWORD dwGuildId, DWORD dwCre
 }
 
 // 0x9DC520
-void CICUser::SetGrantName(LWString /*strGrantName*/)
+void CICUser::SetGrantName(LWString strGrantName)
 {
+    m_strGrantName = strGrantName;
 }
 
 // 0x9DC590
