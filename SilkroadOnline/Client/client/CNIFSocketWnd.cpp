@@ -371,11 +371,11 @@ void CNIFSocketWnd::RefreshSocketSlots(CSOItem* pItem)
             {
                 SetSocketSlotState((BYTE)i, SOCKET_FILLED);
                 SItemRecord* pStone = g_GlobalDataManager.GetItemData(pItem->GetMagicOptionSlot(i)->dwId);
+                // Not in the original (fix): a stone missing from the client data is skipped, and its
+                // skill is only preloaded (the original calls GetSkillData, which dereferences the
+                // on-demand result unchecked, and does not use what it returns).
                 if ( !pStone )
                     continue;
-                // Preload the stone's skill for the tooltip; a skill id that is not in
-                // the client data must not take the window down (GetSkillData
-                // dereferences the on-demand result unchecked).
                 g_GlobalDataManager.FindSkillDataOnDemand(pItem->GetMagicOptionSlot(i)->dwValue);
                 CSOItem stone;
                 stone.SetRefItemId(pStone->dwID);
@@ -632,6 +632,7 @@ void CNIFSocketWnd::OnSocketResult(BYTE byInventorySlot)
             m_pItemSlot->GetSlotObject()->GetMagicOptionSlot((int)m_dwOperationArg);
         const SItemRecord* pStone = g_GlobalDataManager.GetItemData(pSocket->dwId);
         CSkillData* pSkill = g_GlobalDataManager.FindSkillDataOnDemand(pSocket->dwValue);
+        // Not in the original (fix): a stone or skill missing from the client data.
         const int nSkillLevel = ( pSkill && pSkill->GetRecord() ) ? (int)pSkill->GetRecord()->byBasicLevel : 0;
         swprintf_s(szText, 128, g_TextStringManager.GetText(L"UIIT_MSG_SOCKET_ALCHEMY_SUCCESS")->c_str(),
                    pStone ? ItemName(pStone)->c_str() : L"", nSkillLevel);
@@ -646,7 +647,7 @@ void CNIFSocketWnd::OnSocketResult(BYTE byInventorySlot)
     {
         const SItemRecord* pStone = g_GlobalDataManager.GetItemData(m_dwOperationArg);
         swprintf_s(szText, 128, g_TextStringManager.GetText(L"UIIT_MSG_SOCKET_DELETE_SUCCESS")->c_str(),
-                   ItemName(pStone)->c_str());
+                   pStone ? ItemName(pStone)->c_str() : L"");   // Not in the original (fix): the NULL test
         g_pCGInterface->ShowSystemMessageByType(0, szText);
 
         // The skill of the removed stone leaves the quick bar unless another inventory item still has

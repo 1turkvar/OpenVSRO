@@ -1174,6 +1174,7 @@ void CIFSlotWithHelp::AppendSocketHelp(CIFHelperBubbleWindow* pBubble)
             SItemRecord* pStone = g_GlobalDataManager.GetItemData(pSocket->dwId);
             CSkillData* pSkillData = g_GlobalDataManager.FindSkillDataOnDemand(pSocket->dwValue);
             SSkillRecord* pSkill = pSkillData ? pSkillData->GetRecord() : NULL;
+            // Not in the original (fix): a stone or skill missing from the client data is skipped.
             if ( !pStone || !pSkill )
                 continue;
             wchar_t szLine[128];
@@ -1878,6 +1879,7 @@ BOOL CIFSlotWithHelp::BuildRelatedItemTooltip()
         DWORD dwSkillId = m_slotItem.GetMagicOptionSlot(i)->dwValue;
         CSkillData* pSkillData = dwSkillId ? g_GlobalDataManager.FindSkillDataOnDemand(dwSkillId) : NULL;
         SSkillRecord* pSkill = pSkillData ? pSkillData->GetRecord() : NULL;
+        // Not in the original (fix): a skill missing from the client data is handled as no skill.
         if ( dwSkillId && pSkill )
         {
             pEntry->m_nSourceIndex = GetEquipSlotFromTypeId(m_slotItem.GetRefObjData()->wTypeBits);   // inline 0x6667D0

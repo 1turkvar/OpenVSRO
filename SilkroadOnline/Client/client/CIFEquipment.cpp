@@ -727,6 +727,7 @@ int CIFEquipment::GetHwanSocketBonus()
             if ( pOption->dwId == (DWORD)-1 || !pOption->dwId )
                 continue;
             CSkillData* pSkill = g_GlobalDataManager.FindSkillDataOnDemand(pOption->dwValue);
+            // Not in the original (fix): a skill missing from the client data is skipped.
             if ( !pSkill || !pSkill->GetRecord() )
                 continue;
             const LWString& strCode = pSkill->GetRecord()->strBasicCode;
