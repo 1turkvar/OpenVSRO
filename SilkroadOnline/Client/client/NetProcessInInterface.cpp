@@ -5150,6 +5150,7 @@ void CNetProcessIn::OnCosCommandResult(CMsgStreamBuffer* pMsg)
             g_DropItemManager.HandlePickupResult(dwCosId, 1, dwItemGid);
             return;
         }
+        // 0x87265D pushes the whole zero-extended word; HandlePickupResult reads only its low byte.
         g_DropItemManager.HandlePickupResult(dwCosId, (BYTE)wError, dwItemGid);
     }
     else if ( byResult != 2 )

@@ -186,28 +186,34 @@ bool CDropItemManager::FindNearestPickupItem(BYTE byPickupMask, WORD wRegion, co
 // ---- HandlePickupResult (0x8AF960) ---------------------------------------------------------------
 void CDropItemManager::HandlePickupResult(DWORD dwCosId, BYTE byResult, DWORD dwGID)
 {
+    // 0x8AF967..0x8AF98A: no COS id, or a COS the local player does not own, ends here.
+    if (dwCosId == 0)
+        return;
     CCOSDataMgr* pCosMgr = g_pLocalPlayer->GetCosDataMgr();
     SCOSInfo* pCos = pCosMgr ? pCosMgr->FindCos(dwCosId) : 0;
-    if (pCos)
-        pCos->dwField163B4 &= ~1;   // clear the "pickup in flight" bit
+    if (!pCos)
+        return;
+    pCos->dwField163B4 &= ~1;   // clear the "pickup in flight" bit
 
     if (byResult == 1 && dwGID == 0)
         return;
     if (dwGID == 0)
     {
-        // assert dwGIDItem (DropItemManager.cpp:357).
+        // assert dwGIDItem (DropItemManager.cpp:357); a dismissed dialog goes on to the lookup.
         if (!BSAssertDialog(357, "DropItemManager.cpp", "dwGIDItem"))
             __debugbreak();
-        return;
     }
 
     DropItemMap::iterator it = m_mapDropItems.find(dwGID);
     if (it == m_mapDropItems.end())
         return;
 
-    // quirk(CL #1): byResult is a BYTE (movzx) but the original also compares it to 16-bit opcode
-    // values (0x1899/0x1812/0x1813/0x1839/0x189C/0x18B4/0x18B5/0x4414). Those branches are
-    // unreachable in the shipped binary, so only results 1..3 - "item taken/gone" - execute here.
+    // quirk(CL #1): the 0xB0C5 handler (0x872654..0x872664) pushes the whole zero-extended error
+    // word, but this function reads only its low byte (0x8AF998 mov bl,[esp+0x1C]; 0x8AFA12
+    // movzx eax,bl) and then compares it to 16-bit error codes. So the branches for 0x1899/0x1812/
+    // 0x1813/0x1839 (0x8AFA3E: item flag 4, 5000 ms item lock), 0x18B4/0x18B5 (0x8AFA98: drop item
+    // flag 2, pet lock 1000 ms) and 0x189C/0x4414 (0x8AFAE6: drop item flag 2, pet lock 3000 ms)
+    // can never be taken in the shipped binary; only results 1..3 - "item taken/gone" - execute.
     if (byResult == 1 || byResult == 2 || byResult == 3)
     {
         g_poolDropItemData.FreeRaw(it->second);
@@ -304,11 +310,15 @@ bool CDropItemManager::UpdatePetPickup(int nDtMs)
             msg.WriteBytes(&by, 1);
             msg.WriteBytes(&dwGid, 4);
             SendNetMessage(&msg);
+        }
 
-            // The GID is looked up again here; a miss is skipped (the original has no end() test).
-            DropItemMap::iterator itItem = m_mapDropItems.find(dwGid);
-            if (itItem != m_mapDropItems.end())
-                itItem->second->dwFlags |= 0x2;
+        // quirk: 0x8AFD20 jumps here also when BeginNetRequest refuses, so the item and the pet are
+        // marked as requested even when nothing was sent. The GID is looked up again; a miss is
+        // skipped (the original asserts through 0x8AE900 instead).
+        DropItemMap::iterator itItem = m_mapDropItems.find(dwGid);
+        if (itItem != m_mapDropItems.end())
+        {
+            itItem->second->dwFlags |= 0x2;
             pCos->dwField163B4 |= 0x1;
         }
     }
