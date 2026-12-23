@@ -41,7 +41,7 @@ struct sBattleArenaTeam
 
     // sBattleArenaTeam::AddMember (0x66d9e0): the member and 0x34D2 {7, world, layer, JID}.
     void AddMember(DWORD dwJID);
-    // sBattleArenaTeam::PopMember (0x66daa0): the first member and 0x34D2 {11, world, layer, JID}.
+    // sBattleArenaTeam::PopMember (0x66daa0): the last member and 0x34D2 {11, world, layer, JID}.
     DWORD PopMember();
 
     BYTE                m_byCount;      // +0
