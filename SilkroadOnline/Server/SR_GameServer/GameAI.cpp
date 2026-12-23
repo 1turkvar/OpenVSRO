@@ -141,7 +141,7 @@ CGameAI::~CGameAI()
 
 // Not in the original: the size of the tactics pool and the part of it kept for the objects of the players
 // (server.cfg AITacticsCount, AITacticsReserve).
-static DWORD s_dwTacticsReserve = 1000;
+static DWORD s_dwTacticsReserve = 0;
 
 static DWORD GameAI_ReadCount(const char* pszName, DWORD dwDefault, DWORD dwMin, DWORD dwMax)
 {
@@ -187,7 +187,7 @@ BOOL CGameAI::Initialize()
     DWORD dwTactics = GameAI_ReadCount("AITacticsCount",
                                        AI::CInstancePool<AI::CTactics>::INSTANCE_COUNT,
                                        AI::CInstancePool<AI::CTactics>::INSTANCE_COUNT, 500000);
-    s_dwTacticsReserve = GameAI_ReadCount("AITacticsReserve", 1000, 0, dwTactics / 2);
+    s_dwTacticsReserve = GameAI_ReadCount("AITacticsReserve", 0, 0, dwTactics / 2);
     LogPrintf(0x2000001, "AI tactics pool: %u (reserve %u for the players' objects)", dwTactics,
               s_dwTacticsReserve);
     m_TacticsPool.Initialize(dwTactics);
