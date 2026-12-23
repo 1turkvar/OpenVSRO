@@ -27,7 +27,7 @@ struct sFlagWorldTeam
 
     // sFlagWorldTeam::AddMember (0x669290): the member and 0x34B1 {7, world, layer, JID}.
     void AddMember(DWORD dwJID);
-    // sFlagWorldTeam::PopMember (0x669350): the first member and 0x34B1 {11, world, layer, JID}.
+    // sFlagWorldTeam::PopMember (0x669350): the last member and 0x34B1 {11, world, layer, JID}.
     DWORD PopMember();
 
     BYTE                m_byCount;      // +0

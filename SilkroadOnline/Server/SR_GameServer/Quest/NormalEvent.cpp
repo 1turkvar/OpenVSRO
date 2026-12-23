@@ -810,10 +810,11 @@ int EventScript_LoadFiles()
     return 1;
 }
 
-// vf27 (0x92E9A0): the same code as CBasicQuest::vf79 (0x926B20).
+// vf27 (0x92E9A0): CQuestBase::RegisterAtItemObj.
 int CNormalEvent::CheckItemCodeName(const char* pszCodeName)
 {
-    return RegisterAtRefObj(pszCodeName);
+    // As the original: g_mapRefObjItemQuestIDs (0xD26274, at 0x92EA89), the map item use reads.
+    return RegisterAtItemObj(pszCodeName);
 }
 
 // ---------------------------------------------------------------------------------------------

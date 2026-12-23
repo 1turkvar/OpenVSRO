@@ -132,6 +132,11 @@ public:
                                                                           pTactics));
         return pTactics;
     }
+    // Not in the original: whether a new object can take a tactics. An object without an owner (a nest's
+    // monster or NPC) leaves the last AITacticsReserve of the pool to the objects of the
+    // players (their pets, horses and mercenaries); the original fills the pool with monsters,
+    // and a pet summoned then disconnected its owner.
+    BOOL CanAllocTactics(BOOL bOwned) const;
 
 public:
     AI::CInstancePool<AI::CTactics>     m_TacticsPool;          // +04
@@ -200,8 +205,8 @@ DWORD AI_InitDirections();
 
 // Vector3::Angle (sub_545450) is shared math: EngineCommon/EngineMath.h.
 
-// sub_55E3B0 (vector in eax; AISquad.cpp): the place slot 0 .. 7 of an X / Z offset (see
-// GS-1050: 0, 1 only for the exactly reversed +X).
+// sub_55E3B0 (vector in eax; AISquad.cpp): the place slot 0 .. 7 (45-degree sectors) of the
+// offset from the one taking a place to the one it stands around.
 int AI_GetDirectionSlot(const Vector3* pvOffset);
 
 // The 8-byte member pointer of CGameAI makes the entries 24 bytes, as in the original.

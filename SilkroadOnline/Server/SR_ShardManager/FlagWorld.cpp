@@ -97,8 +97,9 @@ void sFlagWorldTeam::AddMember(DWORD dwJID)
 
 DWORD sFlagWorldTeam::PopMember()
 {
-    DWORD dwJID = m_listMember.front();
-    m_listMember.pop_front();
+    // The original reads head->_Prev (0x669359): the last member added, the lowest level.
+    DWORD dwJID = m_listMember.back();
+    m_listMember.pop_back();
     --m_byCount;
     CMsg* pMsg = AllocNotice();
     BYTE byType = FLAGWORLD_MEMBER_REMOVED;
