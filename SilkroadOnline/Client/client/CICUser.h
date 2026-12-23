@@ -177,8 +177,7 @@ public:
     // update its emblems, store the name; release the previous record.
     void SetGuildByName(const LWString* pName, DWORD dwGuildId, DWORD dwCrestRevision, DWORD dwUnionId,
                         DWORD dwUnionCrestRevision);
-    // 0x9DC520 (NoOpWStringArg): the grant name of the spawn packet / the guild packets. Empty in this
-    // build (m_strGrantName is never written).
+    // 0x9DC520: the grant name of the spawn packet / the guild packets, for the guild label.
     void SetGrantName(LWString strGrantName);
     // 0x9DC590 (SetJobType): the siege authority and its title text.
     void SetSiegeAuthority(BYTE byAuthority);
@@ -256,7 +255,7 @@ public:
     BYTE            m_byScrollMode;         // +0x7C0 spawn
     BYTE            m_abyPad7C1[3];         // +0x7C1
     SGuildRecord*     m_pGuild;               // +0x7C4 guild record (guild manager)
-    LWString        m_strGrantName;         // +0x7C8 shown as " * name" in the guild label (never written)
+    LWString        m_strGrantName;         // +0x7C8 shown as " * name" in the guild label
     LWString        m_strGuildName;         // +0x7E4
     LWString        m_strSiegeTitle;        // +0x800 text of the siege authority
     BYTE            m_bySiegeAuthority;     // +0x81C SIEGE_* bit
