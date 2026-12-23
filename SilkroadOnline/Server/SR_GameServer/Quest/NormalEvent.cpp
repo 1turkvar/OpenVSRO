@@ -813,7 +813,7 @@ int EventScript_LoadFiles()
 // vf27 (0x92E9A0): CQuestBase::RegisterAtItemObj.
 int CNormalEvent::CheckItemCodeName(const char* pszCodeName)
 {
-    // Not in the original (fix): RegisterAtRefObj, so item use never found the event.
+    // As the original: g_mapRefObjItemQuestIDs (0xD26274, at 0x92EA89), the map item use reads.
     return RegisterAtItemObj(pszCodeName);
 }
 

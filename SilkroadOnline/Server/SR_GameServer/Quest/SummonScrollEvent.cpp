@@ -486,7 +486,7 @@ DWORD CSummonScrollEvent::GetRefObjID(const char* pszCodeName)
 // vf25 (0x934B20): CQuestBase::RegisterAtItemObj.
 int CSummonScrollEvent::RegisterAtItem(const char* pszCodeName)
 {
-    // Not in the original (fix): RegisterAtRefObj, so item use never found the event.
+    // As the original: g_mapRefObjItemQuestIDs (0xD26274, at 0x934C09), the map item use reads.
     return RegisterAtItemObj(pszCodeName);
 }
 
