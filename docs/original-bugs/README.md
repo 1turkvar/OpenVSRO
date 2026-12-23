@@ -30,7 +30,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [THREAD-005](THREAD-005.md) | Threads | crash | Task destructor clears its thread manager first, so worker threads are never stopped |
 | [SM-002](SM-002.md) | SR_ShardManager DB records | minor | A blank CHAR column is stored as one blank instead of an empty string |
 | [SM-020](SM-020.md) | SR_ShardManager reference data | minor | The silk price check of the package items never fails |
-| [SM-112](SM-112.md) | SR_ShardManager association reputation | minor | A Haroeris draw has no winner |
 | [SM-137](SM-137.md) | SR_ShardManager server events | minor | The delayed job heap is ordered by the delay, not by the due time |
 | [SM-164](SM-164.md) | SR_ShardManager battle arena | minor | Random arena team keeps the level of the removed member |
 | [SM-200](SM-200.md) | SR_ShardManager guilds | minor | A guild level-up whose master is offline is answered as a failure |
@@ -59,7 +58,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-872](GS-872.md) | SR_GameServer event daemon | minor | EDA_SpawnGObj writes the field at +0x270 as a BYTE but reads it as a DWORD |
 | [GS-971](GS-971.md) | SR_GameServer AI | withdrawn | GetWanderDirection uses atan2(z, x) in the original executable |
 | [GS-991](GS-991.md) | SR_GameServer AI | wrong | AI action 9 tests GetHPGrade() >= 0, always true, so monsters never call for help |
-| [GS-1050](GS-1050.md) | SR_GameServer AI | wrong | AI_GetDirectionSlot divides the angle by 180, so the slot is always 0 and places are handed out in a fixed order |
 | [GS-1070](GS-1070.md) | SR_GameServer AI hive | minor | GetSlotValue returns no initial nest for multi-nest hives |
 | [GS-1071](GS-1071.md) | SR_GameServer AI hive | minor | OnNestLeave clamps a pick % (n+1), so the last nest is chosen twice as often |
 | [GS-1073](GS-1073.md) | SR_GameServer AI hive | wrong | UpdateSpawnRate divides by a MaxCount of 0 |
@@ -100,6 +98,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3854](GS-3854.md) | SR_GameServer quest | minor | CQEV_PANDORA_BOX_100LV lists level 28 twice; the second monster is never used |
 | [GS-3972](GS-3972.md) | SR_GameServer quest | wrong | The TQ four-general OnUpdate keeps its all-dead flag in _MobKillTime |
 | [GS-3993](GS-3993.md) | SR_GameServer quest | wrong | QNO_TQ_BAEKRYOUNG_17 OnUpdate takes the all-dead flag for a kill and moves the party on |
+| [GS-4010](GS-4010.md) | SR_GameServer world maps | crash | World maps load the regions of every type-0 world but release only those of world 1 |
 | [CL-0982](CL-0982.md) | sro_client CGWnd | hang / uninit-read | DispatchEnabledPhases recurses forever on a bare CGWnd and returns uninitialized on the disabled path |
 | [CL-0985](CL-0985.md) | sro_client CBufRender | robustness/leak | BeginRendering/EndRendering ignore graphics failures and never roll back |
 | [CL-0987](CL-0987.md) | sro_client CPartyRegDataMgr | minor | Destructor leaks the pooled CPartyRegData registration values (only ClearRegistrations deletes them) |

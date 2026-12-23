@@ -98,8 +98,9 @@ void sBattleArenaTeam::AddMember(DWORD dwJID)
 
 DWORD sBattleArenaTeam::PopMember()
 {
-    DWORD dwJID = m_listMember.front();
-    m_listMember.pop_front();
+    // The original reads head->_Prev (0x66daa0, as 0x669350): the last member added, the lowest level.
+    DWORD dwJID = m_listMember.back();
+    m_listMember.pop_back();
     --m_byCount;
     CMsg* pMsg = AllocNotice();
     BYTE byType = BATTLEARENA_MEMBER_REMOVED;
@@ -1441,7 +1442,7 @@ void CBattleArenaMgr::StartGameRandom(BYTE byMatch)
 
     TeamVector& vecTeam = m_avecTeam[0][byMatch];
     sBattleArenaTeam team;
-    BYTE byFirstMemberLevel = 0;
+    BYTE byLastMemberLevel = 0;
     for (LevelList::iterator it = listEntry.begin(); it != listEntry.end(); ++it)
     {
         DWORD dwJID = it->dwID;
@@ -1465,8 +1466,7 @@ void CBattleArenaMgr::StartGameRandom(BYTE byMatch)
         CUser* pUser = GetSingleton_CClientManager()->FindUserByJID(dwJID);
         if (pUser && pUser->GetCharID())
         {
-            if (team.m_listMember.empty())
-                byFirstMemberLevel = byLevel;
+            byLastMemberLevel = byLevel;
             team.m_dwLevelSum += byLevel;
             team.AddMember(dwJID);
         }
@@ -1476,7 +1476,7 @@ void CBattleArenaMgr::StartGameRandom(BYTE byMatch)
         if (team.m_listMember.size() & 1)
         {
             DWORD dwJID = team.PopMember();
-            team.m_dwLevelSum -= byFirstMemberLevel;
+            team.m_dwLevelSum -= byLastMemberLevel;
             mapKick[dwJID] = BATTLEARENA_KICK_NO_PARTNER;
         }
         if (team.m_listMember.size())

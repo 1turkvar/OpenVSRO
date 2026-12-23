@@ -34,9 +34,13 @@ int CPositioner::TakeAround(const GOBJ_PLACE* pPlace, AI::CTactics* pTactics)
     GOBJ_PLACE place = *pPlace;
     if (!RegionID::IsNear(&ownerPlace.wRegionID, &place.wRegionID))
         return -1;
+    // Not in the original (fix, GS-1050): AI_GetDirectionSlot takes the offset from the one who takes a place to the one it stands
+    // around (as CSquad::TakePlace passes it, monster to target) and reverses it, so the pet
+    // gets the slot on its own side of the owner. The original passes owner to pet here, which
+    // with the GS-1050 fix sent every pet across its owner to the far side.
     Vector3 vOffset;
-    RegionID::GetOffsetXZ(&vOffset, &place.pos, &ownerPlace.pos, &place.wRegionID,
-                       &ownerPlace.wRegionID);
+    RegionID::GetOffsetXZ(&vOffset, &ownerPlace.pos, &place.pos, &ownerPlace.wRegionID,
+                       &place.wRegionID);
     int nSlot = AI_GetDirectionSlot(&vOffset);
     // A full positioner leaves the tactics' slot index as it is.
     if (m_nCount >= SLOT_COUNT)

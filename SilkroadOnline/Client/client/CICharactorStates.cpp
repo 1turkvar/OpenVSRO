@@ -72,6 +72,15 @@ namespace
     const WORD   kGroundSand      = 1;       // SNavCellView::GetGroundInfo high word
     const WORD   kGroundSnow      = 9;
 
+    // The names State9_AnimEvent uses. The original has them as statics of the function. phBot finds the
+    // first-use guard of the sand texture there (test al,4 / jne / or eax,4) and writes a jump over it.
+    // In this build the jump lands inside another instruction, and the client crashes at
+    // the first step on sand or snow. At file scope there is no guard to find.
+    const LString s_strLeftToe("Bip01 L Toe0");             // 0x0110A9C0
+    const LString s_strRightToe("Bip01 R Toe0");            // 0x0110A9A4
+    const LString s_strSand("effect\\footstep_sand.ddj");   // 0x0110A96C
+    const LString s_strSnow("effect\\footstep_snow.ddj");   // 0x0110A988
+
     SNavCellView* AsNavCell(DWORD dwCell)
     {
         return reinterpret_cast<SNavCellView*>(dwCell);
@@ -558,17 +567,13 @@ void CICharactor::State9_AnimEvent(int /*nZero*/, int nKind, int /*nParam*/, int
         return;
 
     WORD wGround = HIWORD(pCell->vfptr->GetGroundInfo(pCell, &m_vLocalPos));
-    static LString s_strLeftToe("Bip01 L Toe0");     // 0x0110A9C0
-    static LString s_strRightToe("Bip01 R Toe0");    // 0x0110A9A4
     const LString* pTexture;
     if (wGround == kGroundSand)
     {
-        static LString s_strSand("effect\\footstep_sand.ddj");   // 0x0110A96C
         pTexture = &s_strSand;
     }
     else if (wGround == kGroundSnow)
     {
-        static LString s_strSnow("effect\\footstep_snow.ddj");   // 0x0110A988
         pTexture = &s_strSnow;
     }
     else
