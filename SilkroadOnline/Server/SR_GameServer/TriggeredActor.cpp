@@ -894,8 +894,9 @@ void CTriggeredActor::Trigger(const std::string& strName)
 {
     if (!m_dw94 && !Initialize())
     {
-        BSAssertFail();
+        LogPrintf(0x2000000, "CTriggeredActor::Initialize failed name=%s", m_strName.c_str());
         m_dw94 = 4;
+        return;
     }
     std::map<std::string, int>::iterator it = m_mapCondition.find(strName);
     if (it != m_mapCondition.end())
@@ -1471,7 +1472,13 @@ int CTriggeredPortalSpawner::CTriggerData::Load()
         return 0;
     }
     GetParamWord("Pos_RegionID", &m_wRegionID);
-    if (!TriggerData_IsKnownRegion(m_wRegionID) || !m_pStep->FindParam("Pos_X"))
+    if (!TriggerData_IsKnownRegion(m_wRegionID))
+    {
+        LogPrintf(0x2000000, "CTriggeredPortalSpawner unknown region=%u",
+                  (unsigned int)m_wRegionID);
+        return 0;
+    }
+    if (!m_pStep->FindParam("Pos_X"))
     {
         BSAssertFail();
         return 0;
@@ -1495,7 +1502,13 @@ int CTriggeredPortalSpawner::CTriggerData::Load()
         return 0;
     }
     GetParamWord("DestPos_RegionID", &m_wTargetRegionID);
-    if (!TriggerData_IsKnownRegion(m_wTargetRegionID) || !m_pStep->FindParam("DestPos_X"))
+    if (!TriggerData_IsKnownRegion(m_wTargetRegionID))
+    {
+        LogPrintf(0x2000000, "CTriggeredPortalSpawner unknown target region=%u",
+                  (unsigned int)m_wTargetRegionID);
+        return 0;
+    }
+    if (!m_pStep->FindParam("DestPos_X"))
     {
         BSAssertFail();
         return 0;
@@ -1559,7 +1572,13 @@ int CTriggeredWaveSpawner::CTriggerData::Load()
         return 0;
     }
     GetParamWord("Pos_RegionID", &m_wRegionID);
-    if (!TriggerData_IsKnownRegion(m_wRegionID) || !m_pStep->FindParam("Pos_X"))
+    if (!TriggerData_IsKnownRegion(m_wRegionID))
+    {
+        LogPrintf(0x2000000, "CTriggeredWaveSpawner unknown region=%u",
+                  (unsigned int)m_wRegionID);
+        return 0;
+    }
+    if (!m_pStep->FindParam("Pos_X"))
     {
         BSAssertFail();
         return 0;

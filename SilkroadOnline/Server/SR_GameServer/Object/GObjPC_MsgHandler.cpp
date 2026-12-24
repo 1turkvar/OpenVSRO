@@ -4885,7 +4885,6 @@ void CGObjPC::OnTradeReq(CMsg* pMsg)
         SendRefused(this, pMsg, MSG_TRADE_REQUEST_ACK, TRADE_ERROR_BLOCKED);
         return;
     }
-    this->vf426();
     DWORD dwTargetID;
     *pMsg >> dwTargetID;
     if (dwTargetID == m_dwGameID)
@@ -4948,23 +4947,32 @@ void CGObjPC::OnTradeReq(CMsg* pMsg)
         SendRefused(this, pMsg, MSG_TRADE_REQUEST_ACK, 4);
         return;
     }
+    if (IsCasting())
+    {
+        SendRefused(this, pMsg, MSG_TRADE_REQUEST_ACK, TRADE_ERROR_CANNOT);
+        return;
+    }
     DWORD dwTradeID = 0;
     WORD wResult = GetSingleton_CTradeMgr()->OpenTradeSession(this, dwTargetID, &dwTradeID);
-    if (wResult != 1)
+    if (wResult == 1)
+        this->vf426();
+    else
         SendRefused(this, pMsg, MSG_TRADE_REQUEST_ACK, wResult);
 }
 
 void CGObjPC::OnTradeConfirmReq(CMsg* pMsg)
 {
-    this->vf426();
     WORD wResult = GetSingleton_CTradeMgr()->ConfirmTrade(this);
+    if (wResult == 1)
+        this->vf426();
     FinishTradeStep(pMsg, MSG_TRADE_CONFIRM_ACK, wResult);
 }
 
 void CGObjPC::OnTradeExchangeReq(CMsg* pMsg)
 {
-    this->vf426();
     WORD wResult = GetSingleton_CTradeMgr()->Exchange(this);
+    if (wResult == 1)
+        this->vf426();
     FinishTradeStep(pMsg, MSG_TRADE_EXCHANGE_ACK, wResult);
 }
 
@@ -4998,7 +5006,7 @@ void CGObjPC::OnBerserkReq(CMsg* pMsg)
         SendError(MSG_BERSERK_ACK, 4);
         return;
     }
-    if (byKind == 0)
+    if (byKind != 1)
     {
         SendError(MSG_BERSERK_ACK, 3);
         return;
@@ -5030,12 +5038,6 @@ void CGObjPC::OnBerserkReq(CMsg* pMsg)
     if (GetBodyMode() == BODY_MODE_3 || GetBodyMode() == BODY_MODE_4)
     {
         SendError(MSG_BERSERK_ACK, 3);
-        return;
-    }
-    if (byKind != 1)
-    {
-        BSAssertFail();
-        SetBodyMode(byKind, 0xFF, 0.0f, 0);
         return;
     }
     m_SkillBlock.EndBuffsByFlags(4, NULL);
